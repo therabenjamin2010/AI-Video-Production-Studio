@@ -4,6 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urljoin, urlsplit
+from urllib.request import Request, urlopen
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -97,6 +101,101 @@ class MossSoundEffectGenerator:
         }
 
 
+
+class AceStepMusicGenerator:
+    """ACE-Step 1.5 local REST adapter for instrumental background scores."""
+    MODEL_ID = "acestep-v15-turbo"
+
+    def __init__(self, base_url="http://127.0.0.1:8001", model_id=MODEL_ID,
+                 api_key=None, timeout_seconds=1800, poll_interval=3.0,
+                 inference_steps=8):
+        self.base_url = base_url.rstrip("/")
+        self.model_id = model_id
+        self.api_key = api_key
+        self.timeout_seconds = timeout_seconds
+        self.poll_interval = poll_interval
+        self.inference_steps = inference_steps
+
+    def _request_json(self, path, payload=None):
+        headers = {"Accept": "application/json"}
+        data = None
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(payload).encode("utf-8")
+        if self.api_key:
+            headers["Authorization"] = "Bearer " + self.api_key
+        try:
+            with urlopen(Request(self.base_url + path, data=data, headers=headers), timeout=60) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise RuntimeError("ACE-Step API request failed at {}: {}".format(path, exc)) from exc
+        if result.get("error"):
+            raise RuntimeError("ACE-Step API error: {}".format(result["error"]))
+        return result.get("data", result)
+
+    def generate(self, prompt, duration_seconds, output_path, seed=None):
+        if not prompt.strip():
+            raise ValueError("music prompt cannot be empty")
+        requested_duration = min(600.0, max(10.0, float(duration_seconds)))
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "prompt": prompt, "lyrics": "[inst]", "thinking": False,
+            "audio_duration": requested_duration, "audio_format": "wav",
+            "task_type": "text2music", "model": self.model_id,
+            "inference_steps": self.inference_steps,
+            "use_random_seed": seed is None,
+        }
+        if seed is not None:
+            payload["seed"] = int(seed)
+        created = self._request_json("/release_task", payload)
+        task_id = created.get("task_id")
+        if not task_id:
+            raise RuntimeError("ACE-Step did not return a task_id")
+        deadline = time.monotonic() + self.timeout_seconds
+        task = None
+        while time.monotonic() < deadline:
+            queried = self._request_json("/query_result", {"task_id_list": [task_id]})
+            rows = queried if isinstance(queried, list) else queried.get("data", [])
+            if isinstance(rows, dict):
+                rows = [rows]
+            task = next((row for row in rows if row.get("task_id") == task_id), None)
+            if task is not None:
+                status = int(task.get("status", 0))
+                if status == 1:
+                    break
+                if status == 2:
+                    raise RuntimeError("ACE-Step generation failed: {}".format(task.get("error", task.get("result", "unknown error"))))
+            time.sleep(self.poll_interval)
+        else:
+            raise TimeoutError("ACE-Step task {} timed out".format(task_id))
+        raw_result = task.get("result", [])
+        if isinstance(raw_result, str):
+            raw_result = json.loads(raw_result)
+        if isinstance(raw_result, dict):
+            raw_result = [raw_result]
+        if not raw_result or not raw_result[0].get("file"):
+            raise RuntimeError("ACE-Step completed but returned no audio file")
+        file_url = urljoin(self.base_url + "/", raw_result[0]["file"])
+        base_parts, file_parts = urlsplit(self.base_url), urlsplit(file_url)
+        if file_parts.netloc and (file_parts.scheme, file_parts.netloc) != (base_parts.scheme, base_parts.netloc):
+            raise RuntimeError("ACE-Step returned an audio URL on an unexpected host")
+        headers = {"Authorization": "Bearer " + self.api_key} if self.api_key else {}
+        try:
+            with urlopen(Request(file_url, headers=headers), timeout=120) as response:
+                output_path.write_bytes(response.read())
+        except (HTTPError, URLError, TimeoutError) as exc:
+            raise RuntimeError("Could not download ACE-Step audio: {}".format(exc)) from exc
+        if not output_path.is_file() or output_path.stat().st_size == 0:
+            raise RuntimeError("ACE-Step returned an empty audio file")
+        return {
+            "status": "generated", "prompt": prompt,
+            "duration_seconds": requested_duration, "output_file": str(output_path),
+            "sample_rate": 48000, "seed": seed, "model_id": self.model_id,
+            "model_license": "MIT", "task_id": task_id,
+            "execution_mode": "local_model_inference",
+        }
+
+
 def _safe_id(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "-", value).strip("-").lower() or "audio"
 
@@ -106,6 +205,7 @@ def generate_unmatched_events(
     output_dir: Path,
     backend: AudioGenerator,
     seed: int | None = None,
+    music_backend: AudioGenerator | None = None,
 ) -> dict[str, Any]:
     """Generate missing SFX/ambience events and preserve already matched assets.
 
@@ -121,16 +221,19 @@ def generate_unmatched_events(
             updated_events.append(item)
             continue
         kind = item.get("kind")
-        if kind == "music":
+        if kind == "music" and music_backend is None:
             warnings.append(
-                f"{item.get('event_id')}: music remains unmatched; use the separate ACE-Step music backend."
+                f"{item.get('event_id')}: music remains unmatched; configure the ACE-Step music backend."
             )
             updated_events.append(item)
             continue
-        if kind not in {"sound_effect", "ambience"}:
+        if kind not in {"sound_effect", "ambience", "music"}:
             updated_events.append(item)
             continue
-        duration = min(30.0, max(1.0, float(item.get("duration_seconds", 5.0))))
+        active_backend = music_backend if kind == "music" else backend
+        duration = float(item.get("duration_seconds", 5.0))
+        if kind != "music":
+            duration = min(30.0, max(1.0, duration))
         prompt = (
             f"Create a clean, natural, production-quality {kind.replace('_', ' ')} recording: "
             f"{item.get('description', 'scene ambience')}. "
@@ -138,7 +241,7 @@ def generate_unmatched_events(
         )
         output_path = output_dir / f"{_safe_id(item.get('event_id', 'event'))}.wav"
         try:
-            result = backend.generate(prompt, duration, output_path, seed)
+            result = active_backend.generate(prompt, duration, output_path, seed)
             results.append({"event_id": item.get("event_id"), **result})
             if result.get("status") == "generated" and result.get("output_file"):
                 item.update({
@@ -159,6 +262,7 @@ def generate_unmatched_events(
     output["events"] = updated_events
     output["generation"] = {
         "backend": "moss_soundeffect_v2" if isinstance(backend, MossSoundEffectGenerator) else "injected",
+        "music_backend": "ace_step_1_5" if isinstance(music_backend, AceStepMusicGenerator) else ("injected" if music_backend else None),
         "generated_count": sum(x.get("status") == "generated" for x in updated_events),
         "simulated_count": sum(x.get("status") == "simulated" for x in updated_events),
         "warnings": warnings,
@@ -180,13 +284,26 @@ def main() -> None:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--dtype", default="bfloat16")
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--music-backend", choices=("none", "acestep", "mock"), default="none")
+    parser.add_argument("--acestep-server", default="http://127.0.0.1:8001")
+    parser.add_argument("--acestep-model", default=AceStepMusicGenerator.MODEL_ID)
+    parser.add_argument("--acestep-api-key")
+    parser.add_argument("--timeout", type=float, default=1800)
     args = parser.parse_args()
     plan = json.loads(args.sound_design_plan.read_text(encoding="utf-8"))
     backend: AudioGenerator = (
         MockAudioGenerator() if args.backend == "mock"
         else MossSoundEffectGenerator(args.model_id, args.device, args.dtype)
     )
-    result = generate_unmatched_events(plan, args.output_dir, backend, args.seed)
+    music_backend = None
+    if args.music_backend == "mock":
+        music_backend = MockAudioGenerator()
+    elif args.music_backend == "acestep":
+        music_backend = AceStepMusicGenerator(
+            args.acestep_server, args.acestep_model, args.acestep_api_key,
+            timeout_seconds=args.timeout,
+        )
+    result = generate_unmatched_events(plan, args.output_dir, backend, args.seed, music_backend)
     args.output_plan.parent.mkdir(parents=True, exist_ok=True)
     args.output_plan.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("Generated {} audio file(s); {} warning(s).".format(
