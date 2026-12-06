@@ -27,7 +27,7 @@ Build a modular, mobile-manageable filmmaking platform that takes a creative bri
 ## Core components
 - **Project manager:** projects, versions, assets, approvals, and status.
 - **Director/story agent:** treatment, screenplay, revisions.
-- **Script supervisor:** scene breakdown and continuity ledger.
+- **Script supervisor:** scene breakdown, character/environment bibles, voice briefs, and continuity ledger.
 - **Production designer:** character/location/prop bibles and visual references.
 - **Storyboard planner:** shots, camera intent, timing, and storyboard assets.
 - **Generation planner:** selects model/workflow adapters based on task, license, and available compute.
