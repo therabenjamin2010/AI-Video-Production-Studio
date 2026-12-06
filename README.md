@@ -221,6 +221,7 @@ Install MOSS-SoundEffect v2 in its own Python 3.12 environment using the upstrea
 ```bash
 python -m audio.generative build/sound_design_plan.json \
   --backend moss --device cuda \
+  --music-backend acestep --acestep-server http://127.0.0.1:8001 \
   --output-dir build/generated_audio \
   --output-plan build/generated_sound_design_plan.json
 ```
