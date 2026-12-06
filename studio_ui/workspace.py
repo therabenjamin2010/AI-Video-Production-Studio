@@ -89,7 +89,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
                 "voice_id": profile.get("voice_id") or item.get("candidate_voice_id"),
                 "status": item.get("approval_status") or profile.get("status", "recommended"),
                 "voice_name": profile.get("voice_name") or item.get("candidate_voice_name")})
-    review = _read(root, "video_review_package.json")
+    review = (_read(root, "build/visual_review_package.json") or _read(root, "visual_review_package.json") or _read(root, "video_review_package.json"))
     return {"assets": assets, "voice_cast": voice_assignments,
             "review": review, "asset_count": len(assets),
             "limitations": ["Only local media files inside the studio directory are previewed.",
