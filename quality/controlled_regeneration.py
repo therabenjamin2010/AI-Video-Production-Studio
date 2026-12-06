@@ -34,7 +34,7 @@ def prepare_regeneration(root: Path, asset_id: str, reviewer: str, notes: str,
     prior = {}
     if output.is_file():
         prior_doc = json.loads(output.read_text(encoding="utf-8"))
-        prior = {x.get("asset_id"): x for x in prior_doc.get("approved_requests", [])}
+        prior = {x.get("approval", {}).get("asset_id"): x for x in prior_doc.get("approved_requests", []) if isinstance(x, dict) and isinstance(x.get("approval"), dict)}
     if asset_id in prior:
         raise ValueError("this asset already has an approved retry request; run or resolve it before approving another")
     approval = {"asset_id": asset_id, "approved": True,
