@@ -7,6 +7,8 @@ from typing import Any
 
 from generation.comfyui import ComfyUIImageAdapter
 from generation.image import ImageGenerationRequest
+from generation.asset_bridge import transfer_references
+from quality.visual_qc import inspect_image
 
 
 def execute_approved_regeneration(root: Path, asset_id: str, server: str,
@@ -60,8 +62,26 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
         result = {"job_id": request.job_id, "backend": "comfyui", "status": "failed",
                   "output_uri": None, "message": str(exc)}
     succeeded = result.get("status") in {"succeeded", "success"} and bool(result.get("output_uri"))
+    local_path = None
+    qc_result = None
+    if succeeded:
+        # Localize the real output and register it for the visual workspace.
+        bridge_manifest = {"project_id": original["project_id"],
+            "requests": [{"job_id": request.job_id, "asset_id": original["asset_id"],
+                          "subject_id": original["subject_id"], "subject_type": "shot"}],
+            "results": [result]}
+        bridge = transfer_references(bridge_manifest, server,
+            root / "build/regenerated_keyframes", timeout=min(timeout, 120),
+            subfolder="ai_video_studio/regenerated")
+        if bridge.get("transferred_count") != 1:
+            raise RuntimeError("ComfyUI output could not be localized for QC and review")
+        local_path = bridge["assets"][0]["local_path"]
+        qc_result = inspect_image(Path(local_path))
     item["execution_status"] = "executed" if succeeded else "attempt_failed"
     item["execution_result"] = result
+    if local_path:
+        item["local_path"] = local_path
+        item["technical_qc"] = qc_result
     item["execution_settings"] = {"server": server.rstrip("/"), "checkpoint": checkpoint,
                                   "steps": steps, "cfg": cfg}
     approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -72,12 +92,14 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
                            if x.get("asset_id") != asset_id] + [{
         "asset_id": asset_id, "subject_id": original["subject_id"],
         "attempt_number": item["approval"].get("attempt_number", 1),
-        **result, "review_required": True}]
+        **result, "local_path": local_path, "technical_qc": qc_result,
+        "review_required": True, "human_review_status": "pending"}]
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_path.write_text(json.dumps(previous, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if not succeeded:
         raise RuntimeError("The approved ComfyUI attempt failed and has been recorded; it cannot be replayed. " + str(result.get("message", "")))
     return {"asset_id": asset_id, "execution_status": "executed",
             "result_path": "build/regeneration_results.json",
-            "output_uri": result["output_uri"],
-            "message": "Approved retry generated. The new image still requires QC and human review."}
+            "output_uri": result["output_uri"], "local_path": local_path,
+            "technical_qc": qc_result,
+            "message": "Approved retry generated, localized and technically inspected. Human review is still required."}
