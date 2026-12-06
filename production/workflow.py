@@ -120,17 +120,76 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         ([p("shot_reference_map.json")] if video_backend == "comfyui-workflow" else []),
         [p("video_manifest.json")] if video_cmd else [],
         ["shot_reference_bridge"])
-    add("video_qc", "Inspect real video files and stream metadata",
-        [python, "-m", "quality.video_qc", p("video_manifest.json"), "--base-dir", ".",
+    add("video_localize", "Download successful generated clips into local project storage",
+        [python, "-m", "generation.video_asset_bridge", p("video_manifest.json"),
+         "--server", server, "--output-dir", p("video_assets"),
+         "--output-manifest", p("video_manifest_local.json")],
+        [p("video_manifest.json")], [p("video_manifest_local.json")], ["video_clips"])
+    add("video_qc", "Inspect local video files and stream metadata",
+        [python, "-m", "quality.video_qc", p("video_manifest_local.json"), "--base-dir", ".",
          "--output", p("video_qc_report.json")],
-        [p("video_manifest.json")], [p("video_qc_report.json")], ["video_clips"])
+        [p("video_manifest_local.json")], [p("video_qc_report.json")], ["video_localize"])
     add("video_review", "Create human-gated video review and regeneration queue",
-        [python, "-m", "quality.review", p("video_manifest.json"), p("video_qc_report.json"),
+        [python, "-m", "quality.review", p("video_manifest_local.json"), p("video_qc_report.json"),
          "--max-attempts", "2", "--output", p("video_review_package.json")],
-        [p("video_manifest.json"), p("video_qc_report.json")],
+        [p("video_manifest_local.json"), p("video_qc_report.json")],
         [p("video_review_package.json")], ["video_qc"])
-    add("video_approval", "Human approval of generated shot clips",
-        None, [p("video_review_package.json")], [], ["video_review"],
+    add("video_analysis_manifest", "Prepare localized clips and expected subjects for temporal analysis",
+        [python, "-m", "quality.video_manifest", p("video_manifest_local.json"),
+         p("storyboard/shots.json"), "--output", p("video_analysis_manifest.json")],
+        [p("video_manifest_local.json"), p("storyboard/shots.json")],
+        [p("video_analysis_manifest.json")], ["video_localize"])
+    video_qa_dependencies = ["video_review"]
+    video_qa_inputs = [p("video_review_package.json")]
+    if project.get("enable_temporal_qc"):
+        add("temporal_qc", "Analyze sampled video frames for abrupt changes and freeze stretches",
+            [python, "-m", "quality.temporal_consistency", p("video_analysis_manifest.json"),
+             "--base-dir", ".", "--output", p("temporal_consistency_report.json")],
+            [p("video_analysis_manifest.json")], [p("temporal_consistency_report.json")],
+            ["video_analysis_manifest"])
+        video_qa_dependencies.append("temporal_qc")
+        video_qa_inputs.append(p("temporal_consistency_report.json"))
+    if project.get("video_understanding_checkpoint"):
+        add("semantic_video_qc", "Compare sampled video frames with approved visual references",
+            [python, "-m", "quality.video_understanding", p("video_analysis_manifest.json"),
+             "--checkpoint", project["video_understanding_checkpoint"],
+             "--model", project.get("openclip_model", "ViT-B-32"),
+             "--device", project.get("openclip_device", "cpu"),
+             "--output", p("video_understanding_report.json")],
+            [p("video_analysis_manifest.json"), project["video_understanding_checkpoint"]],
+            [p("video_understanding_report.json")], ["video_analysis_manifest"])
+        video_qa_dependencies.append("semantic_video_qc")
+        video_qa_inputs.append(p("video_understanding_report.json"))
+    if project.get("character_detections"):
+        add("character_tracking_qc", "Associate supplied character detections across sampled frames",
+            [python, "-m", "quality.character_tracking", project["character_detections"],
+             "--output", p("character_tracking_report.json")],
+            [project["character_detections"]], [p("character_tracking_report.json")], ["video_localize"])
+        video_qa_dependencies.append("character_tracking_qc")
+        video_qa_inputs.append(p("character_tracking_report.json"))
+    if project.get("face_identity_input") and project.get("yunet_model") and project.get("face_embedder_module"):
+        add("face_identity_qc", "Match detected faces against approved local character portraits",
+            [python, "-m", "quality.face_identity", project["face_identity_input"],
+             "--yunet-model", project["yunet_model"],
+             "--embedder-module", project["face_embedder_module"],
+             "--output", p("face_identity_report.json")],
+            [project["face_identity_input"], project["yunet_model"]],
+            [p("face_identity_report.json")], ["video_localize"])
+        video_qa_dependencies.append("face_identity_qc")
+        video_qa_inputs.append(p("face_identity_report.json"))
+    if project.get("semantic_visual_input") and project.get("openclip_checkpoint"):
+        add("semantic_visual_qc", "Compare generated stills against approved visual references",
+            [python, "-m", "quality.semantic_consistency", project["semantic_visual_input"],
+             "--checkpoint", project["openclip_checkpoint"],
+             "--model", project.get("openclip_model", "ViT-B-32"),
+             "--device", project.get("openclip_device", "cpu"),
+             "--output", p("semantic_visual_report.json")],
+            [project["semantic_visual_input"], project["openclip_checkpoint"]],
+            [p("semantic_visual_report.json")], ["reference_bridge"])
+        video_qa_dependencies.append("semantic_visual_qc")
+        video_qa_inputs.append(p("semantic_visual_report.json"))
+    add("video_approval", "Human approval of generated clips and automated QC reports",
+        None, video_qa_inputs, [], video_qa_dependencies,
         project.get("video_approval_file", "approvals/video-clips.json"))
 
     voice_cast = project.get("approved_voice_cast")
@@ -217,10 +276,10 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     assemble_cmd = None
     if video_backend == "comfyui-workflow" and video_cmd is not None:
         assemble_cmd = [python, "-m", "production.assembly", p("storyboard/shots.json"),
-                        p("video_manifest.json"), "--audio", p("final_audio.wav"),
+                        p("video_manifest_local.json"), "--audio", p("final_audio.wav"),
                         "--timeline", p("audio_timeline.json"), "--output", p("final_film.mp4")]
     add("film_assembly", "Assemble reviewed real shot clips, audio master and subtitles",
-        assemble_cmd, [p("storyboard/shots.json"), p("video_manifest.json"),
+        assemble_cmd, [p("storyboard/shots.json"), p("video_manifest_local.json"),
                        p("final_audio.wav"), p("audio_timeline.json")],
         [p("final_film.mp4"), p("final_film.srt")] if assemble_cmd else [],
         ["video_approval", "audio_approval"])
