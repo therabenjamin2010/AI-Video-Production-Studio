@@ -1,6 +1,6 @@
 # Local AI audio generation
 
-This stage fills unmatched sound-effect and ambience cues using local generative inference. It does not send audio to paid APIs.
+This stage fills unmatched sound-effect, ambience and music cues using local generative inference. It does not use paid hosted inference APIs.
 
 ## Models
 
@@ -10,19 +10,24 @@ This stage fills unmatched sound-effect and ambience cues using local generative
 - Published model/package license: Apache-2.0
 - Output: 48 kHz audio, up to 30 seconds per generation
 - Best suited to environmental sounds, human actions, creatures and urban ambience
-- Not intended as the studio's long-form cinematic music composer
+- Model package requires Python 3.12 and a separate environment; the model files are about 11 GB
 
-Official model instructions: https://github.com/OpenMOSS/MOSS-TTS/tree/main/moss_soundeffect_v2
+Official setup: https://github.com/OpenMOSS/MOSS-TTS/tree/main/moss_soundeffect_v2
 
-The upstream project currently specifies Python 3.12 and a separate environment. Its published install guide pins a CUDA 12.8 PyTorch stack. This model is substantial (about 11 GB of model files); first use downloads weights. A capable GPU is strongly recommended. CPU fallback may be extremely slow and is not promised to be practical.
+### ACE-Step 1.5 — background music
 
-### Background music — ACE-Step 1.5
+- Project/model card license: MIT
+- Intended use here: instrumental cinematic background scores, scene themes and music beds
+- Output: stereo 48 kHz; its documented REST API accepts 10–600 second requests
+- Run the official ACE-Step local API server on a machine you control
 
-ACE-Step 1.5 is the planned local music-generation backend. Its upstream project is MIT-licensed and supports instrumental and vocal music generation. Its model/runtime still needs to be installed and integrated separately; this release does not claim ACE-Step inference is connected. Official project: https://github.com/ACE-Step/ACE-Step-1.5
+Official project and API docs:
+- https://github.com/ACE-Music/ACE-Step-1.5
+- https://ace-step.github.io/ACE-Step-1.5/en/API
 
 ## Install MOSS in an isolated environment
 
-Follow the official upstream setup exactly. The recommended GPU installation is:
+Follow the official upstream setup exactly:
 
 ```bash
 conda create -n moss-soundeffect-v2 python=3.12 -y
@@ -32,29 +37,34 @@ cd MOSS-TTS/moss_soundeffect_v2
 pip install --extra-index-url https://download.pytorch.org/whl/cu128 -e ".[torch-cu128]"
 ```
 
-Do not install this large dependency stack into the studio's lightweight base environment. Run the studio's generation command from the environment where the MOSS package is installed, or use a dedicated worker process/container.
+Do not install this dependency stack into the studio's lightweight base environment. A capable CUDA GPU is strongly recommended; CPU inference may be impractically slow.
 
-## Generate missing effects
+## Run generation
 
-After producing `build/sound_design_plan.json`:
+Start the ACE-Step API server separately if you want generated music. Then:
 
 ```bash
 python -m audio.generative build/sound_design_plan.json \
   --backend moss --device cuda \
+  --music-backend acestep --acestep-server http://127.0.0.1:8001 \
   --output-dir build/generated_audio \
   --output-plan build/generated_sound_design_plan.json
 ```
 
-For a dry run with no model and no audio files:
+If the ACE-Step server requires authentication, pass `--acestep-api-key` or set up your server accordingly. For a no-model dry run:
 
 ```bash
-python -m audio.generative build/sound_design_plan.json --backend mock
+python -m audio.generative build/sound_design_plan.json --backend mock --music-backend mock
 ```
 
-The generator leaves already matched assets untouched, generates only unmatched sound effects and ambience, caps each generated clip at 30 seconds, and leaves music events unmatched for the dedicated music model. Failures are recorded per event rather than silently dropped.
+The generator preserves already matched library assets, generates unmatched SFX/ambience with MOSS and unmatched music with ACE-Step, and records per-event output paths, prompts, model IDs, and errors. ACE-Step has a minimum 10-second generation duration; shorter timeline music events are generated at 10 seconds and trimmed by the downstream mixer.
+
+## Hardware and limitations
+
+These are substantial models and are not suitable for running inside GitHub Actions. The repository contains adapters, not bundled model weights or free remote compute. Inference must run on a local or otherwise user-controlled machine with compatible hardware. GitHub CI tests the adapters with fakes/mocks; it does not download models or claim real inference has passed.
 
 ## Licensing and review
 
-The MOSS-SoundEffect v2.0 model repository and package declare Apache-2.0. This does not automatically settle the rights status of every training datum or every generated output in every jurisdiction. Retain model provenance, review upstream terms and generated audio, and avoid prompts imitating identifiable copyrighted recordings or artists. ACE-Step 1.5 project code/model card declares MIT; verify the exact checkpoint and its current model card before production deployment.
+The MOSS-SoundEffect v2.0 model repository and package declare Apache-2.0. ACE-Step 1.5 declares MIT. Confirm the exact checkpoint and current upstream terms before deployment. Model-code licensing does not automatically settle every training-data or generated-output question. Keep provenance, review outputs, and avoid prompts imitating identifiable copyrighted recordings or artists.
 
 Generated clips are candidates, not approved final sound. Listen for artifacts, unintended speech/music, clipping and poor scene fit before release.
