@@ -37,6 +37,14 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIsNone(stages["film_assembly"]["command"])
         self.assertEqual(stages["reference_images"]["command"][5], "mock")
 
+    def test_custom_visual_style_is_passed_to_storyboard_command(self):
+        workflow = build_workflow({"project_id": "p", "screenplay": "s", "visual_style": "custom",
+                                   "custom_style_description": "Watercolor and ink", "shots_per_scene": 3})
+        command = {stage["id"]: stage for stage in workflow["stages"]}["storyboard"]["command"]
+        self.assertIn("--custom-style-description", command)
+        self.assertIn("Watercolor and ink", command)
+        self.assertIn("3", command)
+
     def test_voice_catalog_adds_explicit_cast_approval_stage(self):
         workflow = build_workflow({"project_id": "p", "screenplay": "s", "voice_catalog": "voices.json"})
         stages = {stage["id"]: stage for stage in workflow["stages"]}
