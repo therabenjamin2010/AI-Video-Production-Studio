@@ -8,7 +8,8 @@ from typing import Any
 def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
                          semantic_report: dict[str, Any] | None = None,
                          attempts_by_asset: dict[str, int] | None = None,
-                         max_attempts: int = 2) -> dict[str, Any]:
+                         max_attempts: int = 2,
+                         face_report: dict[str, Any] | None = None) -> dict[str, Any]:
     if max_attempts < 0:
         raise ValueError("max_attempts cannot be negative")
     results = manifest.get("results")
@@ -74,7 +75,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
             queue.append(entry)
     return {"schema_version":"1.0.0", "project_id":manifest.get("project_id"),
             "decision_policy":"human_approval_required", "automatic_regeneration_performed":False,
-            "semantic_check_enabled":semantic_report is not None,
+            "semantic_check_enabled":semantic_report is not None,\n            "face_appearance_check_enabled":face_report is not None,
             "summary":{"asset_count":len(assets),
                        "pass_count":sum(x["status"]=="pass" for x in assets),
                        "technical_pass_count":sum(x["status"]=="technical_pass" for x in assets),
@@ -83,7 +84,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
                        "blocked_count":sum(x["status"]=="blocked" for x in assets),
                        "regeneration_queue_count":len(queue)},
             "assets":assets,"regeneration_queue":queue,
-            "limitations":["Semantic similarity is a broad feature signal, not identity verification.",
+            "limitations":["Semantic similarity is a broad feature signal, not identity verification.",\n                           "Face appearance similarity is an assistive signal, not proof of identity; human review is mandatory.",
                            "Regeneration requests preserve the original request; an operator must approve and execute them.",
                            "No automatic retry or regeneration is performed by this review stage."]}
 
@@ -91,16 +92,16 @@ def main() -> None:
     parser=argparse.ArgumentParser(description="Combine visual QC and semantic reports into a human-gated review queue.")
     parser.add_argument("manifest", type=Path)
     parser.add_argument("qc_report", type=Path)
-    parser.add_argument("--semantic-report", type=Path)
+    parser.add_argument("--semantic-report", type=Path)\n    parser.add_argument("--face-report", type=Path, help="Optional local face-appearance comparison report")
     parser.add_argument("--attempts", type=Path, help="Optional JSON object mapping asset IDs to attempts already used.")
     parser.add_argument("--max-attempts", type=int, default=2)
     parser.add_argument("--output", type=Path, default=Path("build/visual_review_package.json"))
     args=parser.parse_args()
     manifest=json.loads(args.manifest.read_text(encoding="utf-8"))
     qc=json.loads(args.qc_report.read_text(encoding="utf-8"))
-    semantic=json.loads(args.semantic_report.read_text(encoding="utf-8")) if args.semantic_report else None
+    semantic=json.loads(args.semantic_report.read_text(encoding="utf-8")) if args.semantic_report else None\n    face=json.loads(args.face_report.read_text(encoding="utf-8")) if args.face_report else None
     attempts=json.loads(args.attempts.read_text(encoding="utf-8")) if args.attempts else {}
-    report=build_review_package(manifest,qc,semantic,attempts,args.max_attempts)
+    report=build_review_package(manifest,qc,semantic,attempts,args.max_attempts,face)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(f"Reviewed {report['summary']['asset_count']} assets; {report['summary']['regeneration_queue_count']} queued for approval.")
