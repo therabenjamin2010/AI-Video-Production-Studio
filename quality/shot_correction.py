@@ -191,7 +191,7 @@ def build_shot_correction_plan(review_package: dict[str, Any],
             seen.add(code)
             context = dict(sequence or {})
             context["temporal_issues"] = [x for x in temporal_issues if isinstance(x, dict) and x.get("code") == code]
-            context["region_checks"] = region_records
+            context["region_checks"] = region_records or (sequence or {}).get("region_checks", [])
             corrections.append(_correction_for(str(code), context))
         plans.append({
             "asset_id": item.get("asset_id"), "shot_id": shot_id,
