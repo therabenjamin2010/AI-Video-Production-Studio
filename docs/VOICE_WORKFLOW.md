@@ -34,4 +34,4 @@ Default to original synthetic voices for fictional characters. A real person's v
 Keep the voice pipeline provider-independent. Prefer locally runnable open-source TTS after verifying the exact code and model-weight licenses, language coverage, voice rights, and device/GPU requirements. Provide a mock TTS adapter so scripts, tests, and timeline planning can run without downloading models or paying for inference.
 
 ## Status
-The voice profile schema and workflow specification are design artifacts. TTS model integration, automatic audition ranking, synthesis, diarization, and audio QC are not implemented yet.
+The voice profile schema and workflow specification are implemented. A deterministic local-catalog matcher ranks voices by language, accent, pitch, timbre, perceived vocal age and delivery style, assigning distinct stable voice IDs and producing audition recommendations. It does not yet synthesize auditions or dialogue audio. Local TTS backend integration, emotion control, timing alignment, diarization and audio QC remain future stages.
