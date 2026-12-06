@@ -2,6 +2,18 @@
 Open-source, agentic AI filmmaking and automated movie production platform.
 
 
+
+
+## Browser control panel
+
+A mobile-friendly browser dashboard is available for project creation, visual-style selection, workflow readiness, human approval gates and stage execution.
+
+```bash
+python -m studio_ui.server
+```
+
+Open `http://127.0.0.1:8765`. For private forwarded-port access from another device, see [Browser Control Panel](docs/BROWSER_CONTROL_PANEL.md).
+
 ## Initial data foundation
 
 The first versioned JSON Schema contracts are now in `schemas/`:
