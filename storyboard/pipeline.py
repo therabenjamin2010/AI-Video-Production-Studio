@@ -1,0 +1,73 @@
+"""End-to-end screenplay -> scenes -> draft storyboard shot plan."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from storyboard.planner import build_shot_plan
+from storyboard.screenplay_parser import parse_screenplay
+
+
+def screenplay_to_storyboard(
+    screenplay_text: str,
+    project_id: str,
+    script_id: str,
+    title: str,
+    default_scene_seconds: float = 30.0,
+    shots_per_scene: int | None = None,
+) -> dict[str, Any]:
+    """Parse screenplay text and create a draft shot plan for every scene."""
+    script, scenes = parse_screenplay(
+        screenplay_text,
+        project_id=project_id,
+        script_id=script_id,
+        title=title,
+        default_scene_seconds=default_scene_seconds,
+    )
+    all_shots = []
+    for scene in scenes:
+        shots = build_shot_plan(scene, shot_count=shots_per_scene)
+        scene["shot_ids"] = [shot["shot_id"] for shot in shots]
+        scene["status"] = "storyboarded"
+        all_shots.extend(shots)
+    return {"script": script, "scenes": scenes, "shots": all_shots}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Convert a Fountain/plain-text screenplay into script, scene, and shot-plan JSON files."
+    )
+    parser.add_argument("screenplay", type=Path)
+    parser.add_argument("--project-id", required=True)
+    parser.add_argument("--script-id", default="screenplay-v1")
+    parser.add_argument("--title", default=None)
+    parser.add_argument("--output-dir", type=Path, default=Path("build/storyboard"))
+    parser.add_argument("--default-scene-seconds", type=float, default=30.0)
+    parser.add_argument("--shots-per-scene", type=int, choices=range(1, 6), default=None)
+    args = parser.parse_args()
+
+    title = args.title or args.screenplay.stem.replace("-", " ").replace("_", " ").title()
+    result = screenplay_to_storyboard(
+        args.screenplay.read_text(encoding="utf-8"),
+        project_id=args.project_id,
+        script_id=args.script_id,
+        title=title,
+        default_scene_seconds=args.default_scene_seconds,
+        shots_per_scene=args.shots_per_scene,
+    )
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    for key in ("script", "scenes", "shots"):
+        (args.output_dir / f"{key}.json").write_text(
+            json.dumps(result[key], indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    print(
+        f"Created {len(result['scenes'])} scenes and {len(result['shots'])} draft shots "
+        f"in {args.output_dir}"
+    )
+
+
+if __name__ == "__main__":
+    main()
