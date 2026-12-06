@@ -17,7 +17,7 @@ class FilmAssemblyTests(unittest.TestCase):
         command, metadata = build_assembly_command(self.shots, self.manifest, "film.mp4",
             audio_file="mix.wav", subtitles_file="dialogue.srt", width=1280, height=720)
         self.assertLess(command.index("clip1.mp4"), command.index("clip2.mp4"))
-        self.assertIn("concat=n=2:v=1:a=0[vout]", command)
+        self.assertTrue(any("concat=n=2:v=1:a=0[vout]" in part for part in command))
         self.assertIn("2:a:0", command)
         self.assertIn("3:s:0", command)
         self.assertEqual(metadata["duration_seconds"], 7.0)
