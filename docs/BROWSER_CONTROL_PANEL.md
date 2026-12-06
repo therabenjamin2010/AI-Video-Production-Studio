@@ -1,0 +1,50 @@
+# Browser Control Panel
+
+The repository includes a lightweight, mobile-friendly browser dashboard for creating a project, building its integrated workflow, checking stage readiness, recording human approvals and running ready stages.
+
+## Start the dashboard
+
+From the repository root with Python 3.11+:
+
+```bash
+python -m studio_ui.server
+```
+
+Open `http://127.0.0.1:8765` in a browser. The dashboard uses only the Python standard library; the existing production engines and their optional local dependencies are installed separately.
+
+## Create a project
+
+1. Enter a project ID and film title.
+2. Choose a visual style. Balanced hybrid is the default.
+3. Choose image, video and voice backends. Mock is useful for testing workflow wiring; it does not generate real media.
+4. Paste a Fountain or plain-text screenplay.
+5. Save the project. The dashboard writes the screenplay under `projects/<project-id>/`, saves `studio-project.json` and builds `build/studio-workflow.json`.
+6. Use Advanced configuration to add local model paths, ComfyUI settings, custom video workflow templates, voice catalogs, approved casts and audio-generation options supported by the workflow builder.
+
+## Run and review
+
+- **Refresh project status** shows each stage's current readiness, missing inputs and dependencies.
+- **Run ready stages** invokes the existing dependency-aware orchestrator. It runs only configured commands whose dependencies and inputs are ready.
+- **Approve** appears only for a configured human approval gate that has reached the awaiting-approval state. The action writes the approval record configured for that stage. Review the actual assets before approving.
+- Workflow state is saved to `build/studio-state.json`.
+
+The dashboard does not skip missing files, failed dependencies or approval gates. It does not accept arbitrary shell commands from the browser.
+
+## Android / remote browser access
+
+The default server binds to `127.0.0.1`, which is safest for local use. To use a forwarded development port (for example, from a cloud development environment), start it with:
+
+```bash
+python -m studio_ui.server --host 0.0.0.0 --port 8765
+```
+
+When binding to a non-loopback address, the server automatically generates and prints a bearer token. Enter that token in the dashboard's Connection section. Keep the forwarded port private and do not share the token. Stop the server when finished. Do not expose this development server directly to the public internet.
+
+## Security and limitations
+
+- The HTTP server is a development control panel, not a hardened multi-user production service.
+- Remote access is protected by a generated bearer token; use a private port forward and trusted network.
+- Project screenplay and approval paths must remain inside the selected studio root.
+- The UI can initiate configured local inference commands, which may consume substantial CPU, GPU, RAM and disk.
+- Dashboard readiness is based on workflow files and stage state. It does not prove that an AI model produced high-quality media.
+- Real image/video/audio inference still requires compatible model weights, custom nodes/workflows and local compute. Mock backends only exercise orchestration.
