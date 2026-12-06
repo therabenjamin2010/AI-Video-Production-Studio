@@ -4,25 +4,120 @@
     {
       "id": "storyboard",
       "name": "Parse screenplay and build storyboard",
-      "inputs": ["examples/sample-screenplay.fountain"],
-      "outputs": ["build/storyboard/shots.json"],
-      "command": ["python", "-m", "storyboard.pipeline", "examples/sample-screenplay.fountain", "--project-id", "sample-short-film", "--script-id", "screenplay-v1", "--title", "The Last Light", "--output-dir", "build/storyboard"]
+      "inputs": [
+        "examples/sample-screenplay.fountain"
+      ],
+      "outputs": [
+        "build/storyboard/shots.json"
+      ],
+      "command": [
+        "python",
+        "-m",
+        "storyboard.pipeline",
+        "examples/sample-screenplay.fountain",
+        "--project-id",
+        "sample-short-film",
+        "--script-id",
+        "screenplay-v1",
+        "--title",
+        "The Last Light",
+        "--output-dir",
+        "build/storyboard"
+      ]
     },
     {
       "id": "keyframes",
       "name": "Generate shot keyframes (mock validation)",
-      "depends_on": ["storyboard"],
-      "inputs": ["build/storyboard/shots.json"],
-      "outputs": ["build/keyframe_manifest.json"],
-      "command": ["python", "-m", "generation.shot_image_runner", "build/storyboard/shots.json", "--backend", "mock", "--output", "build/keyframe_manifest.json"]
+      "depends_on": [
+        "storyboard"
+      ],
+      "inputs": [
+        "build/storyboard/shots.json"
+      ],
+      "outputs": [
+        "build/keyframe_manifest.json"
+      ],
+      "command": [
+        "python",
+        "-m",
+        "generation.shot_image_runner",
+        "build/storyboard/shots.json",
+        "--backend",
+        "mock",
+        "--output",
+        "build/keyframe_manifest.json"
+      ]
     },
     {
       "id": "video_clips",
       "name": "Generate shot videos (mock validation only)",
-      "depends_on": ["storyboard"],
-      "inputs": ["build/storyboard/shots.json"],
-      "outputs": ["build/video_manifest.json"],
-      "command": ["python", "-m", "generation.video_runner", "build/storyboard/shots.json", "--backend", "mock", "--output", "build/video_manifest.json"]
+      "depends_on": [
+        "storyboard"
+      ],
+      "inputs": [
+        "build/storyboard/shots.json"
+      ],
+      "outputs": [
+        "build/video_manifest.json"
+      ],
+      "command": [
+        "python",
+        "-m",
+        "generation.video_runner",
+        "build/storyboard/shots.json",
+        "--backend",
+        "mock",
+        "--output",
+        "build/video_manifest.json"
+      ]
+    },
+    {
+      "id": "video_quality",
+      "name": "Inspect generated video clip metadata",
+      "depends_on": [
+        "video_clips"
+      ],
+      "inputs": [
+        "build/video_manifest.json"
+      ],
+      "outputs": [
+        "build/video_qc_report.json"
+      ],
+      "command": [
+        "python",
+        "-m",
+        "quality.video_qc",
+        "build/video_manifest.json",
+        "--base-dir",
+        ".",
+        "--output",
+        "build/video_qc_report.json"
+      ]
+    },
+    {
+      "id": "video_review",
+      "name": "Build human-gated video review queue",
+      "depends_on": [
+        "video_quality"
+      ],
+      "inputs": [
+        "build/video_manifest.json",
+        "build/video_qc_report.json"
+      ],
+      "outputs": [
+        "build/video_review_package.json"
+      ],
+      "command": [
+        "python",
+        "-m",
+        "quality.review",
+        "build/video_manifest.json",
+        "build/video_qc_report.json",
+        "--max-attempts",
+        "2",
+        "--output",
+        "build/video_review_package.json"
+      ]
     }
   ]
 }
