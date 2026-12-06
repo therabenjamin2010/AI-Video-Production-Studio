@@ -1,0 +1,85 @@
+"""Create an auditable film delivery manifest with hashes and provenance."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+
+def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_delivery_manifest(project: dict[str, Any], assets: list[dict[str, Any]],
+                            base_dir: str | Path = ".") -> dict[str, Any]:
+    if not isinstance(assets, list) or not assets:
+        raise ValueError("assets must be a non-empty list")
+    root = Path(base_dir)
+    seen = set()
+    records, issues = [], []
+    for item in assets:
+        if not isinstance(item, dict) or not item.get("asset_id") or not item.get("path"):
+            raise ValueError("each delivery asset needs asset_id and path")
+        asset_id = str(item["asset_id"])
+        if asset_id in seen:
+            raise ValueError(f"duplicate asset_id: {asset_id}")
+        seen.add(asset_id)
+        path = Path(item["path"])
+        if not path.is_absolute():
+            path = root / path
+        record = {"asset_id": asset_id, "role": item.get("role", "unspecified"),
+                  "path": str(item["path"]), "exists": path.is_file(),
+                  "media_type": item.get("media_type"),
+                  "license": item.get("license"),
+                  "source": item.get("source"),
+                  "model": item.get("model")}
+        if path.is_file():
+            stat = path.stat()
+            record.update({"size_bytes": stat.st_size, "sha256": sha256_file(path)})
+            if stat.st_size == 0:
+                issues.append({"asset_id": asset_id, "code": "empty_asset", "severity": "error"})
+            if not item.get("license"):
+                issues.append({"asset_id": asset_id, "code": "license_metadata_missing", "severity": "warning"})
+        else:
+            issues.append({"asset_id": asset_id, "code": "asset_file_missing", "severity": "error"})
+        records.append(record)
+    return {"schema_version": "1.0.0", "engine": "reproducible_delivery_manifest",
+            "project": {"project_id": project.get("project_id"),
+                        "title": project.get("title"),
+                        "version": project.get("version"),
+                        "created_at": project.get("created_at")},
+            "summary": {"asset_count": len(records),
+                        "present_count": sum(x["exists"] for x in records),
+                        "missing_count": sum(not x["exists"] for x in records),
+                        "issue_count": len(issues)},
+            "assets": records, "issues": issues,
+            "release_status": "blocked" if any(x["severity"] == "error" for x in issues)
+                              else ("review" if issues else "ready_for_human_release_approval"),
+            "release_approval_performed": False,
+            "limitations": ["Hashes establish file integrity, not ownership or license validity.",
+                "License and source metadata are supplied by the operator and are not independently verified.",
+                "No files are uploaded, published or distributed by this manifest builder."]}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build an auditable film delivery manifest.")
+    parser.add_argument("input", type=Path, help="JSON with project and assets")
+    parser.add_argument("--base-dir", type=Path, default=Path("."))
+    parser.add_argument("--output", type=Path, default=Path("build/delivery_manifest.json"))
+    args = parser.parse_args()
+    document = json.loads(args.input.read_text(encoding="utf-8"))
+    report = build_delivery_manifest(document.get("project", {}),
+                                     document.get("assets", []), args.base_dir)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Delivery manifest: {report['summary']['present_count']}/{report['summary']['asset_count']} files present; "
+          f"release status: {report['release_status']}.")
+
+
+if __name__ == "__main__":
+    main()
