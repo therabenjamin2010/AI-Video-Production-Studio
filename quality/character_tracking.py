@@ -62,6 +62,7 @@ def associate_detections(frames: list[dict[str, Any]], iou_threshold: float = 0.
         for detection in detections:
             _validate_detection(detection)
         candidates = []
+        label_conflicts = []
         for detection_index, detection in enumerate(detections):
             for track_id, track in tracks.items():
                 gap = frame_index - track["last_frame_index"]
@@ -70,11 +71,16 @@ def associate_detections(frames: list[dict[str, Any]], iou_threshold: float = 0.
                 # Do not silently merge detections carrying contradictory explicit labels.
                 old_label = track.get("subject_id")
                 new_label = detection.get("subject_id")
-                if old_label and new_label and old_label != new_label:
-                    continue
                 score = intersection_over_union(track["last_bbox"], detection["bbox"])
+                if score >= iou_threshold and old_label and new_label and old_label != new_label:
+                    label_conflicts.append({"code": "possible_identity_label_switch",
+                        "severity": "warning", "timestamp_seconds": float(frame["timestamp_seconds"]),
+                        "previous_subject_id": old_label, "new_subject_id": new_label,
+                        "previous_track_id": track_id, "iou": round(score, 5)})
+                    continue
                 if score >= iou_threshold:
                     candidates.append((score, detection_index, track_id))
+        issues.extend(label_conflicts)
         candidates.sort(reverse=True)
         matched_detections, matched_tracks = set(), set()
         assignments = {}
