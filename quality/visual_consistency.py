@@ -74,7 +74,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build one shot-level report from supplied QC and continuity reports.")
     parser.add_argument("manifest", type=Path, help="Generation manifest with a results array")
     for name in CHECKS:
-        parser.add_argument("--" + name + "-report", type=Path,
+        parser.add_argument("--" + name.replace("_", "-") + "-report", type=Path,
                             help="Optional " + name + " report JSON")
     parser.add_argument("--output", type=Path, default=Path("build/visual_consistency_report.json"))
     args = parser.parse_args()
