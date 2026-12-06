@@ -367,3 +367,22 @@ python -m quality.review build/video_manifest.json build/video_qc_report.json --
 ```
 
 The review engine accepts the video runner's `succeeded` status and matches requests/results by `job_id` as well as `asset_id`. Install FFmpeg (including `ffprobe`) locally. Video QC validates stream metadata only; it does not perform semantic video analysis or automatically regenerate clips. See [Video Quality Control](docs/VIDEO_QUALITY_CONTROL.md).
+
+
+## Sampled-frame video understanding
+
+The optional video-understanding stage samples frames from generated clips with FFmpeg and compares each sample against explicitly approved character, environment, or prop references using a local OpenCLIP checkpoint. See [Sampled-Frame Video Understanding](docs/VIDEO_UNDERSTANDING.md).
+
+It is a broad image-feature similarity check, not face recognition or proof of continuous character/wardrobe/prop consistency. The resulting `results` array can be supplied to `quality.review` as its optional `--semantic-report`, alongside the technical QC report:
+
+```bash
+python -m quality.video_understanding video_understanding.json --base-dir . \
+  --checkpoint /path/to/local/openclip-state-dict.pt --samples 5 \
+  --threshold 0.72 --output build/video_understanding_report.json
+
+python -m quality.review build/video_manifest.json build/video_qc_report.json \
+  --semantic-report build/video_understanding_report.json \
+  --max-attempts 2 --output build/video_review_package.json
+```
+
+This optional stage requires locally installed FFmpeg/FFprobe, compatible PyTorch/OpenCLIP/Pillow dependencies, and a user-supplied compatible checkpoint. It does not download model weights or execute inference in GitHub Actions.
