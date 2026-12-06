@@ -85,7 +85,8 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
                        "blocked_count":sum(x["status"]=="blocked" for x in assets),
                        "regeneration_queue_count":len(queue)},
             "assets":assets,"regeneration_queue":queue,
-            "limitations":["Semantic similarity is a broad feature signal, not identity verification.",\n                           "Face appearance similarity is an assistive signal, not proof of identity; human review is mandatory.",
+            "limitations":["Semantic similarity is a broad feature signal, not identity verification.",
+                           "Face appearance similarity is an assistive signal, not proof of identity; human review is mandatory.",
                            "Regeneration requests preserve the original request; an operator must approve and execute them.",
                            "No automatic retry or regeneration is performed by this review stage."]}
 
@@ -93,14 +94,16 @@ def main() -> None:
     parser=argparse.ArgumentParser(description="Combine visual QC and semantic reports into a human-gated review queue.")
     parser.add_argument("manifest", type=Path)
     parser.add_argument("qc_report", type=Path)
-    parser.add_argument("--semantic-report", type=Path)\n    parser.add_argument("--face-report", type=Path, help="Optional local face-appearance comparison report")
+    parser.add_argument("--semantic-report", type=Path)
+    parser.add_argument("--face-report", type=Path, help="Optional local face-appearance comparison report")
     parser.add_argument("--attempts", type=Path, help="Optional JSON object mapping asset IDs to attempts already used.")
     parser.add_argument("--max-attempts", type=int, default=2)
     parser.add_argument("--output", type=Path, default=Path("build/visual_review_package.json"))
     args=parser.parse_args()
     manifest=json.loads(args.manifest.read_text(encoding="utf-8"))
     qc=json.loads(args.qc_report.read_text(encoding="utf-8"))
-    semantic=json.loads(args.semantic_report.read_text(encoding="utf-8")) if args.semantic_report else None\n    face=json.loads(args.face_report.read_text(encoding="utf-8")) if args.face_report else None
+    semantic=json.loads(args.semantic_report.read_text(encoding="utf-8")) if args.semantic_report else None
+    face=json.loads(args.face_report.read_text(encoding="utf-8")) if args.face_report else None
     attempts=json.loads(args.attempts.read_text(encoding="utf-8")) if args.attempts else {}
     report=build_review_package(manifest,qc,semantic,attempts,args.max_attempts,face)
     args.output.parent.mkdir(parents=True,exist_ok=True)
