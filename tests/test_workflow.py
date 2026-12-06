@@ -62,7 +62,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
             state = run_ready_stages(workflow, create_state(workflow, repository_root), repository_root)
             self.assertEqual(state["stages"]["storyboard"]["status"], "completed")
             self.assertEqual(state["stages"]["reference_images"]["status"], "completed")
-            self.assertEqual(state["stages"]["reference_bridge"]["status"], "completed")
+            self.assertEqual(state["stages"]["reference_bridge"]["status"], "completed", state["stages"]["reference_bridge"].get("error"))
             self.assertEqual(state["stages"]["shot_keyframes"]["status"], "completed")
             self.assertEqual(state["stages"]["shot_reference_bridge"]["status"], "completed")
             self.assertEqual(state["stages"]["video_clips"]["status"], "completed")
