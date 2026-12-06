@@ -40,7 +40,7 @@ def build_ffmpeg_command(
         if duration <= 0 or start < 0:
             raise ValueError(f"{event.get('event_id')}: invalid timing")
         index = len(inputs)
-        if kind == "music":
+        if kind in {"music", "ambience"}:
             inputs.extend(["-stream_loop", "-1", "-i", str(path)])
         else:
             inputs.extend(["-i", str(path)])
