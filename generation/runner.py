@@ -8,6 +8,7 @@ from typing import Any
 from generation.image import ImageGenerationAdapter, ImageGenerationRequest
 from generation.mock_image import MockImageAdapter
 from generation.comfyui import ComfyUIImageAdapter
+from generation.consistency import apply_consistency_profile
 
 def _safe_id(value: str) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "asset"
@@ -19,6 +20,16 @@ def build_image_requests(reference_plan: dict[str, Any], width: int = 1024, heig
     assets = reference_plan.get("assets")
     if not isinstance(assets, list):
         raise ValueError("reference plan assets must be a list")
+    profiles = reference_plan.get("consistency_profiles", [])
+    if not isinstance(profiles, list):
+        raise ValueError("consistency_profiles must be a list")
+    profile_map = {}
+    for profile in profiles:
+        if not isinstance(profile, dict) or not isinstance(profile.get("profile_id"), str):
+            raise ValueError("each consistency profile must have a profile_id")
+        if profile["profile_id"] in profile_map:
+            raise ValueError(f"duplicate consistency profile: {profile['profile_id']}")
+        profile_map[profile["profile_id"]] = profile
     requests, seen = [], set()
     for asset in assets:
         if not isinstance(asset, dict):
@@ -39,6 +50,11 @@ def build_image_requests(reference_plan: dict[str, Any], width: int = 1024, heig
             lora_model_strength=asset.get("lora_model_strength", 1.0),
             lora_clip_strength=asset.get("lora_clip_strength", 1.0),
             consistency_profile_id=asset.get("consistency_profile_id"))
+        if request.consistency_profile_id:
+            profile = profile_map.get(request.consistency_profile_id)
+            if profile is None:
+                raise ValueError(f"unknown consistency_profile_id: {request.consistency_profile_id}")
+            request = apply_consistency_profile(request, profile)
         request.validate()
         requests.append(request)
     return requests
@@ -75,7 +91,7 @@ def main() -> None:
         timeout=args.timeout, poll_interval=args.poll_interval)
     manifest = run_image_generation(plan, adapter, args.width, args.height)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     print(f"Processed {manifest['request_count']} image request(s) using {adapter.name}.")
 
 if __name__ == "__main__":
