@@ -9,6 +9,7 @@ from typing import Any
 from storyboard.planner import build_shot_plan
 from storyboard.screenplay_parser import parse_screenplay
 from continuity.bible import build_bibles_and_continuity
+from continuity.engine import build_continuity_report
 from visuals.references import build_visual_reference_plan
 from production.director import build_director_plan
 from production.visual_styles import apply_visual_style, apply_style_to_reference_plan, build_visual_style, STYLE_PRESETS
@@ -53,9 +54,12 @@ def screenplay_to_storyboard(
         strength=style_strength, scene_overrides=scene_style_overrides, hybrid_components=hybrid_components)
     all_shots = apply_visual_style(all_shots, style_config)
     visual_references = apply_style_to_reference_plan(visual_references, style_config)
+    continuity_report = build_continuity_report(
+        scenes, all_shots, bible_data["characters"], bible_data["environments"]
+    )
     return {"script": script, "scenes": scenes, "shots": all_shots, **bible_data,
             "visual_references": visual_references, "director_plan": director_plan,
-            "visual_style": style_config}
+            "visual_style": style_config, "continuity_report": continuity_report}
 
 
 def main() -> None:
@@ -87,7 +91,7 @@ def main() -> None:
         style_strength=args.style_strength,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan", "visual_style"):
+    for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan", "visual_style", "continuity_report"):
         (args.output_dir / f"{key}.json").write_text(
             json.dumps(result[key], indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
