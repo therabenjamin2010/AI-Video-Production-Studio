@@ -1,5 +1,9 @@
 import unittest
+import tempfile
+import json
+from pathlib import Path
 from production.workflow import build_workflow
+from production.orchestrator import create_state, run_ready_stages
 
 
 class IntegratedWorkflowTests(unittest.TestCase):
@@ -39,6 +43,34 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("voice_cast_approval", stages)
         self.assertEqual(stages["voice_synthesis"]["depends_on"], ["voice_cast_approval"])
         self.assertEqual(stages["voice_cast_approval"]["approval_file"], "approvals/voice-cast.json")
+
+    def test_mock_pipeline_runs_connected_stages_until_human_gate(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            approval = root / "approvals" / "creative.json"
+            approval.parent.mkdir(parents=True)
+            approval.write_text(json.dumps({"approved": True}))
+            workflow = build_workflow({
+                "project_id": "integration-smoke",
+                "title": "Integration Smoke Test",
+                "screenplay": str(repository_root / "examples/sample-screenplay.fountain"),
+                "output_dir": str(root / "build"),
+                "creative_approval_file": str(approval),
+                "backends": {"image": "mock", "video": "mock", "tts": "mock"}
+            })
+            state = run_ready_stages(workflow, create_state(workflow, repository_root), repository_root)
+            self.assertEqual(state["stages"]["storyboard"]["status"], "completed")
+            self.assertEqual(state["stages"]["reference_images"]["status"], "completed")
+            self.assertEqual(state["stages"]["reference_bridge"]["status"], "completed")
+            self.assertEqual(state["stages"]["shot_keyframes"]["status"], "completed")
+            self.assertEqual(state["stages"]["shot_reference_bridge"]["status"], "completed")
+            self.assertEqual(state["stages"]["video_clips"]["status"], "completed")
+            self.assertEqual(state["stages"]["video_review"]["status"], "completed")
+            self.assertEqual(state["stages"]["video_approval"]["status"], "awaiting_approval")
+            manifest = json.loads((root / "build/video_manifest.json").read_text())
+            self.assertEqual(manifest["simulated_count"], manifest["request_count"])
+            self.assertTrue(all(item["status"] == "simulated" for item in manifest["results"]))
 
     def test_invalid_backend_rejected(self):
         with self.assertRaises(ValueError):
