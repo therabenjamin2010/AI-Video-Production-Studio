@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shot Video Generation Job",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["job_id", "project_id", "scene_id", "shot_id", "prompt", "duration_seconds", "width", "height", "fps", "status"],
+  "properties": {
+    "job_id": {"type": "string", "minLength": 1},
+    "project_id": {"type": "string", "minLength": 1},
+    "scene_id": {"type": "string", "minLength": 1},
+    "shot_id": {"type": "string", "minLength": 1},
+    "prompt": {"type": "string", "minLength": 1},
+    "negative_prompt": {"type": "string"},
+    "duration_seconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 600},
+    "width": {"type": "integer", "minimum": 64, "maximum": 4096},
+    "height": {"type": "integer", "minimum": 64, "maximum": 4096},
+    "fps": {"type": "integer", "minimum": 1, "maximum": 120},
+    "seed": {"type": ["integer", "null"], "minimum": 0},
+    "frame_count": {"type": "integer", "minimum": 1},
+    "reference_asset_ids": {"type": "array", "items": {"type": "string"}},
+    "reference_image_filename": {"type": ["string", "null"]},
+    "consistency_profile_id": {"type": ["string", "null"]},
+    "status": {"enum": ["planned", "queued", "generating", "succeeded", "failed", "simulated"]}
+  }
+}
