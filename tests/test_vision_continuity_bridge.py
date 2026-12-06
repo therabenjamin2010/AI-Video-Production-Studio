@@ -49,7 +49,8 @@ class VisionContinuityBridgeTests(unittest.TestCase):
     def test_output_runs_through_film_audit_and_unassigned_detection_requires_review(self):
         result = build_film_continuity_input(self.plan, self.review, {"frame-a": "shot-1"})
         report = audit_film_continuity(result)
-        self.assertEqual(report["summary"]["review_count"], 2)
+        self.assertEqual(report["summary"]["review_count"], 1)
+        self.assertEqual(report["summary"]["pass_count"], 1)
         self.assertIn("unassigned_detection_requires_review",
                       [x["code"] for x in report["results"][0]["issues"]])
 
