@@ -421,3 +421,10 @@ See [Character Detection and Tracking](docs/CHARACTER_TRACKING.md) and [input sc
 A new optional identity-review stage detects faces in approved character portraits and sampled video frames, then compares face embeddings through a pluggable local model adapter. The OpenCV YuNet adapter detects face boxes only; a separately supplied local face-embedding implementation is required for identity matching. Ambiguous and low-confidence matches remain unassigned for human review.
 
 See [Face Identity Matching](docs/FACE_IDENTITY_MATCHING.md) and [input schema](schemas/face-identity-input.schema.json). No face-recognition weights are bundled or downloaded, and CI uses fake adapters rather than claiming real inference. Choose model weights with suitable licensing and calibrate thresholds before production use.
+
+
+## Audio quality control
+
+A local FFprobe/FFmpeg QC stage now checks audio file availability, stream metadata, duration, sample rate, channels, and approximate peak/mean levels. It flags missing streams, possible clipping and near-silent files for review.
+
+See [Audio Quality Control](docs/AUDIO_QUALITY_CONTROL.md) and [manifest schema](schemas/audio-qc-manifest.schema.json). FFmpeg `volumedetect` is not an integrated LUFS/true-peak meter, and no speech, voice-identity, lip-sync or subjective listening assessment is claimed.
