@@ -386,3 +386,16 @@ python -m quality.review build/video_manifest.json build/video_qc_report.json \
 ```
 
 This optional stage requires locally installed FFmpeg/FFprobe, compatible PyTorch/OpenCLIP/Pillow dependencies, and a user-supplied compatible checkpoint. It does not download model weights or execute inference in GitHub Actions.
+
+
+## Temporal motion consistency diagnostics
+
+The optional temporal stage samples adjacent frames and uses OpenCV frame differences plus Farneback optical flow to flag abrupt visual changes and unusually static stretches:
+
+```bash
+python -m quality.temporal_consistency temporal_manifest.json --base-dir . \
+  --samples 15 --cut-threshold 0.38 --freeze-threshold 0.008 \
+  --freeze-window 3 --output build/temporal_consistency_report.json
+```
+
+Install OpenCV locally (`python -m pip install opencv-python`) alongside FFmpeg/FFprobe. This is motion-signal triage, not character or object tracking, face recognition, action understanding or proof of natural motion. Intentional still shots can be flagged and human review remains necessary. See [Temporal Motion Consistency Diagnostics](docs/TEMPORAL_CONSISTENCY.md).
