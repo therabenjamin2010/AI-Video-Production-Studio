@@ -16,5 +16,7 @@
   "approved_voice_cast": "approvals/sample-approved-voice-cast.json",
   "audio_asset_catalog": "examples/audio-asset-catalog.json",
   "generate_missing_audio": false,
-  "delivery_manifest_input": "examples/delivery-manifest.template.json"
+  "delivery_manifest_input": "examples/delivery-manifest.template.json",
+  "visual_reference_approval_file": "approvals/sample-visual-references.json",
+  "audio_approval_file": "approvals/sample-audio-master.json"
 }
