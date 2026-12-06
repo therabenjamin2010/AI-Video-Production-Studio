@@ -60,6 +60,9 @@ class CharacterReviewPackageTests(unittest.TestCase):
 
     def test_sequence_continuity_failure_gates_shot(self):
         result = build_character_review_package(self.plan,
+            film_continuity_report={"results": [
+                {"shot_id": "shot-1", "status": "pass"},
+                {"shot_id": "shot-2", "status": "pass"}]},
             sequence_continuity_report={"shots": [
                 {"shot_id": "shot-1", "status": "review",
                  "reason_codes": ["expected_entity_not_detected"]},
