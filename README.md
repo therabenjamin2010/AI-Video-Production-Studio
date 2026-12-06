@@ -72,12 +72,12 @@ Character-specific voice matching is a required pipeline stage, not an optional 
 
 Each speaking character gets a persistent approved synthetic voice profile. The planned workflow creates voice briefs, auditions voices, checks cast distinctiveness, locks a voice ID and synthesis settings, reuses them across scenes, generates dialogue audio line by line, and checks timing, pronunciation, emotion, completeness, and cross-scene consistency. Original synthetic voices are the default; real-person voice references require appropriate permission and rights.
 
-The profile schema and workflow specification are committed. TTS model integration and automated voice audition/matching are not yet implemented.
+The voice casting and local Piper synthesis adapters are implemented. Actual model execution still requires a local Piper installation and licensed voice models; casting recommendations require human audition and approval.
 
 
 ## Character, environment, voice-brief, and continuity foundation
 
-The screenplay pipeline now also emits draft character bibles, environment bibles, per-character voice briefs, and a scene continuity ledger. These are deterministic scaffolds: unknown physical appearance and set details remain blank for human/AI creative review instead of being invented from names or sluglines. Voice profiles are briefs only; no TTS model is connected and no audio is synthesized.
+The screenplay pipeline now also emits draft character bibles, environment bibles, per-character voice briefs, and a scene continuity ledger. These are deterministic scaffolds: unknown physical appearance and set details remain blank for human/AI creative review instead of being invented from names or sluglines. Voice briefs remain draft metadata until a human approves a catalog match. Approved profiles can be synthesized through the local Piper adapter described below.
 
 The output directory now contains:
 - `characters.json`
@@ -157,3 +157,18 @@ python -m voice.synthesis build/storyboard/scenes.json build/voice_cast.json \\
 ```
 
 For a no-audio validation run, use `--backend mock`. The default requires every voice profile to have status `approved`; `--allow-unapproved` is a development-only override. Piper and model weights must be installed locally and their licenses checked. This adapter does not yet provide expressive emotion control, shot-level timing alignment, mixing or automated audio QC. See [Local Voice Synthesis](docs/VOICE_SYNTHESIS.md).
+
+
+## Audio production timeline and synchronization
+
+The new `audio.timeline` module combines screenplay dialogue, shot durations and the dialogue-audio manifest into a scene-ordered audio timeline. It uses measured WAV durations when available, estimates missing durations transparently, assigns dialogue to a shot by its midpoint, creates planned ambience/music/SFX cue events, and flags dialogue that overruns a scene.
+
+Run after dialogue synthesis (or a mock manifest):
+
+```bash
+python -m audio.timeline build/storyboard/scenes.json \\
+  build/storyboard/shots.json build/dialogue_audio_manifest.json \\
+  --output build/audio_timeline.json
+```
+
+See [Audio Timeline](docs/AUDIO_TIMELINE.md). This stage produces a timing plan, not a mixed soundtrack: sound cue assets, lip-sync, overlapping dialogue, expressive pause editing, loudness normalization and final audio rendering remain future work.
