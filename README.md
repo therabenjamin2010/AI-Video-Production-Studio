@@ -28,3 +28,36 @@ python -m unittest discover -s tests -v
 ```
 
 The sample input is `examples/sample-scene.json`. Tests cover ordering, duration totals, required fields, and invalid input handling. A JSON Schema validator and automated schema-to-code checks are still future work.
+
+
+## Screenplay-to-storyboard pipeline
+
+The first connected pipeline now accepts a Fountain-style or conventionally formatted plain-text screenplay and produces three JSON files: a screenplay record, ordered scene breakdowns, and linked draft storyboard shots.
+
+### Run locally
+
+```bash
+python -m storyboard.pipeline examples/sample-screenplay.fountain \
+  --project-id sample-short-film \
+  --script-id screenplay-v1 \
+  --title "The Last Light" \
+  --output-dir build/storyboard
+```
+
+Optional: `--shots-per-scene 3` fixes the number of draft shots per scene (1–5). If omitted, the planner selects a count based on estimated scene duration.
+
+### Current parser scope and limitations
+
+- Recognizes scene headings beginning with INT., EXT., INT./EXT., I/E, or EST.
+- Extracts uppercase character cues, dialogue, simple parentheticals, action, and common transitions.
+- Derives location, interior/exterior, and basic time-of-day metadata from sluglines.
+- Estimates scene duration from extracted word count; this is only a rough planning estimate.
+- Requires screenplay formatting to follow these conventions. Complex Fountain markup, dual dialogue, extensions, page breaks, and ambiguous uppercase action may need manual correction.
+
+The parser and shot planner are deterministic scaffolding. They do not yet use Claude, another LLM, or any image/video model. Review the parsed JSON before treating it as production-ready.
+
+Run tests with:
+
+```bash
+python -m unittest discover -s tests -v
+```
