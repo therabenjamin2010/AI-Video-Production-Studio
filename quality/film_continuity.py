@@ -115,7 +115,7 @@ def main() -> None:
     args = parser.parse_args()
     report = audit_film_continuity(json.loads(args.input.read_text(encoding="utf-8")))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     s = report["summary"]
     print(f"Audited {s['shot_count']} shots: {s['pass_count']} pass, {s['review_count']} review.")
 
