@@ -55,23 +55,22 @@ class VoiceSynthesisTests(unittest.TestCase):
 
     def test_piper_adapter_validates_and_records_wav_metadata(self):
         import tempfile
-        import textwrap
         from voice.synthesis import synthesize_with_piper
 
         with tempfile.TemporaryDirectory() as folder:
             executable = Path(folder) / "fake-piper"
-            executable.write_text(textwrap.dedent("""\\
-                #!/usr/bin/env python3
-                import sys, wave
-                args = sys.argv
-                target = args[args.index("--output_file") + 1]
-                with wave.open(target, "wb") as wav:
-                    wav.setnchannels(1)
-                    wav.setsampwidth(2)
-                    wav.setframerate(16000)
-                    wav.writeframes(b"\\x00\\x00" * 8000)
-                sys.stdin.read()
-            """))
+            script = (
+                "#!/usr/bin/env python3\n"
+                "import sys, wave\n"
+                "target = sys.argv[sys.argv.index('--output_file') + 1]\n"
+                "with wave.open(target, 'wb') as wav:\n"
+                "    wav.setnchannels(1)\n"
+                "    wav.setsampwidth(2)\n"
+                "    wav.setframerate(16000)\n"
+                "    wav.writeframes(bytes(16000))\n"
+                "sys.stdin.read()\n"
+            )
+            executable.write_text(script)
             executable.chmod(0o755)
             request = {"dialogue_id": "scene-1-mara-001", "voice_profile_id": "voice-mara",
                        "model_name": "fake-model.onnx", "text": "Hello",
@@ -81,7 +80,6 @@ class VoiceSynthesisTests(unittest.TestCase):
             self.assertEqual(result["duration_seconds"], 0.5)
             self.assertEqual(result["sample_rate"], 16000)
             self.assertEqual(result["channels"], 1)
-
 
 
 if __name__ == "__main__":
