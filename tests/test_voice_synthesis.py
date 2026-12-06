@@ -54,7 +54,6 @@ class VoiceSynthesisTests(unittest.TestCase):
 
 
     def test_piper_adapter_validates_and_records_wav_metadata(self):
-        import os
         import tempfile
         import textwrap
         from voice.synthesis import synthesize_with_piper
