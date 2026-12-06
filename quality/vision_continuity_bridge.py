@@ -37,8 +37,9 @@ def build_film_continuity_input(expected_plan: dict[str, Any],
     mapping = asset_to_shot or {}
     if not isinstance(mapping, dict):
         raise ValueError("asset_to_shot must be an object")
-    observed_by_shot: dict[str, list[dict[str, Any]]] = {}
+    observed_by_shot: dict[str, dict[str, dict[str, Any]]] = {}
     unassigned_by_shot: dict[str, int] = {}
+    duplicate_by_shot: dict[str, int] = {}
     seen_assets: set[str] = set()
     for result in reviewed_results:
         if not isinstance(result, dict):
@@ -53,7 +54,8 @@ def build_film_continuity_input(expected_plan: dict[str, Any],
         detections = result.get("observed_entities", [])
         if not isinstance(detections, list):
             raise ValueError(f"{asset_id}: observed_entities must be a list")
-        observed, unassigned = [], 0
+        observed_for_asset: set[str] = set()
+        unassigned = 0
         for detection in detections:
             if not isinstance(detection, dict):
                 raise ValueError(f"{asset_id}: each observed detection must be an object")
@@ -61,22 +63,32 @@ def build_film_continuity_input(expected_plan: dict[str, Any],
             if not entity_id:
                 unassigned += 1
                 continue
-            observed.append({
-                "entity_id": entity_id,
-                "detection_id": detection.get("detection_id"),
-                "class_name": detection.get("class_name"),
-                "bbox": detection.get("bbox"),
-                "confidence": detection.get("confidence"),
+            if entity_id in observed_for_asset:
+                duplicate_by_shot[shot_id] = duplicate_by_shot.get(shot_id, 0) + 1
+                continue
+            observed_for_asset.add(entity_id)
+            entity_map = observed_by_shot.setdefault(shot_id, {})
+            record = entity_map.setdefault(entity_id, {
+                "entity_id": entity_id, "detection_ids": [], "detections": [],
                 "identity_assignment": "human_approved"
             })
-        observed_by_shot.setdefault(shot_id, []).extend(observed)
+            detection_id = detection.get("detection_id")
+            if detection_id:
+                record["detection_ids"].append(detection_id)
+            record["detections"].append({
+                "detection_id": detection_id,
+                "class_name": detection.get("class_name"),
+                "bbox": detection.get("bbox"),
+                "confidence": detection.get("confidence")
+            })
         unassigned_by_shot[shot_id] = unassigned_by_shot.get(shot_id, 0) + unassigned
 
     shots = []
     for shot_id, original in shot_by_id.items():
         shot = dict(original)
-        shot["observed_entities"] = observed_by_shot.get(shot_id, [])
+        shot["observed_entities"] = list(observed_by_shot.get(shot_id, {}).values())
         shot["unassigned_detection_count"] = unassigned_by_shot.get(shot_id, 0)
+        shot["duplicate_entity_detection_count"] = duplicate_by_shot.get(shot_id, 0)
         shots.append(shot)
     return {
         "schema_version": "1.0.0",
