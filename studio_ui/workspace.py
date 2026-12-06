@@ -46,7 +46,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
             if not isinstance(result, dict):
                 continue
             request = requests.get(result.get("job_id"), {})
-            raw = result.get("output_uri") or result.get("path") or result.get("local_path")
+            raw = result.get("output_uri") or result.get("path") or result.get("local_path") or result.get("audio_file")
             local = _local_media(root, raw)
             if not local:
                 continue
@@ -54,13 +54,14 @@ def build_workspace(root: Path) -> dict[str, Any]:
             assets.append({
                 "asset_id": str(result.get("asset_id") or result.get("job_id") or local),
                 "job_id": result.get("job_id"), "kind": kind, "category": request.get("subject_type") or category,
-                "subject_id": subject, "label": request.get("subject_name") or request.get("shot_id") or subject or Path(local).name,
+                "subject_id": subject, "label": request.get("subject_name") or request.get("shot_id") or request.get("character_id") or subject or Path(local).name,
                 "status": result.get("status", "unknown"), "path": local,
                 "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream"
             })
     collect("reference_image_manifest.json", "reference", "reference")
     collect("keyframe_manifest.json", "keyframe", "shot")
     collect("video_manifest_local.json", "video", "shot")
+    collect("dialogue_audio_manifest.json", "audio", "dialogue")
     # Bridge manifests carry subject IDs and local file paths for generated references.
     for manifest_path, kind in [("character_reference_map.json", "reference"), ("shot_reference_map.json", "keyframe")]:
         data = _read(root, manifest_path)
