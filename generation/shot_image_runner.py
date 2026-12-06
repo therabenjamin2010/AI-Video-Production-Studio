@@ -87,7 +87,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("build/keyframe_manifest.json"))
     args = parser.parse_args()
     shots = json.loads(args.shots.read_text(encoding="utf-8"))
-    reference_map = json.loads(args.reference_map.read_text(encoding="utf-8")) if args.reference_map else None
+    reference_doc = json.loads(args.reference_map.read_text(encoding="utf-8")) if args.reference_map else None
+    reference_map = reference_doc.get("reference_map", reference_doc) if reference_doc else None
     adapter: ImageGenerationAdapter = MockImageAdapter() if args.backend == "mock" else ComfyUIImageAdapter(
         server=args.server, checkpoint=args.checkpoint, steps=args.steps, cfg=args.cfg
     )
