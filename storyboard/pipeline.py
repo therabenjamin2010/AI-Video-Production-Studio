@@ -11,6 +11,7 @@ from storyboard.screenplay_parser import parse_screenplay
 from continuity.bible import build_bibles_and_continuity
 from visuals.references import build_visual_reference_plan
 from production.director import build_director_plan
+from production.visual_styles import apply_visual_style, build_visual_style, STYLE_PRESETS
 
 
 def screenplay_to_storyboard(
@@ -20,6 +21,11 @@ def screenplay_to_storyboard(
     title: str,
     default_scene_seconds: float = 30.0,
     shots_per_scene: int | None = None,
+    visual_style: str = "balanced_hybrid",
+    custom_style_description: str | None = None,
+    style_strength: float = 1.0,
+    scene_style_overrides: dict[str, str] | None = None,
+    hybrid_components: list[str] | None = None,
 ) -> dict[str, Any]:
     """Parse screenplay text and create a draft shot plan for every scene."""
     script, scenes = parse_screenplay(
@@ -70,7 +76,7 @@ def main() -> None:
         shots_per_scene=args.shots_per_scene,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan"):
+    for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan", "visual_style"):
         (args.output_dir / f"{key}.json").write_text(
             json.dumps(result[key], indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
