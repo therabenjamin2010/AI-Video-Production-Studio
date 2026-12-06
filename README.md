@@ -198,3 +198,15 @@ python -m audio.timeline build/storyboard/scenes.json \
 See [Automated Sound Design](docs/SOUND_DESIGN.md), [Audio Asset Catalog Schema](schemas/audio-asset-catalog.schema.json), and the [sample catalog](examples/audio-asset-catalog.json).
 
 **Scope:** This is automatic local-asset selection, not generative audio synthesis. The referenced sound files must be supplied locally; catalog license declarations must be checked by the operator. Mood inference is currently rule-based. Automatic music looping, crossfades, dialogue ducking, mixing, mastering and AI-generated bespoke audio remain future work.
+
+
+## Automatic audio mixing and rendering
+
+The new `audio.mixer` stage uses a locally installed FFmpeg binary to combine the synchronized dialogue, selected music, ambience and sound effects into one WAV or MP3. It applies relative track levels, loops background score to cover its planned scene, ducks music under dialogue with side-chain compression, and applies a limiter/loudness target.
+
+```bash
+python -m audio.mixer build/audio_timeline.json \
+  --output build/final_audio.wav
+```
+
+Install FFmpeg separately. Use `--no-ducking` to disable dialogue ducking or `--strict-assets` to fail when referenced files are missing. See [Automatic Audio Mixing](docs/AUDIO_MIXING.md). This is an automated first mix and still needs listening review; advanced mastering and detailed spatial processing are future work.
