@@ -122,7 +122,7 @@ This creates landscape, vertical and square derivatives. Center-crop is availabl
 Create an input manifest using `examples/delivery-manifest.template.json`, listing the final masters, exports, subtitles, artwork and other assets with their declared provenance/license metadata:
 
 ```bash
-python -m production.delivery examples/delivery-manifest.json \
+python -m production.delivery examples/delivery-manifest.template.json \
   --base-dir . --output build/delivery_manifest.json
 ```
 
