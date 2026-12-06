@@ -1,0 +1,43 @@
+# Detection-to-film continuity bridge
+
+This bridge connects three explicit steps: a local detector report, a named
+human review mapping detections to screenplay entity IDs, and the ordered
+film-level continuity audit.
+
+## Workflow
+
+1. Create an expected shot plan with `shot_id`, `sequence` and
+   `expected_entities` (including any known wardrobe, hairstyle, prop and
+   context metadata).
+2. Run `quality.local_vision` on keyframes.
+3. Apply `apply_human_identity_review` to map detections to stable screenplay
+   entity IDs. The detector itself never assigns character identity.
+4. Call `build_film_continuity_input` to join the reviewed observations to the
+   expected shot plan.
+5. Run `quality.film_continuity.audit_film_continuity` or write the bridge
+   output to JSON and use the existing CLI.
+
+Example:
+
+```python
+from quality.local_vision import apply_human_identity_review
+from quality.vision_continuity_bridge import build_film_continuity_input
+from quality.film_continuity import audit_film_continuity
+
+reviewed = apply_human_identity_review(detection_report, review_document)
+audit_input = build_film_continuity_input(
+    expected_shot_plan, reviewed,
+    asset_to_shot={"keyframe-001": "shot-001"}
+)
+report = audit_film_continuity(audit_input)
+```
+
+By default, a keyframe `asset_id` must equal its `shot_id`. Supply
+`asset_to_shot` when they differ. Every expected shot remains in the output,
+even if it has no matching detection result, so missing observations cannot
+silently disappear. Unassigned detections are counted and cause a review issue;
+they are never guessed to be a screenplay entity.
+
+This bridge does not infer clothing, hairstyles, props, locations or identity
+from pixels. The film audit compares the expected metadata with only the
+human-approved entity observations supplied here.
