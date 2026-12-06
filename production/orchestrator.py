@@ -1,12 +1,16 @@
 """Dependency-aware production workflow planning and safe stage execution."""
 from __future__ import annotations
-import argparse, json, subprocess
+import argparse
+import json
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
 
 def load_config(path: Path) -> dict[str, Any]:
     config = json.loads(path.read_text(encoding="utf-8"))
@@ -28,19 +32,29 @@ def load_config(path: Path) -> dict[str, Any]:
         unknown = set(stage.get("depends_on", [])) - known
         if unknown:
             raise ValueError(f"{stage['id']}: unknown dependencies: {sorted(unknown)}")
+        approval = stage.get("approval_file")
+        if approval is not None and (not isinstance(approval, str) or not approval.strip()):
+            raise ValueError(f"{stage['id']}: approval_file must be a non-empty path")
     _assert_acyclic(stages)
     return config
+
 
 def _assert_acyclic(stages: list[dict[str, Any]]) -> None:
     graph = {s["id"]: s.get("depends_on", []) for s in stages}
     visiting, visited = set(), set()
     def visit(node: str) -> None:
-        if node in visiting: raise ValueError(f"dependency cycle includes {node}")
-        if node in visited: return
+        if node in visiting:
+            raise ValueError(f"dependency cycle includes {node}")
+        if node in visited:
+            return
         visiting.add(node)
-        for dep in graph[node]: visit(dep)
-        visiting.remove(node); visited.add(node)
-    for node in graph: visit(node)
+        for dep in graph[node]:
+            visit(dep)
+        visiting.remove(node)
+        visited.add(node)
+    for node in graph:
+        visit(node)
+
 
 def assess_stages(config: dict[str, Any], root: Path = Path(".")) -> list[dict[str, Any]]:
     records, statuses = [], {}
@@ -49,66 +63,101 @@ def assess_stages(config: dict[str, Any], root: Path = Path(".")) -> list[dict[s
         missing_deps = [d for d in stage.get("depends_on", []) if statuses.get(d) != "completed"]
         missing_inputs = [p for p in stage.get("inputs", []) if not (root / p).is_file()]
         outputs_exist = bool(stage.get("outputs")) and all((root / p).is_file() for p in stage["outputs"])
-        if outputs_exist: status = "completed"
-        elif missing_deps or missing_inputs: status = "blocked"
-        elif stage.get("command"): status = "ready"
-        else: status = "needs_configuration"
+        approval_file = stage.get("approval_file")
+        approval_missing = bool(approval_file and not (root / approval_file).is_file())
+        if missing_deps or missing_inputs:
+            status = "blocked"
+        elif approval_missing:
+            status = "awaiting_approval"
+        elif outputs_exist:
+            status = "completed"
+        elif stage.get("command"):
+            status = "ready"
+        elif approval_file:
+            status = "completed"
+        else:
+            status = "needs_configuration"
         statuses[sid] = status
-        records.append({"id": sid, "name": stage.get("name", sid), "status": status,
-                        "depends_on": stage.get("depends_on", []), "missing_dependencies": missing_deps,
-                        "missing_inputs": missing_inputs, "outputs": stage.get("outputs", []),
-                        "has_command": bool(stage.get("command"))})
+        records.append({
+            "id": sid, "name": stage.get("name", sid), "status": status,
+            "depends_on": stage.get("depends_on", []), "missing_dependencies": missing_deps,
+            "missing_inputs": missing_inputs, "outputs": stage.get("outputs", []),
+            "has_command": bool(stage.get("command")), "approval_file": approval_file,
+            "approval_missing": approval_missing,
+        })
     return records
 
+
 def create_state(config: dict[str, Any], root: Path = Path(".")) -> dict[str, Any]:
-    return {"schema_version":"1.0.0", "project_id":config.get("project_id","untitled"),
-            "created_at":_now(), "updated_at":_now(),
-            "stages":{r["id"]:{"status":r["status"],"attempts":0,"last_started_at":None,
-                "last_finished_at":None,"exit_code":None,"error":None} for r in assess_stages(config,root)}}
+    return {"schema_version": "1.0.0", "project_id": config.get("project_id", "untitled"),
+            "created_at": _now(), "updated_at": _now(),
+            "stages": {r["id"]: {"status": r["status"], "attempts": 0,
+                "last_started_at": None, "last_finished_at": None,
+                "exit_code": None, "error": None} for r in assess_stages(config, root)}}
+
 
 def run_ready_stages(config: dict[str, Any], state: dict[str, Any], root: Path = Path("."),
                      retry_failed: bool = False, force: bool = False) -> dict[str, Any]:
-    """Run configured argv commands without a shell; each stage runs at most once per invocation."""
+    """Run ready argv commands without a shell; never bypass approval or missing inputs."""
     for stage in config["stages"]:
-        sid = stage["id"]; record = state["stages"].setdefault(sid, {"attempts":0})
+        sid = stage["id"]
+        record = state["stages"].setdefault(sid, {"attempts": 0})
+        assessment = next(x for x in assess_stages(config, root) if x["id"] == sid)
+        if record.get("status") == "failed" and not retry_failed:
+            continue
+        if assessment["status"] == "completed":
+            record["status"] = "completed"
+            continue
+        if assessment["status"] != "ready":
+            record["status"] = assessment["status"]
+            continue
         if not stage.get("command"):
-            record["status"]="needs_configuration"; continue
-        if record.get("status")=="failed" and not retry_failed: continue
-        assessment = next(x for x in assess_stages(config,root) if x["id"]==sid)
-        if assessment["status"]=="completed" and not force:
-            record["status"]="completed"; continue
-        if assessment["status"]!="ready" and not force:
-            record["status"]=assessment["status"]; continue
-        record.update(status="running",attempts=record.get("attempts",0)+1,
-                      last_started_at=_now(),last_finished_at=None,error=None,exit_code=None)
+            record["status"] = "needs_configuration"
+            continue
+        record.update(status="running", attempts=record.get("attempts", 0) + 1,
+                      last_started_at=_now(), last_finished_at=None, error=None, exit_code=None)
         try:
-            result=subprocess.run(stage["command"],cwd=root,capture_output=True,text=True,check=False)
-            record.update(status="completed" if result.returncode==0 else "failed",
-                exit_code=result.returncode,last_finished_at=_now(),
-                error=None if result.returncode==0 else result.stderr[-4000:])
+            result = subprocess.run(stage["command"], cwd=root, capture_output=True,
+                                    text=True, check=False)
+            record.update(status="completed" if result.returncode == 0 else "failed",
+                          exit_code=result.returncode, last_finished_at=_now(),
+                          stdout=result.stdout[-4000:],
+                          error=None if result.returncode == 0 else result.stderr[-4000:])
         except OSError as exc:
-            record.update(status="failed",exit_code=None,last_finished_at=_now(),error=str(exc))
-        state["updated_at"]=_now()
-    for item in assess_stages(config,root):
-        record=state["stages"].setdefault(item["id"],{})
-        if item["status"]=="completed": record["status"]="completed"
-        elif record.get("status") not in {"failed","running"}: record["status"]=item["status"]
-    state["updated_at"]=_now()
+            record.update(status="failed", exit_code=None, last_finished_at=_now(), error=str(exc))
+        state["updated_at"] = _now()
+    for item in assess_stages(config, root):
+        record = state["stages"].setdefault(item["id"], {})
+        if item["status"] == "completed":
+            record["status"] = "completed"
+        elif record.get("status") not in {"failed", "running"}:
+            record["status"] = item["status"]
+    state["updated_at"] = _now()
     return state
 
-def main() -> None:
-    p=argparse.ArgumentParser(description="Plan, inspect and run configured film-production stages.")
-    p.add_argument("config",type=Path); p.add_argument("--state",type=Path,default=Path("build/production_state.json"))
-    p.add_argument("--root",type=Path,default=Path(".")); p.add_argument("--run",action="store_true")
-    p.add_argument("--retry-failed",action="store_true"); p.add_argument("--force",action="store_true")
-    a=p.parse_args(); config=load_config(a.config)
-    state=json.loads(a.state.read_text(encoding="utf-8")) if a.state.exists() else create_state(config,a.root)
-    if a.run: state=run_ready_stages(config,state,a.root,a.retry_failed,a.force)
-    else:
-        for item in assess_stages(config,a.root): state["stages"].setdefault(item["id"],{}).update(status=item["status"])
-    a.state.parent.mkdir(parents=True,exist_ok=True)
-    a.state.write_text(json.dumps(state,indent=2)+"\n",encoding="utf-8")
-    for item in assess_stages(config,a.root): print(f"{item['status']:20} {item['id']}: {item['name']}")
-    print(f"State saved to {a.state}")
 
-if __name__=="__main__": main()
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Plan, inspect and run configured film-production stages.")
+    parser.add_argument("config", type=Path)
+    parser.add_argument("--state", type=Path, default=Path("build/production_state.json"))
+    parser.add_argument("--root", type=Path, default=Path("."))
+    parser.add_argument("--run", action="store_true")
+    parser.add_argument("--retry-failed", action="store_true")
+    parser.add_argument("--force", action="store_true", help="Deprecated; approvals and dependencies are never bypassed.")
+    args = parser.parse_args()
+    config = load_config(args.config)
+    state = json.loads(args.state.read_text(encoding="utf-8")) if args.state.exists() else create_state(config, args.root)
+    if args.run:
+        state = run_ready_stages(config, state, args.root, args.retry_failed, args.force)
+    else:
+        for item in assess_stages(config, args.root):
+            state["stages"].setdefault(item["id"], {}).update(status=item["status"])
+    args.state.parent.mkdir(parents=True, exist_ok=True)
+    args.state.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    for item in assess_stages(config, args.root):
+        print(f"{item['status']:20} {item['id']}: {item['name']}")
+    print(f"State saved to {args.state}")
+
+
+if __name__ == "__main__":
+    main()
