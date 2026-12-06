@@ -27,12 +27,13 @@ Run again after supplying missing files or approvals. Failed stages are not sile
 2. **Creative approval** blocks generation until the operator supplies the configured approval JSON file.
 3. **Visual references** generates character/environment/prop reference candidates. The asset bridge downloads successful ComfyUI results and uploads them into the ComfyUI input folder, creating a subject-to-filename map.
 4. **Shot keyframes** receives the reference map. Successful keyframes are transferred back into ComfyUI input and mapped by shot ID.
-5. **Video generation** receives the shot-specific reference map. The custom ComfyUI video workflow must expose a compatible reference-image binding.
-6. **Video QC and review** inspect technical media and create a human review queue. A separate approval file gates assembly.
-7. **Voice casting** can optionally rank the local TTS catalog against each character brief. The human audition decision file is applied by \`voice.approve_cast\`; only approved profiles can proceed to synthesis.
-8. **Sound design** matches scene music, ambience and SFX against the local licensed catalog. Optional MOSS and ACE-Step adapters can generate unmatched assets.
-9. **Audio timeline and mix** join dialogue, music, ambience and effects, create subtitles, duck music under dialogue and render a master audio file.
-10. **Audio QC, film assembly, exports and delivery** inspect audio, assemble real video clips with the audio master and subtitles, create landscape/vertical/square exports and produce a hash/provenance manifest.
+5. **Visual-reference approval** is required for real ComfyUI reference images before keyframes are produced.
+6. **Video generation** receives the shot-specific reference map. The custom ComfyUI video workflow must expose a compatible reference-image binding.
+7. **Video QC and review** inspect technical media and create a human review queue. A separate approval file gates assembly. The final audio master also has a listening-approval gate after technical QC.
+8. **Voice casting** can optionally rank the local TTS catalog against each character brief. The human audition decision file is applied by \`voice.approve_cast\`; only approved profiles can proceed to synthesis.
+9. **Sound design** matches scene music, ambience and SFX against the local licensed catalog. Optional MOSS and ACE-Step adapters can generate unmatched assets.
+10. **Audio timeline and mix** join dialogue, music, ambience and effects, create subtitles, duck music under dialogue and render a master audio file.
+11. **Audio QC and listening approval**, film assembly, exports and delivery inspect audio, assemble real video clips with the audio master and subtitles, create landscape/vertical/square exports and produce a hash/provenance manifest.
 
 ## Human approval files
 
