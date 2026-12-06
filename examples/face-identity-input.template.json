@@ -1,0 +1,22 @@
+{
+  "references": [
+    {
+      "character_id": "character-001",
+      "path": "assets/references/character-001-approved.png"
+    },
+    {
+      "character_id": "character-002",
+      "path": "assets/references/character-002-approved.png"
+    }
+  ],
+  "frames": [
+    {
+      "timestamp_seconds": 0.5,
+      "path": "build/sampled_frames/shot-001/frame-0001.png"
+    },
+    {
+      "timestamp_seconds": 1.5,
+      "path": "build/sampled_frames/shot-001/frame-0002.png"
+    }
+  ]
+}
