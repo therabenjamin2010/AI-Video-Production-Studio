@@ -78,7 +78,7 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
     if correction_item is not None:
         correction_item["execution_status"] = "attempt_started"
         correction_item["execution_job_id"] = request.job_id
-        correction_path.write_text(json.dumps(correction_doc, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        correction_path.write_text(json.dumps(correction_doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     try:
         result = engine.generate(request).to_dict()
     except Exception as exc:
