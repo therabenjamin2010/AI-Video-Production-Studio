@@ -128,7 +128,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         video_cmd, [p("storyboard/shots.json")] +
         ([p("shot_reference_map.json")] if video_backend == "comfyui-workflow" else []),
         [p("video_manifest.json")] if video_cmd else [],
-        ["shot_reference_bridge"])
+        ["shot_visual_qc"])
     add("video_localize", "Download successful generated clips into local project storage",
         [python, "-m", "generation.video_asset_bridge", p("video_manifest.json"),
          "--server", server, "--output-dir", p("video_assets"),
