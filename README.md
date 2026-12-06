@@ -442,3 +442,7 @@ See [Delivery and Provenance](docs/DELIVERY_AND_PROVENANCE.md) and [delivery inp
 The export stage renders reviewed masters into 16:9 landscape 1080p, 9:16 vertical 1080p and 1:1 square 1080p files. It defaults to a full-frame pad strategy; center-crop mode is available but requires manual reframing review.
 
 See [Multi-Format Export](docs/MULTI_FORMAT_EXPORT.md). Subject-aware reframing, platform-specific upload, captions reflow and publication automation are not part of this local FFmpeg export stage.
+
+## Complete production workflow
+
+See the [End-to-End Production Workflow](docs/END_TO_END_WORKFLOW.md) for the ordered local process from screenplay parsing through character/voice setup, visual and video generation, sound design, quality control, film assembly, aspect-ratio exports and delivery provenance. It also distinguishes tested software contracts from model inference that still requires local weights and compatible compute.
