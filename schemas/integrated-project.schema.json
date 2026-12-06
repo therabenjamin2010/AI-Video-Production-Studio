@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Integrated Production Project Configuration",
+  "type": "object",
+  "required": [
+    "project_id",
+    "screenplay"
+  ],
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "screenplay": {
+      "type": "string",
+      "minLength": 1
+    },
+    "script_id": {
+      "type": "string"
+    },
+    "output_dir": {
+      "type": "string"
+    },
+    "visual_style": {
+      "type": "string"
+    },
+    "style_strength": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "backends": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "enum": [
+            "mock",
+            "comfyui"
+          ]
+        },
+        "video": {
+          "enum": [
+            "mock",
+            "comfyui-workflow"
+          ]
+        },
+        "tts": {
+          "enum": [
+            "mock",
+            "piper"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "comfyui_server": {
+      "type": "string"
+    },
+    "image_checkpoint": {
+      "type": "string"
+    },
+    "video_workflow_template": {
+      "type": "string"
+    },
+    "approved_voice_cast": {
+      "type": "string"
+    },
+    "voice_catalog": {
+      "type": "string"
+    },
+    "voice_approval_file": {
+      "type": "string"
+    },
+    "piper_executable": {
+      "type": "string"
+    },
+    "audio_asset_catalog": {
+      "type": "string"
+    },
+    "generate_missing_audio": {
+      "type": "boolean"
+    },
+    "sfx_backend": {
+      "enum": [
+        "moss",
+        "mock"
+      ]
+    },
+    "sfx_device": {
+      "type": "string"
+    },
+    "music_backend": {
+      "enum": [
+        "none",
+        "acestep",
+        "mock"
+      ]
+    },
+    "acestep_server": {
+      "type": "string"
+    },
+    "creative_approval_file": {
+      "type": "string"
+    },
+    "video_approval_file": {
+      "type": "string"
+    },
+    "delivery_manifest_input": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}
