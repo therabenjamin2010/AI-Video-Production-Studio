@@ -12,6 +12,23 @@ python -m studio_ui.server
 
 Open `http://127.0.0.1:8765` in a browser. The dashboard uses only the Python standard library; the existing production engines and their optional local dependencies are installed separately.
 
+## Launch from GitHub Codespaces
+
+The repository includes a private-port Codespaces configuration for browser use from another device:
+
+1. Open the repository on GitHub and create a Codespace from the `main` branch.
+2. Wait for the development container to finish building. The dashboard starts automatically and forwards port `8765) privately.
+3. In the Codespaces terminal, run:
+
+   ```bash
+   cat /tmp/ai-video-studio-ui.log
+   ```
+
+4. Copy the generated access token from the terminal log.
+5. Open the forwarded **AI Video Production Studio** port from the Ports panel and paste the token into the dashboard's Connection section.
+
+The Codespaces port is configured as private. Do not change it to public or share the token. Codespaces compute and usage are subject to GitHub account limits and billing settings.
+
 ## Create a project
 
 1. Enter a project ID and film title.
