@@ -30,6 +30,7 @@ def build_audio_timeline(
     shots: list[dict[str, Any]],
     audio_manifest: dict[str, Any],
     words_per_minute: float = 145.0,
+    sound_design_plan: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Place dialogue and shot sound cues on a sequential project timeline.
 
@@ -154,6 +155,15 @@ def build_audio_timeline(
         })
         scene_cursor += scene_duration
 
+    if sound_design_plan is not None:
+        # Replace cue-only placeholders with matched/unmatched sound-design events.
+        events = [event for event in events if event["kind"] == "dialogue"]
+        for cue in sound_design_plan.get("events", []):
+            item = dict(cue)
+            item["track_id"] = "{}-{}".format(item.get("kind", "audio"), _slug(item.get("scene_id", "scene")))
+            events.append(item)
+        warnings.extend(sound_design_plan.get("warnings", []))
+
     events.sort(key=lambda x: (x["start_seconds"], x["track_id"], x["event_id"]))
     return {
         "schema_version": "1.0.0", "timeline_type": "audio",
@@ -164,7 +174,7 @@ def build_audio_timeline(
         "notes": [
             "Dialogue uses measured WAV durations when present; otherwise duration is estimated from text.",
             "Dialogue lines are sequenced in screenplay order; overlaps and performance pauses require editorial review.",
-            "Ambience, sound effects and music are cue plans only until licensed audio assets are supplied.",
+            "Sound-design events use matched local files when a sound-design plan is supplied; otherwise they remain cue plans.",
             "Shot assignment uses the dialogue midpoint and is a timing aid, not lip-sync analysis.",
         ],
     }
@@ -177,11 +187,13 @@ def main() -> None:
     parser.add_argument("audio_manifest", type=Path)
     parser.add_argument("--output", type=Path, default=Path("build/audio_timeline.json"))
     parser.add_argument("--words-per-minute", type=float, default=145.0)
+    parser.add_argument("--sound-design-plan", type=Path, help="Optional output from audio.sound_design")
     args = parser.parse_args()
     scenes = json.loads(args.scenes.read_text(encoding="utf-8"))
     shots = json.loads(args.shots.read_text(encoding="utf-8"))
     manifest = json.loads(args.audio_manifest.read_text(encoding="utf-8"))
-    timeline = build_audio_timeline(scenes, shots, manifest, args.words_per_minute)
+    sound_plan = json.loads(args.sound_design_plan.read_text(encoding="utf-8")) if args.sound_design_plan else None
+    timeline = build_audio_timeline(scenes, shots, manifest, args.words_per_minute, sound_plan)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(timeline, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Created {len(timeline['events'])} audio events across "
