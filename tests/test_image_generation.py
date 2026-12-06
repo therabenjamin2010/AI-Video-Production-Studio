@@ -20,6 +20,8 @@ class ImageGenerationTests(unittest.TestCase):
         asset.update({"reference_image_filename": "mara-approved.png", "reference_strength": 0.4,
                       "lora_name": "mara.safetensors", "consistency_profile_id": "mara-v1",
                       "input_reference_asset_ids": ["ref-mara"]})
+        self.plan["consistency_profiles"] = [{"profile_id": "mara-v1", "subject_id": "mara",
+            "identity_lock": ["same approved Mara identity"]}]
         manifest = run_image_generation(self.plan, MockImageAdapter())
         request = manifest["requests"][0]
         self.assertEqual(request["reference_image_filename"], "mara-approved.png")
