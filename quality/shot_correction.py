@@ -52,6 +52,12 @@ def _correction_for(code: str, sequence: dict[str, Any] | None) -> dict[str, Any
     if code == "region_appearance_mismatch":
         return {"issue": code, "suggested_action": "Inspect the reported region and its best-matching approved reference. Correct only that face, hairstyle, wardrobe, prop or environment region; retain all passing regions.",
                 "preserve": ["all passing appearance regions", "approved reference assets", "shot composition"]}
+    if code == "semantic_visual_review":
+        return {"issue": code, "suggested_action": "Inspect the semantic similarity evidence and compare the generated frame with the approved reference and shot intent. Similarity is a broad visual signal, not proof of a character or object mismatch.",
+                "preserve": ["approved reference assets", "intended scene content and composition", "all passing continuity constraints"]}
+    if code == "technical_image_issue":
+        return {"issue": code, "suggested_action": "Check the source image dimensions, file integrity and export path first. Prefer repairing a technical file or export problem over regenerating the creative image.",
+                "preserve": ["original creative prompt", "approved references and generation settings"]}
     if code == "technical_video_issue":
         return {"issue": code, "suggested_action": "Inspect the reported video stream or resolution issue. Prefer a technical export or encoding fix; do not regenerate visual content unless the source frames themselves are defective.",
                 "preserve": ["approved visual content", "shot composition and continuity", "source keyframes"]}
@@ -162,6 +168,13 @@ def build_shot_correction_plan(review_package: dict[str, Any],
         visual_record = visual_by_asset.get(str(item.get("asset_id")))
         if visual_record:
             codes.extend(visual_record.get("reason_codes") or [])
+            checks = visual_record.get("checks") or {}
+            semantic = checks.get("semantic") or {}
+            if semantic.get("status") not in {None, "not_enabled", "pass", "technical_pass", "inspected", "success", "succeeded"}:
+                evidence_codes.append("semantic_visual_review")
+            technical = checks.get("technical") or {}
+            if technical.get("status") in {"failed", "blocked"}:
+                evidence_codes.append("technical_image_issue")
         if "abrupt_visual_change_suspected" in temporal_codes:
             evidence_codes.append("abrupt_visual_change_suspected")
         if "low_visual_change_stretch" in temporal_codes:
