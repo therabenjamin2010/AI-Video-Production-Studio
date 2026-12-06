@@ -29,7 +29,8 @@ class ShotCorrectionTests(unittest.TestCase):
         seq = {"shots": [{"shot_id": "shot-1", "reason_codes": ["region_appearance_requires_review"],
             "region_checks": [{"entity_id": "hero", "region_type": "wardrobe", "status": "review"}]}]}
         plan = build_shot_correction_plan(self.review, seq)
-        correction = plan["corrections"][0]["corrections"][0]
+        correction = next(x for x in plan["corrections"][0]["corrections"]
+                          if x["issue"] == "region_appearance_requires_review")
         self.assertEqual(correction["region_checks"][0]["region_type"], "wardrobe")
         self.assertIn("correct only the mismatching region", correction["suggested_action"])
 
