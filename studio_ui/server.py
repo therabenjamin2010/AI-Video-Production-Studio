@@ -99,7 +99,7 @@ def build_shot_corrections(root: Path) -> dict[str, Any]:
     plan = build_shot_correction_plan(review, sequence, character, visual, face, regions, temporal, video)
     output = _safe_relative(root, "build/shot_correction_plan.json")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"output_path": "build/shot_correction_plan.json",
             "summary": plan["summary"],
             "message": f"Built {plan['summary']['correction_count']} evidence-linked correction brief(s). No prompts or media were changed."}
