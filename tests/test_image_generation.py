@@ -27,7 +27,29 @@ class ImageGenerationTests(unittest.TestCase):
         self.assertEqual(request["lora_name"], "mara.safetensors")
         self.assertEqual(request["consistency_profile_id"], "mara-v1")
         self.assertEqual(request["reference_asset_ids"], ["ref-mara"])
-
+    def test_profile_applies_character_and_wardrobe_locks(self):
+        self.plan["consistency_profiles"] = [{
+            "profile_id": "mara-v1", "subject_id": "mara",
+            "identity_lock": ["same oval face", "same dark brown eyes"],
+            "wardrobe_lock": ["dark green coat", "silver pendant"],
+            "negative_constraints": ["different face", "new clothing"],
+            "reference_image_filename": "mara-approved.png",
+            "reference_asset_ids": ["ref-mara"]}]
+        self.plan["assets"][0]["consistency_profile_id"] = "mara-v1"
+        request = build_image_requests(self.plan)[0]
+        self.assertIn("same oval face", request.prompt)
+        self.assertIn("dark green coat", request.prompt)
+        self.assertIn("different face", request.negative_prompt)
+        self.assertEqual(request.reference_image_filename, "mara-approved.png")
+        self.assertEqual(request.reference_asset_ids, ("ref-mara",))
+    def test_profile_must_match_subject(self):
+        self.plan["consistency_profiles"] = [{"profile_id": "wrong", "subject_id": "someone-else",
+                                               "identity_lock": ["consistent face"]}]
+        self.plan["assets"][0]["consistency_profile_id"] = "wrong"
+        with self.assertRaises(ValueError): build_image_requests(self.plan)
+    def test_missing_profile_is_rejected(self):
+        self.plan["assets"][0]["consistency_profile_id"] = "missing"
+        with self.assertRaises(ValueError): build_image_requests(self.plan)
     def test_rejects_duplicate_asset_ids(self):
         self.plan["assets"].append(dict(self.plan["assets"][0]))
         with self.assertRaises(ValueError): build_image_requests(self.plan)
