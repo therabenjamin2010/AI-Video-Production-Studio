@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Storyboard Shot",
+  "description": "A single planned camera shot within a scene.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "shot_id",
+    "project_id",
+    "scene_id",
+    "order",
+    "purpose",
+    "duration_seconds",
+    "visual_action",
+    "camera",
+    "generation",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "shot_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "scene_id": {
+      "type": "string"
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duration_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 600
+    },
+    "visual_action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dialogue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "character_id",
+          "text"
+        ],
+        "properties": {
+          "character_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "delivery": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sound": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "description"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "dialogue",
+              "ambience",
+              "sound_effect",
+              "music"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "asset_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shot_size",
+        "angle",
+        "movement"
+      ],
+      "properties": {
+        "shot_size": {
+          "enum": [
+            "extreme_wide",
+            "wide",
+            "full",
+            "medium",
+            "medium_close_up",
+            "close_up",
+            "extreme_close_up",
+            "insert",
+            "over_shoulder",
+            "point_of_view",
+            "other"
+          ]
+        },
+        "angle": {
+          "enum": [
+            "eye_level",
+            "high",
+            "low",
+            "overhead",
+            "dutch",
+            "profile",
+            "subjective",
+            "other"
+          ]
+        },
+        "movement": {
+          "enum": [
+            "static",
+            "pan",
+            "tilt",
+            "dolly_in",
+            "dolly_out",
+            "tracking",
+            "crane",
+            "handheld",
+            "orbit",
+            "zoom",
+            "other"
+          ]
+        },
+        "lens_intent": {
+          "type": "string"
+        },
+        "composition": {
+          "type": "string"
+        },
+        "lighting": {
+          "type": "string"
+        }
+      }
+    },
+    "continuity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "character_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "location_id": {
+          "type": "string"
+        },
+        "prop_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "wardrobe_notes": {
+          "type": "string"
+        },
+        "screen_direction": {
+          "type": "string"
+        },
+        "previous_shot_state": {
+          "type": "string"
+        },
+        "next_shot_state": {
+          "type": "string"
+        }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image_prompt",
+        "video_prompt"
+      ],
+      "properties": {
+        "image_prompt": {
+          "type": "string"
+        },
+        "video_prompt": {
+          "type": "string"
+        },
+        "negative_prompt": {
+          "type": "string"
+        },
+        "reference_asset_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preferred_backend": {
+          "type": "string"
+        },
+        "seed": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "storyboard_asset_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "prompt_ready",
+        "storyboard_generated",
+        "approved",
+        "in_generation",
+        "generated",
+        "rejected",
+        "needs_revision"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
