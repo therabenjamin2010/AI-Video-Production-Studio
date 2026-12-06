@@ -51,6 +51,13 @@ def save_project(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
         screenplay_path.write_text(screenplay_text, encoding="utf-8")
     elif not screenplay_path.is_file():
         raise ValueError("screenplay file does not exist; paste the screenplay or provide the file")
+    # Validate and normalize the selected production canvas before writing project files.
+    from production.aspect_ratio import resolve_aspect_ratio
+    config["aspect_ratio"] = (config.get("aspect_ratio") or "16:9")
+    resolved_aspect = resolve_aspect_ratio(config)
+    if config["aspect_ratio"] == "custom":
+        config["aspect_width"] = resolved_aspect["width"]
+        config["aspect_height"] = resolved_aspect["height"]
     workflow = build_workflow(config)
     (root / "build").mkdir(parents=True, exist_ok=True)
     (root / "studio-project.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
