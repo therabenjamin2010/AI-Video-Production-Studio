@@ -18,6 +18,7 @@ from typing import Any
 from production.orchestrator import assess_stages, create_state, load_config, run_ready_stages
 from production.workflow import build_workflow
 from studio_ui.workspace import build_workspace, resolve_media
+from quality.controlled_regeneration import prepare_regeneration
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -210,6 +211,9 @@ def make_handler(root: Path, token: str):
                                            str(body.get("notes", "")))
                 elif route == "/api/run":
                     result = run_project(root, bool(body.get("retry_failed", False)))
+                elif route == "/api/regeneration/approve":
+                    result = prepare_regeneration(root, str(body.get("asset_id", "")),
+                        str(body.get("reviewer", "Project owner")), str(body.get("notes", "")))
                 else:
                     self._send(404, {"error": "not found"})
                     return
