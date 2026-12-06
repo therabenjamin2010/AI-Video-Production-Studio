@@ -32,7 +32,7 @@ The sample input is `examples/sample-scene.json`. Tests cover ordering, duration
 
 ## Screenplay-to-storyboard pipeline
 
-The first connected pipeline now accepts a Fountain-style or conventionally formatted plain-text screenplay and produces three JSON files: a screenplay record, ordered scene breakdowns, and linked draft storyboard shots.
+The first connected pipeline now accepts a Fountain-style or conventionally formatted plain-text screenplay and produces eight planning JSON files: a screenplay record, ordered scene breakdowns, linked draft storyboard shots, character and environment bibles, voice briefs, continuity data, and visual-reference plans.
 
 ### Run locally
 
@@ -87,7 +87,7 @@ The output directory now contains:
 
 New schemas: `character.schema.json`, `location.schema.json`, and `continuity-ledger.schema.json`.
 
-The integrated pipeline can be run with the same command shown above. It now writes all seven production planning JSON files. Character role, visual design, wardrobe, environment design, and final voice selection still require review/approval. Continuity checks currently validate basic entity references; they do not yet understand visual changes across frames.
+The integrated pipeline can be run with the same command shown above. It now writes all eight production planning JSON files. Character role, visual design, wardrobe, environment design, and final voice selection still require review/approval. Continuity checks currently validate basic entity references; they do not yet understand visual changes across frames.
 
 
 ## Visual reference and asset generation planning
