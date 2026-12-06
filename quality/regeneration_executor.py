@@ -65,27 +65,34 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
     succeeded = result.get("status") in {"succeeded", "success"} and bool(result.get("output_uri"))
     local_path = None
     qc_result = None
-    if succeeded:
-        # Localize the real output and register it for the visual workspace.
-        bridge_manifest = {"project_id": original["project_id"],
-            "requests": [{"job_id": request.job_id, "asset_id": original["asset_id"],
-                          "subject_id": original["subject_id"], "subject_type": "shot"}],
-            "results": [result]}
-        localize = localizer or transfer_references
-        bridge = localize(bridge_manifest, server,
-            root / "build/regenerated_keyframes", timeout=min(timeout, 120),
-            subfolder="ai_video_studio/regenerated")
-        if bridge.get("transferred_count") != 1:
-            raise RuntimeError("ComfyUI output could not be localized for QC and review")
-        local_path = bridge["assets"][0]["local_path"]
-        qc_result = inspect_image(Path(local_path))
-    item["execution_status"] = "executed" if succeeded else "attempt_failed"
+    localization_error = None
+    # Consume the approved attempt immediately after inference, before any
+    # localization/QC work that could fail and otherwise permit accidental replay.
+    item["execution_status"] = "generated_localization_pending" if succeeded else "attempt_failed"
     item["execution_result"] = result
-    if local_path:
-        item["local_path"] = local_path
-        item["technical_qc"] = qc_result
     item["execution_settings"] = {"server": server.rstrip("/"), "checkpoint": checkpoint,
                                   "steps": steps, "cfg": cfg}
+    approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if succeeded:
+        try:
+            bridge_manifest = {"project_id": original["project_id"],
+                "requests": [{"job_id": request.job_id, "asset_id": original["asset_id"],
+                              "subject_id": original["subject_id"], "subject_type": "shot"}],
+                "results": [result]}
+            localize = localizer or transfer_references
+            bridge = localize(bridge_manifest, server,
+                root / "build/regenerated_keyframes", timeout=min(timeout, 120),
+                subfolder="ai_video_studio/regenerated")
+            if bridge.get("transferred_count") != 1:
+                raise RuntimeError("ComfyUI output could not be localized")
+            local_path = bridge["assets"][0]["local_path"]
+            qc_result = inspect_image(Path(local_path))
+            item["execution_status"] = "executed"
+        except Exception as exc:
+            localization_error = str(exc)
+            item["execution_status"] = "generated_localization_failed"
+        item["local_path"] = local_path
+        item["technical_qc"] = qc_result
     approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     results_path = root / "build/regeneration_results.json"
     previous = json.loads(results_path.read_text(encoding="utf-8")) if results_path.is_file() else {
@@ -94,12 +101,16 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
                            if x.get("asset_id") != asset_id] + [{
         "asset_id": asset_id, "subject_id": original["subject_id"],
         "attempt_number": item["approval"].get("attempt_number", 1),
-        **result, "local_path": local_path, "technical_qc": qc_result,
+        **result, "execution_status": item["execution_status"],
+        "local_path": local_path, "technical_qc": qc_result,
+        "localization_error": localization_error,
         "review_required": True, "human_review_status": "pending"}]
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_path.write_text(json.dumps(previous, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if not succeeded:
         raise RuntimeError("The approved ComfyUI attempt failed and has been recorded; it cannot be replayed. " + str(result.get("message", "")))
+    if localization_error:
+        raise RuntimeError("Image generation succeeded, but localization/QC failed. The attempt is consumed and cannot be replayed: " + localization_error)
     return {"asset_id": asset_id, "execution_status": "executed",
             "result_path": "build/regeneration_results.json",
             "output_uri": result["output_uri"], "local_path": local_path,
