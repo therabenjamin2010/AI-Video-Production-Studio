@@ -84,6 +84,22 @@ class WorkspaceTests(unittest.TestCase):
         self.assertIsNone(data["visual_consistency"])
         self.assertNotIn("visual_consistency", data["assets"][0])
 
+    def test_workspace_exposes_unified_character_review_package(self):
+        (self.root / "build").mkdir()
+        (self.root / "build" / "character_review_package.json").write_text(json.dumps({
+            "summary": {"shot_count": 1, "review_count": 1, "pass_count": 0},
+            "shots": [{"shot_id": "shot-1", "review_decision": "review",
+                       "reason_codes": ["film_continuity_result_missing"],
+                       "appearance_candidates": [], "tracking": []}]
+        }))
+        data = build_workspace(self.root)
+        self.assertEqual(data["character_review"]["summary"]["review_count"], 1)
+        self.assertEqual(data["character_review"]["shots"][0]["shot_id"], "shot-1")
+
+    def test_workspace_handles_absent_character_review_package(self):
+        data = build_workspace(self.root)
+        self.assertIsNone(data["character_review"])
+
     def test_media_resolution_allows_supported_local_media(self):
         path, mime = resolve_media(self.root, "reference_images/hero.png")
         self.assertTrue(path.is_file())
