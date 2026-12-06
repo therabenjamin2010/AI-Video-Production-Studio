@@ -19,6 +19,7 @@ from production.orchestrator import assess_stages, create_state, load_config, ru
 from production.workflow import build_workflow
 from studio_ui.workspace import build_workspace, resolve_media
 from quality.controlled_regeneration import prepare_regeneration
+from quality.regeneration_executor import execute_approved_regeneration
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -214,6 +215,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/regeneration/approve":
                     result = prepare_regeneration(root, str(body.get("asset_id", "")),
                         str(body.get("reviewer", "Project owner")), str(body.get("notes", "")))
+                elif route == "/api/regeneration/execute":
+                    result = execute_approved_regeneration(root, str(body.get("asset_id", "")),
+                        str(body.get("server", "")), str(body.get("checkpoint", "")),
+                        int(body.get("steps", 24)), float(body.get("cfg", 7.0)),
+                        float(body.get("timeout", 600)))
                 else:
                     self._send(404, {"error": "not found"})
                     return
