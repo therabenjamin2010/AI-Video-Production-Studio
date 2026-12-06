@@ -20,7 +20,7 @@ def resolve_aspect_ratio(project: dict[str, Any]) -> dict[str, Any]:
         width, height = value.get("width"), value.get("height")
         if (not isinstance(width, int) or isinstance(width, bool) or
                 not isinstance(height, int) or isinstance(height, bool) or
-                width < 64 or height < 64 or width > 8192 or height > 8192):
+                width < 64 or height < 64 or width > 8192 or height > 8192 or width % 2 or height % 2):
             raise ValueError("custom aspect ratio width and height must be integers from 64 to 8192")
         label = str(value.get("label") or f"Custom ({width}:{height})")
         key = "custom"
@@ -36,16 +36,23 @@ def resolve_aspect_ratio(project: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"aspect_ratio must be one of {', '.join(PRESETS)} or custom")
         rw, rh, label = PRESETS[value]
         # Preserve a practical 1080p long edge for the final master.
-        width, height = ((1920, round(1920 * rh / rw)) if rw >= rh
-                         else (round(1080 * rw / rh), 1080))
+        if rw == rh:
+            width, height = 1080, 1080
+        elif rw > rh:
+            width, height = 1920, round(1920 * rh / rw / 2) * 2
+        else:
+            width, height = round(1920 * rw / rh / 2) * 2, 1920
         key = value
-    if width < 64 or height < 64:
-        raise ValueError("resolved aspect ratio dimensions must be at least 64 pixels")
+    if width < 64 or height < 64 or width % 2 or height % 2:
+        raise ValueError("output width and height must be even integers of at least 64 pixels")
+    fps = project.get("fps", 24)
+    if not isinstance(fps, int) or isinstance(fps, bool) or not 1 <= fps <= 120:
+        raise ValueError("fps must be an integer from 1 to 120")
     return {"id": key, "label": label, "width": width, "height": height,
             "ratio_width": width, "ratio_height": height,
             "image": _scaled_dimensions(width, height, 1024),
             "video": _scaled_dimensions(width, height, 832),
-            "fps": int(project.get("fps", 24))}
+            "fps": fps}
 
 
 def _scaled_dimensions(width: int, height: int, long_edge: int) -> dict[str, int]:
