@@ -234,11 +234,20 @@ def generate_unmatched_events(
         duration = float(item.get("duration_seconds", 5.0))
         if kind != "music":
             duration = min(30.0, max(1.0, duration))
-        prompt = (
-            f"Create a clean, natural, production-quality {kind.replace('_', ' ')} recording: "
-            f"{item.get('description', 'scene ambience')}. "
-            "No speech, no music, no narration, no sound design commentary."
-        )
+        if kind == "music":
+            prompt = (
+                "Instrumental cinematic background score for a film scene: "
+                + str(item.get("description", "cinematic underscore"))
+                + ". No vocals, no lyrics, no spoken words, no sound effects. "
+                "Create a coherent, emotionally appropriate score with a clear musical texture."
+            )
+        else:
+            prompt = (
+                "Create a clean, natural, production-quality "
+                + kind.replace("_", " ") + " recording: "
+                + str(item.get("description", "scene ambience"))
+                + ". No speech, no music, no narration, no sound design commentary."
+            )
         output_path = output_dir / f"{_safe_id(item.get('event_id', 'event'))}.wav"
         try:
             result = active_backend.generate(prompt, duration, output_path, seed)
