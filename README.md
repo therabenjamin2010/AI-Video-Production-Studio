@@ -337,3 +337,10 @@ python -m quality.visual_qc build/keyframe_manifest.json \\
 Install Pillow (`python -m pip install Pillow`) for decoding, dimensions, aspect-ratio and near-blank checks. The engine also checks missing/empty files, exact duplicates, failed generation jobs and simulated outputs. It never treats mock outputs or undownloaded remote URLs as inspected images. See [Visual Quality Control](docs/VISUAL_QUALITY_CONTROL.md).
 
 Important boundary: this milestone is image-file integrity and basic technical QC, **not** semantic visual intelligence. It does not yet recognize characters/faces, compare wardrobe or props, or verify environments and style. Those capabilities require approved reference images and a separately configured local vision model; no paid API or model inference is silently used.
+
+
+## Reference-based semantic visual consistency
+
+An optional local embedding comparison stage is available in `quality/semantic_consistency.py`. It compares generated character, environment, prop or style images against approved reference images and flags low-similarity results for review. It uses a pluggable embedding interface for testing and an optional OpenCLIP adapter for local inference. Example input and setup are documented in [Semantic Visual Consistency](docs/SEMANTIC_VISUAL_CONSISTENCY.md).
+
+The OpenCLIP adapter requires a compatible local checkpoint supplied explicitly with `--checkpoint`; it does not download model weights. Similarity is a broad visual-feature signal, not proof of identity, wardrobe continuity or prop correctness. Calibrate thresholds for the selected model and workflow, and keep human approval in the loop.
