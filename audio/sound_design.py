@@ -134,6 +134,13 @@ def build_sound_design_plan(
             })
         else:
             warnings.append(f"{scene_id}: no verified background-music match for mood '{mood}'")
+            events.append({
+                "event_id": f"music-{scene_id}", "kind": "music", "scene_id": scene_id,
+                "shot_id": None, "description": f"{mood} scene score",
+                "mood": mood, "start_seconds": round(cursor, 3),
+                "duration_seconds": round(duration, 3),
+                "end_seconds": round(cursor + duration, 3), "status": "unmatched",
+            })
 
         shot_cursor = 0.0
         for shot in scene_shots:
@@ -150,7 +157,7 @@ def build_sound_design_plan(
                            for existing_kind, existing_desc in cue_rows):
                     cue_rows.append((kind, description))
             for index, (kind, description) in enumerate(cue_rows, 1):
-                asset, score = _best_asset(kind, f"{description} {combined} {scene_text}", catalog)
+                asset, score = _best_asset(kind, f"{description} {combined}", catalog)
                 if not asset or score < minimum_match_score:
                     warnings.append(f"{shot.get('shot_id')}: no verified {kind} match for '{description}'")
                     events.append({
