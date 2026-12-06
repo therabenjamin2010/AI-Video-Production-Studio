@@ -32,6 +32,16 @@ class UnifiedVisualConsistencyTests(unittest.TestCase):
         report = build_visual_consistency_report(manifest)
         self.assertEqual(report["assets"][0]["decision"], "blocked")
 
+    def test_film_continuity_is_an_enabled_unified_check(self):
+        report = build_visual_consistency_report(self.manifest,
+            film_continuity={"results": [
+                {"asset_id": "shot-a", "status": "pass"},
+                {"asset_id": "shot-b", "status": "review", "issues": [{"code": "wardrobe_mismatch"}]}
+            ]})
+        self.assertTrue(report["enabled_checks"]["film_continuity"])
+        self.assertEqual(report["assets"][0]["decision"], "pass")
+        self.assertEqual(report["assets"][1]["decision"], "review")
+
     def test_no_configured_checks_is_not_misrepresented_as_visual_analysis(self):
         report = build_visual_consistency_report(self.manifest)
         self.assertEqual(report["summary"]["pass_count"], 2)
