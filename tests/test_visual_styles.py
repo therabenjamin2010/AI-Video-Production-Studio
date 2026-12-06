@@ -1,5 +1,5 @@
 import unittest
-from production.visual_styles import STYLE_PRESETS, apply_visual_style, build_visual_style
+from production.visual_styles import STYLE_PRESETS, apply_style_to_reference_plan, apply_visual_style, build_visual_style
 
 class VisualStyleTests(unittest.TestCase):
     def setUp(self):
@@ -35,6 +35,17 @@ class VisualStyleTests(unittest.TestCase):
             build_visual_style(strength=1.1)
         with self.assertRaises(ValueError):
             build_visual_style(hybrid_components=["not-a-style"])
+
+    def test_style_is_applied_to_reference_sheet_prompts(self):
+        refs = {"assets":[{"prompt":"Character model sheet","negative_prompt":"watermark"}]}
+        styled = apply_style_to_reference_plan(refs, build_visual_style("anime"))
+        self.assertIn("anime visual language", styled["assets"][0]["prompt"])
+        self.assertEqual(styled["assets"][0]["visual_style_id"], "anime")
+        self.assertIn("photographic live-action", styled["assets"][0]["negative_prompt"])
+
+    def test_hybrid_components_are_included_in_style_brief(self):
+        style = build_visual_style("cinematic_photoreal", hybrid_components=["motion_graphics"])
+        self.assertIn("motion-graphics aesthetic", style["description"])
 
     def test_does_not_mutate_input(self):
         original = self.shots[0]["generation"]["image_prompt"]
