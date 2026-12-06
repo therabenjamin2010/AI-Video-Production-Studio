@@ -125,3 +125,11 @@ See [ComfyUI Setup](docs/COMFYUI_SETUP.md). The mock backend remains the default
 The ComfyUI adapter now supports standard img2img conditioning from one approved reference image and optional LoRA loading. Reference filenames, conditioning strength, LoRA settings, stable reference asset IDs and a consistency-profile ID flow through the generation request and manifest. Place reference images in ComfyUI's `input/` directory and LoRAs in `models/loras/`.
 
 This is a foundation, not a guarantee of identity preservation: standard img2img does not reliably lock a character's face across new poses and camera angles. IP-Adapter/FaceID integration, multi-reference fusion, automated visual similarity checks and LoRA training are future work. See [Character & Environment Consistency](docs/CHARACTER_CONSISTENCY.md).
+
+
+
+## Reusable character and environment consistency profiles
+
+Generation plans can now define approved `consistency_profiles` and assign them to assets using `consistency_profile_id`. Profiles preserve explicit identity, wardrobe, environment and style locks; append negative constraints; and reuse approved reference IDs, a reference image and optional LoRA settings. The runner rejects missing profiles and profiles assigned to the wrong subject, then records the resolved settings in the generation manifest.
+
+See [Consistency Profiles](docs/CONSISTENCY_PROFILES.md) and [Consistency Profile Schema](schemas/consistency-profile.schema.json). This is deterministic prompt/asset conditioning. Automated face recognition, wardrobe-drift scoring and IP-Adapter custom-node workflows are not yet implemented.
