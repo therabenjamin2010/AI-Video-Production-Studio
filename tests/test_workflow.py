@@ -32,6 +32,14 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIsNone(stages["film_assembly"]["command"])
         self.assertEqual(stages["reference_images"]["command"][5], "mock")
 
+    def test_voice_catalog_adds_explicit_cast_approval_stage(self):
+        workflow = build_workflow({"project_id": "p", "screenplay": "s", "voice_catalog": "voices.json"})
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        self.assertIn("voice_cast_recommendations", stages)
+        self.assertIn("voice_cast_approval", stages)
+        self.assertEqual(stages["voice_synthesis"]["depends_on"], ["voice_cast_approval"])
+        self.assertEqual(stages["voice_cast_approval"]["approval_file"], "approvals/voice-cast.json")
+
     def test_invalid_backend_rejected(self):
         with self.assertRaises(ValueError):
             build_workflow({"project_id": "p", "screenplay": "s",
