@@ -27,10 +27,20 @@ def build_continuity_report(
     if not isinstance(scenes, list) or not scenes:
         raise ValueError("scenes must be a non-empty list")
     profiles = consistency_profiles or []
+    issues: list[dict[str, Any]] = []
+    character_ids = [c.get("character_id") for c in characters]
+    environment_ids = [e.get("location_id") for e in environments]
+    for entity_id in sorted({value for value in character_ids if value and character_ids.count(value) > 1}):
+        _issue(issues, "error", "duplicate_character_bible_id",
+               f"More than one character bible record uses ID '{entity_id}'.",
+               entity_id=entity_id, suggested_action="Merge duplicate character records and preserve one stable character ID.")
+    for entity_id in sorted({value for value in environment_ids if value and environment_ids.count(value) > 1}):
+        _issue(issues, "error", "duplicate_environment_bible_id",
+               f"More than one environment bible record uses ID '{entity_id}'.",
+               entity_id=entity_id, suggested_action="Merge duplicate environment records and preserve one stable location ID.")
     char_by_id = {c.get("character_id"): c for c in characters}
     env_by_id = {e.get("location_id"): e for e in environments}
     profile_by_subject = {p.get("subject_id"): p for p in profiles}
-    issues: list[dict[str, Any]] = []
     scene_states: list[dict[str, Any]] = []
     previous_character_voice: dict[str, str] = {}
     seen_scene_ids: set[str] = set()
