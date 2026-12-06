@@ -1,0 +1,211 @@
+"""Browser-based control panel for the integrated production workflow.
+
+The server binds to loopback by default. Remote binding requires a bearer token.
+It never accepts arbitrary shell commands; it only runs the validated workflow
+produced by production.workflow through production.orchestrator.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import secrets
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+from typing import Any
+
+from production.orchestrator import assess_stages, create_state, load_config, run_ready_stages
+from production.workflow import build_workflow
+
+MAX_BODY = 2 * 1024 * 1024
+
+
+def _safe_relative(root: Path, value: str) -> Path:
+    candidate = Path(value)
+    if candidate.is_absolute() or not value.strip():
+        raise ValueError("project file paths must be non-empty and relative")
+    resolved = (root / candidate).resolve()
+    if not resolved.is_relative_to(root.resolve()):
+        raise ValueError("project file path escapes the studio directory")
+    return resolved
+
+
+def save_project(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    config = payload.get("config")
+    if not isinstance(config, dict):
+        raise ValueError("request must contain a project config object")
+    screenplay = config.get("screenplay")
+    if not isinstance(screenplay, str) or not screenplay.strip():
+        raise ValueError("project config requires a screenplay path")
+    screenplay_path = _safe_relative(root, screenplay)
+    screenplay_text = payload.get("screenplay_text")
+    if screenplay_text is not None:
+        if not isinstance(screenplay_text, str) or not screenplay_text.strip():
+            raise ValueError("screenplay_text cannot be empty")
+        screenplay_path.parent.mkdir(parents=True, exist_ok=True)
+        screenplay_path.write_text(screenplay_text, encoding="utf-8")
+    elif not screenplay_path.is_file():
+        raise ValueError("screenplay file does not exist; paste the screenplay or provide the file")
+    workflow = build_workflow(config)
+    (root / "build").mkdir(parents=True, exist_ok=True)
+    (root / "studio-project.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    (root / "build" / "studio-workflow.json").write_text(
+        json.dumps(workflow, indent=2) + "\n", encoding="utf-8"
+    )
+    return {"project_id": config["project_id"], "workflow_path": "build/studio-workflow.json",
+            "stage_count": len(workflow["stages"]), "message": "Project saved and workflow built."}
+
+
+def project_status(root: Path) -> dict[str, Any]:
+    config_path = root / "studio-project.json"
+    workflow_path = root / "build" / "studio-workflow.json"
+    state_path = root / "build" / "studio-state.json"
+    if not config_path.is_file() or not workflow_path.is_file():
+        return {"configured": False, "project": None, "stages": [], "state": None}
+    project = json.loads(config_path.read_text(encoding="utf-8"))
+    workflow = load_config(workflow_path)
+    state = (json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file()
+             else create_state(workflow, root))
+    assessments = assess_stages(workflow, root)
+    for item in assessments:
+        state["stages"].setdefault(item["id"], {}).update(status=item["status"])
+    return {"configured": True, "project": project, "stages": assessments,
+            "state": state, "stage_count": len(assessments)}
+
+
+def approve_stage(root: Path, stage_id: str, reviewer: str, notes: str) -> dict[str, Any]:
+    workflow_path = root / "build" / "studio-workflow.json"
+    if not workflow_path.is_file():
+        raise ValueError("build a project workflow before approving stages")
+    workflow = load_config(workflow_path)
+    stage = next((item for item in workflow["stages"] if item["id"] == stage_id), None)
+    if stage is None or not stage.get("approval_file"):
+        raise ValueError("the selected stage is not an approval gate")
+    approval_path = _safe_relative(root, stage["approval_file"])
+    approval_path.parent.mkdir(parents=True, exist_ok=True)
+    record = {"approved": True, "reviewer": reviewer.strip() or "Project owner",
+              "approved_at": __import__("datetime").datetime.now(
+                  __import__("datetime").timezone.utc).isoformat(),
+              "notes": notes.strip()}
+    approval_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return {"stage_id": stage_id, "approval_file": stage["approval_file"],
+            "message": "Approval record saved. Review the relevant assets before approving."}
+
+
+def run_project(root: Path, retry_failed: bool = False) -> dict[str, Any]:
+    workflow_path = root / "build" / "studio-workflow.json"
+    if not workflow_path.is_file():
+        raise ValueError("create a project before running the workflow")
+    workflow = load_config(workflow_path)
+    state_path = root / "build" / "studio-state.json"
+    state = (json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file()
+             else create_state(workflow, root))
+    state = run_ready_stages(workflow, state, root, retry_failed=retry_failed)
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    return {"state": state, "stages": assess_stages(workflow, root)}
+
+
+def make_handler(root: Path, token: str):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "AIProductionStudio/0.1"
+
+        def _send(self, status: int, value: Any, content_type: str = "application/json") -> None:
+            raw = (json.dumps(value).encode("utf-8") if content_type == "application/json"
+                   else value.encode("utf-8"))
+            self.send_response(status)
+            self.send_header("Content-Type", content_type + "; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def _authorized(self) -> bool:
+            if not token:
+                return True
+            supplied = self.headers.get("Authorization", "")
+            if secrets.compare_digest(supplied, "Bearer " + token):
+                return True
+            self._send(401, {"error": "Enter the studio access token to continue."})
+            return False
+
+        def _body(self) -> dict[str, Any]:
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError as exc:
+                raise ValueError("invalid Content-Length") from exc
+            if length < 1 or length > MAX_BODY:
+                raise ValueError("request body must be between 1 byte and 2 MB")
+            value = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(value, dict):
+                raise ValueError("request body must be a JSON object")
+            return value
+
+        def do_GET(self) -> None:
+            route = urlparse(self.path).path
+            if route == "/":
+                page = (Path(__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
+                self._send(200, page, "text/html")
+                return
+            if not self._authorized():
+                return
+            if route == "/api/health":
+                self._send(200, {"ok": True, "service": "AI Video Production Studio"})
+            elif route == "/api/status":
+                self._send(200, project_status(root))
+            else:
+                self._send(404, {"error": "not found"})
+
+        def do_POST(self) -> None:
+            if not self._authorized():
+                return
+            route = urlparse(self.path).path
+            try:
+                body = self._body()
+                if route == "/api/project":
+                    result = save_project(root, body)
+                elif route == "/api/approve":
+                    result = approve_stage(root, str(body.get("stage_id", "")),
+                                           str(body.get("reviewer", "Project owner")),
+                                           str(body.get("notes", "")))
+                elif route == "/api/run":
+                    result = run_project(root, bool(body.get("retry_failed", False)))
+                else:
+                    self._send(404, {"error": "not found"})
+                    return
+                self._send(200, result)
+            except (ValueError, OSError, json.JSONDecodeError) as exc:
+                self._send(400, {"error": str(exc)})
+
+        def log_message(self, fmt: str, *args: Any) -> None:
+            print("[studio-ui] " + fmt % args)
+
+    return Handler
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Open the AI Video Production Studio browser control panel.")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="studio repository/project directory")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--token", default="", help="bearer token; generated automatically for non-loopback hosts")
+    args = parser.parse_args()
+    token = args.token
+    if args.host not in {"127.0.0.1", "localhost", "::1"} and not token:
+        token = secrets.token_urlsafe(24)
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(args.root.resolve(), token))
+    print(f"AI Video Production Studio: http://{args.host}:{args.port}")
+    if token:
+        print(f"Studio access token: {token}")
+    print("Keep this process running while using the browser panel. Press Ctrl+C to stop.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping studio UI.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
