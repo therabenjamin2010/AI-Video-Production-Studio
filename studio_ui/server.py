@@ -17,6 +17,7 @@ from typing import Any
 
 from production.orchestrator import assess_stages, create_state, load_config, run_ready_stages
 from production.workflow import build_workflow
+from studio_ui.workspace import build_workspace, resolve_media
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -175,6 +176,23 @@ def make_handler(root: Path, token: str):
                 self._send(200, {"ok": True, "service": "AI Video Production Studio"})
             elif route == "/api/status":
                 self._send(200, project_status(root))
+            elif route == "/api/workspace":
+                self._send(200, build_workspace(root))
+            elif route == "/api/media":
+                from urllib.parse import parse_qs
+                relative = parse_qs(urlparse(self.path).query).get("path", [""])[0]
+                try:
+                    media_path, media_type = resolve_media(root, relative)
+                    payload = media_path.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", media_type)
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(payload)
+                except (ValueError, OSError) as exc:
+                    self._send(404, {"error": str(exc)})
             else:
                 self._send(404, {"error": "not found"})
 
