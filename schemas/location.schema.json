@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Environment Bible Entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "location_id",
+    "project_id",
+    "display_name",
+    "environment_identity",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "location_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "display_name": {
+      "type": "string"
+    },
+    "environment_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference_prompt",
+        "locked_attributes"
+      ],
+      "properties": {
+        "reference_prompt": {
+          "type": "string"
+        },
+        "interior_exterior": {
+          "enum": [
+            "INT",
+            "EXT",
+            "INT_EXT",
+            "unspecified"
+          ]
+        },
+        "architecture": {
+          "type": "string"
+        },
+        "layout": {
+          "type": "string"
+        },
+        "materials": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lighting_baseline": {
+          "type": "string"
+        },
+        "color_palette": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "weather_baseline": {
+          "type": "string"
+        },
+        "locked_attributes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference_asset_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "scene_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "continuity_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "needs_review",
+        "approved",
+        "archived"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
