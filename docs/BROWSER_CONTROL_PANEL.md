@@ -32,7 +32,7 @@ The Codespaces port is configured as private. Do not change it to public or shar
 ## Create a project
 
 1. Enter a project ID and film title.
-2. Choose a visual style. Balanced hybrid is the default.
+2. Choose the production aspect ratio (16:9, 9:16, 1:1, 4:5, 3:2, 21:9 or custom dimensions) and visual style. Balanced hybrid is the default. The selected canvas is carried into storyboard composition prompts, image/video generation dimensions and the final film master.
 3. Choose image, video and voice backends. Mock is useful for testing workflow wiring; it does not generate real media.
 4. Paste a Fountain or plain-text screenplay.
 5. Save the project. The dashboard writes the screenplay under `projects/<project-id>/`, saves `studio-project.json` and builds `build/studio-workflow.json`.
