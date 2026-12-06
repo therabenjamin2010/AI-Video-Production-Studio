@@ -82,3 +82,15 @@ Generate `build/sequence_continuity_report.json` with
 `sequence_continuity_report` when rebuilding the unified character review
 package. The workspace remains read-only; review findings do not approve or
 execute regeneration automatically.
+
+
+## Shot-level correction briefs
+
+The review queue can display optional targeted correction briefs from
+`build/shot_correction_plan.json`. Generate them with
+`python -m quality.shot_correction build/visual_review_package.json
+--sequence-report build/sequence_continuity_report.json`. The brief identifies
+the reported issue and suggested narrow correction while retaining the
+original prompt, reference IDs/images, seed, dimensions, LoRA and consistency
+settings. It is a draft only: the workspace does not rewrite prompts, approve
+changes or execute generation from the brief.
