@@ -27,6 +27,7 @@ def screenplay_to_storyboard(
     style_strength: float = 1.0,
     scene_style_overrides: dict[str, str] | None = None,
     hybrid_components: list[str] | None = None,
+    aspect_ratio: str = "16:9",
 ) -> dict[str, Any]:
     """Parse screenplay text and create a draft shot plan for every scene."""
     script, scenes = parse_screenplay(
@@ -53,6 +54,13 @@ def screenplay_to_storyboard(
     style_config = build_visual_style(visual_style, custom_description=custom_style_description,
         strength=style_strength, scene_overrides=scene_style_overrides, hybrid_components=hybrid_components)
     all_shots = apply_visual_style(all_shots, style_config)
+    framing = (f"Compose for a {aspect_ratio} aspect ratio. Keep important faces, props and action inside the safe frame; "
+               "do not assume a landscape canvas or crop essential visual information.")
+    for shot in all_shots:
+        generation = shot.setdefault("generation", {})
+        generation["image_prompt"] = f"{generation.get('image_prompt', '')} {framing}".strip()
+        generation["video_prompt"] = f"{generation.get('video_prompt', '')} {framing}".strip()
+        generation["aspect_ratio"] = aspect_ratio
     visual_references = apply_style_to_reference_plan(visual_references, style_config)
     continuity_report = build_continuity_report(
         scenes, all_shots, bible_data["characters"], bible_data["environments"]
@@ -76,6 +84,7 @@ def main() -> None:
     parser.add_argument("--visual-style", choices=[*STYLE_PRESETS.keys(), "custom"], default="balanced_hybrid")
     parser.add_argument("--custom-style-description", default=None)
     parser.add_argument("--style-strength", type=float, default=1.0)
+    parser.add_argument("--aspect-ratio", default="16:9", help="Composition target, e.g. 16:9, 9:16, 1:1 or Custom (1080:1920)")
     args = parser.parse_args()
 
     title = args.title or args.screenplay.stem.replace("-", " ").replace("_", " ").title()
@@ -89,6 +98,7 @@ def main() -> None:
         visual_style=args.visual_style,
         custom_style_description=args.custom_style_description,
         style_strength=args.style_strength,
+        aspect_ratio=args.aspect_ratio,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan", "visual_style", "continuity_report"):
