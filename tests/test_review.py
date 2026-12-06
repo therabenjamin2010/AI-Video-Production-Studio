@@ -24,6 +24,20 @@ class ReviewPackageTests(unittest.TestCase):
         self.assertEqual(entry["regeneration_request"]["prompt"],"original prompt")
         self.assertFalse(report["automatic_regeneration_performed"])
 
+    def test_face_appearance_review_blocks_full_visual_pass(self):
+        face={"results":[{"asset_id":"a","status":"review","reason":"multiple_faces_detected"}]}
+        report=build_review_package(self.manifest,self.qc,face_report=face)
+        self.assertEqual(report["assets"][0]["status"],"review")
+        self.assertEqual(report["assets"][0]["face_appearance_status"],"review")
+        self.assertIn("multiple_faces_detected",report["assets"][0]["reasons"])
+        self.assertTrue(report["face_appearance_check_enabled"])
+
+    def test_face_appearance_pass_can_clear_optional_gate(self):
+        face={"results":[{"asset_id":"a","status":"pass"}]}
+        report=build_review_package(self.manifest,self.qc,face_report=face)
+        self.assertEqual(report["assets"][0]["status"],"technical_pass")
+        self.assertEqual(report["assets"][0]["face_appearance_status"],"pass")
+
     def test_retry_limit_is_enforced(self):
         sem={"results":[{"asset_id":"a","status":"review"}]}
         report=build_review_package(self.manifest,self.qc,sem,{"a":2},2)
