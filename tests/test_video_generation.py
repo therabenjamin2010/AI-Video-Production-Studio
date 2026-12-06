@@ -27,6 +27,11 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertEqual(requests[0].reference_image_filename, "mara-approved.png")
         self.assertIn("tracking", requests[0].prompt)
 
+    def test_shot_keyframe_reference_takes_priority(self):
+        requests = build_video_requests(self.shots, reference_map={"mara": "mara.png"},
+                                        shot_reference_map={"scene-01-shot-01": "shot-keyframe.png"})
+        self.assertEqual(requests[0].reference_image_filename, "shot-keyframe.png")
+
     def test_mock_is_explicitly_simulated(self):
         manifest = run_video_generation(self.shots, MockVideoAdapter())
         self.assertEqual(manifest["simulated_count"], 1)
