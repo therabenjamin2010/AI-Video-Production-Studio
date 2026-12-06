@@ -38,10 +38,26 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
     missing = [key for key in required if not original.get(key)]
     if missing:
         raise ValueError("original request is incomplete: " + ", ".join(missing))
+    correction_doc = None
+    correction_item = None
+    correction_path = (root / "build/approved_shot_corrections.json").resolve()
+    if correction_path.is_file():
+        correction_doc = json.loads(correction_path.read_text(encoding="utf-8"))
+        if correction_doc.get("automatic_generation_performed") is not False:
+            raise ValueError("approved shot correction file failed the human-gated safety check")
+        correction_item = next((x for x in correction_doc.get("approved_corrections", [])
+            if isinstance(x, dict) and x.get("approval", {}).get("asset_id") == asset_id), None)
+        if correction_item is not None:
+            if correction_item.get("execution_status") != "approved_not_executed":
+                raise ValueError("approved shot correction has already been executed or resolved")
+            if correction_item.get("original_request") != original:
+                raise ValueError("approved shot correction no longer matches the approved original request")
+            if not isinstance(correction_item.get("revised_prompt"), str) or not correction_item["revised_prompt"].strip():
+                raise ValueError("approved revised prompt is missing")
     request = ImageGenerationRequest(
         job_id=f"retry-{original['job_id']}", project_id=original["project_id"],
         asset_id=original["asset_id"], subject_type=original["subject_type"],
-        subject_id=original["subject_id"], prompt=original["prompt"],
+        subject_id=original["subject_id"], prompt=(correction_item["revised_prompt"] if correction_item else original["prompt"]),
         negative_prompt=original.get("negative_prompt", ""),
         width=int(original.get("width", 1024)), height=int(original.get("height", 1024)),
         seed=original.get("seed"),
@@ -57,6 +73,12 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
                                              steps=steps, cfg=cfg, timeout=timeout)
     if getattr(engine, "name", None) != "comfyui":
         raise ValueError("controlled regeneration requires the real ComfyUI adapter")
+    # Consume a human-approved correction before starting inference. A crash or
+    # GPU failure must not make the same one-time approval replayable.
+    if correction_item is not None:
+        correction_item["execution_status"] = "attempt_started"
+        correction_item["execution_job_id"] = request.job_id
+        correction_path.write_text(json.dumps(correction_doc, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     try:
         result = engine.generate(request).to_dict()
     except Exception as exc:
@@ -69,6 +91,9 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
     # Consume the approved attempt immediately after inference, before any
     # localization/QC work that could fail and otherwise permit accidental replay.
     item["execution_status"] = "generated_localization_pending" if succeeded else "attempt_failed"
+    if correction_item is not None:
+        correction_item["execution_status"] = "generated_localization_pending" if succeeded else "attempt_failed"
+        correction_item["execution_result"] = result
     item["execution_result"] = result
     item["execution_settings"] = {"server": server.rstrip("/"), "checkpoint": checkpoint,
                                   "steps": steps, "cfg": cfg}
@@ -88,9 +113,13 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
             local_path = bridge["assets"][0]["local_path"]
             qc_result = inspect_image(Path(local_path))
             item["execution_status"] = "executed"
+            if correction_item is not None:
+                correction_item["execution_status"] = "executed"
         except Exception as exc:
             localization_error = str(exc)
             item["execution_status"] = "generated_localization_failed"
+            if correction_item is not None:
+                correction_item["execution_status"] = "generated_localization_failed"
         item["local_path"] = local_path
         item["technical_qc"] = qc_result
     approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -100,7 +129,7 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
     previous["results"] = [x for x in previous.get("results", [])
                            if x.get("asset_id") != asset_id] + [{
         "asset_id": asset_id, "subject_id": original["subject_id"],
-        "attempt_number": item["approval"].get("attempt_number", 1),
+        "attempt_number": item["approval"].get("attempt_number", 1),\n        "prompt_source": "human_approved_shot_correction" if correction_item is not None else "original_approved_request",
         **result, "execution_status": item["execution_status"],
         "local_path": local_path, "technical_qc": qc_result,
         "localization_error": localization_error,
