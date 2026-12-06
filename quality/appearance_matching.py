@@ -139,6 +139,9 @@ def rank_appearance_candidates(detections: list[dict[str, Any]],
                                    and margin is not None and margin >= min_margin)
         results.append({
             "detection_id": detection_id,
+            "shot_id": detection.get("shot_id"),
+            "asset_id": detection.get("asset_id"),
+            "frame_id": detection.get("frame_id"),
             "ranked_candidates": ranked,
             "top_candidate_entity_id": best["entity_id"] if best else None,
             "top_similarity": best["similarity"] if best else None,
