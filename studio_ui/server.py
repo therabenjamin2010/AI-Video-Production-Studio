@@ -20,7 +20,7 @@ from production.workflow import build_workflow
 from studio_ui.workspace import build_workspace, resolve_media
 from quality.controlled_regeneration import prepare_regeneration
 from quality.regeneration_executor import execute_approved_regeneration
-from quality.shot_correction import approve_shot_correction
+from quality.shot_correction import approve_shot_correction, build_shot_correction_plan
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -70,6 +70,39 @@ def save_project(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     )
     return {"project_id": config["project_id"], "workflow_path": "build/studio-workflow.json",
             "stage_count": len(workflow["stages"]), "message": "Project saved and workflow built."}
+
+
+
+def build_shot_corrections(root: Path) -> dict[str, Any]:
+    """Build evidence-linked correction briefs from reports already in the project."""
+    def read_first(paths: tuple[str, ...], required: bool = False) -> dict[str, Any] | None:
+        for relative in paths:
+            path = _safe_relative(root, relative)
+            if path.is_file():
+                value = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(value, dict):
+                    raise ValueError(f"{relative} must contain a JSON object")
+                return value
+        if required:
+            raise ValueError("Run visual review first; no visual review package was found.")
+        return None
+
+    review = read_first(("build/visual_review_package.json",
+                         "visual_review_package.json", "video_review_package.json"), True)
+    sequence = read_first(("build/sequence_continuity_report.json",))
+    character = read_first(("build/character_review_package.json", "character_review_package.json"))
+    visual = read_first(("build/visual_consistency_report.json", "visual_consistency_report.json"))
+    face = read_first(("build/face_consistency_report.json",))
+    regions = read_first(("build/region_consistency_report.json",))
+    temporal = read_first(("build/temporal_consistency_report.json",))
+    video = read_first(("build/video_qc_report.json",))
+    plan = build_shot_correction_plan(review, sequence, character, visual, face, regions, temporal, video)
+    output = _safe_relative(root, "build/shot_correction_plan.json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return {"output_path": "build/shot_correction_plan.json",
+            "summary": plan["summary"],
+            "message": f"Built {plan['summary']['correction_count']} evidence-linked correction brief(s). No prompts or media were changed."}
 
 
 def project_status(root: Path) -> dict[str, Any]:
@@ -216,6 +249,8 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/regeneration/approve":
                     result = prepare_regeneration(root, str(body.get("asset_id", "")),
                         str(body.get("reviewer", "Project owner")), str(body.get("notes", "")))
+                elif route == "/api/shot-corrections/build":
+                    result = build_shot_corrections(root)
                 elif route == "/api/shot-correction/approve":
                     result = approve_shot_correction(root, str(body.get("asset_id", "")),
                         str(body.get("reviewer", "")), str(body.get("revised_prompt", "")),
