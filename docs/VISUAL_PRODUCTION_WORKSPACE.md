@@ -47,3 +47,17 @@ shown explicitly rather than being interpreted as a pass.
 To produce the report, run the unified report builder with the generation manifest
 and the relevant reports. Save its JSON output to
 `build/visual_consistency_report.json`, then select **Refresh assets** in the browser.
+
+
+## Appearance candidate suggestions
+
+The workspace also reads an optional `build/appearance_candidate_report.json`
+(or a root-level `appearance_candidate_report.json`) and displays the top
+candidate matches for each detection. The panel shows up to three ranked
+entity candidates and their similarity scores.
+
+This is strictly a suggestion view. It does not approve identities or change
+the continuity graph. Every candidate must be confirmed by a human and entered
+through the existing human identity review workflow. The report is generated
+separately with a configured local appearance embedder; no embedding model or
+weights are bundled by this workspace.
