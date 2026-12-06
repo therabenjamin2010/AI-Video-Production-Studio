@@ -17,7 +17,7 @@ class OpenCLIPImageEmbedder:
     """Lazy-loaded OpenCLIP adapter; model weights are never downloaded implicitly here."""
     name = "open_clip_local"
 
-    def __init__(self, model_name: str, pretrained: str, device: str = "cpu"):
+    def __init__(self, model_name: str, checkpoint: str | Path, device: str = "cpu"):
         try:
             import open_clip
             import torch
@@ -25,8 +25,22 @@ class OpenCLIPImageEmbedder:
             raise RuntimeError("Install open_clip_torch and torch to use this adapter.") from exc
         self.torch = torch
         self.model, _, self.preprocess = open_clip.create_model_and_transforms(
-            model_name, pretrained=pretrained
+            model_name, pretrained=None
         )
+        checkpoint_path = Path(checkpoint)
+        if not checkpoint_path.is_file():
+            raise FileNotFoundError(f"local OpenCLIP checkpoint not found: {checkpoint_path}")
+        try:
+            state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        except TypeError:
+            state = torch.load(checkpoint_path, map_location="cpu")
+        if isinstance(state, dict) and "state_dict" in state:
+            state = state["state_dict"]
+        if isinstance(state, dict) and "model" in state and isinstance(state["model"], dict):
+            state = state["model"]
+        if not isinstance(state, dict):
+            raise ValueError("checkpoint must contain a model state dictionary")
+        self.model.load_state_dict(state, strict=True)
         self.model.eval().to(device)
         self.device = device
 
@@ -113,13 +127,13 @@ def main() -> None:
     parser.add_argument("input",type=Path,help="JSON with references and candidates arrays")
     parser.add_argument("--base-dir",type=Path,default=Path("."))
     parser.add_argument("--model",default="ViT-B-32")
-    parser.add_argument("--pretrained",required=True,help="Explicit locally available OpenCLIP pretrained tag/weights")
+    parser.add_argument("--checkpoint",required=True,type=Path,help="Path to an explicitly obtained local OpenCLIP state-dict checkpoint")
     parser.add_argument("--device",default="cpu")
     parser.add_argument("--threshold",type=float,default=0.72)
     parser.add_argument("--output",type=Path,default=Path("build/semantic_visual_report.json"))
     args=parser.parse_args()
     document=json.loads(args.input.read_text(encoding="utf-8"))
-    embedder=OpenCLIPImageEmbedder(args.model,args.pretrained,args.device)
+    embedder=OpenCLIPImageEmbedder(args.model,args.checkpoint,args.device)
     report=compare_visual_assets(document,embedder,args.base_dir,args.threshold)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
