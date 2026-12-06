@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Character Bible Entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "character_id",
+    "project_id",
+    "display_name",
+    "role",
+    "visual_identity",
+    "voice_profile_id",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "character_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "role": {
+      "enum": [
+        "protagonist",
+        "antagonist",
+        "supporting",
+        "background",
+        "unknown"
+      ]
+    },
+    "story_description": {
+      "type": "string"
+    },
+    "personality_traits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "visual_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference_prompt",
+        "locked_attributes"
+      ],
+      "properties": {
+        "reference_prompt": {
+          "type": "string"
+        },
+        "age_appearance": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "face": {
+          "type": "string"
+        },
+        "hair": {
+          "type": "string"
+        },
+        "wardrobe_baseline": {
+          "type": "string"
+        },
+        "color_palette": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "locked_attributes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reference_asset_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "voice_profile_id": {
+      "type": "string"
+    },
+    "continuity_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "first_appearance_scene_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "needs_review",
+        "approved",
+        "archived"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
