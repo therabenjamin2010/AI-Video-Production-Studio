@@ -105,7 +105,7 @@ def main() -> None:
     catalog = json.loads(args.voice_catalog.read_text(encoding="utf-8"))
     result = match_character_voices(briefs, catalog)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Recommended {result['assignment_count']} distinct character voice(s). Listen to auditions and approve before synthesis.")
 
 if __name__ == "__main__":
