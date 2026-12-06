@@ -81,6 +81,11 @@ class IntegratedWorkflowTests(unittest.TestCase):
             self.assertEqual(manifest["simulated_count"], manifest["request_count"])
             self.assertTrue(all(item["status"] == "simulated" for item in manifest["results"]))
 
+    def test_real_video_requires_real_reference_image_backend(self):
+        with self.assertRaisesRegex(ValueError, "requires ComfyUI image references"):
+            build_workflow({"project_id": "p", "screenplay": "s",
+                            "backends": {"image": "mock", "video": "comfyui-workflow"}})
+
     def test_invalid_backend_rejected(self):
         with self.assertRaises(ValueError):
             build_workflow({"project_id": "p", "screenplay": "s",
