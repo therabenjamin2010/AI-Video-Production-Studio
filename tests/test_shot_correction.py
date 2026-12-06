@@ -57,6 +57,18 @@ class ShotCorrectionTests(unittest.TestCase):
         self.assertEqual(item["diagnostic_evidence_count"], 4)
         self.assertFalse(plan["automatic_prompt_rewrite_performed"])
 
+    def test_semantic_and_image_integrity_findings_have_distinct_actions(self):
+        plan = build_shot_correction_plan(self.review,
+            visual_consistency_report={"assets": [{"asset_id": "asset-1",
+                "decision": "review", "reason_codes": ["semantic_review"],
+                "checks": {"semantic": {"status": "review"},
+                           "technical": {"status": "failed"}}}]})
+        issues = {x["issue"]: x for x in plan["corrections"][0]["corrections"]}
+        self.assertIn("semantic_visual_review", issues)
+        self.assertIn("technical_image_issue", issues)
+        self.assertIn("broad visual signal", issues["semantic_visual_review"]["suggested_action"])
+        self.assertIn("file integrity", issues["technical_image_issue"]["suggested_action"])
+
     def test_visual_evidence_without_mismatch_does_not_claim_face_failure(self):
         plan = build_shot_correction_plan(self.review,
             face_report={"results": [{"asset_id": "asset-1", "status": "review",
