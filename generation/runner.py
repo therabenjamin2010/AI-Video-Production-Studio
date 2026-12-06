@@ -64,7 +64,7 @@ def main() -> None:
     plan = json.loads(args.reference_plan.read_text(encoding="utf-8"))
     manifest = run_image_generation(plan, MockImageAdapter(), args.width, args.height)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Validated {manifest['request_count']} request(s) using mock; no images were generated.")
 
 if __name__ == "__main__":
