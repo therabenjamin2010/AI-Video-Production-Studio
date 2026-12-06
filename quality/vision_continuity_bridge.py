@@ -1,5 +1,8 @@
 """Bridge human-reviewed local detections into the film continuity audit."""
 from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
 from typing import Any
 
 
@@ -104,3 +107,25 @@ def build_film_continuity_input(expected_plan: dict[str, Any],
             "Object detection does not verify wardrobe, hairstyle, prop ownership or scene context."
         ]
     }
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Join human-reviewed keyframe detections to an expected film shot plan."
+    )
+    parser.add_argument("expected_plan", type=Path, help="JSON containing the ordered shots and expected entities")
+    parser.add_argument("reviewed_identities", type=Path, help="Output JSON from apply_human_identity_review")
+    parser.add_argument("--asset-map", type=Path, help="Optional JSON object mapping keyframe asset IDs to shot IDs")
+    parser.add_argument("--output", type=Path, default=Path("build/film_continuity_input.json"))
+    args = parser.parse_args()
+    expected = json.loads(args.expected_plan.read_text(encoding="utf-8"))
+    reviewed = json.loads(args.reviewed_identities.read_text(encoding="utf-8"))
+    asset_map = json.loads(args.asset_map.read_text(encoding="utf-8")) if args.asset_map else None
+    result = build_film_continuity_input(expected, reviewed, asset_map)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    print(f"Prepared {len(result['shots'])} shots for film continuity audit; "
+          f"{result['unassigned_detection_count']} detection(s) remain unassigned.")
+
+
+if __name__ == "__main__":
+    main()
