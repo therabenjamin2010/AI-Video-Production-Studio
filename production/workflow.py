@@ -116,6 +116,21 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         project.get("video_approval_file", "approvals/video-clips.json"))
 
     voice_cast = project.get("approved_voice_cast")
+    voice_dependency = "creative_approval"
+    if project.get("voice_catalog"):
+        voice_cast = p("approved_voice_cast.json")
+        add("voice_cast_recommendations", "Rank local TTS voices for each screenplay character",
+            [python, "-m", "voice.casting", p("storyboard/voice_briefs.json"),
+             project["voice_catalog"], "--output", p("voice_cast_recommendations.json")],
+            [p("storyboard/voice_briefs.json"), project["voice_catalog"]],
+            [p("voice_cast_recommendations.json")], ["creative_approval"])
+        voice_approval_file = project.get("voice_approval_file", "approvals/voice-cast.json")
+        add("voice_cast_approval", "Apply human audition decisions to character voice assignments",
+            [python, "-m", "voice.approve_cast", p("voice_cast_recommendations.json"),
+             voice_approval_file, "--output", voice_cast],
+            [p("voice_cast_recommendations.json"), voice_approval_file],
+            [voice_cast], ["voice_cast_recommendations"], voice_approval_file)
+        voice_dependency = "voice_cast_approval"
     tts_cmd = None
     tts_inputs = [p("storyboard/scenes.json")]
     if voice_cast:
@@ -128,7 +143,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             tts_cmd += ["--piper-executable", project.get("piper_executable", "piper")]
     add("voice_synthesis", "Synthesize dialogue with stable approved character voice IDs",
         tts_cmd, tts_inputs, [p("dialogue_audio_manifest.json")] if tts_cmd else [],
-        ["creative_approval"])
+        [voice_dependency])
 
     catalog = project.get("audio_asset_catalog")
     sound_cmd = None
