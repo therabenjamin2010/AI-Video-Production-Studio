@@ -19,3 +19,26 @@ The tool deliberately does not rewrite the prompt or execute generation.
 A missing frame sample is treated as an analysis-input problem, not proof of a
 bad image. A reviewer must inspect the original media, approve the diagnosis,
 write a revised prompt and use the separately gated regeneration workflow.
+
+
+## Human-approved revised prompt handoff
+
+The browser workspace now exposes an editable revised-prompt field for each queued
+shot correction. A reviewer must provide their name and explicitly approve the
+revised prompt through `POST /api/shot-correction/approve`. The approval record
+stores the complete original regeneration request alongside the revised prompt.
+The original negative prompt, canvas dimensions, seed, reference IDs and image,
+reference strength, LoRA settings, consistency profile, and request identity are
+locked to that original request.
+
+To execute, the asset must also have an approved retry in
+`build/approved_regeneration_requests.json`. The regeneration executor uses the
+human-approved revised positive prompt only when the correction approval exists
+and its saved original request exactly matches the approved retry request.
+Otherwise it uses the original approved prompt. The correction approval is marked
+as started before ComfyUI inference and cannot be replayed after a crash or
+failure. Successful output remains pending human visual review.
+
+This is a human-authored prompt handoff, not automatic prompt engineering. The
+UI does not call an LLM or alter prompts on its own. Real generation still
+requires a reachable ComfyUI server and an installed local checkpoint.
