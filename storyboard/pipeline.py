@@ -9,7 +9,8 @@ from typing import Any
 from storyboard.planner import build_shot_plan
 from storyboard.screenplay_parser import parse_screenplay
 from continuity.bible import build_bibles_and_continuity
-from visuals.references import build_visual_reference_plan\nfrom production.director import build_director_plan
+from visuals.references import build_visual_reference_plan
+from production.director import build_director_plan
 
 
 def screenplay_to_storyboard(
