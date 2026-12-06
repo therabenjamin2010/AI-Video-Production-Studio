@@ -7,9 +7,11 @@ class VideoAnalysisManifestTests(unittest.TestCase):
         report = build_video_analysis_manifest({
             "requests": [{"job_id": "video-a", "shot_id": "shot-a"}],
             "results": [{"job_id": "video-a", "status": "succeeded", "output_uri": "clip.mp4"}]},
-            {"shots": [{"shot_id": "shot-a", "continuity": {"character_ids": ["hero"]}}]})
+            {"shots": [{"shot_id": "shot-a", "continuity": {"character_ids": ["hero"]}}]},
+            {"assets": [{"subject_id": "hero", "local_path": "refs/hero.png"}]})
         self.assertEqual(report["clips"][0]["video_path"], "clip.mp4")
         self.assertEqual(report["clips"][0]["expected_subjects"][0]["subject_id"], "hero")
+        self.assertEqual(report["clips"][0]["expected_subjects"][0]["reference_paths"], ["refs/hero.png"])
 
     def test_ignores_simulated_video(self):
         report = build_video_analysis_manifest({"results": [
