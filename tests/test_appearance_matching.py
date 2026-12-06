@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from quality.appearance_matching import rank_appearance_candidates, cosine_similarity
+from quality.appearance_matching import rank_appearance_candidates, cosine_similarity, OpenCLIPAppearanceEmbedder
 
 
 class FakeEmbedder:
@@ -53,6 +53,11 @@ class AppearanceMatchingTests(unittest.TestCase):
             cosine_similarity([1], [1, 2])
         with self.assertRaisesRegex(ValueError, "zero-length"):
             cosine_similarity([0, 0], [1, 0])
+
+    def test_openclip_adapter_requires_explicit_local_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(FileNotFoundError, "checkpoint"):
+                OpenCLIPAppearanceEmbedder("ViT-B-32", Path(tmp) / "missing.pt")
 
     def test_empty_gallery_does_not_invent_a_candidate(self):
         with tempfile.TemporaryDirectory() as tmp:
