@@ -63,3 +63,8 @@ These are evidence-linked suggestions, not automatic diagnoses. Similarity and
 motion thresholds can produce false positives; intentional cuts, stillness,
 occlusion and stylistic choices must be considered by a human. The system does
 not modify prompts, approve findings, or execute generation.
+
+The planner also separates broad semantic-reference review from hard technical
+image-integrity failures. Semantic similarity asks for a human comparison against
+the approved reference and shot intent; technical image failures recommend
+checking file integrity and export before replacing creative content.
