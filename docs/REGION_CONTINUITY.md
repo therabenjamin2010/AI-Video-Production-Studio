@@ -36,3 +36,23 @@ technical, semantic, face, region, temporal, video and audio reports per asset.
 Every enabled check must have a passing result. Missing results are explicitly sent
 to review; failed generation is blocked. The unified module only combines reports:
 it does not perform inference itself. Human creative review remains required.
+
+## Build the unified report from the command line
+
+After the image/video/audio QC tools have written their JSON reports, combine the
+ones available for a project. For example:
+
+```bash
+python -m quality.visual_consistency build/keyframe_manifest.json \
+  --technical-report build/visual_qc_report.json \
+  --face-report build/face_consistency_report.json \
+  --regions-report build/region_consistency_report.json \
+  --temporal-report build/temporal_consistency_report.json \
+  --output build/visual_consistency_report.json
+```
+
+Optional report flags are `--technical-report`, `--semantic-report`,
+`--face-report`, `--regions-report`, `--temporal-report`, `--video-report`
+and `--audio-report`. Omit a flag when that check was not run. If a check is
+enabled but a manifest asset has no corresponding result, that asset is marked
+for review. Refresh the browser workspace after writing the report.
