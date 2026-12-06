@@ -106,3 +106,14 @@ The new generation package defines a stable request/result contract for image-ge
     python -m generation.runner build/storyboard/visual_references.json --backend mock --output build/generation_manifest.json
 
 Mock results are explicitly marked simulated and never claim that an image file exists. See [Image Generation Adapters](docs/IMAGE_GENERATION_ADAPTERS.md). The next backend planned is a local ComfyUI adapter for compatible open-source models; model licensing, hardware and model downloads will remain explicit rather than hidden.
+
+
+## ComfyUI open-source image-generation backend
+
+A first real image-generation adapter is now available in generation/comfyui.py. It submits a basic text-to-image workflow to a running ComfyUI server, waits for completion, and records the generated image URL in a manifest. It uses only the Python standard library.
+
+Example (after installing and starting ComfyUI and a compatible checkpoint):
+
+    python -m generation.runner build/storyboard/visual_references.json --backend comfyui --server http://127.0.0.1:8188 --checkpoint YOUR_MODEL.safetensors --output build/comfyui_manifest.json
+
+See [ComfyUI Setup](docs/COMFYUI_SETUP.md). The mock backend remains the default and is safe for offline testing. ComfyUI itself and model weights are not hosted by GitHub or bundled in this repository; they must run on hardware or a hosted machine you control. This first adapter supports basic text-to-image only; reference-image conditioning and automated consistency scoring are future work.
