@@ -180,7 +180,7 @@ def approve_shot_correction(root: Path, asset_id: str, reviewer: str,
     }
     doc["approved_corrections"].append(item)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"asset_id": asset_id, "execution_status": item["execution_status"],
             "output_path": output_path,
             "message": "Revised prompt approved. Original generation settings are locked; no generation has been executed."}
