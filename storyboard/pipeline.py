@@ -40,6 +40,9 @@ def screenplay_to_storyboard(
         bible_data["characters"], bible_data["environments"], all_shots, project_id
     )
     director_plan = build_director_plan(scenes, all_shots)
+    director_by_shot = {item["shot_id"]: item for item in director_plan["shots"]}
+    for shot in all_shots:
+        shot["sound"] = list(shot.get("sound", [])) + director_by_shot[shot["shot_id"]]["sound_cues"]
     return {"script": script, "scenes": scenes, "shots": all_shots, **bible_data,
             "visual_references": visual_references, "director_plan": director_plan}
 
