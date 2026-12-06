@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Continuity Audit Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","audit_type","visual_recognition_performed","summary","scene_states","shot_states","issues","limitations"],
+  "properties": {
+    "schema_version": {"const":"1.0.0"},
+    "audit_type": {"const":"structured_metadata_continuity"},
+    "visual_recognition_performed": {"const":false},
+    "summary": {"type":"object"},
+    "scene_states": {"type":"array","items":{"type":"object"}},
+    "shot_states": {"type":"array","items":{"type":"object"}},
+    "issues": {"type":"array","items":{"type":"object","required":["severity","code","message","suggested_action"],"properties":{
+      "severity":{"enum":["error","warning","info"]},"code":{"type":"string"},"entity_id":{"type":["string","null"]},
+      "scene_id":{"type":["string","null"]},"shot_id":{"type":["string","null"]},"message":{"type":"string"},"suggested_action":{"type":"string"}
+    }}},
+    "limitations": {"type":"array","items":{"type":"string"}}
+  }
+}
