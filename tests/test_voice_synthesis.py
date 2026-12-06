@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 from voice.synthesis import build_dialogue_requests, run_synthesis
 
 
@@ -50,6 +51,38 @@ class VoiceSynthesisTests(unittest.TestCase):
     def test_unknown_backend_fails(self):
         with self.assertRaises(ValueError):
             run_synthesis([], "cloud")
+
+
+    def test_piper_adapter_validates_and_records_wav_metadata(self):
+        import os
+        import tempfile
+        import textwrap
+        from voice.synthesis import synthesize_with_piper
+
+        with tempfile.TemporaryDirectory() as folder:
+            executable = Path(folder) / "fake-piper"
+            executable.write_text(textwrap.dedent("""\\
+                #!/usr/bin/env python3
+                import sys, wave
+                args = sys.argv
+                target = args[args.index("--output_file") + 1]
+                with wave.open(target, "wb") as wav:
+                    wav.setnchannels(1)
+                    wav.setsampwidth(2)
+                    wav.setframerate(16000)
+                    wav.writeframes(b"\\x00\\x00" * 8000)
+                sys.stdin.read()
+            """))
+            executable.chmod(0o755)
+            request = {"dialogue_id": "scene-1-mara-001", "voice_profile_id": "voice-mara",
+                       "model_name": "fake-model.onnx", "text": "Hello",
+                       "output_file": str(Path(folder) / "line.wav"), "speaking_rate": 1.0}
+            result = synthesize_with_piper(request, str(executable))
+            self.assertEqual(result["status"], "generated")
+            self.assertEqual(result["duration_seconds"], 0.5)
+            self.assertEqual(result["sample_rate"], 16000)
+            self.assertEqual(result["channels"], 1)
+
 
 
 if __name__ == "__main__":
