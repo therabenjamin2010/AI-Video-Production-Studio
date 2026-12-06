@@ -139,7 +139,10 @@ function renderCharacterReview(report){
   const candidates=(shot.appearance_candidates||[]).map(x=>{const top=(x.ranked_candidates||[])[0];return x.detection_id+": "+(top?top.entity_id+" ("+Number(top.similarity).toFixed(3)+")":"no candidate")});
   const tracking=(shot.tracking||[]).map(x=>"tracking "+x.status);
   const continuity=shot.film_continuity?"film continuity "+shot.film_continuity.status:"film continuity missing";
-  details.textContent=[continuity,...tracking,...candidates].join(" · ");
+  const sequence=shot.sequence_continuity?"sequence "+shot.sequence_continuity.status+
+   " · missing: "+((shot.sequence_continuity.missing_entity_ids||[]).join(", ")||"none")+
+   " · unexpected: "+((shot.sequence_continuity.unexpected_entity_ids||[]).join(", ")||"none"):"sequence continuity not attached";
+  details.textContent=[continuity,sequence,...tracking,...candidates].join(" · ");
   const reasons=document.createElement("small");reasons.style.display="block";reasons.style.color="var(--muted)";reasons.textContent=(shot.reason_codes||[]).join(", ")||"No review flags";
   row.append(title,details,reasons);gallery.append(row);
  }
