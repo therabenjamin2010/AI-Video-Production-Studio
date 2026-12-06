@@ -133,3 +133,12 @@ This is a foundation, not a guarantee of identity preservation: standard img2img
 Generation plans can now define approved `consistency_profiles` and assign them to assets using `consistency_profile_id`. Profiles preserve explicit identity, wardrobe, environment and style locks; append negative constraints; and reuse approved reference IDs, a reference image and optional LoRA settings. The runner rejects missing profiles and profiles assigned to the wrong subject, then records the resolved settings in the generation manifest.
 
 See [Consistency Profiles](docs/CONSISTENCY_PROFILES.md) and [Consistency Profile Schema](schemas/consistency-profile.schema.json). This is deterministic prompt/asset conditioning. Automated face recognition, wardrobe-drift scoring and IP-Adapter custom-node workflows are not yet implemented.
+
+
+## Automated character-to-voice casting foundation
+
+A deterministic voice-casting engine now matches each screenplay character's voice brief against a local TTS voice catalog. It checks language compatibility, ranks accent/pitch/timbre/perceived-age/delivery metadata, and assigns distinct stable voice IDs to principal characters. It writes audition recommendations, not final approvals or audio. Run:
+
+    python -m voice.casting build/storyboard/voice_briefs.json voice_catalog.json --output build/voice_cast.json
+
+See [Voice Casting](docs/VOICE_CASTING.md). Local TTS synthesis, emotion control, timing alignment and audio quality checks remain future implementation stages.
