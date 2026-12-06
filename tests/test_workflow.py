@@ -20,7 +20,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("video_approval", ids)
         self.assertIn("film_assembly", ids)
         stages = {stage["id"]: stage for stage in workflow["stages"]}
-        self.assertIn("shot_reference_bridge", stages["video_clips"]["depends_on"])
+        self.assertIn("shot_visual_qc", stages["video_clips"]["depends_on"])
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
 
     def test_missing_model_configuration_does_not_fake_real_command(self):
@@ -74,6 +74,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
             self.assertEqual(state["stages"]["reference_bridge"]["status"], "completed", state["stages"]["reference_bridge"].get("error"))
             self.assertEqual(state["stages"]["shot_keyframes"]["status"], "completed")
             self.assertEqual(state["stages"]["shot_reference_bridge"]["status"], "completed")
+            self.assertEqual(state["stages"]["shot_visual_qc"]["status"], "completed")
             self.assertEqual(state["stages"]["video_clips"]["status"], "completed")
             self.assertEqual(state["stages"]["video_review"]["status"], "completed")
             self.assertEqual(state["stages"]["video_approval"]["status"], "awaiting_approval")
