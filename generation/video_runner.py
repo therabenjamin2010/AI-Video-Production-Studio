@@ -1,0 +1,129 @@
+"""Build and execute one video-generation job per storyboard shot."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from generation.video import (
+    ComfyUIWorkflowVideoAdapter, MockVideoAdapter, VideoGenerationAdapter,
+    VideoGenerationRequest,
+)
+
+
+def _slug(value: str) -> str:
+    return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "shot"
+
+
+def build_video_requests(shots_document: Any, width: int = 832, height: int = 480,
+                         fps: int = 24, seed: int | None = None,
+                         reference_map: dict[str, str] | None = None) -> list[VideoGenerationRequest]:
+    """Create deterministic clip jobs from the project's shots.json array."""
+    shots = shots_document.get("shots") if isinstance(shots_document, dict) else shots_document
+    if not isinstance(shots, list):
+        raise ValueError("shots input must be a list or an object containing a shots list")
+    reference_map = reference_map or {}
+    requests, seen = [], set()
+    for shot in shots:
+        if not isinstance(shot, dict):
+            raise ValueError("each shot must be an object")
+        shot_id, project_id, scene_id = shot.get("shot_id"), shot.get("project_id"), shot.get("scene_id")
+        for field, value in (("shot_id", shot_id), ("project_id", project_id), ("scene_id", scene_id)):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"every shot must contain a non-empty {field}")
+        if shot_id in seen:
+            raise ValueError(f"duplicate shot_id: {shot_id}")
+        seen.add(shot_id)
+        generation = shot.get("generation", {})
+        camera = shot.get("camera", {})
+        continuity = shot.get("continuity", {})
+        prompt = generation.get("video_prompt") or shot.get("visual_action", "")
+        camera_text = ", ".join(str(camera.get(key, "")) for key in ("shot_size", "angle", "movement") if camera.get(key))
+        if camera_text:
+            prompt = f"{prompt} Camera direction: {camera_text}."
+        character_ids = continuity.get("character_ids", [])
+        refs = list(generation.get("reference_asset_ids", []))
+        ref_filename = generation.get("reference_image_filename")
+        if not ref_filename:
+            for subject_id in character_ids:
+                if subject_id in reference_map:
+                    ref_filename = reference_map[subject_id]
+                    break
+        requests.append(VideoGenerationRequest(
+            job_id=f"video-{_slug(shot_id)}", project_id=project_id, scene_id=scene_id,
+            shot_id=shot_id, prompt=prompt,
+            negative_prompt=generation.get("negative_prompt", ""),
+            duration_seconds=float(shot.get("duration_seconds", 5.0)),
+            width=width, height=height, fps=fps,
+            seed=generation.get("seed", seed),
+            reference_asset_ids=tuple(refs), reference_image_filename=ref_filename,
+            consistency_profile_id=generation.get("consistency_profile_id"),
+        ))
+        requests[-1].validate()
+    return requests
+
+
+def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, **settings: Any) -> dict[str, Any]:
+    requests = build_video_requests(shots_document, **settings)
+    results = []
+    for request in requests:
+        try:
+            results.append(adapter.generate(request).to_dict())
+        except Exception as exc:
+            results.append({
+                "job_id": request.job_id, "backend": adapter.name, "status": "failed",
+                "output_uri": None, "model_name": None, "message": str(exc),
+            })
+    return {
+        "schema_version": "1.0.0", "manifest_type": "shot_video_generation",
+        "project_id": requests[0].project_id if requests else None,
+        "backend": adapter.name, "request_count": len(requests),
+        "succeeded_count": sum(item["status"] == "succeeded" for item in results),
+        "simulated_count": sum(item["status"] == "simulated" for item in results),
+        "failed_count": sum(item["status"] == "failed" for item in results),
+        "requests": [request.to_dict() for request in requests], "results": results,
+        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes.",
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate one video clip per storyboard shot.")
+    parser.add_argument("shots", type=Path, help="shots.json from storyboard.pipeline")
+    parser.add_argument("--backend", choices=("mock", "comfyui-workflow"), default="mock")
+    parser.add_argument("--workflow-template", type=Path, help="ComfyUI API workflow template JSON")
+    parser.add_argument("--server", default="http://127.0.0.1:8188")
+    parser.add_argument("--timeout", type=float, default=1800)
+    parser.add_argument("--poll-interval", type=float, default=2)
+    parser.add_argument("--width", type=int, default=832)
+    parser.add_argument("--height", type=int, default=480)
+    parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--reference-map", type=Path, help="JSON object mapping character IDs to ComfyUI input filenames")
+    parser.add_argument("--output", type=Path, default=Path("build/video_manifest.json"))
+    args = parser.parse_args()
+    shots = json.loads(args.shots.read_text(encoding="utf-8"))
+    reference_map = json.loads(args.reference_map.read_text(encoding="utf-8")) if args.reference_map else None
+    if args.backend == "mock":
+        adapter: VideoGenerationAdapter = MockVideoAdapter()
+    else:
+        if not args.workflow_template:
+            parser.error("--workflow-template is required for --backend comfyui-workflow")
+        template = json.loads(args.workflow_template.read_text(encoding="utf-8"))
+        adapter = ComfyUIWorkflowVideoAdapter(
+            template, server=args.server, timeout=args.timeout, poll_interval=args.poll_interval
+        )
+    manifest = run_video_generation(
+        shots, adapter, width=args.width, height=args.height, fps=args.fps,
+        seed=args.seed, reference_map=reference_map,
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Processed {manifest['request_count']} shot clip(s): "
+          f"{manifest['succeeded_count']} succeeded, {manifest['simulated_count']} simulated, "
+          f"{manifest['failed_count']} failed.")
+
+
+if __name__ == "__main__":
+    main()
