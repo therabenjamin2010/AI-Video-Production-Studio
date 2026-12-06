@@ -44,7 +44,11 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
  <div class="grid">
   <div><label for="projectId">Project ID</label><input id="projectId" value="my-first-film"></div>
   <div><label for="title">Film title</label><input id="title" value="My First Film"></div>
-  <div><label for="aspectRatio">Production aspect ratio</label><select id="aspectRatio">\n   <option value="16:9" selected>16:9 — Landscape / YouTube</option><option value="9:16">9:16 — Vertical / Shorts, Reels, TikTok</option><option value="1:1">1:1 — Square</option><option value="4:5">4:5 — Portrait social</option><option value="3:2">3:2 — Photography</option><option value="21:9">21:9 — Ultrawide cinematic</option><option value="custom">Custom dimensions</option>\n  </select></div>\n  <div id="customAspectFields" hidden><label>Custom output dimensions (pixels)</label><div class="grid"><input id="aspectWidth" type="number" min="64" max="8192" value="1920" aria-label="Custom width"><input id="aspectHeight" type="number" min="64" max="8192" value="1080" aria-label="Custom height"></div></div>\n  <div><label for="style">Visual style</label><select id="style">
+  <div><label for="aspectRatio">Production aspect ratio</label><select id="aspectRatio">
+   <option value="16:9" selected>16:9 — Landscape / YouTube</option><option value="9:16">9:16 — Vertical / Shorts, Reels, TikTok</option><option value="1:1">1:1 — Square</option><option value="4:5">4:5 — Portrait social</option><option value="3:2">3:2 — Photography</option><option value="21:9">21:9 — Ultrawide cinematic</option><option value="custom">Custom dimensions</option>
+  </select></div>
+  <div id="customAspectFields" hidden><label>Custom output dimensions (pixels)</label><div class="grid"><input id="aspectWidth" type="number" min="64" max="8192" value="1920" aria-label="Custom width"><input id="aspectHeight" type="number" min="64" max="8192" value="1080" aria-label="Custom height"></div></div>
+  <div><label for="style">Visual style</label><select id="style">
    <option value="balanced_hybrid" selected>Balanced hybrid — realistic + 3D + motion graphics</option>
    <option value="cinematic_photoreal">Cinematic photoreal</option><option value="stylized_3d">Stylized 3D</option>
    <option value="photoreal_3d">Photoreal 3D</option><option value="2d_animation">2D animation</option>
