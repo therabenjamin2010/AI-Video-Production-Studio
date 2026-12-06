@@ -19,7 +19,8 @@ from production.orchestrator import assess_stages, create_state, load_config, ru
 from production.workflow import build_workflow
 from studio_ui.workspace import build_workspace, resolve_media
 from quality.controlled_regeneration import prepare_regeneration
-from quality.regeneration_executor import execute_approved_regeneration\nfrom quality.shot_correction import approve_shot_correction
+from quality.regeneration_executor import execute_approved_regeneration
+from quality.shot_correction import approve_shot_correction
 
 MAX_BODY = 2 * 1024 * 1024
 
