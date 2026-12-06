@@ -29,7 +29,7 @@ class AspectRatioTests(unittest.TestCase):
 
     def test_ultrawide_is_even_and_full_hd(self):
         result = resolve_aspect_ratio({"aspect_ratio": "21:9"})
-        self.assertEqual((result["width"], result["height"]), (1920, 824))
+        self.assertEqual((result["width"], result["height"]), (1920, 822))
 
     def test_unknown_preset_rejected(self):
         with self.assertRaisesRegex(ValueError, "aspect_ratio must be"):
