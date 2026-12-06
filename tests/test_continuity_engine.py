@@ -31,11 +31,12 @@ class ContinuityEngineTests(unittest.TestCase):
         self.assertIn("missing_voice_profile_id",codes)
         self.assertIn("unknown_character",codes)
 
-    def test_detects_voice_profile_drift(self):
+    def test_detects_duplicate_character_bible_ids(self):
         self.characters.append({"character_id":"maya","voice_profile_id":"voice-new","status":"approved","visual_identity":{}})
-        # Duplicate bible records are treated as an invalid/ambiguous catalogue by the audit.
         report=build_continuity_report(self.scenes,self.shots,self.characters,self.environments,self.profiles)
-        self.assertTrue(report["summary"]["ready_for_review"])
+        codes={i["code"] for i in report["issues"]}
+        self.assertIn("duplicate_character_bible_id",codes)
+        self.assertFalse(report["summary"]["ready_for_review"])
 
     def test_rejects_empty_scene_list(self):
         with self.assertRaises(ValueError):
