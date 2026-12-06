@@ -399,3 +399,18 @@ python -m quality.temporal_consistency temporal_manifest.json --base-dir . \
 ```
 
 Install OpenCV locally (`python -m pip install opencv-python`) alongside FFmpeg/FFprobe. This is motion-signal triage, not character or object tracking, face recognition, action understanding or proof of natural motion. Intentional still shots can be flagged and human review remains necessary. See [Temporal Motion Consistency Diagnostics](docs/TEMPORAL_CONSISTENCY.md).
+
+
+## Character detection and tracking foundation
+
+The new `quality.character_tracking` module associates explicit bounding-box detections across frames using intersection-over-union (IoU), assigns short-term track IDs, and audits supplied character labels for duplicate detections and missing expected subjects.
+
+Run it with a detector/recognizer-produced JSON manifest:
+
+```bash
+python -m quality.character_tracking character_detections.json \
+  --iou-threshold 0.3 --max-gap-frames 1 \
+  --output build/character_tracking_report.json
+```
+
+See [Character Detection and Tracking](docs/CHARACTER_TRACKING.md) and [input schema](schemas/character-tracking-input.schema.json). IoU tracking is not face recognition: identity labels must be supplied by a separately configured local detector/recognizer or operator. This module does not infer character identity, and its track IDs must not be treated as character IDs.
