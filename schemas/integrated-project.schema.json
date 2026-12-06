@@ -110,6 +110,12 @@
     },
     "delivery_manifest_input": {
       "type": "string"
+    },
+    "visual_reference_approval_file": {
+      "type": "string"
+    },
+    "audio_approval_file": {
+      "type": "string"
     }
   },
   "additionalProperties": false
