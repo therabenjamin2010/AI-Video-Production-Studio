@@ -1,0 +1,57 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from studio_ui.workspace import build_workspace, resolve_media
+
+
+class WorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "reference_images").mkdir()
+        (self.root / "reference_images" / "hero.png").write_bytes(b"fake-png")
+        (self.root / "reference_image_manifest.json").write_text(json.dumps({
+            "requests": [{"job_id": "job-1", "subject_id": "character-hero",
+                          "subject_type": "character"}],
+            "results": [{"job_id": "job-1", "asset_id": "asset-1",
+                         "status": "succeeded", "output_uri": "reference_images/hero.png"}]
+        }))
+        (self.root / "approved_voice_cast.json").write_text(json.dumps({
+            "assignments": [{"character_id": "character-hero",
+                "candidate_voice_id": "voice-7", "approval_status": "approved",
+                "voice_profile": {"voice_id": "voice-7", "status": "approved"}}]
+        }))
+        (self.root / "video_review_package.json").write_text(json.dumps({
+            "regeneration_queue": [{"asset_id": "clip-1", "status": "queued_for_human_approval",
+                                    "attempts_remaining": 1, "reason_codes": ["technical_qc_warning"]}]
+        }))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_workspace_aggregates_local_assets_voice_and_review(self):
+        data = build_workspace(self.root)
+        self.assertEqual(data["asset_count"], 1)
+        self.assertEqual(data["assets"][0]["subject_id"], "character-hero")
+        self.assertEqual(data["voice_cast"][0]["voice_id"], "voice-7")
+        self.assertEqual(data["review"]["regeneration_queue"][0]["asset_id"], "clip-1")
+
+    def test_media_resolution_allows_supported_local_media(self):
+        path, mime = resolve_media(self.root, "reference_images/hero.png")
+        self.assertTrue(path.is_file())
+        self.assertEqual(mime, "image/png")
+
+    def test_media_resolution_rejects_path_traversal(self):
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            resolve_media(self.root, "../secret.png")
+
+    def test_media_resolution_rejects_unsupported_extensions(self):
+        (self.root / "notes.txt").write_text("not media")
+        with self.assertRaisesRegex(FileNotFoundError, "unsupported"):
+            resolve_media(self.root, "notes.txt")
+
+
+if __name__ == "__main__":
+    unittest.main()
