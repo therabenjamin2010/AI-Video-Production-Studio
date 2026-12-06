@@ -49,8 +49,12 @@ def screenplay_to_storyboard(
     director_by_shot = {item["shot_id"]: item for item in director_plan["shots"]}
     for shot in all_shots:
         shot["sound"] = list(shot.get("sound", [])) + director_by_shot[shot["shot_id"]]["sound_cues"]
+    style_config = build_visual_style(visual_style, custom_description=custom_style_description,
+        strength=style_strength, scene_overrides=scene_style_overrides, hybrid_components=hybrid_components)
+    all_shots = apply_visual_style(all_shots, style_config)
     return {"script": script, "scenes": scenes, "shots": all_shots, **bible_data,
-            "visual_references": visual_references, "director_plan": director_plan}
+            "visual_references": visual_references, "director_plan": director_plan,
+            "visual_style": style_config}
 
 
 def main() -> None:
@@ -64,6 +68,9 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("build/storyboard"))
     parser.add_argument("--default-scene-seconds", type=float, default=30.0)
     parser.add_argument("--shots-per-scene", type=int, choices=range(1, 6), default=None)
+    parser.add_argument("--visual-style", choices=[*STYLE_PRESETS.keys(), "custom"], default="balanced_hybrid")
+    parser.add_argument("--custom-style-description", default=None)
+    parser.add_argument("--style-strength", type=float, default=1.0)
     args = parser.parse_args()
 
     title = args.title or args.screenplay.stem.replace("-", " ").replace("_", " ").title()
@@ -74,6 +81,9 @@ def main() -> None:
         title=title,
         default_scene_seconds=args.default_scene_seconds,
         shots_per_scene=args.shots_per_scene,
+        visual_style=args.visual_style,
+        custom_style_description=args.custom_style_description,
+        style_strength=args.style_strength,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan", "visual_style"):
