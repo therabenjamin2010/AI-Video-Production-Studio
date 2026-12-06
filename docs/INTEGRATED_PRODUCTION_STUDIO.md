@@ -25,15 +25,18 @@ Run again after supplying missing files or approvals. Failed stages are not sile
 
 1. **Screenplay and creative plan** creates scenes, shots, character/environment bibles, voice briefs, visual references, style configuration and continuity report.
 2. **Creative approval** blocks generation until the operator supplies the configured approval JSON file.
-3. **Visual references** generates character/environment/prop reference candidates. The asset bridge downloads successful ComfyUI results and uploads them into the ComfyUI input folder, creating a subject-to-filename map.
-4. **Shot keyframes** receives the reference map. Successful keyframes are transferred back into ComfyUI input and mapped by shot ID.
-5. **Visual-reference approval** is required for real ComfyUI reference images before keyframes are produced.
-6. **Video generation** receives the shot-specific reference map. The custom ComfyUI video workflow must expose a compatible reference-image binding.
-7. **Video QC and review** inspect technical media and create a human review queue. A separate approval file gates assembly. The final audio master also has a listening-approval gate after technical QC.
-8. **Voice casting** can optionally rank the local TTS catalog against each character brief. The human audition decision file is applied by \`voice.approve_cast\`; only approved profiles can proceed to synthesis.
+3. **Voice-casting branch** can rank the local TTS catalog against character briefs, collect audition decisions, and produce an approved cast before speech synthesis.
+4. **Visual-reference generation** creates character/environment/prop reference candidates. The asset bridge downloads successful ComfyUI results and uploads them into the ComfyUI input folder, creating a subject-to-filename map.
+5. **Visual-reference approval** is required for real ComfyUI reference images before shot keyframes are generated.
+6. **Shot keyframes** receive character/environment references. Successful keyframes are transferred back into ComfyUI input and mapped by shot ID.
+7. **Video generation** receives the shot-specific keyframe map. The custom ComfyUI video workflow must expose a compatible reference-image binding.
+8. **Video QC and review** inspect technical media and create a human review queue. A separate approval file gates final assembly.
 9. **Sound design** matches scene music, ambience and SFX against the local licensed catalog. Optional MOSS and ACE-Step adapters can generate unmatched assets.
-10. **Audio timeline and mix** join dialogue, music, ambience and effects, create subtitles, duck music under dialogue and render a master audio file.
-11. **Audio QC and listening approval**, film assembly, exports and delivery inspect audio, assemble real video clips with the audio master and subtitles, create landscape/vertical/square exports and produce a hash/provenance manifest.
+10. **Voice synthesis and audio timeline** synthesize approved character dialogue, then synchronize dialogue, music, ambience and effects and create subtitle timings.
+11. **Audio mix and QC** mix dialogue and score with ducking, render the master audio, and inspect technical file integrity and approximate levels.
+12. **Audio listening approval** requires a human to listen to and approve the final audio master before assembly.
+13. **Film assembly** joins approved real shot clips, the audio master and subtitles.
+14. **Platform exports and delivery** create landscape/vertical/square masters and produce a hash/provenance manifest.
 
 ## Human approval files
 
@@ -48,7 +51,7 @@ The configured creative approval file should be a JSON record such as:
 }
 \`\`\`
 
-For the video approval gate, use the same structure but identify the approved video review package and any rejected shot IDs in the notes. The orchestrator currently gates on file presence; it does not parse the truth of an approval claim. Keep these records under operator control.
+For the visual-reference, video-clip and audio-master approval gates, use the same structure but identify the approved video review package and any rejected shot IDs in the notes. The orchestrator currently gates on file presence; it does not parse the truth of an approval claim. Keep these records under operator control.
 
 ### Voice casting approval
 
