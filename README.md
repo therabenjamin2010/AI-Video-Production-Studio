@@ -322,3 +322,18 @@ This is prompt conditioning, not a guarantee of exact rendering. Style strength 
 The screenplay pipeline now writes `continuity_report.json` with structured checks for unresolved character/location references, duplicate IDs, incomplete or unapproved character/environment baselines, stable character voice-profile IDs, missing consistency profiles and identity/wardrobe locks, and missing character references. It records per-scene character/wardrobe/voice/location state and per-shot reference, style and screen-direction guidance. See [Continuity Engine](docs/CONTINUITY_ENGINE.md).
 
 The audit is metadata-based: it does not perform face recognition, image similarity scoring, prop detection or visual-change inference. Unspecified appearance and wardrobe details remain review items rather than being invented.
+
+
+## Visual asset quality control
+
+A local still-image QC stage now inspects generated image files from a generation manifest:
+
+```bash
+python -m quality.visual_qc build/keyframe_manifest.json \\
+  --base-dir . \\
+  --output build/visual_qc_report.json
+```
+
+Install Pillow (`python -m pip install Pillow`) for decoding, dimensions, aspect-ratio and near-blank checks. The engine also checks missing/empty files, exact duplicates, failed generation jobs and simulated outputs. It never treats mock outputs or undownloaded remote URLs as inspected images. See [Visual Quality Control](docs/VISUAL_QUALITY_CONTROL.md).
+
+Important boundary: this milestone is image-file integrity and basic technical QC, **not** semantic visual intelligence. It does not yet recognize characters/faces, compare wardrobe or props, or verify environments and style. Those capabilities require approved reference images and a separately configured local vision model; no paid API or model inference is silently used.
