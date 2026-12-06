@@ -79,6 +79,24 @@ def build_workspace(root: Path) -> dict[str, Any]:
                 "subject_id": item.get("subject_id"), "label": item.get("subject_id") or Path(local).name,
                 "status": "localized", "path": local,
                 "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream"})
+    # Approved regeneration outputs are shown separately from approved identity baselines.
+    regenerated = _read(root, "build/regeneration_results.json")
+    for item in regenerated.get("results", []):
+        if not isinstance(item, dict):
+            continue
+        local = _local_media(root, item.get("local_path"))
+        if not local:
+            continue
+        if any(a["path"] == local for a in assets):
+            continue
+        qc = item.get("technical_qc") or {}
+        assets.append({"asset_id": str(item.get("asset_id") or local),
+            "job_id": item.get("job_id"), "kind": "keyframe",
+            "category": "regenerated_shot", "subject_id": item.get("subject_id"),
+            "label": str(item.get("subject_id") or Path(local).name) + " · retry",
+            "status": "pending_human_review" if item.get("human_review_status") == "pending" else qc.get("status", "localized"),
+            "path": local, "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream",
+            "technical_qc": qc, "review_required": True})
     voices = _read(root, "approved_voice_cast.json") or _read(root, "voice_cast_recommendations.json")
     voice_assignments = []
     for item in voices.get("assignments", []):
@@ -94,7 +112,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
             "review": review, "asset_count": len(assets),
             "limitations": ["Only local media files inside the studio directory are previewed.",
                 "Voice recommendations are metadata matches; listen to audition files and approve voices yourself.",
-                "Regeneration remains human-gated and is not triggered from this read-only gallery."]}
+                "Regeneration outputs are displayed separately and remain pending human review; they are not automatically promoted to approved identity references."]}
 
 def resolve_media(root: Path, relative: str) -> tuple[Path, str]:
     candidate = Path(relative)
