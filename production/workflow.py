@@ -24,6 +24,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         raise ValueError("backends.video must be mock or comfyui-workflow")
     if tts_backend not in {"mock", "piper"}:
         raise ValueError("backends.tts must be mock or piper")
+    if video_backend == "comfyui-workflow" and image_backend != "comfyui":
+        raise ValueError("real video generation requires ComfyUI image references; set backends.image to comfyui")
     server = str(project.get("comfyui_server", "http://127.0.0.1:8188"))
     stages: list[dict[str, Any]] = []
 
