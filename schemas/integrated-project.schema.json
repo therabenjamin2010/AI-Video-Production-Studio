@@ -128,6 +128,36 @@
     },
     "custom_style_description": {
       "type": "string"
+    },
+    "enable_temporal_qc": {
+      "type": "boolean"
+    },
+    "video_understanding_checkpoint": {
+      "type": "string"
+    },
+    "openclip_model": {
+      "type": "string"
+    },
+    "openclip_device": {
+      "type": "string"
+    },
+    "character_detections": {
+      "type": "string"
+    },
+    "face_identity_input": {
+      "type": "string"
+    },
+    "yunet_model": {
+      "type": "string"
+    },
+    "face_embedder_module": {
+      "type": "string"
+    },
+    "semantic_visual_input": {
+      "type": "string"
+    },
+    "openclip_checkpoint": {
+      "type": "string"
     }
   },
   "additionalProperties": false
