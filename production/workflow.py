@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from production.aspect_ratio import resolve_aspect_ratio
+
 
 def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dict[str, Any]:
     required = ("project_id", "screenplay")
@@ -27,6 +29,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     if video_backend == "comfyui-workflow" and image_backend != "comfyui":
         raise ValueError("real video generation requires ComfyUI image references; set backends.image to comfyui")
     server = str(project.get("comfyui_server", "http://127.0.0.1:8188"))
+    aspect = resolve_aspect_ratio(project)
     stages: list[dict[str, Any]] = []
 
     def add(stage_id: str, name: str, command: list[str] | None,
@@ -54,6 +57,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         if not isinstance(custom_style, str) or not custom_style.strip():
             raise ValueError("custom visual_style requires custom_style_description")
         storyboard_cmd += ["--custom-style-description", custom_style]
+    storyboard_cmd += ["--aspect-ratio", aspect["label"]]
     add("storyboard", "Parse screenplay, plan shots, bibles, style and continuity",
         storyboard_cmd,
         [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
@@ -93,7 +97,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         reference_dependency = "reference_approval"
 
     keyframe_cmd = [python, "-m", "generation.shot_image_runner", p("storyboard/shots.json"),
-                    "--backend", image_backend, "--output", p("keyframe_manifest.json")]
+                    "--backend", image_backend, "--output", p("keyframe_manifest.json"),
+                    "--width", str(aspect["image"]["width"]), "--height", str(aspect["image"]["height"])]
     if image_backend == "comfyui":
         keyframe_cmd += ["--server", server, "--checkpoint", project.get("image_checkpoint", "")]
         keyframe_cmd += ["--reference-map", p("character_reference_map.json")]
@@ -116,7 +121,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [p("shot_reference_map.json")], [p("shot_visual_qc_report.json")], ["shot_reference_bridge"])
 
     video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
-                 "--backend", video_backend, "--output", p("video_manifest.json")]
+                 "--backend", video_backend, "--output", p("video_manifest.json"),
+                 "--width", str(aspect["video"]["width"]), "--height", str(aspect["video"]["height"]),
+                 "--fps", str(aspect["fps"])]
     if video_backend == "comfyui-workflow":
         template = project.get("video_workflow_template")
         if template:
@@ -287,7 +294,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     if video_backend == "comfyui-workflow" and video_cmd is not None:
         assemble_cmd = [python, "-m", "production.assembly", p("storyboard/shots.json"),
                         p("video_manifest_local.json"), "--audio", p("final_audio.wav"),
-                        "--timeline", p("audio_timeline.json"), "--output", p("final_film.mp4")]
+                        "--timeline", p("audio_timeline.json"), "--output", p("final_film.mp4"),
+                        "--width", str(aspect["width"]), "--height", str(aspect["height"]),
+                        "--fps", str(aspect["fps"])]
     add("film_assembly", "Assemble reviewed real shot clips, audio master and subtitles",
         assemble_cmd, [p("storyboard/shots.json"), p("video_manifest_local.json"),
                        p("final_audio.wav"), p("audio_timeline.json")],
@@ -316,6 +325,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             "workflow_type": "integrated_ai_video_production",
             "execution_policy": "dependency_aware_human_gated",
             "backends": {"image": image_backend, "video": video_backend, "tts": tts_backend},
+            "aspect_ratio": aspect,
             "stages": stages,
             "notes": ["Mock backends validate wiring only and cannot produce a renderable film.",
                       "Character reference and video approval files are explicit human gates.",
