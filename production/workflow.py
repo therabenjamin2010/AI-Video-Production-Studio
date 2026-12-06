@@ -128,7 +128,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         add("voice_cast_approval", "Apply human audition decisions to character voice assignments",
             [python, "-m", "voice.approve_cast", p("voice_cast_recommendations.json"),
              voice_approval_file, "--output", voice_cast],
-            [p("voice_cast_recommendations.json"), voice_approval_file],
+            [p("voice_cast_recommendations.json")],
             [voice_cast], ["voice_cast_recommendations"], voice_approval_file)
         voice_dependency = "voice_cast_approval"
     tts_cmd = None
@@ -194,7 +194,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [p("audio_qc_manifest.json")], [p("audio_qc_report.json")], ["audio_mix", "audio_qc_manifest"])
 
     assemble_cmd = None
-    if video_backend == "comfyui-workflow":
+    if video_backend == "comfyui-workflow" and video_cmd is not None:
         assemble_cmd = [python, "-m", "production.assembly", p("storyboard/shots.json"),
                         p("video_manifest.json"), "--audio", p("final_audio.wav"),
                         "--timeline", p("audio_timeline.json"), "--output", p("final_film.mp4")]
