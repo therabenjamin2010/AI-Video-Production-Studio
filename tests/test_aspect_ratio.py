@@ -10,7 +10,7 @@ class AspectRatioTests(unittest.TestCase):
 
     def test_portrait_dimensions_flow(self):
         result = resolve_aspect_ratio({"aspect_ratio": "9:16"})
-        self.assertEqual((result["width"], result["height"]), (608, 1080))
+        self.assertEqual((result["width"], result["height"]), (1080, 1920))
         self.assertEqual(result["image"], {"width": 576, "height": 1024})
         self.assertLess(result["video"]["width"], result["video"]["height"])
 
@@ -22,6 +22,14 @@ class AspectRatioTests(unittest.TestCase):
     def test_invalid_custom_dimensions_rejected(self):
         with self.assertRaisesRegex(ValueError, "custom aspect ratio"):
             resolve_aspect_ratio({"aspect_ratio": "custom", "aspect_width": 0, "aspect_height": 100})
+
+    def test_output_dimensions_must_be_even(self):
+        with self.assertRaisesRegex(ValueError, "even integers"):
+            resolve_aspect_ratio({"aspect_ratio": "custom", "aspect_width": 1081, "aspect_height": 1920})
+
+    def test_ultrawide_is_even_and_full_hd(self):
+        result = resolve_aspect_ratio({"aspect_ratio": "21:9"})
+        self.assertEqual((result["width"], result["height"]), (1920, 824))
 
     def test_unknown_preset_rejected(self):
         with self.assertRaisesRegex(ValueError, "aspect_ratio must be"):
