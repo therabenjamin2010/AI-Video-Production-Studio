@@ -108,6 +108,32 @@ def build_workspace(root: Path) -> dict[str, Any]:
                 "status": item.get("approval_status") or profile.get("status", "recommended"),
                 "voice_name": profile.get("voice_name") or item.get("candidate_voice_name")})
     review = (_read(root, "build/visual_review_package.json") or _read(root, "visual_review_package.json") or _read(root, "video_review_package.json"))
+    # Reflect retry execution state in the review queue so an already
+    # consumed approval cannot be presented as an available retry.
+    approved = _read(root, "build/approved_regeneration_requests.json")
+    execution_by_asset = {}
+    for entry in approved.get("approved_requests", []):
+        if not isinstance(entry, dict):
+            continue
+        asset_id = (entry.get("approval") or {}).get("asset_id")
+        status = entry.get("execution_status")
+        if asset_id and status and status != "approved_not_executed":
+            execution_by_asset[str(asset_id)] = status
+    queue = review.get("regeneration_queue", []) if isinstance(review, dict) else []
+    for queued in queue:
+        if not isinstance(queued, dict):
+            continue
+        execution = execution_by_asset.get(str(queued.get("asset_id", "")))
+        if not execution:
+            continue
+        queued["execution_status"] = execution
+        queued["attempts_remaining"] = 0
+        queued["status"] = {
+            "executed": "retry_executed_pending_review",
+            "attempt_failed": "retry_attempt_failed",
+            "generated_localization_failed": "generated_output_localization_failed",
+            "generated_localization_pending": "generated_output_localization_pending"
+        }.get(execution, "retry_resolved")
     return {"assets": assets, "voice_cast": voice_assignments,
             "review": review, "asset_count": len(assets),
             "limitations": ["Only local media files inside the studio directory are previewed.",
