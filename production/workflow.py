@@ -80,11 +80,16 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     add("reference_bridge", "Transfer generated reference candidates into ComfyUI input",
         bridge_cmd, [p("reference_image_manifest.json")],
         [p("character_reference_map.json")], ["reference_images"])
+    add("reference_visual_qc", "Inspect local character, environment and prop reference images",
+        [python, "-m", "quality.visual_qc", p("character_reference_map.json"),
+         "--base-dir", ".", "--output", p("reference_visual_qc_report.json")],
+        [p("character_reference_map.json")], [p("reference_visual_qc_report.json")], ["reference_bridge"])
     reference_dependency = "reference_bridge"
     if image_backend == "comfyui":
         add("reference_approval", "Human approval of generated character and environment reference images",
-            None, [p("reference_image_manifest.json"), p("character_reference_map.json")], [],
-            ["reference_bridge"], project.get("visual_reference_approval_file", "approvals/visual-references.json"))
+            None, [p("reference_image_manifest.json"), p("character_reference_map.json"),
+                   p("reference_visual_qc_report.json")], [],
+            ["reference_visual_qc"], project.get("visual_reference_approval_file", "approvals/visual-references.json"))
         reference_dependency = "reference_approval"
 
     keyframe_cmd = [python, "-m", "generation.shot_image_runner", p("storyboard/shots.json"),
@@ -103,8 +108,12 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
                        "--server", server, "--output-dir", p("shot_keyframes"),
                        "--output-map", p("shot_reference_map.json")]
     add("shot_reference_bridge", "Transfer shot keyframes for video conditioning",
-        shot_bridge_cmd, [p("keyframe_manifest.json")] if shot_bridge_cmd else [],
-        [p("shot_reference_map.json")] if shot_bridge_cmd else [], ["shot_keyframes"])
+        shot_bridge_cmd, [p("keyframe_manifest.json")],
+        [p("shot_reference_map.json")], ["shot_keyframes"])
+    add("shot_visual_qc", "Inspect local shot keyframe images before video generation",
+        [python, "-m", "quality.visual_qc", p("shot_reference_map.json"),
+         "--base-dir", ".", "--output", p("shot_visual_qc_report.json")],
+        [p("shot_reference_map.json")], [p("shot_visual_qc_report.json")], ["shot_reference_bridge"])
 
     video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
                  "--backend", video_backend, "--output", p("video_manifest.json")]
@@ -140,8 +149,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
          "--output", p("video_analysis_manifest.json")],
         [p("video_manifest_local.json"), p("storyboard/shots.json"), p("character_reference_map.json")],
         [p("video_analysis_manifest.json")], ["video_localize"])
-    video_qa_dependencies = ["video_review"]
-    video_qa_inputs = [p("video_review_package.json")]
+    video_qa_dependencies = ["video_review", "shot_visual_qc"]
+    video_qa_inputs = [p("video_review_package.json"), p("shot_visual_qc_report.json")]
     if project.get("enable_temporal_qc"):
         add("temporal_qc", "Analyze sampled video frames for abrupt changes and freeze stretches",
             [python, "-m", "quality.temporal_consistency", p("video_analysis_manifest.json"),
