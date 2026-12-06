@@ -16,8 +16,8 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
     qc_assets = qc_report.get("assets")
     if not isinstance(results, list) or not isinstance(requests, list) or not isinstance(qc_assets, list):
         raise ValueError("manifest needs results and requests lists; QC report needs assets list")
-    request_map = {x.get("asset_id"): x for x in requests if isinstance(x, dict) and x.get("asset_id")}
-    qc_map = {x.get("asset_id"): x for x in qc_assets if isinstance(x, dict) and x.get("asset_id")}
+    request_map = {(x.get("asset_id") or x.get("job_id")): x for x in requests if isinstance(x, dict) and (x.get("asset_id") or x.get("job_id"))}
+    qc_map = {(x.get("asset_id") or x.get("job_id")): x for x in qc_assets if isinstance(x, dict) and (x.get("asset_id") or x.get("job_id"))}
     sem_map = {}
     if semantic_report is not None:
         sem_results = semantic_report.get("results")
@@ -35,7 +35,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
         qc = qc_map.get(asset_id, {})
         sem = sem_map.get(asset_id)
         reasons = []
-        if result.get("status") != "success":
+        if result.get("status") not in {"success", "succeeded"}:
             status = "blocked"
             reasons.append("generation_not_successful")
         elif qc.get("status") == "failed":
@@ -69,7 +69,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
                 entry["status"] = "retry_limit_reached"
             elif request is None:
                 entry["status"] = "cannot_regenerate_missing_original_request"
-            elif result.get("status") != "success":
+            elif result.get("status") not in {"success", "succeeded"}:
                 entry["status"] = "generation_failure_requires_operator_review"
             queue.append(entry)
     return {"schema_version":"1.0.0", "project_id":manifest.get("project_id"),
