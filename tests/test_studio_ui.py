@@ -50,6 +50,11 @@ class StudioUiServiceTests(unittest.TestCase):
 
     def test_approval_is_written_only_for_configured_gate(self):
         save_project(self.root, self.payload())
+        workflow = {"stages": [{"id": "creative_approval", "name": "Creative approval",
+            "inputs": [], "outputs": [], "depends_on": [], "command": None,
+            "approval_file": "approvals/ui-test-creative.json"}]}
+        (self.root / "build/studio-workflow.json").write_text(
+            json.dumps(workflow), encoding="utf-8")
         result = approve_stage(self.root, "creative_approval", "Reviewer", "Reviewed the story bible.")
         record = json.loads((self.root / result["approval_file"]).read_text(encoding="utf-8"))
         self.assertTrue(record["approved"])
