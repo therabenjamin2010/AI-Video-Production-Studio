@@ -1,6 +1,6 @@
 """Approved character dialogue synthesis using mock or local Piper TTS backends."""
 from __future__ import annotations
-import argparse, json, re, subprocess
+import argparse, json, re, subprocess, wave
 from pathlib import Path
 from typing import Any
 
@@ -79,8 +79,19 @@ def synthesize_with_piper(request: dict[str, Any], executable: str = "piper",
         raise RuntimeError(f"Piper failed for {request['dialogue_id']}: {completed.stderr.strip()}")
     if not output.is_file() or output.stat().st_size == 0:
         raise RuntimeError(f"Piper reported success but no audio file was created: {output}")
+    try:
+        with wave.open(str(output), "rb") as audio:
+            sample_rate = audio.getframerate()
+            frames = audio.getnframes()
+            channels = audio.getnchannels()
+            if sample_rate <= 0 or frames <= 0 or channels <= 0:
+                raise RuntimeError("audio file has invalid WAV metadata")
+            duration = frames / sample_rate
+    except (wave.Error, EOFError) as exc:
+        raise RuntimeError(f"Piper output is not a readable WAV file: {output}") from exc
     return {**request, "status": "generated", "audio_file": str(output),
-            "backend": "piper", "simulated": False}
+            "duration_seconds": round(duration, 3), "sample_rate": sample_rate,
+            "channels": channels, "backend": "piper", "simulated": False}
 
 
 def run_synthesis(requests: list[dict[str, Any]], backend: str = "mock",
