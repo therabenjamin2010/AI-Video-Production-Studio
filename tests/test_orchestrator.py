@@ -21,7 +21,7 @@ class OrchestratorTests(unittest.TestCase):
 
     def test_missing_input_blocks_stage(self):
         config={"stages":[{"id":"stage","inputs":["missing.json"],"command":["python","-V"]}]}
-        self.assertEqual(assess_stages(config)["0"] if False else assess_stages(config)[0]["status"],"blocked")
+        self.assertEqual(assess_stages(config)[0]["status"],"blocked")
 
     def test_failure_is_recorded_and_retry_is_opt_in(self):
         with tempfile.TemporaryDirectory() as tmp:
