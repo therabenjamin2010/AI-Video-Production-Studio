@@ -73,3 +73,18 @@ Character-specific voice matching is a required pipeline stage, not an optional 
 Each speaking character gets a persistent approved synthetic voice profile. The planned workflow creates voice briefs, auditions voices, checks cast distinctiveness, locks a voice ID and synthesis settings, reuses them across scenes, generates dialogue audio line by line, and checks timing, pronunciation, emotion, completeness, and cross-scene consistency. Original synthetic voices are the default; real-person voice references require appropriate permission and rights.
 
 The profile schema and workflow specification are committed. TTS model integration and automated voice audition/matching are not yet implemented.
+
+
+## Character, environment, voice-brief, and continuity foundation
+
+The screenplay pipeline now also emits draft character bibles, environment bibles, per-character voice briefs, and a scene continuity ledger. These are deterministic scaffolds: unknown physical appearance and set details remain blank for human/AI creative review instead of being invented from names or sluglines. Voice profiles are briefs only; no TTS model is connected and no audio is synthesized.
+
+The output directory now contains:
+- `characters.json`
+- `environments.json`
+- `voice_briefs.json`
+- `continuity.json`
+
+New schemas: `character.schema.json`, `location.schema.json`, and `continuity-ledger.schema.json`.
+
+The integrated pipeline can be run with the same command shown above. It now writes all seven production planning JSON files. Character role, visual design, wardrobe, environment design, and final voice selection still require review/approval. Continuity checks currently validate basic entity references; they do not yet understand visual changes across frames.
