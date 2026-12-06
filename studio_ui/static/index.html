@@ -26,8 +26,8 @@ button.secondary{background:#202d44;border-color:var(--line)}button:disabled{opa
 .stage small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
 .stage button{padding:7px 10px;font-size:12px;align-self:center}
 details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom:10px}
-#message{white-space:pre-wrap}.tokenrow{max-width:360px;margin-top:12px}.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:14px}.asset-card{background:#0d1628;border:1px solid var(--line);border-radius:12px;overflow:hidden}.asset-card img,.asset-card video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#080d17}.asset-info{padding:10px}.asset-info small{display:block;color:var(--muted);overflow-wrap:anywhere}.workspace-columns{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}.voice-row{padding:9px 0;border-bottom:1px solid var(--line)}.voice-row:last-child{border:0}
-@media(max-width:680px){.grid{grid-template-columns:1fr}.panel{padding:15px}.stage{grid-template-columns:1fr auto}}
+#message{white-space:pre-wrap}.tokenrow{max-width:360px;margin-top:12px}.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:14px}.asset-card{background:#0d1628;border:1px solid var(--line);border-radius:12px;overflow:hidden}.asset-card img,.asset-card video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#080d17}.asset-card audio{display:block;width:100%;padding:16px 8px;background:#080d17}.asset-info{padding:10px}.asset-info small{display:block;color:var(--muted);overflow-wrap:anywhere}.workspace-columns{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}.voice-row{padding:9px 0;border-bottom:1px solid var(--line)}.voice-row:last-child{border:0}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.workspace-columns{grid-template-columns:1fr}.panel{padding:15px}.stage{grid-template-columns:1fr auto}}
 </style>
 </head>
 <body>
@@ -69,7 +69,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
 </section>
 <section class="panel">
  <h2>Visual production workspace</h2><p>Browse generated references, shot keyframes and video clips; inspect voice assignments and review items.</p>
- <div class="actions"><button class="secondary" id="refreshWorkspace">Refresh assets</button><select id="assetFilter" aria-label="Filter asset type"><option value="all">All assets</option><option value="reference">Character / environment references</option><option value="keyframe">Shot keyframes</option><option value="video">Video clips</option></select></div>
+ <div class="actions"><button class="secondary" id="refreshWorkspace">Refresh assets</button><select id="assetFilter" aria-label="Filter asset type"><option value="all">All assets</option><option value="reference">Character / environment references</option><option value="keyframe">Shot keyframes</option><option value="video">Video clips</option><option value="audio">Dialogue auditions</option></select></div>
  <div id="assetSummary" class="notice">No generated local assets found yet. Run the relevant production stages first.</div><div id="assetGallery" class="asset-grid"></div>
  <div class="workspace-columns" style="margin-top:20px"><div><h3>Character voice assignments</h3><div id="voiceGallery" class="notice">Voice assignments will appear after casting.</div></div><div><h3>Review and regeneration queue</h3><div id="reviewQueue" class="notice">Review package will appear after video QC.</div></div></div>
  <p class="note" style="margin-top:12px">Previews are read-only. Review and regeneration remain human-controlled; no automatic identity recognition or regeneration is implied.</p>
