@@ -61,3 +61,6 @@ Run tests with:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+
+Parser fix: slugline time-of-day detection normalizes the time suffix before classification; the CI suite runs on each push to `main`.
