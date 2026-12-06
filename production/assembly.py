@@ -26,9 +26,9 @@ def build_srt(timeline: dict[str, Any]) -> str:
         end = float(event.get("end_seconds", start + float(event.get("duration_seconds", 0))))
         if start < 0 or end <= start:
             raise ValueError(f"invalid subtitle timing for {event.get('event_id', index)}")
-        text = str(event["text"]).replace("-->", "→").replace("\\r", " ").replace("\\n", " ").strip()
-        blocks.append(f"{index}\\n{_srt_time(start)} --> {_srt_time(end)}\\n{text}")
-    return "\\n\\n".join(blocks) + ("\\n" if blocks else "")
+        text = str(event["text"]).replace("-->", "→").replace("\r", " ").replace("\n", " ").strip()
+        blocks.append(f"{index}\n{_srt_time(start)} --> {_srt_time(end)}\n{text}")
+    return "\n\n".join(blocks) + ("\n" if blocks else "")
 
 
 def build_assembly_command(
