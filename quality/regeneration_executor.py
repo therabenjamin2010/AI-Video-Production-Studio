@@ -129,7 +129,8 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
     previous["results"] = [x for x in previous.get("results", [])
                            if x.get("asset_id") != asset_id] + [{
         "asset_id": asset_id, "subject_id": original["subject_id"],
-        "attempt_number": item["approval"].get("attempt_number", 1),\n        "prompt_source": "human_approved_shot_correction" if correction_item is not None else "original_approved_request",
+        "attempt_number": item["approval"].get("attempt_number", 1),
+        "prompt_source": "human_approved_shot_correction" if correction_item is not None else "original_approved_request",
         **result, "execution_status": item["execution_status"],
         "local_path": local_path, "technical_qc": qc_result,
         "localization_error": localization_error,
