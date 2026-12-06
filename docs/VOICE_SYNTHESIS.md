@@ -19,6 +19,8 @@ python -m voice.synthesis build/storyboard/scenes.json build/voice_cast.json \
 
 For a no-audio pipeline check, use --backend mock. Mock results are explicitly marked simulated and do not create WAV files.
 
+The Piper adapter also validates the generated WAV and records its duration, sample rate and channel count in the manifest. These measurements provide the foundation for later dialogue-to-shot timeline alignment.
+
 ## Rate, emotion and timing
 
 The profile's speaking_rate (0.5–2.0) is translated to Piper's length_scale. Parentheticals are retained in the request manifest for later direction and QC; the basic Piper CLI adapter does not guarantee emotional performance from them. Dialogue is generated line by line, but this milestone does not yet align audio to shot timelines, synthesize expressive emotion, normalize/mix tracks, or run pronunciation/acoustic quality checks.
