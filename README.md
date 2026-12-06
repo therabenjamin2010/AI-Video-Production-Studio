@@ -277,3 +277,17 @@ python -m production.assembly build/storyboard/shots.json build/video_manifest.j
 ```
 
 This first renderer uses straight cuts and does not yet perform advanced transitions, color grading, optical-flow interpolation or automatic lip-sync correction. Real FFmpeg rendering requires completed video assets and a local FFmpeg installation; simulated test results are rejected.
+
+
+## AI Director / production workflow orchestrator
+
+A dependency-aware workflow controller now coordinates configured production stages. It checks required inputs and outputs, blocks stages until dependencies complete, records resumable state and attempts, and can retry failed commands. Commands execute as argument arrays without a shell.
+
+Try the sample (mock visual/video stages validate the pipeline but do not generate real media):
+
+```bash
+python -m production.orchestrator examples/production-workflow.json
+python -m production.orchestrator examples/production-workflow.json --run
+```
+
+State is saved to `build/production_state.json`. Use `--retry-failed` to retry failed stages or `--force` to rerun configured stages. See [Production Orchestrator](docs/PRODUCTION_ORCHESTRATOR.md) and [workflow schema](schemas/production-workflow.schema.json). This is workflow automation, not yet autonomous creative direction; real model inference still requires an available runtime and model weights.
