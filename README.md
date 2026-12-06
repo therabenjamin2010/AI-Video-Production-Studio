@@ -355,3 +355,15 @@ python -m quality.review build/keyframe_manifest.json build/visual_qc_report.jso
 ```
 
 Without a semantic report, technically inspected assets are labelled `technical_pass`, not full semantic passes. Regeneration is never automatic; original prompts and conditioning are preserved for operator-approved retries. See [Visual Review and Controlled Regeneration](docs/VISUAL_REVIEW_AND_REGENERATION.md).
+
+
+## Video clip quality inspection
+
+After a real ComfyUI video-generation run, inspect the resulting clips with local FFmpeg tools:
+
+```bash
+python -m quality.video_qc build/video_manifest.json --base-dir . --output build/video_qc_report.json
+python -m quality.review build/video_manifest.json build/video_qc_report.json --max-attempts 2 --output build/video_review_package.json
+```
+
+The review engine accepts the video runner's `succeeded` status and matches requests/results by `job_id` as well as `asset_id`. Install FFmpeg (including `ffprobe`) locally. Video QC validates stream metadata only; it does not perform semantic video analysis or automatically regenerate clips. See [Video Quality Control](docs/VIDEO_QUALITY_CONTROL.md).
