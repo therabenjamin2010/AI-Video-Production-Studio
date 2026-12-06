@@ -53,6 +53,20 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(retry["status"], "pending_human_review")
         self.assertTrue(retry["review_required"])
 
+    def test_workspace_marks_consumed_retry_as_pending_review_not_retryable(self):
+        (self.root / "build").mkdir()
+        (self.root / "build" / "approved_regeneration_requests.json").write_text(json.dumps({
+            "approved_requests": [{
+                "approval": {"asset_id": "clip-1"},
+                "execution_status": "executed"
+            }]
+        }))
+        data = build_workspace(self.root)
+        queued = data["review"]["regeneration_queue"][0]
+        self.assertEqual(queued["status"], "retry_executed_pending_review")
+        self.assertEqual(queued["execution_status"], "executed")
+        self.assertEqual(queued["attempts_remaining"], 0)
+
     def test_media_resolution_allows_supported_local_media(self):
         path, mime = resolve_media(self.root, "reference_images/hero.png")
         self.assertTrue(path.is_file())
