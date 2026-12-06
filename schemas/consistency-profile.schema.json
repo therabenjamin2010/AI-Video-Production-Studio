@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Visual Consistency Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile_id", "subject_id"],
+  "properties": {
+    "profile_id": {"type": "string", "minLength": 1},
+    "subject_id": {"type": "string", "minLength": 1},
+    "identity_lock": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "wardrobe_lock": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "environment_lock": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "style_lock": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "negative_constraints": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "reference_asset_ids": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "reference_image_filename": {"type": "string", "minLength": 1},
+    "reference_strength": {"type": "number", "minimum": 0, "maximum": 1},
+    "lora_name": {"type": "string", "minLength": 1},
+    "lora_model_strength": {"type": "number", "minimum": 0, "maximum": 2},
+    "lora_clip_strength": {"type": "number", "minimum": 0, "maximum": 2}
+  },
+  "anyOf": [
+    {"required": ["identity_lock"]},
+    {"required": ["wardrobe_lock"]},
+    {"required": ["environment_lock"]},
+    {"required": ["style_lock"]}
+  ]
+}
