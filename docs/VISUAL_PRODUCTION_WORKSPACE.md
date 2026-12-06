@@ -73,3 +73,12 @@ status. Each row includes its review decision and reason codes.
 The package is created separately with `python -m quality.character_review`.
 This panel is informational and read-only. Candidate identity suggestions are
 never approved automatically, and no visual inference runs inside the browser.
+
+
+The character continuity panel also displays the optional sequence-level
+continuity status for each shot, including missing and unexpected entity IDs.
+Generate `build/sequence_continuity_report.json` with
+`python -m quality.sequence_continuity`, then include it as
+`sequence_continuity_report` when rebuilding the unified character review
+package. The workspace remains read-only; review findings do not approve or
+execute regeneration automatically.
