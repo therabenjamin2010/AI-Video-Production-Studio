@@ -9,7 +9,7 @@
 
 ## Run
 ```bash
-python -m quality.audio_qc examples/audio-qc-manifest.json \
+python -m quality.audio_qc examples/audio-qc-manifest.template.json \
   --base-dir . --output build/audio_qc_report.json
 ```
 
