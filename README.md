@@ -172,3 +172,29 @@ python -m audio.timeline build/storyboard/scenes.json \\
 ```
 
 See [Audio Timeline](docs/AUDIO_TIMELINE.md). This stage produces a timing plan, not a mixed soundtrack: sound cue assets, lip-sync, overlapping dialogue, expressive pause editing, loudness normalization and final audio rendering remain future work.
+
+
+## Automated sound design and background music matching
+
+The new `audio.sound_design` stage analyses scene context and shot actions, infers a broad scene mood, selects matching background music, and matches or infers common sound-effect and ambience cues from a local audio catalog. It only selects entries explicitly marked with a verified license status and preserves license/attribution metadata in the plan.
+
+Create a selection plan:
+
+```bash
+python -m audio.sound_design build/storyboard/scenes.json \
+  build/storyboard/shots.json examples/audio-asset-catalog.json \
+  --output build/sound_design_plan.json
+```
+
+Then insert those selected audio files into the synchronized timeline:
+
+```bash
+python -m audio.timeline build/storyboard/scenes.json \
+  build/storyboard/shots.json build/dialogue_audio_manifest.json \
+  --sound-design-plan build/sound_design_plan.json \
+  --output build/audio_timeline.json
+```
+
+See [Automated Sound Design](docs/SOUND_DESIGN.md), [Audio Asset Catalog Schema](schemas/audio-asset-catalog.schema.json), and the [sample catalog](examples/audio-asset-catalog.json).
+
+**Scope:** This is automatic local-asset selection, not generative audio synthesis. The referenced sound files must be supplied locally; catalog license declarations must be checked by the operator. Mood inference is currently rule-based. Automatic music looping, crossfades, dialogue ducking, mixing, mastering and AI-generated bespoke audio remain future work.
