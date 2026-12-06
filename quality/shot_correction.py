@@ -79,8 +79,8 @@ def _report_index(report: dict[str, Any] | None, collection_keys: tuple[str, ...
         key = entry.get("asset_id") or entry.get("shot_id") or entry.get("job_id")
         if key is not None:
             if str(key) in indexed:
-            raise ValueError(f"{label} report contains duplicate key {key}")
-        indexed[str(key)] = entry
+                raise ValueError(f"{label} report contains duplicate key {key}")
+            indexed[str(key)] = entry
     return indexed
 
 
