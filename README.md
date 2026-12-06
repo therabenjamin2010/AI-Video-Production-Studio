@@ -97,3 +97,12 @@ The pipeline now creates a visual-reference plan for every detected character an
 The output directory additionally contains `visual_references.json`. The records are prompt/metadata plans only: no images are generated yet, and every reference starts as `planned`. Character/environment details not approved in their bibles are explicitly marked as unspecified rather than invented. See `schemas/visual-reference.schema.json`.
 
 Run the pipeline as before; it now writes eight JSON files including `visual_references.json`. The engine remains dependency-free and does not require paid APIs or a GPU.
+
+
+## Provider-neutral image-generation adapter layer
+
+The new generation package defines a stable request/result contract for image-generation backends. A no-cost mock adapter and runner can validate every visual-reference prompt and write a generation manifest without downloading models, using a GPU, or making network calls:
+
+    python -m generation.runner build/storyboard/visual_references.json --backend mock --output build/generation_manifest.json
+
+Mock results are explicitly marked simulated and never claim that an image file exists. See [Image Generation Adapters](docs/IMAGE_GENERATION_ADAPTERS.md). The next backend planned is a local ComfyUI adapter for compatible open-source models; model licensing, hardware and model downloads will remain explicit rather than hidden.
