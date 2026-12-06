@@ -33,6 +33,25 @@ def _correction_for(code: str, sequence: dict[str, Any] | None) -> dict[str, Any
     if code == "unassigned_detection_requires_human_mapping":
         return {"issue": code, "suggested_action": "Have a reviewer map the unassigned detection to a known character or prop, or mark it as an intentional background extra before changing the image.",
                 "preserve": ["all current approved identities until mapping is resolved"]}
+    if code == "abrupt_visual_change_suspected":
+        issues = (sequence or {}).get("temporal_issues", [])
+        return {"issue": code, "evidence": issues,
+                "suggested_action": "Inspect the flagged timestamps for an unintended jump, missing transition or abrupt appearance change. If it is an intentional cut or action beat, retain it and do not regenerate the shot.",
+                "preserve": ["approved shot timing and intended cuts", "character and environment references", "camera intent"]}
+    if code == "low_visual_change_stretch":
+        issues = (sequence or {}).get("temporal_issues", [])
+        return {"issue": code, "evidence": issues,
+                "suggested_action": "Review the flagged interval for an unintended freeze. Compare against the intended action and camera movement before deciding whether motion generation needs correction.",
+                "preserve": ["intentional stillness", "character identity and appearance", "shot duration and framing"]}
+    if code == "face_appearance_mismatch":
+        return {"issue": code, "suggested_action": "Compare the flagged face crop with the approved character reference. Correct only the face appearance while retaining hairstyle, wardrobe, pose, framing and all approved references.",
+                "preserve": ["approved character identity reference", "hairstyle and wardrobe", "pose, framing and lighting"]}
+    if code == "region_appearance_mismatch":
+        return {"issue": code, "suggested_action": "Inspect the reported region and its best-matching approved reference. Correct only that face, hairstyle, wardrobe, prop or environment region; retain all passing regions.",
+                "preserve": ["all passing appearance regions", "approved reference assets", "shot composition"]}
+    if code == "technical_video_issue":
+        return {"issue": code, "suggested_action": "Inspect the reported video stream or resolution issue. Prefer a technical export or encoding fix; do not regenerate visual content unless the source frames themselves are defective.",
+                "preserve": ["approved visual content", "shot composition and continuity", "source keyframes"]}
     if code == "no_frames_supplied":
         return {"issue": code, "suggested_action": "Supply sampled frames and rerun sequence analysis; do not regenerate solely because analysis input is missing.",
                 "preserve": ["existing generated media and all generation settings"]}
@@ -40,8 +59,34 @@ def _correction_for(code: str, sequence: dict[str, Any] | None) -> dict[str, Any
             "preserve": ["original prompt", "approved reference assets", "generation settings"]}
 
 
+def _report_index(report: dict[str, Any] | None, collection_keys: tuple[str, ...], label: str) -> dict[str, dict[str, Any]]:
+    if report is None:
+        return {}
+    entries = None
+    for key in collection_keys:
+        if isinstance(report.get(key), list):
+            entries = report[key]
+            break
+    if entries is None:
+        raise ValueError(f"{label} report must contain one of {collection_keys}")
+    indexed = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError(f"{label} report entries must be objects")
+        key = entry.get("asset_id") or entry.get("shot_id") or entry.get("job_id")
+        if key is not None:
+            indexed[str(key)] = entry
+    return indexed
+
+
 def build_shot_correction_plan(review_package: dict[str, Any],
-                               sequence_report: dict[str, Any] | None = None) -> dict[str, Any]:
+                               sequence_report: dict[str, Any] | None = None,
+                               character_review_report: dict[str, Any] | None = None,
+                               visual_consistency_report: dict[str, Any] | None = None,
+                               face_report: dict[str, Any] | None = None,
+                               region_report: dict[str, Any] | None = None,
+                               temporal_report: dict[str, Any] | None = None,
+                               video_report: dict[str, Any] | None = None) -> dict[str, Any]:
     queue = review_package.get("regeneration_queue")
     if not isinstance(queue, list):
         raise ValueError("review package must contain a regeneration_queue list")
@@ -57,6 +102,12 @@ def build_shot_correction_plan(review_package: dict[str, Any],
             if sid in sequence_by_shot:
                 raise ValueError(f"duplicate sequence result for shot {sid}")
             sequence_by_shot[sid] = shot
+    character_by_shot = _report_index(character_review_report, ("shots",), "character review")
+    visual_by_asset = _report_index(visual_consistency_report, ("assets",), "visual consistency")
+    face_by_asset = _report_index(face_report, ("results",), "face")
+    region_by_asset = _report_index(region_report, ("results",), "region")
+    temporal_by_asset = _report_index(temporal_report, ("results",), "temporal")
+    video_by_asset = _report_index(video_report, ("assets", "results"), "video")
     plans = []
     for item in queue:
         if not isinstance(item, dict):
@@ -69,13 +120,43 @@ def build_shot_correction_plan(review_package: dict[str, Any],
         codes = list(item.get("reason_codes") or [])
         if sequence:
             codes.extend(sequence.get("reason_codes") or [])
+        evidence = []
+        def add_evidence(source: str, record: dict[str, Any] | None) -> None:
+            if record is not None:
+                evidence.append({"source": source, "record": record})
+        add_evidence("character_review", character_by_shot.get(str(shot_id)) if shot_id else None)
+        add_evidence("visual_consistency", visual_by_asset.get(str(item.get("asset_id"))))
+        add_evidence("face", face_by_asset.get(str(item.get("asset_id"))))
+        add_evidence("region", region_by_asset.get(str(item.get("asset_id"))))
+        add_evidence("temporal", temporal_by_asset.get(str(item.get("asset_id"))))
+        add_evidence("video", video_by_asset.get(str(item.get("asset_id"))))
+        temporal_record = temporal_by_asset.get(str(item.get("asset_id")))
+        temporal_issues = temporal_record.get("issues", []) if temporal_record else []
+        temporal_codes = [x.get("code") for x in temporal_issues if isinstance(x, dict)]
+        evidence_codes = []
+        face_record = face_by_asset.get(str(item.get("asset_id")))
+        if face_record and face_record.get("status") == "review":
+            evidence_codes.append("face_appearance_mismatch")
+        region_record = region_by_asset.get(str(item.get("asset_id")))
+        if region_record and region_record.get("status") == "review" and region_record.get("reason") == "region_appearance_mismatch":
+            evidence_codes.append("region_appearance_mismatch")
+        if "abrupt_visual_change_suspected" in temporal_codes:
+            evidence_codes.append("abrupt_visual_change_suspected")
+        if "low_visual_change_stretch" in temporal_codes:
+            evidence_codes.append("low_visual_change_stretch")
+        video_record = video_by_asset.get(str(item.get("asset_id")))
+        if video_record and video_record.get("status") in {"failed", "review"}:
+            evidence_codes.append("technical_video_issue")
         corrections = []
         seen = set()
+        codes.extend(evidence_codes)
         for code in codes:
             if code in seen:
                 continue
             seen.add(code)
-            corrections.append(_correction_for(str(code), sequence))
+            context = dict(sequence or {})
+            context["temporal_issues"] = [x for x in temporal_issues if isinstance(x, dict) and x.get("code") == code]
+            corrections.append(_correction_for(str(code), context))
         plans.append({
             "asset_id": item.get("asset_id"), "shot_id": shot_id,
             "review_status": item.get("status"),
@@ -89,6 +170,8 @@ def build_shot_correction_plan(review_package: dict[str, Any],
                     "consistency_profile_id") if key in request
             },
             "corrections": corrections,
+            "diagnostic_evidence": evidence,
+            "diagnostic_evidence_count": len(evidence),
             "human_edit": {"approved": False, "reviewer": None,
                            "revised_prompt": None, "notes": None},
             "execution_status": "draft_only_not_executable"
@@ -110,11 +193,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Draft shot-level correction briefs from a visual review package.")
     parser.add_argument("review_package", type=Path)
     parser.add_argument("--sequence-report", type=Path)
+    parser.add_argument("--character-review-report", type=Path)
+    parser.add_argument("--visual-consistency-report", type=Path)
+    parser.add_argument("--face-report", type=Path)
+    parser.add_argument("--region-report", type=Path)
+    parser.add_argument("--temporal-report", type=Path)
+    parser.add_argument("--video-report", type=Path)
     parser.add_argument("--output", type=Path, default=Path("build/shot_correction_plan.json"))
     args = parser.parse_args()
     review = json.loads(args.review_package.read_text(encoding="utf-8"))
     sequence = json.loads(args.sequence_report.read_text(encoding="utf-8")) if args.sequence_report else None
-    plan = build_shot_correction_plan(review, sequence)
+    def optional(path: Path | None) -> dict[str, Any] | None:
+        return json.loads(path.read_text(encoding="utf-8")) if path else None
+    plan = build_shot_correction_plan(review, sequence,
+        optional(args.character_review_report), optional(args.visual_consistency_report),
+        optional(args.face_report), optional(args.region_report),
+        optional(args.temporal_report), optional(args.video_report))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Prepared {plan['summary']['correction_count']} human-review correction brief(s); no prompts or media were changed.")
