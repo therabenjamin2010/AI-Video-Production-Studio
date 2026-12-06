@@ -10,11 +10,20 @@ The browser panel includes a read-only workspace for locally generated media.
 - Voice IDs and approval states from the approved cast or casting recommendation file.
 - The current human-gated regeneration queue from the video review package.
 
+## Human-approved regeneration
+
+1. Inspect a queued shot and select **Approve retry**. The approval record preserves the original prompt, negative prompt, canvas dimensions, seed, reference image, reference strength and LoRA settings.
+2. Select **Execute approved retry** only after approval. Supply the reachable ComfyUI server URL and the exact checkpoint filename already installed in that ComfyUI instance.
+3. The executor accepts only approved requests and the real ComfyUI adapter; mock generation is rejected. Each approved request can be executed only once, including failed attempts.
+4. Results are written to `build/regeneration_results.json`. Successful output still requires technical QC and human review; it is not automatically promoted to an approved character reference.
+
+The browser host must be able to reach the ComfyUI server. A ComfyUI server running only on a different device or private network may not be reachable from a hosted Codespace. This feature does not download model weights or install checkpoints.
+
 ## Security
 - The media endpoint is protected by the same bearer token as the API.
 - Only image, video and audio extensions are served.
 - Absolute paths outside the studio root and relative path traversal are rejected.
-- The gallery is read-only. It does not execute arbitrary commands or start regeneration.
+- The gallery serves local media only. The explicit regeneration endpoint accepts only a human-approved request and a ComfyUI adapter; it does not execute arbitrary shell commands.
 
 ## Important limitations
 - The workspace can only preview real local media files. Mock/simulated outputs are not presented as generated media.
