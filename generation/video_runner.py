@@ -19,12 +19,14 @@ def _slug(value: str) -> str:
 
 def build_video_requests(shots_document: Any, width: int = 832, height: int = 480,
                          fps: int = 24, seed: int | None = None,
-                         reference_map: dict[str, str] | None = None) -> list[VideoGenerationRequest]:
+                         reference_map: dict[str, str] | None = None,
+                         shot_reference_map: dict[str, str] | None = None) -> list[VideoGenerationRequest]:
     """Create deterministic clip jobs from the project's shots.json array."""
     shots = shots_document.get("shots") if isinstance(shots_document, dict) else shots_document
     if not isinstance(shots, list):
         raise ValueError("shots input must be a list or an object containing a shots list")
     reference_map = reference_map or {}
+    shot_reference_map = shot_reference_map or {}
     requests, seen = [], set()
     for shot in shots:
         if not isinstance(shot, dict):
@@ -45,7 +47,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             prompt = f"{prompt} Camera direction: {camera_text}."
         character_ids = continuity.get("character_ids", [])
         refs = list(generation.get("reference_asset_ids", []))
-        ref_filename = generation.get("reference_image_filename")
+        ref_filename = generation.get("reference_image_filename") or shot_reference_map.get(shot_id)
         if not ref_filename:
             for subject_id in character_ids:
                 if subject_id in reference_map:
@@ -101,10 +103,13 @@ def main() -> None:
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--reference-map", type=Path, help="JSON object mapping character IDs to ComfyUI input filenames")
+    parser.add_argument("--shot-reference-map", type=Path, help="JSON object mapping shot IDs to ComfyUI input filenames")
     parser.add_argument("--output", type=Path, default=Path("build/video_manifest.json"))
     args = parser.parse_args()
     shots = json.loads(args.shots.read_text(encoding="utf-8"))
     reference_map = json.loads(args.reference_map.read_text(encoding="utf-8")) if args.reference_map else None
+    shot_reference_doc = json.loads(args.shot_reference_map.read_text(encoding="utf-8")) if args.shot_reference_map else None
+    shot_reference_map = shot_reference_doc.get("reference_map", shot_reference_doc) if shot_reference_doc else None
     if args.backend == "mock":
         adapter: VideoGenerationAdapter = MockVideoAdapter()
     else:
@@ -116,7 +121,7 @@ def main() -> None:
         )
     manifest = run_video_generation(
         shots, adapter, width=args.width, height=args.height, fps=args.fps,
-        seed=args.seed, reference_map=reference_map,
+        seed=args.seed, reference_map=reference_map, shot_reference_map=shot_reference_map,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
