@@ -104,6 +104,66 @@ def analyze_image_manifest(document: dict[str, Any], detector: Detector,
     }
 
 
+
+def apply_human_identity_review(detection_report: dict[str, Any],
+                                review: dict[str, Any]) -> dict[str, Any]:
+    """Apply explicit human mappings; the detector never assigns character identity."""
+    reviewer = str(review.get("reviewer", "")).strip()
+    assignments = review.get("assignments")
+    if not reviewer:
+        raise ValueError("human identity review requires reviewer")
+    if not isinstance(assignments, list):
+        raise ValueError("review assignments must be a list")
+    lookup: dict[tuple[str, str], str] = {}
+    for item in assignments:
+        if not isinstance(item, dict):
+            raise ValueError("each identity assignment must be an object")
+        asset_id = str(item.get("asset_id", "")).strip()
+        detection_id = str(item.get("detection_id", "")).strip()
+        entity_id = str(item.get("entity_id", "")).strip()
+        if not asset_id or not detection_id or not entity_id:
+            raise ValueError("each assignment needs asset_id, detection_id and entity_id")
+        key = (asset_id, detection_id)
+        if key in lookup:
+            raise ValueError("duplicate identity assignment")
+        lookup[key] = entity_id
+    results, used = [], set()
+    for image in detection_report.get("results", []):
+        asset_id = str(image.get("asset_id", ""))
+        observed = []
+        for detection in image.get("detections", []):
+            key = (asset_id, str(detection.get("detection_id", "")))
+            entity_id = lookup.get(key)
+            if entity_id:
+                used.add(key)
+            observed.append({
+                "detection_id": detection.get("detection_id"),
+                "class_name": detection.get("class_name"),
+                "bbox": detection.get("bbox"),
+                "confidence": detection.get("confidence"),
+                "entity_id": entity_id,
+                "identity_assignment": "human_approved" if entity_id else "unassigned"
+            })
+        results.append({"asset_id": asset_id, "observed_entities": observed})
+    if set(lookup) != used:
+        raise ValueError("identity review references unknown detections")
+    return {
+        "schema_version": "1.0.0",
+        "reviewer": reviewer,
+        "identity_mapping_source": "explicit_human_review",
+        "identity_recognition_performed_by_model": False,
+        "results": results,
+        "unassigned_detection_count": sum(
+            1 for image in results for item in image["observed_entities"] if not item["entity_id"]
+        ),
+        "limitations": [
+            "Entity IDs are assigned by the named human reviewer, not inferred by the detector.",
+            "Unassigned detections are not confirmed screenplay characters.",
+            "Detection boxes and class labels do not verify wardrobe, hairstyle or prop state."
+        ]
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run local YOLO object detection on generated keyframes.")
     parser.add_argument("input", type=Path, help="JSON with images: [{asset_id, image_path}]")
