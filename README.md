@@ -446,3 +446,10 @@ See [Multi-Format Export](docs/MULTI_FORMAT_EXPORT.md). Subject-aware reframing,
 ## Complete production workflow
 
 See the [End-to-End Production Workflow](docs/END_TO_END_WORKFLOW.md) for the ordered local process from screenplay parsing through character/voice setup, visual and video generation, sound design, quality control, film assembly, aspect-ratio exports and delivery provenance. It also distinguishes tested software contracts from model inference that still requires local weights and compatible compute.
+
+
+## Integrated production studio
+
+The new integrated workflow builder connects screenplay planning, human creative approval, character/environment reference generation, ComfyUI asset transfer, shot keyframes, reference-conditioned video generation, video QC/review, approved character voice casting, local TTS, sound design/generation, audio timeline/mixing/QC, film assembly, platform exports and delivery provenance.
+
+Start with [Integrated Production Studio](docs/INTEGRATED_PRODUCTION_STUDIO.md) and [project configuration template](examples/integrated-project.template.json). Build a project workflow with `python -m production.workflow <project-config.json> --output build/integrated_workflow.json`, inspect it, then execute ready stages with `python -m production.orchestrator build/integrated_workflow.json --run`. Missing models, inputs or approvals remain blocked/configuration-required; mock outputs are never treated as real media.
