@@ -1,0 +1,241 @@
+"""Build an integrated, dependency-aware production workflow from a project configuration."""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+
+def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dict[str, Any]:
+    required = ("project_id", "screenplay")
+    for key in required:
+        if not isinstance(project.get(key), str) or not project[key].strip():
+            raise ValueError(f"project config requires non-empty {key}")
+    root = Path(project.get("output_dir", "build"))
+    p = lambda name: str(root / name)
+    backends = project.get("backends", {})
+    image_backend = backends.get("image", "mock")
+    video_backend = backends.get("video", "mock")
+    tts_backend = backends.get("tts", "mock")
+    if image_backend not in {"mock", "comfyui"}:
+        raise ValueError("backends.image must be mock or comfyui")
+    if video_backend not in {"mock", "comfyui-workflow"}:
+        raise ValueError("backends.video must be mock or comfyui-workflow")
+    if tts_backend not in {"mock", "piper"}:
+        raise ValueError("backends.tts must be mock or piper")
+    server = str(project.get("comfyui_server", "http://127.0.0.1:8188"))
+    stages: list[dict[str, Any]] = []
+
+    def add(stage_id: str, name: str, command: list[str] | None,
+            inputs: list[str] | None = None, outputs: list[str] | None = None,
+            depends: list[str] | None = None, approval_file: str | None = None) -> None:
+        row: dict[str, Any] = {"id": stage_id, "name": name,
+            "inputs": inputs or [], "outputs": outputs or [],
+            "depends_on": depends or [], "command": command}
+        if approval_file:
+            row["approval_file"] = approval_file
+        stages.append(row)
+
+    storyboard_dir = p("storyboard")
+    add("storyboard", "Parse screenplay, plan shots, bibles, style and continuity",
+        [python, "-m", "storyboard.pipeline", project["screenplay"],
+         "--project-id", project["project_id"], "--script-id", project.get("script_id", "screenplay-v1"),
+         "--title", project.get("title", project["project_id"]),
+         "--output-dir", storyboard_dir, "--visual-style", project.get("visual_style", "balanced_hybrid"),
+         "--style-strength", str(project.get("style_strength", 1.0))],
+        [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
+        p("storyboard/voice_briefs.json"), p("storyboard/continuity_report.json")])
+    add("creative_approval", "Human approval of character, environment and creative baselines",
+        None, [p("storyboard/continuity_report.json")], [],
+        ["storyboard"], project.get("creative_approval_file", "approvals/creative-baselines.json"))
+
+    image_cmd = [python, "-m", "generation.runner", p("storyboard/visual_references.json"),
+                 "--backend", image_backend, "--output", p("reference_image_manifest.json")]
+    if image_backend == "comfyui":
+        checkpoint = project.get("image_checkpoint")
+        if checkpoint:
+            image_cmd += ["--checkpoint", checkpoint, "--server", server]
+        else:
+            image_cmd = None
+    add("reference_images", "Generate character, environment and prop reference images",
+        image_cmd, [p("storyboard/visual_references.json")],
+        [p("reference_image_manifest.json")] if image_cmd else [],
+        ["creative_approval"])
+    bridge_cmd = [python, "-m", "generation.asset_bridge", p("reference_image_manifest.json"),
+                  "--server", server, "--output-dir", p("reference_images"),
+                  "--output-map", p("character_reference_map.json")]
+    if image_backend != "comfyui":
+        bridge_cmd = None
+    add("reference_bridge", "Transfer approved reference candidates into ComfyUI input",
+        bridge_cmd, [p("reference_image_manifest.json")] if bridge_cmd else [],
+        [p("character_reference_map.json")] if bridge_cmd else [], ["reference_images"])
+
+    keyframe_cmd = [python, "-m", "generation.shot_image_runner", p("storyboard/shots.json"),
+                    "--backend", image_backend, "--output", p("keyframe_manifest.json")]
+    if image_backend == "comfyui":
+        keyframe_cmd += ["--server", server, "--checkpoint", project.get("image_checkpoint", "")]
+        keyframe_cmd += ["--reference-map", p("character_reference_map.json")]
+        if not project.get("image_checkpoint"):
+            keyframe_cmd = None
+    add("shot_keyframes", "Generate storyboard shot keyframes with character references",
+        keyframe_cmd, [p("storyboard/shots.json")] +
+        ([p("character_reference_map.json")] if image_backend == "comfyui" else []),
+        [p("keyframe_manifest.json")] if keyframe_cmd else [],
+        ["reference_bridge"])
+    shot_bridge_cmd = [python, "-m", "generation.asset_bridge", p("keyframe_manifest.json"),
+                       "--server", server, "--output-dir", p("shot_keyframes"),
+                       "--output-map", p("shot_reference_map.json")]
+    if image_backend != "comfyui":
+        shot_bridge_cmd = None
+    add("shot_reference_bridge", "Transfer shot keyframes for video conditioning",
+        shot_bridge_cmd, [p("keyframe_manifest.json")] if shot_bridge_cmd else [],
+        [p("shot_reference_map.json")] if shot_bridge_cmd else [], ["shot_keyframes"])
+
+    video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
+                 "--backend", video_backend, "--output", p("video_manifest.json")]
+    if video_backend == "comfyui-workflow":
+        template = project.get("video_workflow_template")
+        if template:
+            video_cmd += ["--workflow-template", template, "--server", server,
+                          "--shot-reference-map", p("shot_reference_map.json")]
+        else:
+            video_cmd = None
+    add("video_clips", "Generate shot video clips using reference-conditioned workflow",
+        video_cmd, [p("storyboard/shots.json")] +
+        ([p("shot_reference_map.json")] if video_backend == "comfyui-workflow" else []),
+        [p("video_manifest.json")] if video_cmd else [],
+        ["shot_reference_bridge"])
+    add("video_qc", "Inspect real video files and stream metadata",
+        [python, "-m", "quality.video_qc", p("video_manifest.json"), "--base-dir", ".",
+         "--output", p("video_qc_report.json")],
+        [p("video_manifest.json")], [p("video_qc_report.json")], ["video_clips"])
+    add("video_review", "Create human-gated video review and regeneration queue",
+        [python, "-m", "quality.review", p("video_manifest.json"), p("video_qc_report.json"),
+         "--max-attempts", "2", "--output", p("video_review_package.json")],
+        [p("video_manifest.json"), p("video_qc_report.json")],
+        [p("video_review_package.json")], ["video_qc"])
+    add("video_approval", "Human approval of generated shot clips",
+        None, [p("video_review_package.json")], [], ["video_review"],
+        project.get("video_approval_file", "approvals/video-clips.json"))
+
+    voice_cast = project.get("approved_voice_cast")
+    tts_cmd = None
+    tts_inputs = [p("storyboard/scenes.json")]
+    if voice_cast:
+        tts_inputs.append(voice_cast)
+        tts_cmd = [python, "-m", "voice.synthesis", p("storyboard/scenes.json"),
+                   voice_cast, "--backend", tts_backend,
+                   "--output-dir", p("dialogue_audio"),
+                   "--manifest", p("dialogue_audio_manifest.json")]
+        if tts_backend == "piper":
+            tts_cmd += ["--piper-executable", project.get("piper_executable", "piper")]
+    add("voice_synthesis", "Synthesize dialogue with stable approved character voice IDs",
+        tts_cmd, tts_inputs, [p("dialogue_audio_manifest.json")] if tts_cmd else [],
+        ["creative_approval"])
+
+    catalog = project.get("audio_asset_catalog")
+    sound_cmd = None
+    sound_inputs = [p("storyboard/scenes.json"), p("storyboard/shots.json")]
+    if catalog:
+        sound_inputs.append(catalog)
+        sound_cmd = [python, "-m", "audio.sound_design", p("storyboard/scenes.json"),
+                     p("storyboard/shots.json"), catalog, "--output", p("sound_design_plan.json")]
+    add("sound_design", "Match scene music, ambience and sound effects to licensed local catalog",
+        sound_cmd, sound_inputs, [p("sound_design_plan.json")] if sound_cmd else [],
+        ["creative_approval"])
+
+    sound_plan = p("sound_design_plan.json")
+    audio_generation = project.get("generate_missing_audio", False)
+    if audio_generation:
+        generated_plan = p("generated_sound_design_plan.json")
+        gen_cmd = [python, "-m", "audio.generative", sound_plan,
+                   "--output-dir", p("generated_audio"), "--output-plan", generated_plan,
+                   "--backend", project.get("sfx_backend", "moss"),
+                   "--device", project.get("sfx_device", "cuda"),
+                   "--music-backend", project.get("music_backend", "acestep"),
+                   "--acestep-server", project.get("acestep_server", "http://127.0.0.1:8001")]
+        add("sound_generation", "Generate unmatched sound effects, ambience and instrumental score",
+            gen_cmd, [sound_plan], [generated_plan], ["sound_design"])
+        sound_plan = generated_plan
+        timeline_dependency = "sound_generation"
+    else:
+        timeline_dependency = "sound_design"
+
+    timeline_cmd = [python, "-m", "audio.timeline", p("storyboard/scenes.json"),
+                    p("storyboard/shots.json"), p("dialogue_audio_manifest.json"),
+                    "--sound-design-plan", sound_plan, "--output", p("audio_timeline.json")]
+    add("audio_timeline", "Synchronize dialogue, music, ambience and sound-effect events",
+        timeline_cmd, [p("storyboard/scenes.json"), p("storyboard/shots.json"),
+                       p("dialogue_audio_manifest.json"), sound_plan],
+        [p("audio_timeline.json")], ["voice_synthesis", timeline_dependency])
+    add("audio_mix", "Mix character dialogue, score and effects with ducking and loudness control",
+        [python, "-m", "audio.mixer", p("audio_timeline.json"),
+         "--output", p("final_audio.wav"), "--strict-assets"],
+        [p("audio_timeline.json")], [p("final_audio.wav")], ["audio_timeline"])
+    add("audio_qc_manifest", "Build audio asset QC manifest from synchronized timeline",
+        [python, "-m", "audio.qc_manifest", p("audio_timeline.json"),
+         "--output", p("audio_qc_manifest.json")],
+        [p("audio_timeline.json")], [p("audio_qc_manifest.json")], ["audio_timeline"])
+    add("audio_qc", "Inspect generated audio streams, duration and level warnings",
+        [python, "-m", "quality.audio_qc", p("audio_qc_manifest.json"),
+         "--base-dir", ".", "--output", p("audio_qc_report.json")],
+        [p("audio_qc_manifest.json")], [p("audio_qc_report.json")], ["audio_mix", "audio_qc_manifest"])
+
+    assemble_cmd = None
+    if video_backend == "comfyui-workflow":
+        assemble_cmd = [python, "-m", "production.assembly", p("storyboard/shots.json"),
+                        p("video_manifest.json"), "--audio", p("final_audio.wav"),
+                        "--timeline", p("audio_timeline.json"), "--output", p("final_film.mp4")]
+    add("film_assembly", "Assemble reviewed real shot clips, audio master and subtitles",
+        assemble_cmd, [p("storyboard/shots.json"), p("video_manifest.json"),
+                       p("final_audio.wav"), p("audio_timeline.json")],
+        [p("final_film.mp4"), p("final_film.srt")] if assemble_cmd else [],
+        ["video_approval", "audio_qc"])
+    export_cmd = None
+    if assemble_cmd:
+        export_cmd = [python, "-m", "production.exports", p("final_film.mp4"),
+                      "--output-dir", p("exports"), "--fit", "pad"]
+    add("platform_exports", "Render landscape, vertical and square delivery masters",
+        export_cmd, [p("final_film.mp4")] if export_cmd else [],
+        [p("exports/landscape_1080p.mp4"), p("exports/vertical_1080p.mp4"),
+         p("exports/square_1080p.mp4")] if export_cmd else [], ["film_assembly"])
+
+    delivery_input = project.get("delivery_manifest_input")
+    delivery_cmd = None
+    if delivery_input:
+        delivery_cmd = [python, "-m", "production.delivery", delivery_input,
+                        "--base-dir", ".", "--output", p("delivery_manifest.json")]
+    add("delivery_package", "Verify final assets, provenance metadata and SHA-256 hashes",
+        delivery_cmd, [delivery_input] if delivery_input else [],
+        [p("delivery_manifest.json")] if delivery_cmd else [],
+        ["platform_exports"] if export_cmd else ["audio_qc"])
+
+    return {"schema_version": "1.0.0", "project_id": project["project_id"],
+            "workflow_type": "integrated_ai_video_production",
+            "execution_policy": "dependency_aware_human_gated",
+            "backends": {"image": image_backend, "video": video_backend, "tts": tts_backend},
+            "stages": stages,
+            "notes": ["Mock backends validate wiring only and cannot produce a renderable film.",
+                      "Character reference and video approval files are explicit human gates.",
+                      "Voice synthesis requires an approved voice-cast JSON with status=approved for every character.",
+                      "Local ComfyUI video generation requires a compatible workflow template with reference-image bindings.",
+                      "Missing optional configuration leaves a stage in needs_configuration rather than inventing inputs."]}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build an integrated AI Video Production Studio workflow.")
+    parser.add_argument("project_config", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("build/integrated_workflow.json"))
+    args = parser.parse_args()
+    project = json.loads(args.project_config.read_text(encoding="utf-8"))
+    workflow = build_workflow(project)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(workflow, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    configured = sum(bool(stage.get("command")) for stage in workflow["stages"])
+    print(f"Built {len(workflow['stages'])} production stages; {configured} have executable commands.")
+    print(f"Workflow saved to {args.output}")
+
+
+if __name__ == "__main__":
+    main()
