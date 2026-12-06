@@ -42,3 +42,29 @@ The adapter is lazy-imported: the rest of the studio and its test suite do not
 require Ultralytics. It uses only the local checkpoint path supplied by the
 operator. No actual model inference is claimed unless this adapter is run with
 installed dependencies, a valid checkpoint and real image files.
+
+## Human-approved identity mapping
+
+The detector deliberately leaves character identity blank. A director or
+continuity reviewer can map a detection to a stable screenplay entity ID:
+
+```json
+{
+  "reviewer": "director",
+  "assignments": [
+    {"asset_id": "shot-001", "detection_id": "det-0001", "entity_id": "character-hero"}
+  ]
+}
+```
+
+Use the Python API after detection:
+
+```python
+from quality.local_vision import apply_human_identity_review
+reviewed = apply_human_identity_review(detection_report, review_document)
+```
+
+The result contains `observed_entities` per asset, with entity IDs only for
+detections explicitly approved by the named reviewer. Unassigned detections
+remain unassigned. Unknown detection references and duplicate assignments are
+rejected. This is an approval workflow, not automated face recognition.
