@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Media Asset",
+  "description": "A generated, imported, or rendered media asset with provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "asset_id",
+    "project_id",
+    "asset_type",
+    "status",
+    "created_at",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "scene_id": {
+      "type": "string"
+    },
+    "shot_id": {
+      "type": "string"
+    },
+    "asset_type": {
+      "enum": [
+        "image",
+        "video",
+        "audio",
+        "3d_scene",
+        "subtitle",
+        "document",
+        "other"
+      ]
+    },
+    "mime_type": {
+      "type": "string"
+    },
+    "uri": {
+      "type": "string"
+    },
+    "checksum_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "queued",
+        "generating",
+        "available",
+        "approved",
+        "rejected",
+        "failed",
+        "archived"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_type",
+        "license_status"
+      ],
+      "properties": {
+        "source_type": {
+          "enum": [
+            "generated",
+            "user_uploaded",
+            "open_license",
+            "public_domain",
+            "third_party",
+            "rendered",
+            "unknown"
+          ]
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "creator_or_provider": {
+          "type": "string"
+        },
+        "model_name": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "checkpoint": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "seed": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "license_name": {
+          "type": "string"
+        },
+        "license_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "license_status": {
+          "enum": [
+            "verified",
+            "restricted",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
