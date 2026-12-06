@@ -81,6 +81,25 @@ class IntegratedWorkflowTests(unittest.TestCase):
             self.assertEqual(manifest["simulated_count"], manifest["request_count"])
             self.assertTrue(all(item["status"] == "simulated" for item in manifest["results"]))
 
+    def test_optional_video_qc_engines_are_wired_when_configured(self):
+        workflow = build_workflow({"project_id": "p", "screenplay": "s",
+            "enable_temporal_qc": True, "video_understanding_checkpoint": "openclip.pt",
+            "character_detections": "detections.json", "face_identity_input": "faces.json",
+            "yunet_model": "yunet.onnx", "face_embedder_module": "local_face_embedder",
+            "semantic_visual_input": "visual_comparison.json", "openclip_checkpoint": "openclip.pt"})
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        for stage_id in ("temporal_qc", "semantic_video_qc", "character_tracking_qc",
+                         "face_identity_qc", "semantic_visual_qc"):
+            self.assertIn(stage_id, stages)
+            self.assertIn(stage_id, stages["video_approval"]["depends_on"])
+
+    def test_video_assembly_uses_localized_manifest(self):
+        workflow = build_workflow({"project_id": "p", "screenplay": "s",
+            "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+            "image_checkpoint": "base.safetensors", "video_workflow_template": "wan.json"})
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        self.assertIn("video_manifest_local.json", stages["film_assembly"]["command"])
+
     def test_real_video_requires_real_reference_image_backend(self):
         with self.assertRaisesRegex(ValueError, "requires ComfyUI image references"):
             build_workflow({"project_id": "p", "screenplay": "s",
