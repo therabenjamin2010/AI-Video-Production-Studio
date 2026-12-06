@@ -50,7 +50,8 @@ def run_image_generation(reference_plan: dict[str, Any], adapter: ImageGeneratio
     simulated = all(item["status"] == "simulated" for item in results)
     return {"schema_version": "1.0.0", "project_id": reference_plan["project_id"],
         "backend": adapter.name, "request_count": len(requests), "result_count": len(results),
-        "execution_mode": "simulation" if simulated else "adapter_execution", "results": results,
+        "execution_mode": "simulation" if simulated else "adapter_execution",
+        "requests": [request.to_dict() for request in requests], "results": results,
         "notes": "Mock execution validates requests only; no image files are produced." if simulated
                  else "Inspect adapter results before approving assets."}
 
