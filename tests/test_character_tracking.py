@@ -46,6 +46,15 @@ class CharacterTrackingTests(unittest.TestCase):
         report = associate_detections(frames, max_gap_frames=1)
         self.assertEqual(len(report["tracks"]), 1)
 
+    def test_conflicting_subject_label_on_same_box_flags_possible_switch(self):
+        frames = [
+            {"timestamp_seconds": 0, "detections": [{"bbox": [0, 0, 20, 20], "subject_id": "hero"}]},
+            {"timestamp_seconds": 1, "detections": [{"bbox": [1, 0, 21, 20], "subject_id": "villain"}]},
+        ]
+        report = associate_detections(frames, iou_threshold=0.5)
+        self.assertTrue(any(x["code"] == "possible_identity_label_switch"
+                            for x in report["issues"]))
+
     def test_bad_box_rejected(self):
         with self.assertRaises(ValueError):
             associate_detections([{"timestamp_seconds": 0,
