@@ -58,6 +58,17 @@ class CharacterReviewPackageTests(unittest.TestCase):
                 {"shot_id": "shot-1", "status": "pass"},
                 {"shot_id": "shot-1", "status": "pass"}]})
 
+    def test_sequence_continuity_failure_gates_shot(self):
+        result = build_character_review_package(self.plan,
+            sequence_continuity_report={"shots": [
+                {"shot_id": "shot-1", "status": "review",
+                 "reason_codes": ["expected_entity_not_detected"]},
+                {"shot_id": "shot-2", "status": "pass", "reason_codes": []}
+            ]})
+        self.assertEqual(result["shots"][0]["review_decision"], "review")
+        self.assertIn("expected_entity_not_detected", result["shots"][0]["reason_codes"])
+        self.assertEqual(result["shots"][1]["review_decision"], "pass")
+
     def test_appearance_never_passes_by_itself(self):
         result = build_character_review_package(self.plan,
             appearance_report={"results": [{"detection_id": "det-1"}]},
