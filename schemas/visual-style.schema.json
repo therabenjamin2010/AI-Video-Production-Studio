@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Visual Style Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "style_id", "label", "description", "strength", "scene_overrides", "hybrid_components"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "style_id": {"type": "string", "minLength": 1},
+    "label": {"type": "string", "minLength": 1},
+    "description": {"type": "string", "minLength": 1},
+    "negative_constraints": {"type": "array", "items": {"type": "string"}},
+    "strength": {"type": "number", "minimum": 0, "maximum": 1},
+    "scene_overrides": {"type": "object", "additionalProperties": {"type": "string"}},
+    "hybrid_components": {"type": "array", "items": {"type": "string"}},
+    "application": {"const": "prompt_conditioning"},
+    "notes": {"type": "string"}
+  }
+}
