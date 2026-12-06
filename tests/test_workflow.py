@@ -99,7 +99,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
             "backends": {"image": "comfyui", "video": "comfyui-workflow"},
             "image_checkpoint": "base.safetensors", "video_workflow_template": "wan.json"})
         stages = {stage["id"]: stage for stage in workflow["stages"]}
-        self.assertIn("video_manifest_local.json", stages["film_assembly"]["command"])
+        self.assertTrue(any(item.endswith("video_manifest_local.json") for item in stages["film_assembly"]["command"]))
 
     def test_real_video_requires_real_reference_image_backend(self):
         with self.assertRaisesRegex(ValueError, "requires ComfyUI image references"):
