@@ -30,3 +30,20 @@ The browser host must be able to reach the ComfyUI server. A ComfyUI server runn
 - Voice assignment display is metadata; it does not audition or evaluate voice quality.
 - Review queue items are displayed for operator attention. Regeneration still requires a deliberate, separately configured workflow and human approval.
 - No automatic face recognition, character identity verification or semantic visual judgment is implied by a gallery preview.
+
+## Unified visual consistency panel
+
+The workspace reads an optional `build/visual_consistency_report.json` (or
+`visual_consistency_report.json` at the project root). When present, it displays
+the total number of checked shots, pass/review/blocked counts, each shot's decision,
+and the status of enabled checks such as technical QC, face, wardrobe/region,
+semantic, temporal, video and audio.
+
+A matching report entry is attached to a gallery asset by its asset ID (or job ID).
+This is a read-only display: it does not run model inference, approve a shot, or
+promote a regenerated image into an approved reference. Missing reports are
+shown explicitly rather than being interpreted as a pass.
+
+To produce the report, run the unified report builder with the generation manifest
+and the relevant reports. Save its JSON output to
+`build/visual_consistency_report.json`, then select **Refresh assets** in the browser.
