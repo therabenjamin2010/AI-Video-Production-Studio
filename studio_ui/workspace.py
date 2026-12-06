@@ -134,11 +134,24 @@ def build_workspace(root: Path) -> dict[str, Any]:
             "generated_localization_failed": "generated_output_localization_failed",
             "generated_localization_pending": "generated_output_localization_pending"
         }.get(execution, "retry_resolved")
+    consistency = (_read(root, "build/visual_consistency_report.json")
+                   or _read(root, "visual_consistency_report.json"))
+    consistency_assets = consistency.get("assets", []) if isinstance(consistency, dict) else []
+    consistency_by_asset = {str(item.get("asset_id")): item for item in consistency_assets
+                            if isinstance(item, dict) and item.get("asset_id")}
+    for asset in assets:
+        decision = consistency_by_asset.get(str(asset.get("asset_id")))
+        if decision is None and asset.get("job_id"):
+            decision = consistency_by_asset.get(str(asset["job_id"]))
+        if decision:
+            asset["visual_consistency"] = decision
     return {"assets": assets, "voice_cast": voice_assignments,
-            "review": review, "asset_count": len(assets),
+            "review": review, "visual_consistency": consistency,
+            "asset_count": len(assets),
             "limitations": ["Only local media files inside the studio directory are previewed.",
                 "Voice recommendations are metadata matches; listen to audition files and approve voices yourself.",
-                "Regeneration outputs are displayed separately and remain pending human review; they are not automatically promoted to approved identity references."]}
+                "Regeneration outputs are displayed separately and remain pending human review; they are not automatically promoted to approved identity references.",
+                "Unified consistency results are displayed only when a report has been generated; this workspace does not run visual models itself."]}
 
 def resolve_media(root: Path, relative: str) -> tuple[Path, str]:
     candidate = Path(relative)
