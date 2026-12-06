@@ -49,6 +49,9 @@ class ScreenplayParserTests(unittest.TestCase):
         self.assertEqual(len(result["shots"]), 6)
         self.assertEqual(result["scenes"][0]["shot_ids"][0], result["shots"][0]["shot_id"])
         self.assertTrue(all(shot["generation"]["image_prompt"] for shot in result["shots"]))
+        self.assertEqual(len(result["director_plan"]["shots"]), 6)
+        self.assertFalse(result["director_plan"]["model_inference_performed"])
+        self.assertIn("sound", result["shots"][0])
 
 
 if __name__ == "__main__":
