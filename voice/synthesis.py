@@ -85,6 +85,8 @@ def synthesize_with_piper(request: dict[str, Any], executable: str = "piper",
 
 def run_synthesis(requests: list[dict[str, Any]], backend: str = "mock",
                   executable: str = "piper", timeout: int = 180) -> dict[str, Any]:
+    if backend not in {"mock", "piper"}:
+        raise ValueError(f"unsupported TTS backend: {backend}")
     results = []
     for request in requests:
         if backend == "mock":
