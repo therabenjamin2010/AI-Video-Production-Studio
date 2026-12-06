@@ -457,3 +457,5 @@ Start with [Integrated Production Studio](docs/INTEGRATED_PRODUCTION_STUDIO.md) 
 The integrated workflow also transfers generated character/environment references and shot keyframes through ComfyUI's input API, then passes shot-specific reference filenames into the video workflow. Optional voice-catalog matching now has an explicit human approval step before local TTS synthesis. Configuration is described by `schemas/integrated-project.schema.json`.
 
 The integrated runner now localizes generated ComfyUI video clips before FFprobe/FFmpeg processing and can optionally schedule temporal-motion diagnostics, OpenCLIP sampled-frame checks, supplied character-detection tracking, local face-reference matching, and still-image semantic comparison. These advanced checks are enabled only when their required local inputs and model checkpoints are configured.
+
+Reference-image and shot-keyframe handoffs now produce local manifests consumed by the still-image QC engine. Video outputs are localized before technical inspection and final assembly; optional frame-level, temporal, face and tracking diagnostics can be added to the human video-approval gate.
