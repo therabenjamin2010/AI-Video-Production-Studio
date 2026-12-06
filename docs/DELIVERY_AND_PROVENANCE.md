@@ -16,7 +16,7 @@ The delivery stage inventories the final film, audio masters, subtitle files, ar
 
 ## Run
 ```bash
-python -m production.delivery examples/delivery-manifest.json \
+python -m production.delivery examples/delivery-manifest.template.json \
   --base-dir . --output build/delivery_manifest.json
 ```
 
