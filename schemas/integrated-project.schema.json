@@ -116,6 +116,18 @@
     },
     "audio_approval_file": {
       "type": "string"
+    },
+    "shots_per_scene": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "default_scene_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "custom_style_description": {
+      "type": "string"
     }
   },
   "additionalProperties": false
