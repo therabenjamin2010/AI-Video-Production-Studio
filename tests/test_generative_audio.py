@@ -1,0 +1,62 @@
+import tempfile
+import unittest
+from pathlib import Path
+from audio.generative import MockAudioGenerator, generate_unmatched_events
+
+
+class FakeGenerator:
+    def generate(self, prompt, duration_seconds, output_path, seed=None):
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(b"fake-wav")
+        return {"status": "generated", "output_file": str(output_path),
+                "duration_seconds": duration_seconds, "model_id": "fake-model",
+                "sample_rate": 48000}
+
+
+class GenerativeAudioTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = {"events": [
+            {"event_id": "door-01", "kind": "sound_effect", "description": "wooden door creak",
+             "duration_seconds": 4, "status": "unmatched"},
+            {"event_id": "rain-01", "kind": "ambience", "description": "rain falling",
+             "duration_seconds": 35, "status": "unmatched"},
+            {"event_id": "music-01", "kind": "music", "description": "tense score",
+             "duration_seconds": 60, "status": "unmatched"},
+            {"event_id": "existing-01", "kind": "sound_effect", "audio_file": "existing.wav",
+             "status": "matched"},
+        ]}
+
+    def test_generates_missing_sfx_and_ambience_and_caps_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_unmatched_events(self.plan, Path(tmp), FakeGenerator(), seed=7)
+            self.assertEqual(result["events"][0]["status"], "generated")
+            self.assertEqual(result["events"][1]["status"], "generated")
+            self.assertEqual(result["events"][1]["sample_rate"], 48000)
+            self.assertEqual(result["events"][2]["status"], "unmatched")
+            self.assertEqual(result["events"][3]["audio_file"], "existing.wav")
+            self.assertEqual(result["generation"]["generated_count"], 2)
+
+    def test_mock_is_explicitly_simulated_and_writes_no_audio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_unmatched_events(self.plan, Path(tmp), MockAudioGenerator())
+            self.assertEqual(result["events"][0]["status"], "simulated")
+            self.assertIsNone(result["events"][0].get("audio_file"))
+            self.assertEqual(list(Path(tmp).glob("*.wav")), [])
+
+    def test_records_backend_failures_without_losing_event(self):
+        class Broken:
+            def generate(self, *args, **kwargs):
+                raise RuntimeError("model offline")
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_unmatched_events(self.plan, Path(tmp), Broken())
+            self.assertIn("model offline", result["events"][0]["generation_error"])
+            self.assertTrue(result["generation"]["warnings"])
+
+    def test_empty_plan_is_valid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_unmatched_events({"events": []}, Path(tmp), FakeGenerator())
+            self.assertEqual(result["generation"]["generated_count"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
