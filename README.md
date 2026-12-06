@@ -141,4 +141,19 @@ A deterministic voice-casting engine now matches each screenplay character's voi
 
     python -m voice.casting build/storyboard/voice_briefs.json voice_catalog.json --output build/voice_cast.json
 
-See [Voice Casting](docs/VOICE_CASTING.md). Local TTS synthesis, emotion control, timing alignment and audio quality checks remain future implementation stages.
+See [Voice Casting](docs/VOICE_CASTING.md).
+
+### Approved character dialogue synthesis
+
+The new `voice.synthesis` stage turns parsed dialogue blocks into per-line requests, resolves each line to the character's persistent approved voice ID, and reuses that voice across scenes. It includes a local Piper CLI backend and an explicitly simulated mock backend for offline tests.
+
+After auditioning and approving each profile, set its `model_name` to the local Piper ONNX model path and run:
+
+```bash
+python -m voice.synthesis build/storyboard/scenes.json build/voice_cast.json \\
+  --backend piper --piper-executable piper \\
+  --output-dir build/dialogue_audio \\
+  --manifest build/dialogue_audio_manifest.json
+```
+
+For a no-audio validation run, use `--backend mock`. The default requires every voice profile to have status `approved`; `--allow-unapproved` is a development-only override. Piper and model weights must be installed locally and their licenses checked. This adapter does not yet provide expressive emotion control, shot-level timing alignment, mixing or automated audio QC. See [Local Voice Synthesis](docs/VOICE_SYNTHESIS.md).
