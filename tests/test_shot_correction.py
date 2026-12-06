@@ -34,6 +34,37 @@ class ShotCorrectionTests(unittest.TestCase):
         self.assertEqual(correction["region_checks"][0]["region_type"], "wardrobe")
         self.assertIn("correct only the mismatching region", correction["suggested_action"])
 
+    def test_visual_diagnostics_create_specific_correction_evidence(self):
+        plan = build_shot_correction_plan(
+            self.review,
+            temporal_report={"results": [{"asset_id": "asset-1", "status": "review",
+                "issues": [{"code": "abrupt_visual_change_suspected",
+                            "timestamp_seconds": 2.5, "measurement": 0.61}]}]},
+            face_report={"results": [{"asset_id": "asset-1", "status": "review",
+                "faces": [{"status": "review", "similarity": 0.41}]}]},
+            region_report={"results": [{"asset_id": "asset-1", "entity_id": "hero",
+                "region_type": "wardrobe", "status": "review",
+                "reason": "region_appearance_mismatch", "similarity": 0.32}]},
+            video_report={"assets": [{"asset_id": "asset-1", "status": "review",
+                "issues": [{"code": "resolution_below_minimum", "severity": "warning"}]}]})
+        item = plan["corrections"][0]
+        issues = {x["issue"]: x for x in item["corrections"]}
+        self.assertIn("abrupt_visual_change_suspected", issues)
+        self.assertEqual(issues["abrupt_visual_change_suspected"]["evidence"][0]["timestamp_seconds"], 2.5)
+        self.assertIn("face_appearance_mismatch", issues)
+        self.assertIn("region_appearance_requires_review", issues)
+        self.assertIn("technical_video_issue", issues)
+        self.assertEqual(item["diagnostic_evidence_count"], 4)
+        self.assertFalse(plan["automatic_prompt_rewrite_performed"])
+
+    def test_visual_evidence_without_mismatch_does_not_claim_face_failure(self):
+        plan = build_shot_correction_plan(self.review,
+            face_report={"results": [{"asset_id": "asset-1", "status": "review",
+                "reason": "no_confident_face_detected", "faces": []}]})
+        issues = {x["issue"] for x in plan["corrections"][0]["corrections"]}
+        self.assertIn("face_appearance_requires_review", issues)
+        self.assertNotIn("face_appearance_mismatch", issues)
+
     def test_missing_frames_does_not_claim_regeneration_is_needed(self):
         review = {"regeneration_queue": [{"asset_id": "a", "reason_codes": ["no_frames_supplied"],
             "regeneration_request": {"shot_id": "s", "prompt": "p"}}]}
