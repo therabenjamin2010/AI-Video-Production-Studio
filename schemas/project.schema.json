@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/therabenjamin2010/AI-Video-Production-Studio/blob/main/schemas/project.schema.json",
+  "title": "Film Project",
+  "description": "Top-level manifest for a film or video production project.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "title",
+    "format",
+    "status",
+    "created_at",
+    "creative_brief",
+    "production"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "logline": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "format": {
+      "enum": [
+        "short_film",
+        "feature_film",
+        "series_episode",
+        "documentary",
+        "commercial",
+        "music_video",
+        "social_video",
+        "other"
+      ]
+    },
+    "status": {
+      "enum": [
+        "development",
+        "preproduction",
+        "storyboard",
+        "production",
+        "postproduction",
+        "review",
+        "completed",
+        "archived"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "language": {
+      "type": "string",
+      "default": "en"
+    },
+    "creative_brief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "genre",
+        "premise",
+        "target_duration_seconds",
+        "audience"
+      ],
+      "properties": {
+        "genre": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "premise": {
+          "type": "string",
+          "minLength": 1
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tone": {
+          "type": "string"
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_duration_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "content_rating": {
+          "type": "string"
+        }
+      }
+    },
+    "production": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "aspect_ratio",
+        "frame_rate",
+        "resolution"
+      ],
+      "properties": {
+        "aspect_ratio": {
+          "enum": [
+            "16:9",
+            "9:16",
+            "1:1",
+            "4:3",
+            "2.39:1",
+            "custom"
+          ]
+        },
+        "custom_aspect_ratio": {
+          "type": "string"
+        },
+        "frame_rate": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 120
+        },
+        "resolution": {
+          "enum": [
+            "720p",
+            "1080p",
+            "1440p",
+            "4k",
+            "custom"
+          ]
+        },
+        "custom_resolution": {
+          "type": "string"
+        },
+        "visual_style": {
+          "type": "string"
+        },
+        "audio_language": {
+          "type": "string"
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "script_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "character_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "location_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scene_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "asset_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
