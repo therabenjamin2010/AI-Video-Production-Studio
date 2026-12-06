@@ -29,7 +29,7 @@ def build_reference_records(manifest: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def transfer_references(manifest: dict[str, Any], server: str, output_dir: Path,
-                        timeout: float = 60.0, subfolder: str = "ai_video_studio_refs") -> dict[str, Any]:
+                        timeout: float = 60.0, subfolder: str = "") -> dict[str, Any]:
     server = server.rstrip("/")
     records = build_reference_records(manifest)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -90,7 +90,7 @@ def main() -> None:
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--server", default="http://127.0.0.1:8188")
     parser.add_argument("--output-dir", type=Path, default=Path("build/reference_images"))
-    parser.add_argument("--subfolder", default="ai_video_studio_refs")
+    parser.add_argument("--subfolder", default="")
     parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("--output-map", type=Path, default=Path("build/reference_map.json"))
     args = parser.parse_args()
