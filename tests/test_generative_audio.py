@@ -1,5 +1,8 @@
+import json
 import tempfile
 import unittest
+from unittest.mock import patch
+from audio.generative import AceStepMusicGenerator
 from pathlib import Path
 from audio.generative import MockAudioGenerator, generate_unmatched_events
 
@@ -66,6 +69,44 @@ class GenerativeAudioTests(unittest.TestCase):
             result = generate_unmatched_events(self.plan, Path(tmp), Broken())
             self.assertIn("model offline", result["events"][0]["generation_error"])
             self.assertTrue(result["generation"]["warnings"])
+
+    def test_ace_step_rest_adapter_submits_polls_and_downloads_music(self):
+        class Response:
+            def __init__(self, payload):
+                self.payload = payload
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return self.payload
+
+        calls = []
+        def fake_urlopen(request, timeout=0):
+            url = request.full_url
+            calls.append((request, timeout))
+            if url.endswith("/release_task"):
+                return Response(json.dumps({"data": {"task_id": "task-123"}}).encode())
+            if url.endswith("/query_result"):
+                payload = {"data": [{"task_id": "task-123", "status": 1,
+                    "result": json.dumps([{"file": "/v1/audio?path=score.wav"}])}]}
+                return Response(json.dumps(payload).encode())
+            if "/v1/audio?" in url:
+                return Response(b"RIFF-fake-wav")
+            raise AssertionError("Unexpected URL: " + url)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "score.wav"
+            backend = AceStepMusicGenerator(timeout_seconds=3, poll_interval=0)
+            with patch("audio.generative.urlopen", side_effect=fake_urlopen):
+                result = backend.generate("Cinematic tense orchestral underscore", 45, output, seed=11)
+            self.assertEqual(result["status"], "generated")
+            self.assertEqual(result["model_license"], "MIT")
+            self.assertEqual(output.read_bytes(), b"RIFF-fake-wav")
+            submitted = json.loads(calls[0][0].data.decode())
+            self.assertEqual(submitted["audio_duration"], 45)
+            self.assertEqual(submitted["lyrics"], "[inst]")
+            self.assertEqual(submitted["seed"], 11)
 
     def test_empty_plan_is_valid(self):
         with tempfile.TemporaryDirectory() as tmp:
