@@ -57,7 +57,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
                   "semantic_status": sem.get("status") if sem else ("not_run" if semantic_report is None else "missing"),
                   "reasons": reasons}
         assets.append(record)
-        if status in {"failed", "review"}:
+        if status in {"failed", "review", "blocked"}:
             used = int(attempts_by_asset.get(asset_id, 0))
             request = request_map.get(asset_id)
             entry = {"asset_id": asset_id, "status": "queued_for_human_approval",
