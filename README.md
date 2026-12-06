@@ -250,3 +250,15 @@ python -m generation.video_runner build/storyboard/shots.json \
 ```
 
 See [Shot-level Video Generation](docs/VIDEO_GENERATION.md) and [Video Job Schema](schemas/video-generation-job.schema.json). A generic workflow-template adapter is used because Wan, LTX-Video, HunyuanVideo and other ComfyUI video graphs have different node inputs; no single hard-coded graph is falsely presented as universal. The adapter records returned media metadata but does not yet download assets into the project library or assemble the final film.
+
+
+### Shot keyframes before motion generation
+
+Generate one still storyboard keyframe per shot using the existing ComfyUI image backend, then review/approve those frames before rendering motion:
+
+```bash
+python -m generation.shot_image_runner build/storyboard/shots.json \
+  --backend mock --output build/keyframe_manifest.json
+```
+
+Switch `--backend mock` to `--backend comfyui` and provide `--checkpoint` and `--server` for actual local image inference. See [Shot-level Video Generation](docs/VIDEO_GENERATION.md).
