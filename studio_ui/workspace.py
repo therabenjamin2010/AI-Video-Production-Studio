@@ -135,7 +135,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
             "generated_localization_pending": "generated_output_localization_pending"
         }.get(execution, "retry_resolved")
     consistency = (_read(root, "build/visual_consistency_report.json")
-                   or _read(root, "visual_consistency_report.json"))
+                   or _read(root, "visual_consistency_report.json") or None)
     consistency_assets = consistency.get("assets", []) if isinstance(consistency, dict) else []
     consistency_by_asset = {str(item.get("asset_id")): item for item in consistency_assets
                             if isinstance(item, dict) and item.get("asset_id")}
