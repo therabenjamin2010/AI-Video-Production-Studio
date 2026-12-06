@@ -1,0 +1,76 @@
+# Shot-level video generation
+
+The Visual Production Engine now creates one reproducible video job per storyboard shot and provides two execution modes:
+
+- `mock`: validates prompts, timing, dimensions, frame count and references. It creates no media and marks every result `simulated`.
+- `comfyui-workflow`: submits a user-supplied ComfyUI **API workflow** to a running local ComfyUI server, polls its history, and captures generated video/GIF/image output metadata.
+
+## 1. Build the storyboard
+
+Run the existing screenplay pipeline first:
+
+```bash
+python -m storyboard.pipeline screenplay.fountain --project-id my-film --output-dir build/storyboard
+```
+
+## 2. Validate the shot jobs without a GPU
+
+```bash
+python -m generation.video_runner build/storyboard/shots.json --backend mock --output build/video_manifest.json
+```
+
+Each shot produces a job with project/scene/shot IDs, the video prompt, negative prompt, duration, resolution, FPS, frame count, seed and continuity references. Camera size, angle and movement are appended to the prompt. A reference map can connect a character ID to an approved image filename in ComfyUI's input folder:
+
+```json
+{
+  "mara-mechanic": "mara-approved.png",
+  "old-workshop": "workshop-approved.png"
+}
+```
+
+Pass it with `--reference-map reference-map.json`. The reference image is exposed as a workflow binding; the chosen workflow must contain a compatible image-conditioning node.
+
+## 3. Connect a real ComfyUI video workflow
+
+ComfyUI supports multiple video model workflows, but their node graphs and required custom nodes differ. This adapter therefore does not hard-code one supposedly universal Wan/LTX/Hunyuan workflow. Export a ComfyUI **API-format** workflow JSON and create a small wrapper JSON with the workflow plus explicit dotted-path bindings.
+
+Example wrapper (replace node IDs/paths with those in your exported workflow):
+
+```json
+{
+  "model_name": "your-installed-video-model",
+  "workflow": {
+    "12": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["1", 1]}},
+    "24": {"class_type": "SomeVideoSampler", "inputs": {"seed": 0, "width": 832, "height": 480, "length": 120, "fps": 24}}
+  },
+  "bindings": {
+    "prompt": "12.inputs.text",
+    "seed": "24.inputs.seed",
+    "width": "24.inputs.width",
+    "height": "24.inputs.height",
+    "frames": "24.inputs.length",
+    "fps": "24.inputs.fps"
+  }
+}
+```
+
+Run the real backend:
+
+```bash
+python -m generation.video_runner build/storyboard/shots.json \
+  --backend comfyui-workflow \
+  --workflow-template my-video-workflow.json \
+  --server http://127.0.0.1:8188 \
+  --reference-map reference-map.json \
+  --output build/video_manifest.json
+```
+
+Supported binding variables: `prompt`, `negative_prompt`, `seed`, `width`, `height`, `fps`, `duration_seconds`, `frames`, and `reference_image_filename`. Only variables explicitly listed in `bindings` are written into the copied workflow. Missing node paths and unknown variables fail before submission. The workflow should expose the appropriate video output node; the adapter checks ComfyUI history for video, GIF or image output records.
+
+## Important limitations
+
+- A workflow template is specific to the model, ComfyUI version and installed custom nodes. The example node class is illustrative, not a built-in universal video node.
+- The reference map supplies a filename; it does not automatically make every model use that image. Add the correct image-conditioning node and bind `reference_image_filename` to its input.
+- Character/environment IDs and reference asset IDs remain attached to every job. Consistency is only as strong as the selected model/workflow and its conditioning; this is not automated face recognition or a guarantee of identity.
+- A successful ComfyUI response is recorded as an output URI. The adapter does not yet download/relocate media into the project asset library, score visual quality, perform frame interpolation, or assemble clips into a finished film.
+- Models and custom nodes are not bundled. Check each model and node package license and run inference on hardware you control. GitHub Actions tests use mocks; they do not download models or claim to have rendered footage.
