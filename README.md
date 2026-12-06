@@ -298,3 +298,20 @@ State is saved to `build/production_state.json`. Use `--retry-failed` to retry f
 The screenplay pipeline now generates an editable `director_plan.json` with scene mood, lighting/performance/music direction, shot-level camera rationale, continuity instructions, transition intent, and inferred sound-effect/ambience cues. Suggested sound cues are attached to storyboard shots for the sound-design matcher.
 
 This first layer is transparent and deterministic (keyword/rule-based), not an LLM and not footage analysis. Recommendations require director review; it generates no media. See [AI Director Planning](docs/AI_DIRECTOR.md). The screenplay pipeline writes the director plan automatically alongside the other planning artifacts.
+
+
+## Selectable visual styles
+
+The screenplay pipeline supports selectable visual styles: cinematic photorealism, stylized/photorealistic 3D, 2D animation, anime, documentary realism, stop motion, motion graphics, and a balanced hybrid of realistic footage + 3D + motion graphics. It also supports custom style descriptions and a prompt-strength setting. The chosen style is saved as `visual_style.json` and applied to each shot's image and video prompts.
+
+Example:
+
+```bash
+python -m storyboard.pipeline examples/sample-screenplay.fountain \
+  --project-id sample-short-film --title "The Last Light" \
+  --visual-style balanced_hybrid --style-strength 0.8
+```
+
+For a custom look, use `--visual-style custom --custom-style-description "..." `. See [Visual Style Selection](docs/VISUAL_STYLE_SELECTION.md).
+
+This is prompt conditioning, not a guarantee of exact rendering. Style strength is currently prompt metadata, not a calibrated model control. Scene-level overrides and hybrid component declarations are available through the Python configuration API; automatic preview rendering and model-specific controls remain future work.
