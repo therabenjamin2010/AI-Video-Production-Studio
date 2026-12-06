@@ -78,7 +78,9 @@ def _report_index(report: dict[str, Any] | None, collection_keys: tuple[str, ...
             raise ValueError(f"{label} report entries must be objects")
         key = entry.get("asset_id") or entry.get("shot_id") or entry.get("job_id")
         if key is not None:
-            indexed[str(key)] = entry
+            if str(key) in indexed:
+            raise ValueError(f"{label} report contains duplicate key {key}")
+        indexed[str(key)] = entry
     return indexed
 
 
@@ -146,8 +148,6 @@ def build_shot_correction_plan(review_package: dict[str, Any],
         temporal_codes = [x.get("code") for x in temporal_issues if isinstance(x, dict)]
         evidence_codes = []
         face_record = face_by_asset.get(str(item.get("asset_id")))
-        if face_record and face_record.get("status") == "review":
-            evidence_codes.append("face_appearance_mismatch")
         region_records = region_by_asset.get(str(item.get("asset_id")), [])
         if any(x.get("status") == "review" for x in region_records):
             evidence_codes.append("region_appearance_requires_review")
@@ -178,6 +178,7 @@ def build_shot_correction_plan(review_package: dict[str, Any],
             seen.add(code)
             context = dict(sequence or {})
             context["temporal_issues"] = [x for x in temporal_issues if isinstance(x, dict) and x.get("code") == code]
+            context["region_checks"] = region_records
             corrections.append(_correction_for(str(code), context))
         plans.append({
             "asset_id": item.get("asset_id"), "shot_id": shot_id,
