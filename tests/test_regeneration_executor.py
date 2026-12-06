@@ -23,6 +23,13 @@ class FakeMockAdapter:
     name = "mock"
 
 
+class FailingComfyAdapter:
+    name = "comfyui"
+
+    def generate(self, request):
+        raise RuntimeError("GPU out of memory")
+
+
 class RegenerationExecutorTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -70,6 +77,16 @@ class RegenerationExecutorTests(unittest.TestCase):
         doc = json.loads(path.read_text())
         doc["approved_requests"][0]["execution_status"] = "executed"
         path.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError, "already been executed"):
+            execute_approved_regeneration(self.root, "keyframe-shot-01",
+                "http://127.0.0.1:8188", "local-checkpoint", adapter=FakeComfyAdapter())
+
+    def test_failed_attempt_is_recorded_and_cannot_be_replayed(self):
+        with self.assertRaisesRegex(RuntimeError, "attempt failed and has been recorded"):
+            execute_approved_regeneration(self.root, "keyframe-shot-01",
+                "http://127.0.0.1:8188", "local-checkpoint", adapter=FailingComfyAdapter())
+        saved = json.loads((self.root / "build/approved_regeneration_requests.json").read_text())
+        self.assertEqual(saved["approved_requests"][0]["execution_status"], "attempt_failed")
         with self.assertRaisesRegex(ValueError, "already been executed"):
             execute_approved_regeneration(self.root, "keyframe-shot-01",
                 "http://127.0.0.1:8188", "local-checkpoint", adapter=FakeComfyAdapter())
