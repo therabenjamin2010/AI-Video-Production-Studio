@@ -1,6 +1,9 @@
 """Deterministic character-to-voice matching against a local TTS voice catalog."""
 from __future__ import annotations
 import re
+import argparse
+import json
+from pathlib import Path
 from typing import Any
 
 _MATCH_FIELDS = ("accent", "age_quality", "pitch", "timbre", "delivery_style")
@@ -91,3 +94,19 @@ def match_character_voices(voice_briefs: list[dict[str, Any]],
             "unique_voice_count": len(used_voice_ids), "assignments": assignments,
             "status": "audition_recommendations",
             "warning": "Metadata ranking is a shortlist aid, not an audio audition or proof of perceived voice quality."}
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Match screenplay character voice briefs to a local TTS voice catalog.")
+    parser.add_argument("voice_briefs", type=Path)
+    parser.add_argument("voice_catalog", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("build/voice_cast.json"))
+    args = parser.parse_args()
+    briefs = json.loads(args.voice_briefs.read_text(encoding="utf-8"))
+    catalog = json.loads(args.voice_catalog.read_text(encoding="utf-8"))
+    result = match_character_voices(briefs, catalog)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    print(f"Recommended {result['assignment_count']} distinct character voice(s). Listen to auditions and approve before synthesis.")
+
+if __name__ == "__main__":
+    main()
