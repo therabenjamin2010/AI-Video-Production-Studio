@@ -41,3 +41,10 @@ they are never guessed to be a screenplay entity.
 This bridge does not infer clothing, hairstyles, props, locations or identity
 from pixels. The film audit compares the expected metadata with only the
 human-approved entity observations supplied here.
+
+
+If multiple keyframes belong to one shot, map each asset to the same shot ID.
+Approved observations for the same entity are merged into one shot-level entity
+record while retaining the contributing detection IDs. Repeated detections of
+the same approved entity within a single keyframe are collapsed and explicitly
+flagged for review; they are not passed through as duplicate entity IDs.
