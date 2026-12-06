@@ -136,6 +136,8 @@ def build_workspace(root: Path) -> dict[str, Any]:
         }.get(execution, "retry_resolved")
     appearance_candidates = (_read(root, "build/appearance_candidate_report.json")
                              or _read(root, "appearance_candidate_report.json") or None)
+    character_review = (_read(root, "build/character_review_package.json")
+                        or _read(root, "character_review_package.json") or None)
     consistency = (_read(root, "build/visual_consistency_report.json")
                    or _read(root, "visual_consistency_report.json") or None)
     consistency_assets = consistency.get("assets", []) if isinstance(consistency, dict) else []
@@ -150,6 +152,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
     return {"assets": assets, "voice_cast": voice_assignments,
             "review": review, "visual_consistency": consistency,
             "appearance_candidates": appearance_candidates,
+            "character_review": character_review,
             "asset_count": len(assets),
             "limitations": ["Only local media files inside the studio directory are previewed.",
                 "Voice recommendations are metadata matches; listen to audition files and approve voices yourself.",
