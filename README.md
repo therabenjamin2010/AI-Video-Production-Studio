@@ -414,3 +414,10 @@ python -m quality.character_tracking character_detections.json \
 ```
 
 See [Character Detection and Tracking](docs/CHARACTER_TRACKING.md) and [input schema](schemas/character-tracking-input.schema.json). IoU tracking is not face recognition: identity labels must be supplied by a separately configured local detector/recognizer or operator. This module does not infer character identity, and its track IDs must not be treated as character IDs.
+
+
+## Local face detection and character-reference matching
+
+A new optional identity-review stage detects faces in approved character portraits and sampled video frames, then compares face embeddings through a pluggable local model adapter. The OpenCV YuNet adapter detects face boxes only; a separately supplied local face-embedding implementation is required for identity matching. Ambiguous and low-confidence matches remain unassigned for human review.
+
+See [Face Identity Matching](docs/FACE_IDENTITY_MATCHING.md) and [input schema](schemas/face-identity-input.schema.json). No face-recognition weights are bundled or downloaded, and CI uses fake adapters rather than claiming real inference. Choose model weights with suitable licensing and calibrate thresholds before production use.
