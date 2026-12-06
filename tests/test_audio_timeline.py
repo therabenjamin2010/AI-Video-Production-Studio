@@ -45,6 +45,19 @@ class AudioTimelineTests(unittest.TestCase):
         self.assertEqual(cues[0]["status"], "planned")
         self.assertEqual(cues[0]["duration_seconds"], 5)
 
+    def test_integrates_sound_design_assets_into_timeline(self):
+        sound_plan = {"events": [{
+            "event_id": "music-scene-001", "kind": "music", "scene_id": "scene-001",
+            "asset_id": "score-a", "audio_file": "score.wav", "start_seconds": 0,
+            "duration_seconds": 10, "end_seconds": 10, "status": "matched"
+        }], "warnings": ["one unmatched cue"]}
+        timeline = build_audio_timeline(self.scenes, self.shots, self.manifest,
+                                        sound_design_plan=sound_plan)
+        music = [e for e in timeline["events"] if e["kind"] == "music"]
+        self.assertEqual(music[0]["audio_file"], "score.wav")
+        self.assertFalse(any(e["kind"] == "ambience" for e in timeline["events"]))
+        self.assertIn("one unmatched cue", timeline["warnings"])
+
     def test_reports_dialogue_overflow(self):
         scenes = [{"scene_id": "scene-001", "estimated_duration_seconds": 0.5,
                    "dialogue_blocks": [{"character_id": "mara", "text": "This sentence is much too long."}]}]
