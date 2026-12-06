@@ -23,6 +23,12 @@ Create a JSON file containing an array of local voices. Each entry should includ
 ]
 ```
 
+## Run from the command line
+
+```bash
+python -m voice.casting build/storyboard/voice_briefs.json voice_catalog.json --output build/voice_cast.json
+```
+
 ## Python use
 
 ```python
