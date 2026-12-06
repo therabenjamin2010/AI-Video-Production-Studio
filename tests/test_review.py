@@ -3,7 +3,7 @@ from quality.review import build_review_package
 
 class ReviewPackageTests(unittest.TestCase):
     def setUp(self):
-        self.manifest={"project_id":"p","requests":[{"asset_id":"a","prompt":"original prompt","width":1024}],
+        self.manifest={"project_id":"p","requests":[{"asset_id":"a","shot_id":"shot-1","prompt":"original prompt","width":1024}],
                        "results":[{"asset_id":"a","status":"success","output_uri":"a.png"}]}
         self.qc={"assets":[{"asset_id":"a","status":"inspected","issues":[]}]}
 
@@ -37,6 +37,17 @@ class ReviewPackageTests(unittest.TestCase):
         report=build_review_package(self.manifest,self.qc,face_report=face)
         self.assertEqual(report["assets"][0]["status"],"technical_pass")
         self.assertEqual(report["assets"][0]["face_appearance_status"],"pass")
+
+    def test_sequence_continuity_failure_queues_original_shot_request(self):
+        sequence={"shots":[{"shot_id":"shot-1","status":"review",
+            "reason_codes":["expected_entity_not_detected"]}]}
+        report=build_review_package(self.manifest,self.qc,sequence_report=sequence)
+        self.assertEqual(report["assets"][0]["status"],"review")
+        self.assertEqual(report["assets"][0]["sequence_continuity_status"],"review")
+        self.assertIn("expected_entity_not_detected",report["assets"][0]["reasons"])
+        self.assertEqual(report["regeneration_queue"][0]["regeneration_request"]["prompt"],"original prompt")
+        self.assertTrue(report["sequence_continuity_check_enabled"])
+        self.assertFalse(report["automatic_regeneration_performed"])
 
     def test_retry_limit_is_enforced(self):
         sem={"results":[{"asset_id":"a","status":"review"}]}
