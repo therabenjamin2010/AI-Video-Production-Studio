@@ -54,10 +54,13 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
                                              steps=steps, cfg=cfg, timeout=timeout)
     if getattr(engine, "name", None) != "comfyui":
         raise ValueError("controlled regeneration requires the real ComfyUI adapter")
-    result = engine.generate(request).to_dict()
-    if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
-        raise RuntimeError("ComfyUI did not return a successful image; approved retry remains unresolved")
-    item["execution_status"] = "executed"
+    try:
+        result = engine.generate(request).to_dict()
+    except Exception as exc:
+        result = {"job_id": request.job_id, "backend": "comfyui", "status": "failed",
+                  "output_uri": None, "message": str(exc)}
+    succeeded = result.get("status") in {"succeeded", "success"} and bool(result.get("output_uri"))
+    item["execution_status"] = "executed" if succeeded else "attempt_failed"
     item["execution_result"] = result
     item["execution_settings"] = {"server": server.rstrip("/"), "checkpoint": checkpoint,
                                   "steps": steps, "cfg": cfg}
@@ -72,6 +75,8 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
         **result, "review_required": True}]
     results_path.parent.mkdir(parents=True, exist_ok=True)
     results_path.write_text(json.dumps(previous, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if not succeeded:
+        raise RuntimeError("The approved ComfyUI attempt failed and has been recorded; it cannot be replayed. " + str(result.get("message", "")))
     return {"asset_id": asset_id, "execution_status": "executed",
             "result_path": "build/regeneration_results.json",
             "output_uri": result["output_uri"],
