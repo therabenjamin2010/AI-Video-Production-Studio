@@ -1,0 +1,35 @@
+{
+  "project": {
+    "project_id": "replace-with-project-id",
+    "title": "Film title",
+    "version": "1.0.0"
+  },
+  "assets": [
+    {
+      "asset_id": "film-master",
+      "role": "film_master",
+      "path": "build/final_film.mp4",
+      "media_type": "video/mp4",
+      "license": "operator-confirmed",
+      "source": "local production",
+      "model": "record actual generation model or null"
+    },
+    {
+      "asset_id": "audio-master",
+      "role": "audio_master",
+      "path": "build/final_audio.wav",
+      "media_type": "audio/wav",
+      "license": "operator-confirmed",
+      "source": "local production",
+      "model": "Piper / ACE-Step / actual tools used"
+    },
+    {
+      "asset_id": "subtitles-en",
+      "role": "subtitle",
+      "path": "build/final_film.srt",
+      "media_type": "application/x-subrip",
+      "license": "original project text",
+      "source": "screenplay dialogue"
+    }
+  ]
+}
