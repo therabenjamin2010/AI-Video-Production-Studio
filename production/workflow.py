@@ -65,9 +65,15 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     bridge_cmd = [python, "-m", "generation.asset_bridge", p("reference_image_manifest.json"),
                   "--server", server, "--output-dir", p("reference_images"),
                   "--output-map", p("character_reference_map.json")]
-    add("reference_bridge", "Transfer approved reference candidates into ComfyUI input",
-        bridge_cmd, [p("reference_image_manifest.json")] if bridge_cmd else [],
-        [p("character_reference_map.json")] if bridge_cmd else [], ["reference_images"])
+    add("reference_bridge", "Transfer generated reference candidates into ComfyUI input",
+        bridge_cmd, [p("reference_image_manifest.json")],
+        [p("character_reference_map.json")], ["reference_images"])
+    reference_dependency = "reference_bridge"
+    if image_backend == "comfyui":
+        add("reference_approval", "Human approval of generated character and environment reference images",
+            None, [p("reference_image_manifest.json"), p("character_reference_map.json")], [],
+            ["reference_bridge"], project.get("visual_reference_approval_file", "approvals/visual-references.json"))
+        reference_dependency = "reference_approval"
 
     keyframe_cmd = [python, "-m", "generation.shot_image_runner", p("storyboard/shots.json"),
                     "--backend", image_backend, "--output", p("keyframe_manifest.json")]
@@ -80,7 +86,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         keyframe_cmd, [p("storyboard/shots.json")] +
         ([p("character_reference_map.json")] if image_backend == "comfyui" else []),
         [p("keyframe_manifest.json")] if keyframe_cmd else [],
-        ["reference_bridge"])
+        [reference_dependency])
     shot_bridge_cmd = [python, "-m", "generation.asset_bridge", p("keyframe_manifest.json"),
                        "--server", server, "--output-dir", p("shot_keyframes"),
                        "--output-map", p("shot_reference_map.json")]
@@ -192,6 +198,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [python, "-m", "quality.audio_qc", p("audio_qc_manifest.json"),
          "--base-dir", ".", "--output", p("audio_qc_report.json")],
         [p("audio_qc_manifest.json")], [p("audio_qc_report.json")], ["audio_mix", "audio_qc_manifest"])
+    add("audio_approval", "Human listening approval of final dialogue and sound mix",
+        None, [p("audio_qc_report.json"), p("final_audio.wav")], [],
+        ["audio_qc"], project.get("audio_approval_file", "approvals/audio-master.json"))
 
     assemble_cmd = None
     if video_backend == "comfyui-workflow" and video_cmd is not None:
@@ -202,7 +211,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         assemble_cmd, [p("storyboard/shots.json"), p("video_manifest.json"),
                        p("final_audio.wav"), p("audio_timeline.json")],
         [p("final_film.mp4"), p("final_film.srt")] if assemble_cmd else [],
-        ["video_approval", "audio_qc"])
+        ["video_approval", "audio_approval"])
     export_cmd = None
     if assemble_cmd:
         export_cmd = [python, "-m", "production.exports", p("final_film.mp4"),
