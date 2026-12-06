@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "sample-short-film",
+  "title": "The Last Light",
+  "logline": "A night-shift mechanic discovers a mysterious light that appears only when the town loses power.",
+  "format": "short_film",
+  "status": "development",
+  "created_at": "2026-12-06T00:00:00Z",
+  "language": "en",
+  "creative_brief": {
+    "genre": [
+      "science_fiction",
+      "drama"
+    ],
+    "premise": "During a blackout, a mechanic follows a strange light through an abandoned workshop and uncovers a message left by its previous owner.",
+    "themes": [
+      "memory",
+      "hope",
+      "discovery"
+    ],
+    "tone": "Atmospheric, intimate, and suspenseful.",
+    "audience": "General audience",
+    "target_duration_seconds": 180,
+    "content_rating": "PG"
+  },
+  "production": {
+    "aspect_ratio": "16:9",
+    "frame_rate": 24,
+    "resolution": "1080p",
+    "visual_style": "Grounded cinematic realism with restrained science-fiction elements.",
+    "audio_language": "en"
+  },
+  "references": [],
+  "script_ids": [
+    "script-v1"
+  ],
+  "character_ids": [
+    "mara-mechanic"
+  ],
+  "location_ids": [
+    "old-workshop"
+  ],
+  "scene_ids": [
+    "scene-001"
+  ],
+  "asset_ids": [],
+  "tags": [
+    "sample",
+    "vertical-slice"
+  ]
+}
