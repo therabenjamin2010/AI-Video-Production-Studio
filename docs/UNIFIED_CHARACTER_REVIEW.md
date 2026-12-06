@@ -27,3 +27,31 @@ The output includes expected entities, candidate rankings, tracking issues,
 film continuity status, reason codes and an empty human-decision record for
 each shot. Appearance candidate suggestions never become approved identities
 automatically. The module only combines reports and performs no inference.
+
+
+## Command-line usage
+
+Create an input JSON containing the expected shot plan and whichever reports
+are available:
+
+```json
+{
+  "expected_plan": {"shots": []},
+  "appearance_report": {"results": []},
+  "tracking_report": {"results": []},
+  "film_continuity_report": {"results": []},
+  "detection_to_shot": {"det-001": "shot-001"},
+  "clip_to_shot": {"clip-001": "shot-001"}
+}
+```
+
+Then run:
+
+```bash
+python -m quality.character_review build/character_review_input.json \
+  --output build/character_review_package.json
+```
+
+The browser workspace reads this optional package and displays its per-shot
+decision, candidate suggestions, tracking status and reason codes. The UI is
+read-only for this report; it does not silently approve candidate identities.
