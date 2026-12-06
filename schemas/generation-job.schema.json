@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Generation Job",
+  "description": "A resumable request to an image, video, audio, or 3D generation worker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "job_id",
+    "project_id",
+    "task_type",
+    "status",
+    "created_at",
+    "input",
+    "attempts",
+    "resource_estimate"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "shot_id": {
+      "type": "string"
+    },
+    "task_type": {
+      "enum": [
+        "image_generation",
+        "video_generation",
+        "image_to_video",
+        "speech_generation",
+        "transcription",
+        "music_generation",
+        "sound_effect_generation",
+        "3d_generation",
+        "render",
+        "quality_check"
+      ]
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "needs_review"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "worker_id": {
+      "type": "string"
+    },
+    "backend": {
+      "type": "string"
+    },
+    "input": {
+      "type": "object",
+      "description": "Task-specific input manifest; validate against the selected adapter contract."
+    },
+    "output_asset_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_attempts": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "default": 3
+    },
+    "resource_estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compute_class"
+      ],
+      "properties": {
+        "compute_class": {
+          "enum": [
+            "cpu",
+            "low_vram_gpu",
+            "high_vram_gpu",
+            "cloud_gpu",
+            "unknown"
+          ]
+        },
+        "estimated_vram_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "estimated_ram_gb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "estimated_runtime_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "estimated_storage_mb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cost_estimate_usd": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "logs_uri": {
+      "type": "string"
+    },
+    "requires_human_approval": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}
