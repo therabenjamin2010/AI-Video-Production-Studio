@@ -65,9 +65,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     bridge_cmd = [python, "-m", "generation.asset_bridge", p("reference_image_manifest.json"),
                   "--server", server, "--output-dir", p("reference_images"),
                   "--output-map", p("character_reference_map.json")]
-    if image_backend != "comfyui":
-        bridge_cmd = None
-    add("reference_bridge", "Transfer approved reference candidates into ComfyUI input",
+        add("reference_bridge", "Transfer approved reference candidates into ComfyUI input",
         bridge_cmd, [p("reference_image_manifest.json")] if bridge_cmd else [],
         [p("character_reference_map.json")] if bridge_cmd else [], ["reference_images"])
 
@@ -86,9 +84,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     shot_bridge_cmd = [python, "-m", "generation.asset_bridge", p("keyframe_manifest.json"),
                        "--server", server, "--output-dir", p("shot_keyframes"),
                        "--output-map", p("shot_reference_map.json")]
-    if image_backend != "comfyui":
-        shot_bridge_cmd = None
-    add("shot_reference_bridge", "Transfer shot keyframes for video conditioning",
+        add("shot_reference_bridge", "Transfer shot keyframes for video conditioning",
         shot_bridge_cmd, [p("keyframe_manifest.json")] if shot_bridge_cmd else [],
         [p("shot_reference_map.json")] if shot_bridge_cmd else [], ["shot_keyframes"])
 
