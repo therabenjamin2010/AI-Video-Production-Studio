@@ -1,5 +1,8 @@
 """Unified human-review package for appearance, tracking and film continuity."""
 from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
 from typing import Any
 
 
@@ -136,3 +139,29 @@ def build_character_review_package(expected_plan: dict[str, Any],
             "Human review is required before accepting any candidate identity or continuity decision."
         ]
     }
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Combine appearance, tracking and film continuity reports into one shot review package.")
+    parser.add_argument("input", type=Path, help="JSON containing expected_plan and optional report objects/mappings")
+    parser.add_argument("--output", type=Path, default=Path("build/character_review_package.json"))
+    args = parser.parse_args()
+    document = json.loads(args.input.read_text(encoding="utf-8"))
+    if not isinstance(document, dict) or not isinstance(document.get("expected_plan"), dict):
+        raise ValueError("input must contain an expected_plan object")
+    package = build_character_review_package(
+        document["expected_plan"],
+        appearance_report=document.get("appearance_report"),
+        tracking_report=document.get("tracking_report"),
+        film_continuity_report=document.get("film_continuity_report"),
+        detection_to_shot=document.get("detection_to_shot"),
+        clip_to_shot=document.get("clip_to_shot")
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(package, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    summary = package["summary"]
+    print(f"Prepared {summary['shot_count']} shots: {summary['review_count']} need review, "
+          f"{summary['pass_count']} pass.")
+
+
+if __name__ == "__main__":
+    main()
