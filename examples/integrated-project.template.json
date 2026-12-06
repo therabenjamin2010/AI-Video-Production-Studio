@@ -1,0 +1,20 @@
+{
+  "project_id": "sample-short-film",
+  "title": "The Last Light",
+  "screenplay": "examples/sample-screenplay.fountain",
+  "script_id": "screenplay-v1",
+  "output_dir": "build/sample-short-film",
+  "visual_style": "balanced_hybrid",
+  "style_strength": 1,
+  "backends": {
+    "image": "mock",
+    "video": "mock",
+    "tts": "mock"
+  },
+  "creative_approval_file": "approvals/sample-creative-baselines.json",
+  "video_approval_file": "approvals/sample-video-clips.json",
+  "approved_voice_cast": "approvals/sample-approved-voice-cast.json",
+  "audio_asset_catalog": "examples/audio-asset-catalog.json",
+  "generate_missing_audio": false,
+  "delivery_manifest_input": "examples/delivery-manifest.template.json"
+}
