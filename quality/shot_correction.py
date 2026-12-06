@@ -36,8 +36,6 @@ def _correction_for(code: str, sequence: dict[str, Any] | None) -> dict[str, Any
     if code == "no_frames_supplied":
         return {"issue": code, "suggested_action": "Supply sampled frames and rerun sequence analysis; do not regenerate solely because analysis input is missing.",
                 "preserve": ["existing generated media and all generation settings"]}
-    if code == "expected_entity_not_detected":
-        return {"issue": code, "suggested_action": "Review expected subject visibility against the approved shot plan."}
     return {"issue": code, "suggested_action": "Inspect the reported issue and decide whether a targeted correction is warranted.",
             "preserve": ["original prompt", "approved reference assets", "generation settings"]}
 
@@ -124,3 +122,65 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def approve_shot_correction(root: Path, asset_id: str, reviewer: str,
+                            revised_prompt: str, notes: str = "",
+                            plan_path: str = "build/shot_correction_plan.json",
+                            review_path: str = "build/visual_review_package.json",
+                            output_path: str = "build/approved_shot_corrections.json") -> dict[str, Any]:
+    """Record explicit human approval for a revised prompt; never runs inference."""
+    reviewer = reviewer.strip()
+    revised_prompt = revised_prompt.strip()
+    if not reviewer or not revised_prompt:
+        raise ValueError("reviewer and revised_prompt are required")
+    def safe_file(value: str) -> Path:
+        path = (root / value).resolve()
+        if not path.is_relative_to(root.resolve()):
+            raise ValueError("correction file path escapes the studio directory")
+        return path
+    plan_file, review_file, output = map(safe_file, (plan_path, review_path, output_path))
+    if not plan_file.is_file() or not review_file.is_file():
+        raise ValueError("shot correction plan and visual review package are required")
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+    review = json.loads(review_file.read_text(encoding="utf-8"))
+    if plan.get("automatic_prompt_rewrite_performed") is not False or plan.get("automatic_generation_performed") is not False:
+        raise ValueError("shot correction plan failed the human-gated safety check")
+    draft = next((x for x in plan.get("corrections", []) if x.get("asset_id") == asset_id), None)
+    if draft is None:
+        raise ValueError("asset has no shot correction draft")
+    queued = next((x for x in review.get("regeneration_queue", [])
+                   if x.get("asset_id") == asset_id), None)
+    if queued is None or not isinstance(queued.get("regeneration_request"), dict):
+        raise ValueError("original regeneration request is unavailable")
+    original = queued["regeneration_request"]
+    if original.get("prompt") != draft.get("original_prompt"):
+        raise ValueError("correction draft no longer matches the original prompt; rebuild the plan")
+    if output.is_file():
+        doc = json.loads(output.read_text(encoding="utf-8"))
+    else:
+        doc = {"schema_version": "1.0.0", "automatic_prompt_rewrite_performed": False,
+               "automatic_generation_performed": False, "approved_corrections": []}
+    existing = next((x for x in doc.get("approved_corrections", [])
+                     if x.get("approval", {}).get("asset_id") == asset_id), None)
+    if existing:
+        raise ValueError("this asset already has an approved correction; resolve it before approving another")
+    item = {
+        "approval": {"asset_id": asset_id, "approved": True, "reviewer": reviewer,
+                     "notes": notes.strip()},
+        "shot_id": draft.get("shot_id"),
+        "original_request": original,
+        "revised_prompt": revised_prompt,
+        "locked_fields": ["negative_prompt", "width", "height", "seed",
+                          "reference_asset_ids", "reference_image_filename",
+                          "reference_strength", "lora_name", "lora_model_strength",
+                          "lora_clip_strength", "consistency_profile_id",
+                          "job_id", "project_id", "asset_id", "subject_type", "subject_id"],
+        "execution_status": "approved_not_executed"
+    }
+    doc["approved_corrections"].append(item)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return {"asset_id": asset_id, "execution_status": item["execution_status"],
+            "output_path": output_path,
+            "message": "Revised prompt approved. Original generation settings are locked; no generation has been executed."}
