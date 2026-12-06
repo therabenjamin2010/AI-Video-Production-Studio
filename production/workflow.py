@@ -136,8 +136,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [p("video_review_package.json")], ["video_qc"])
     add("video_analysis_manifest", "Prepare localized clips and expected subjects for temporal analysis",
         [python, "-m", "quality.video_manifest", p("video_manifest_local.json"),
-         p("storyboard/shots.json"), "--output", p("video_analysis_manifest.json")],
-        [p("video_manifest_local.json"), p("storyboard/shots.json")],
+         p("storyboard/shots.json"), "--reference-assets", p("character_reference_map.json"),
+         "--output", p("video_analysis_manifest.json")],
+        [p("video_manifest_local.json"), p("storyboard/shots.json"), p("character_reference_map.json")],
         [p("video_analysis_manifest.json")], ["video_localize"])
     video_qa_dependencies = ["video_review"]
     video_qa_inputs = [p("video_review_package.json")]
