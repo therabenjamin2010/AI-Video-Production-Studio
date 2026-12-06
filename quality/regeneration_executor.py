@@ -98,6 +98,8 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
     item["execution_settings"] = {"server": server.rstrip("/"), "checkpoint": checkpoint,
                                   "steps": steps, "cfg": cfg}
     approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if correction_item is not None:
+        correction_path.write_text(json.dumps(correction_doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if succeeded:
         try:
             bridge_manifest = {"project_id": original["project_id"],
@@ -123,6 +125,8 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
         item["local_path"] = local_path
         item["technical_qc"] = qc_result
     approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if correction_item is not None:
+        correction_path.write_text(json.dumps(correction_doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     results_path = root / "build/regeneration_results.json"
     previous = json.loads(results_path.read_text(encoding="utf-8")) if results_path.is_file() else {
         "schema_version": "1.0.0", "project_id": original["project_id"], "results": []}
