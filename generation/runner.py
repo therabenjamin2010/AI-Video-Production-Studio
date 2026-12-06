@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from generation.image import ImageGenerationAdapter, ImageGenerationRequest
 from generation.mock_image import MockImageAdapter
+from generation.comfyui import ComfyUIImageAdapter
 
 def _safe_id(value: str) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "asset"
@@ -57,15 +58,28 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Execute visual-reference requests with an image adapter.")
     parser.add_argument("reference_plan", type=Path, help="Path to visual_references.json")
     parser.add_argument("--output", type=Path, default=Path("build/generation_manifest.json"))
-    parser.add_argument("--backend", choices=("mock",), default="mock")
+    parser.add_argument("--backend", choices=("mock", "comfyui"), default="mock")
     parser.add_argument("--width", type=int, default=1024)
     parser.add_argument("--height", type=int, default=1024)
+    parser.add_argument("--server", default="http://127.0.0.1:8188", help="ComfyUI base URL")
+    parser.add_argument("--checkpoint", default="", help="Checkpoint filename installed in ComfyUI")
+    parser.add_argument("--steps", type=int, default=24)
+    parser.add_argument("--cfg", type=float, default=7.0)
+    parser.add_argument("--timeout", type=float, default=600)
+    parser.add_argument("--poll-interval", type=float, default=2.0)
     args = parser.parse_args()
     plan = json.loads(args.reference_plan.read_text(encoding="utf-8"))
-    manifest = run_image_generation(plan, MockImageAdapter(), args.width, args.height)
+    if args.backend == "mock":
+        adapter: ImageGenerationAdapter = MockImageAdapter()
+    else:
+        adapter = ComfyUIImageAdapter(
+            server=args.server, checkpoint=args.checkpoint, steps=args.steps,
+            cfg=args.cfg, timeout=args.timeout, poll_interval=args.poll_interval,
+        )
+    manifest = run_image_generation(plan, adapter, args.width, args.height)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Validated {manifest['request_count']} request(s) using mock; no images were generated.")
+    print(f"Processed {manifest['request_count']} image request(s) using {adapter.name}.")
 
 if __name__ == "__main__":
     main()
