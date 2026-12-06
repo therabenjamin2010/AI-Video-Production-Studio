@@ -65,3 +65,31 @@ def build_visual_consistency_report(manifest: dict[str, Any], **reports: dict[st
             "limitations": ["Only supplied reports are combined; this module performs no image, video, face, audio or model inference.",
                             "Missing entries from an enabled check are sent to review.",
                             "A pass means configured checks passed their own thresholds, not that creative continuity is guaranteed."]}
+
+def main() -> None:
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Build one shot-level report from supplied QC and continuity reports.")
+    parser.add_argument("manifest", type=Path, help="Generation manifest with a results array")
+    for name in CHECKS:
+        parser.add_argument("--" + name + "-report", type=Path,
+                            help="Optional " + name + " report JSON")
+    parser.add_argument("--output", type=Path, default=Path("build/visual_consistency_report.json"))
+    args = parser.parse_args()
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    reports = {}
+    for name in CHECKS:
+        path = getattr(args, name + "_report")
+        reports[name] = json.loads(path.read_text(encoding="utf-8")) if path else None
+    report = build_visual_consistency_report(manifest, **reports)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    summary = report["summary"]
+    print(f"Reviewed {summary['asset_count']} assets: {summary['pass_count']} passed, "
+          f"{summary['review_count']} need review, {summary['blocked_count']} blocked.")
+
+
+if __name__ == "__main__":
+    main()
