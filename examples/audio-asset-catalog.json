@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "assets": [
+    {
+      "asset_id": "example-rain-ambience",
+      "kind": "ambience",
+      "path": "assets/audio/ambience/rain.wav",
+      "description": "Steady rain outside a building",
+      "tags": ["rain", "weather", "storm", "outdoor", "water"],
+      "moods": ["tense", "peaceful"],
+      "license_status": "verified",
+      "license_name": "CC0",
+      "attribution": ""
+    },
+    {
+      "asset_id": "example-door-creak",
+      "kind": "sound_effect",
+      "path": "assets/audio/sfx/wooden-door-creak.wav",
+      "description": "Old wooden door slowly opening with a creak",
+      "tags": ["door", "wood", "creak", "opening", "house"],
+      "moods": ["mysterious", "tense"],
+      "license_status": "verified",
+      "license_name": "CC0",
+      "attribution": ""
+    },
+    {
+      "asset_id": "example-suspense-score",
+      "kind": "music",
+      "path": "assets/audio/music/suspense-bed.wav",
+      "description": "Subtle cinematic suspense underscore",
+      "tags": ["cinematic", "suspense", "dark", "underscore", "strings"],
+      "moods": ["tense", "mysterious"],
+      "genres": ["cinematic"],
+      "license_status": "verified",
+      "license_name": "CC0",
+      "attribution": ""
+    }
+  ]
+}
