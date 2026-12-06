@@ -117,3 +117,11 @@ Example (after installing and starting ComfyUI and a compatible checkpoint):
     python -m generation.runner build/storyboard/visual_references.json --backend comfyui --server http://127.0.0.1:8188 --checkpoint YOUR_MODEL.safetensors --output build/comfyui_manifest.json
 
 See [ComfyUI Setup](docs/COMFYUI_SETUP.md). The mock backend remains the default and is safe for offline testing. ComfyUI itself and model weights are not hosted by GitHub or bundled in this repository; they must run on hardware or a hosted machine you control. This first adapter supports basic text-to-image only; reference-image conditioning and automated consistency scoring are future work.
+
+
+
+## Character and environment consistency foundation
+
+The ComfyUI adapter now supports standard img2img conditioning from one approved reference image and optional LoRA loading. Reference filenames, conditioning strength, LoRA settings, stable reference asset IDs and a consistency-profile ID flow through the generation request and manifest. Place reference images in ComfyUI's `input/` directory and LoRAs in `models/loras/`.
+
+This is a foundation, not a guarantee of identity preservation: standard img2img does not reliably lock a character's face across new poses and camera angles. IP-Adapter/FaceID integration, multi-reference fusion, automated visual similarity checks and LoRA training are future work. See [Character & Environment Consistency](docs/CHARACTER_CONSISTENCY.md).
