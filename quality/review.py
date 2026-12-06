@@ -9,7 +9,8 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
                          semantic_report: dict[str, Any] | None = None,
                          attempts_by_asset: dict[str, int] | None = None,
                          max_attempts: int = 2,
-                         face_report: dict[str, Any] | None = None) -> dict[str, Any]:
+                         face_report: dict[str, Any] | None = None,
+                         sequence_report: dict[str, Any] | None = None) -> dict[str, Any]:
     if max_attempts < 0:
         raise ValueError("max_attempts cannot be negative")
     results = manifest.get("results")
@@ -32,6 +33,13 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
             raise ValueError("face report must contain a results list")
         face_map = {x.get("asset_id"): x for x in face_results
                     if isinstance(x, dict) and x.get("asset_id")}
+    sequence_map = {}
+    if sequence_report is not None:
+        sequence_results = sequence_report.get("shots")
+        if not isinstance(sequence_results, list):
+            raise ValueError("sequence report must contain a shots list")
+        sequence_map = {x.get("shot_id"): x for x in sequence_results
+                        if isinstance(x, dict) and x.get("shot_id")}
     attempts_by_asset = attempts_by_asset or {}
     assets, queue = [], []
     for result in results:
@@ -43,6 +51,8 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
         qc = qc_map.get(asset_id, {})
         sem = sem_map.get(asset_id)
         face = face_map.get(asset_id)
+        shot_id = request_map.get(asset_id, {}).get("shot_id")
+        sequence = sequence_map.get(shot_id) if shot_id else None
         reasons = []
         if result.get("status") not in {"success", "succeeded"}:
             status = "blocked"
@@ -59,6 +69,9 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
         elif face_report is not None and (face is None or face.get("status") != "pass"):
             status = "review"
             reasons.append(face.get("reason", "face_appearance_check_not_passed") if face else "face_appearance_result_missing")
+        elif sequence_report is not None and (sequence is None or sequence.get("status") != "pass"):
+            status = "review"
+            reasons.extend(sequence.get("reason_codes", []) or ["sequence_continuity_result_missing_or_not_passed"] if sequence else ["sequence_continuity_result_missing"])
         elif qc.get("status") == "review":
             status = "review"
             reasons.append("technical_qc_warning")
@@ -68,7 +81,8 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
                   "technical_qc_status": qc.get("status", "missing"),
                   "semantic_status": sem.get("status") if sem else ("not_run" if semantic_report is None else "missing"),
                   "face_appearance_status": face.get("status") if face else ("not_run" if face_report is None else "missing"),
-                  "reasons": reasons}
+                  "sequence_continuity_status": sequence.get("status") if sequence else ("not_run" if sequence_report is None else "missing"),
+                  "shot_id": shot_id, "reasons": reasons}
         assets.append(record)
         if status in {"failed", "review", "blocked"}:
             used = int(attempts_by_asset.get(asset_id, 0))
@@ -89,6 +103,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
             "decision_policy":"human_approval_required", "automatic_regeneration_performed":False,
             "semantic_check_enabled":semantic_report is not None,
             "face_appearance_check_enabled":face_report is not None,
+            "sequence_continuity_check_enabled":sequence_report is not None,
             "summary":{"asset_count":len(assets),
                        "pass_count":sum(x["status"]=="pass" for x in assets),
                        "technical_pass_count":sum(x["status"]=="technical_pass" for x in assets),
@@ -108,6 +123,7 @@ def main() -> None:
     parser.add_argument("qc_report", type=Path)
     parser.add_argument("--semantic-report", type=Path)
     parser.add_argument("--face-report", type=Path, help="Optional local face-appearance comparison report")
+    parser.add_argument("--sequence-report", type=Path, help="Optional sequence character/prop continuity report")
     parser.add_argument("--attempts", type=Path, help="Optional JSON object mapping asset IDs to attempts already used.")
     parser.add_argument("--max-attempts", type=int, default=2)
     parser.add_argument("--output", type=Path, default=Path("build/visual_review_package.json"))
@@ -116,8 +132,9 @@ def main() -> None:
     qc=json.loads(args.qc_report.read_text(encoding="utf-8"))
     semantic=json.loads(args.semantic_report.read_text(encoding="utf-8")) if args.semantic_report else None
     face=json.loads(args.face_report.read_text(encoding="utf-8")) if args.face_report else None
+    sequence=json.loads(args.sequence_report.read_text(encoding="utf-8")) if args.sequence_report else None
     attempts=json.loads(args.attempts.read_text(encoding="utf-8")) if args.attempts else {}
-    report=build_review_package(manifest,qc,semantic,attempts,args.max_attempts,face)
+    report=build_review_package(manifest,qc,semantic,attempts,args.max_attempts,face,sequence)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(f"Reviewed {report['summary']['asset_count']} assets; {report['summary']['regeneration_queue_count']} queued for approval.")
