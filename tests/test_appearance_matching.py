@@ -18,12 +18,14 @@ class AppearanceMatchingTests(unittest.TestCase):
             for name in ["hero.png", "villain.png", "candidate.png"]:
                 (root / name).write_bytes(b"image")
             report = rank_appearance_candidates(
-                [{"detection_id": "det-1", "image_path": "candidate.png"}],
+                [{"detection_id": "det-1", "image_path": "candidate.png", "shot_id": "shot-7", "frame_id": "frame-2"}],
                 [{"entity_id": "hero", "image_path": "hero.png"},
                  {"entity_id": "villain", "image_path": "villain.png"}],
                 FakeEmbedder(), root)
         result = report["results"][0]
         self.assertEqual(result["top_candidate_entity_id"], "hero")
+        self.assertEqual(result["shot_id"], "shot-7")
+        self.assertEqual(result["frame_id"], "frame-2")
         self.assertEqual(result["candidate_strength"], "clear_candidate")
         self.assertEqual(result["assignment_status"], "human_review_required")
         self.assertIsNone(result["approved_entity_id"])
