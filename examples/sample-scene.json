@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-001",
+  "project_id": "sample-short-film",
+  "script_id": "script-v1",
+  "scene_number": 1,
+  "slugline": "INT. OLD WORKSHOP - NIGHT",
+  "summary": "Mara enters the abandoned workshop during a blackout and notices a strange blue light near the workbench.",
+  "location_id": "old-workshop",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "mara-mechanic"
+  ],
+  "action": "Mara follows the strange blue light toward the workbench.",
+  "estimated_duration_seconds": 40,
+  "continuity_notes": [
+    "Mara wears her dark mechanic jacket throughout the scene.",
+    "The workshop is lit primarily by the blue light and weak moonlight."
+  ],
+  "shot_ids": [],
+  "status": "outlined"
+}
