@@ -67,6 +67,23 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(queued["execution_status"], "executed")
         self.assertEqual(queued["attempts_remaining"], 0)
 
+    def test_workspace_exposes_unified_visual_consistency_report(self):
+        (self.root / "build").mkdir()
+        (self.root / "build" / "visual_consistency_report.json").write_text(json.dumps({
+            "summary": {"asset_count": 1, "pass_count": 0, "review_count": 1, "blocked_count": 0},
+            "assets": [{"asset_id": "asset-1", "decision": "review",
+                        "reason_codes": ["regions_review"],
+                        "checks": {"regions": {"status": "review"}}}]
+        }))
+        data = build_workspace(self.root)
+        self.assertEqual(data["visual_consistency"]["summary"]["review_count"], 1)
+        self.assertEqual(data["assets"][0]["visual_consistency"]["decision"], "review")
+
+    def test_workspace_handles_absent_visual_consistency_report(self):
+        data = build_workspace(self.root)
+        self.assertIsNone(data["visual_consistency"])
+        self.assertNotIn("visual_consistency", data["assets"][0])
+
     def test_media_resolution_allows_supported_local_media(self):
         path, mime = resolve_media(self.root, "reference_images/hero.png")
         self.assertTrue(path.is_file())
