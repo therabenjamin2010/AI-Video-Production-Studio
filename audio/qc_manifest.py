@@ -14,9 +14,10 @@ def manifest_from_timeline(timeline: dict[str, Any]) -> dict[str, Any]:
         if not path:
             continue
         asset_id = str(event.get("event_id") or event.get("dialogue_id") or path)
-        if asset_id in seen:
+        path_key = str(Path(path))
+        if path_key in seen:
             continue
-        seen.add(asset_id)
+        seen.add(path_key)
         assets.append({"asset_id": asset_id, "path": str(path),
                        "kind": event.get("kind"), "scene_id": event.get("scene_id"),
                        "character_id": event.get("character_id")})
