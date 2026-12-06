@@ -48,3 +48,22 @@ Approved observations for the same entity are merged into one shot-level entity
 record while retaining the contributing detection IDs. Repeated detections of
 the same approved entity within a single keyframe are collapsed and explicitly
 flagged for review; they are not passed through as duplicate entity IDs.
+
+
+## Command-line bridge
+
+After saving the expected shot plan and human-reviewed identity output as JSON:
+
+```bash
+python -m quality.vision_continuity_bridge build/expected_shot_plan.json \
+  build/reviewed_identity_report.json \
+  --asset-map build/asset_to_shot.json \
+  --output build/film_continuity_input.json
+
+python -m quality.film_continuity build/film_continuity_input.json \
+  --output build/film_continuity_report.json
+```
+
+The optional asset map is a JSON object such as
+`{"keyframe-001": "shot-001", "keyframe-002": "shot-001"}`.
+Omit it when asset IDs already equal shot IDs.
