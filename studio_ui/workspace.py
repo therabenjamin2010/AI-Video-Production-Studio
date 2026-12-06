@@ -134,6 +134,8 @@ def build_workspace(root: Path) -> dict[str, Any]:
             "generated_localization_failed": "generated_output_localization_failed",
             "generated_localization_pending": "generated_output_localization_pending"
         }.get(execution, "retry_resolved")
+    appearance_candidates = (_read(root, "build/appearance_candidate_report.json")
+                             or _read(root, "appearance_candidate_report.json") or None)
     consistency = (_read(root, "build/visual_consistency_report.json")
                    or _read(root, "visual_consistency_report.json") or None)
     consistency_assets = consistency.get("assets", []) if isinstance(consistency, dict) else []
@@ -147,6 +149,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
             asset["visual_consistency"] = decision
     return {"assets": assets, "voice_cast": voice_assignments,
             "review": review, "visual_consistency": consistency,
+            "appearance_candidates": appearance_candidates,
             "asset_count": len(assets),
             "limitations": ["Only local media files inside the studio directory are previewed.",
                 "Voice recommendations are metadata matches; listen to audition files and approve voices yourself.",
