@@ -73,7 +73,13 @@ def project_status(root: Path) -> dict[str, Any]:
              else create_state(workflow, root))
     assessments = assess_stages(workflow, root)
     for item in assessments:
-        state["stages"].setdefault(item["id"], {}).update(status=item["status"])
+        record = state["stages"].setdefault(item["id"], {})
+        if item["status"] == "completed":
+            record["status"] = "completed"
+        elif record.get("status") not in {"failed", "running"}:
+            record["status"] = item["status"]
+        item["status"] = record.get("status", item["status"])
+        item["error"] = record.get("error")
     return {"configured": True, "project": project, "stages": assessments,
             "state": state, "stage_count": len(assessments)}
 
@@ -86,6 +92,9 @@ def approve_stage(root: Path, stage_id: str, reviewer: str, notes: str) -> dict[
     stage = next((item for item in workflow["stages"] if item["id"] == stage_id), None)
     if stage is None or not stage.get("approval_file"):
         raise ValueError("the selected stage is not an approval gate")
+    readiness = next(item for item in assess_stages(workflow, root) if item["id"] == stage_id)
+    if readiness["status"] != "awaiting_approval":
+        raise ValueError("this approval gate is not ready; complete its dependencies and inputs first")
     approval_path = _safe_relative(root, stage["approval_file"])
     approval_path.parent.mkdir(parents=True, exist_ok=True)
     record = {"approved": True, "reviewer": reviewer.strip() or "Project owner",
