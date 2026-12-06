@@ -17,7 +17,7 @@ Open `http://127.0.0.1:8765` in a browser. The dashboard uses only the Python st
 The repository includes a private-port Codespaces configuration for browser use from another device:
 
 1. Open the repository on GitHub and create a Codespace from the `main` branch.
-2. Wait for the development container to finish building. The dashboard starts automatically and forwards port `8765) privately.
+2. Wait for the development container to finish building. The dashboard starts automatically and forwards port `8765` privately.
 3. In the Codespaces terminal, run:
 
    ```bash
