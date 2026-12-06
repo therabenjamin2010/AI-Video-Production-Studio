@@ -11,7 +11,7 @@ from storyboard.screenplay_parser import parse_screenplay
 from continuity.bible import build_bibles_and_continuity
 from visuals.references import build_visual_reference_plan
 from production.director import build_director_plan
-from production.visual_styles import apply_visual_style, build_visual_style, STYLE_PRESETS
+from production.visual_styles import apply_visual_style, apply_style_to_reference_plan, build_visual_style, STYLE_PRESETS
 
 
 def screenplay_to_storyboard(
@@ -52,6 +52,7 @@ def screenplay_to_storyboard(
     style_config = build_visual_style(visual_style, custom_description=custom_style_description,
         strength=style_strength, scene_overrides=scene_style_overrides, hybrid_components=hybrid_components)
     all_shots = apply_visual_style(all_shots, style_config)
+    visual_references = apply_style_to_reference_plan(visual_references, style_config)
     return {"script": script, "scenes": scenes, "shots": all_shots, **bible_data,
             "visual_references": visual_references, "director_plan": director_plan,
             "visual_style": style_config}
