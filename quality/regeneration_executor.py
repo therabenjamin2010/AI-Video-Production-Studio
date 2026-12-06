@@ -14,7 +14,8 @@ from quality.visual_qc import inspect_image
 def execute_approved_regeneration(root: Path, asset_id: str, server: str,
                                   checkpoint: str, steps: int = 24,
                                   cfg: float = 7.0, timeout: float = 600,
-                                  adapter: Any | None = None) -> dict[str, Any]:
+                                  adapter: Any | None = None,
+                                  localizer: Any | None = None) -> dict[str, Any]:
     """Execute one approved retry and persist its result; never runs mock inference."""
     if not server.strip() or not checkpoint.strip():
         raise ValueError("a ComfyUI server and installed checkpoint are required")
@@ -70,7 +71,8 @@ def execute_approved_regeneration(root: Path, asset_id: str, server: str,
             "requests": [{"job_id": request.job_id, "asset_id": original["asset_id"],
                           "subject_id": original["subject_id"], "subject_type": "shot"}],
             "results": [result]}
-        bridge = transfer_references(bridge_manifest, server,
+        localize = localizer or transfer_references
+        bridge = localize(bridge_manifest, server,
             root / "build/regenerated_keyframes", timeout=min(timeout, 120),
             subfolder="ai_video_studio/regenerated")
         if bridge.get("transferred_count") != 1:
