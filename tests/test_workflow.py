@@ -19,6 +19,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("shot_reference_bridge", ids)
         self.assertIn("video_approval", ids)
         self.assertIn("film_assembly", ids)
+        self.assertEqual(workflow["aspect_ratio"]["label"], "Landscape (16:9)")
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         self.assertIn("shot_visual_qc", stages["video_clips"]["depends_on"])
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
@@ -105,6 +106,20 @@ class IntegratedWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "requires ComfyUI image references"):
             build_workflow({"project_id": "p", "screenplay": "s",
                             "backends": {"image": "mock", "video": "comfyui-workflow"}})
+
+    def test_selected_aspect_ratio_reaches_generation_and_assembly(self):
+        workflow = build_workflow({"project_id": "portrait", "screenplay": "s",
+            "aspect_ratio": "9:16", "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+            "image_checkpoint": "base.safetensors", "video_workflow_template": "wan.json"})
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        keyframe = stages["shot_keyframes"]["command"]
+        video = stages["video_clips"]["command"]
+        assembly = stages["film_assembly"]["command"]
+        self.assertEqual(keyframe[keyframe.index("--width") + 1], "576")
+        self.assertEqual(keyframe[keyframe.index("--height") + 1], "1024")
+        self.assertLess(int(video[video.index("--width") + 1]), int(video[video.index("--height") + 1]))
+        self.assertEqual(assembly[assembly.index("--width") + 1], "608")
+        self.assertEqual(assembly[assembly.index("--height") + 1], "1080")
 
     def test_invalid_backend_rejected(self):
         with self.assertRaises(ValueError):
