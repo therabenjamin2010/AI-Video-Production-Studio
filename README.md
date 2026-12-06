@@ -315,3 +315,10 @@ python -m storyboard.pipeline examples/sample-screenplay.fountain \
 For a custom look, use `--visual-style custom --custom-style-description "..." `. See [Visual Style Selection](docs/VISUAL_STYLE_SELECTION.md).
 
 This is prompt conditioning, not a guarantee of exact rendering. Style strength is currently prompt metadata, not a calibrated model control. Scene-level overrides and hybrid component declarations are available through the Python configuration API; automatic preview rendering and model-specific controls remain future work.
+
+
+## Character intelligence and continuity audit
+
+The screenplay pipeline now writes `continuity_report.json` with structured checks for unresolved character/location references, duplicate IDs, incomplete or unapproved character/environment baselines, stable character voice-profile IDs, missing consistency profiles and identity/wardrobe locks, and missing character references. It records per-scene character/wardrobe/voice/location state and per-shot reference, style and screen-direction guidance. See [Continuity Engine](docs/CONTINUITY_ENGINE.md).
+
+The audit is metadata-based: it does not perform face recognition, image similarity scoring, prop detection or visual-change inference. Unspecified appearance and wardrobe details remain review items rather than being invented.
