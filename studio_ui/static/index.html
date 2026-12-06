@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>AI Video Production Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--panel2:#1b2740;--line:#2a3854;--text:#edf2ff;--muted:#aab7d0;--accent:#8bb7ff;--good:#65d6a0;--warn:#f5c76b;--bad:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#0b1020,#111a2d 60%,#0b1020);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:26px max(18px,calc((100vw - 1120px)/2));border-bottom:1px solid var(--line);background:#0c1425dd}
+h1{font-size:clamp(23px,4vw,34px);margin:0 0 5px;letter-spacing:-.5px}h2{font-size:19px;margin:0 0 14px}h3{font-size:15px;margin:0}
+p{margin:5px 0;color:var(--muted)}main{max-width:1120px;margin:22px auto;padding:0 16px 60px;display:grid;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 30px #0002}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#0d1628;color:var(--text);font:inherit}
+textarea{min-height:180px;resize:vertical}textarea.small{min-height:90px}
+button{border:1px solid #41649b;background:#24436e;color:white;padding:11px 16px;border-radius:10px;font-weight:650;cursor:pointer}
+button.secondary{background:#202d44;border-color:var(--line)}button:disabled{opacity:.55;cursor:wait}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.note{font-size:12px;color:var(--muted)}.notice{padding:10px 12px;border-radius:9px;background:#17243a;color:var(--muted);margin-top:12px}
+.status{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;background:#26344c;color:var(--muted)}
+.status.completed{color:var(--good);background:#123729}.status.ready{color:var(--accent);background:#1b3153}.status.awaiting_approval{color:var(--warn);background:#44371b}.status.failed{color:var(--bad);background:#451f29}.status.blocked,.status.needs_configuration{color:#c0c9d9}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.stage:last-child{border:0}
+.stage small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.stage button{padding:7px 10px;font-size:12px;align-self:center}
+details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom:10px}
+#message{white-space:pre-wrap}.tokenrow{max-width:360px;margin-top:12px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.panel{padding:15px}.stage{grid-template-columns:1fr auto}}
+</style>
+</head>
+<body>
+<header><h1>AI Video Production Studio</h1><p>One workspace for screenplay, visual development, voices, sound, video, review and delivery.</p></header>
+<main>
+<section class="panel">
+ <h2>Connection</h2>
+ <p>For a local server, leave the access token empty. If the server is hosted remotely, enter the token printed in its terminal.</p>
+ <div class="tokenrow"><label for="token">Studio access token</label><input id="token" type="password" autocomplete="off" placeholder="Only needed for remote access"></div>
+ <div class="actions"><button class="secondary" id="refresh">Refresh project status</button></div>
+</section>
+<section class="panel">
+ <h2>Create or update a project</h2>
+ <div class="grid">
+  <div><label for="projectId">Project ID</label><input id="projectId" value="my-first-film"></div>
+  <div><label for="title">Film title</label><input id="title" value="My First Film"></div>
+  <div><label for="style">Visual style</label><select id="style">
+   <option value="balanced_hybrid" selected>Balanced hybrid — realistic + 3D + motion graphics</option>
+   <option value="cinematic_photoreal">Cinematic photoreal</option><option value="stylized_3d">Stylized 3D</option>
+   <option value="photoreal_3d">Photoreal 3D</option><option value="2d_animation">2D animation</option>
+   <option value="anime">Anime</option><option value="documentary">Documentary</option>
+   <option value="stop_motion">Stop motion</option><option value="motion_graphics">Motion graphics</option>
+  </select></div>
+  <div><label for="imageBackend">Image engine</label><select id="imageBackend"><option value="mock">Mock (pipeline testing)</option><option value="comfyui">ComfyUI (local generation)</option></select></div>
+  <div><label for="videoBackend">Video engine</label><select id="videoBackend"><option value="mock">Mock (pipeline testing)</option><option value="comfyui-workflow">ComfyUI workflow (local generation)</option></select></div>
+  <div><label for="ttsBackend">Voice engine</label><select id="ttsBackend"><option value="mock">Mock (pipeline testing)</option><option value="piper">Piper (local TTS)</option></select></div>
+ </div>
+ <div style="margin-top:14px"><label for="screenplay">Screenplay (Fountain or plain text)</label><textarea id="screenplay" placeholder="INT. ROOM - NIGHT&#10;&#10;A character enters..."></textarea></div>
+ <details><summary>Advanced configuration (optional)</summary>
+  <p class="note">Add model paths, ComfyUI server address, video workflow template, voice catalog, approved cast, audio options and other supported workflow settings as JSON. These settings are merged with the fields above.</p>
+  <textarea id="advanced" class="small" spellcheck="false" placeholder='{"comfyui_server":"http://127.0.0.1:8188","image_checkpoint":"...","video_workflow_template":"..."}'></textarea>
+ </details>
+ <div class="actions"><button id="save">Save project and build workflow</button><button class="secondary" id="run">Run ready stages</button></div>
+ <div class="notice" id="message" role="status">No project loaded yet. Create a project to begin.</div>
+</section>
+<section class="panel">
+ <h2>Production pipeline</h2><p id="projectSummary">Connect to the studio server to load project progress.</p>
+ <div id="stages" style="margin-top:12px"></div>
+ <p class="note" style="margin-top:12px">Approval buttons create an explicit approval record. Review the relevant screenplay, references, video or audio yourself before approving. The runner will only execute configured workflow stages and will not bypass missing inputs or approvals.</p>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+function headers(){const h={"Content-Type":"application/json"};const t=el("token").value.trim();if(t)h.Authorization="Bearer "+t;return h}
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:headers(),body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw new Error(data.error||("HTTP "+r.status));return data}
+function say(s){el("message").textContent=s}
+function stageNode(s){const wrap=document.createElement("div");wrap.className="stage";const left=document.createElement("div");const name=document.createElement("h3");name.textContent=s.name||s.id;const meta=document.createElement("small");meta.textContent=s.id+(s.missing_inputs?.length?" · Missing: "+s.missing_inputs.join(", "):"");left.append(name,meta);const right=document.createElement("div");const badge=document.createElement("span");badge.className="status "+s.status;badge.textContent=(s.status||"unknown").replaceAll("_"," ");right.append(badge);if(s.status==="awaiting_approval"&&s.approval_file){const b=document.createElement("button");b.textContent="Approve";b.style.display="block";b.style.marginTop="7px";b.onclick=()=>approve(s.id);right.append(b)}wrap.append(left,right);return wrap}
+async function refresh(){try{const d=await api("/api/status");el("stages").replaceChildren();if(!d.configured){el("projectSummary").textContent="No project has been saved on this studio yet.";return}el("projectSummary").textContent=d.project.title+" · "+d.stage_count+" workflow stages";for(const s of d.stages)el("stages").append(stageNode(s));}catch(e){say(e.message)}}
+async function save(){try{const extra=el("advanced").value.trim()?JSON.parse(el("advanced").value):{};const id=el("projectId").value.trim();const config={...extra,project_id:id,title:el("title").value.trim(),screenplay:"projects/"+id+"/screenplay.fountain",script_id:"screenplay-v1",output_dir:"build/"+id,visual_style:el("style").value,style_strength:1,backends:{...(extra.backends||{}),image:el("imageBackend").value,video:el("videoBackend").value,tts:el("ttsBackend").value},creative_approval_file:"approvals/"+id+"-creative.json",visual_reference_approval_file:"approvals/"+id+"-visual-references.json",video_approval_file:"approvals/"+id+"-video.json",audio_approval_file:"approvals/"+id+"-audio.json"};const result=await api("/api/project",{config,screenplay_text:el("screenplay").value});say(result.message+" "+result.stage_count+" stages created.");await refresh()}catch(e){say("Could not save project: "+e.message)}}
+async function run(){try{say("Running stages that have all dependencies and inputs. This may take time.");const d=await api("/api/run",{});say("Workflow run finished. Check stage statuses below; blocked and approval stages remain gated.");await refresh()}catch(e){say("Run failed: "+e.message)}}
+async function approve(id){const notes=prompt("What did you review and approve?");if(notes===null)return;const reviewer=prompt("Reviewer name (optional):")||"Project owner";try{const d=await api("/api/approve",{stage_id:id,reviewer,notes});say(d.message);await refresh()}catch(e){say("Approval failed: "+e.message)}}
+el("refresh").onclick=refresh;el("save").onclick=save;el("run").onclick=run;refresh();
+</script>
+</body></html>
