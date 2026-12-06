@@ -51,6 +51,12 @@ def audit_film_continuity(document: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError(f"{shot_id}: observed entity IDs must be unique and non-empty")
             observed_map[entity_id] = entity
         issues = []
+        unassigned_count = shot.get("unassigned_detection_count", 0)
+        if not isinstance(unassigned_count, int) or unassigned_count < 0:
+            raise ValueError(f"{shot_id}: unassigned_detection_count must be a non-negative integer")
+        if unassigned_count:
+            issues.append({"code": "unassigned_detection_requires_review",
+                           "count": unassigned_count})
         for entity_id in sorted(expected_map.keys() - observed_map.keys()):
             issues.append({"code": "expected_entity_missing", "entity_id": entity_id})
         for entity_id in sorted(observed_map.keys() - expected_map.keys()):
