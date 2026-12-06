@@ -23,8 +23,9 @@ def build_reference_records(manifest: dict[str, Any]) -> list[dict[str, str]]:
         subject_id = request.get("subject_id") or request.get("shot_id") or request.get("asset_id")
         if not subject_id:
             continue
-        records.append({"subject_id": str(subject_id), "job_id": str(result.get("job_id")),
-                        "output_uri": str(result["output_uri"])})
+        records.append({"subject_id": str(subject_id), "asset_id": str(request.get("asset_id") or subject_id),
+                        "subject_type": str(request.get("subject_type") or "unknown"),
+                        "job_id": str(result.get("job_id")), "output_uri": str(result["output_uri"])})
     return records
 
 
@@ -77,9 +78,11 @@ def transfer_references(manifest: dict[str, Any], server: str, output_dir: Path,
         mapping[item["subject_id"]] = comfy_filename
         transferred.append({"subject_id": item["subject_id"], "local_path": str(local_path),
                             "comfyui_filename": comfy_filename, "job_id": item["job_id"]})
-    return {"schema_version": "1.0.0", "server": server,
+    return {"schema_version": "1.0.0", "project_id": manifest.get("project_id"), "server": server,
             "reference_map": mapping, "transferred_count": len(transferred),
             "assets": transferred,
+            "results": [{"asset_id": item["subject_id"], "job_id": item["job_id"],
+                         "status": "success", "output_uri": item["local_path"]} for item in transferred],
             "notes": ["Only successful generated images are transferred.",
                       "Images are uploaded to the configured ComfyUI input folder.",
                       "Human review is required before treating a reference as an approved identity baseline."]}
