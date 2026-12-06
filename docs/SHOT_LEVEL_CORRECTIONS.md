@@ -42,3 +42,24 @@ failure. Successful output remains pending human visual review.
 This is a human-authored prompt handoff, not automatic prompt engineering. The
 UI does not call an LLM or alter prompts on its own. Real generation still
 requires a reachable ComfyUI server and an installed local checkpoint.
+
+
+## Evidence-linked correction guidance
+
+The correction planner can now accept optional character-review, unified visual
+consistency, face, region, temporal-motion and video-QC reports. Each shot brief
+retains the exact matching diagnostic records, including flagged region types,
+similarity scores, temporal timestamps/measurements and video issue codes.
+Multiple region findings for one asset are retained rather than overwritten.
+
+Where a supported finding is present, the planner adds a narrowly scoped review
+action. For example, an abrupt temporal change directs the reviewer to inspect
+the flagged timestamp; a low-motion stretch asks the reviewer to compare the
+interval with the intended action; a video stream issue recommends checking
+technical export before regenerating visual content. Missing/low-confidence face
+detection is distinguished from a measured face-appearance mismatch.
+
+These are evidence-linked suggestions, not automatic diagnoses. Similarity and
+motion thresholds can produce false positives; intentional cuts, stillness,
+occlusion and stylistic choices must be considered by a human. The system does
+not modify prompts, approve findings, or execute generation.
