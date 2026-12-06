@@ -36,6 +36,21 @@ class GenerativeAudioTests(unittest.TestCase):
             self.assertEqual(result["events"][3]["audio_file"], "existing.wav")
             self.assertEqual(result["generation"]["generated_count"], 2)
 
+    def test_music_backend_generates_unmatched_background_score(self):
+        class MusicGenerator:
+            def generate(self, prompt, duration_seconds, output_path, seed=None):
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_bytes(b"fake-music")
+                return {"status": "generated", "output_file": str(output_path),
+                        "duration_seconds": duration_seconds, "model_id": "ace-step-test",
+                        "sample_rate": 48000}
+        with tempfile.TemporaryDirectory() as tmp:
+            result = generate_unmatched_events(self.plan, Path(tmp), FakeGenerator(),
+                                                music_backend=MusicGenerator())
+            self.assertEqual(result["events"][2]["status"], "generated")
+            self.assertEqual(result["events"][2]["generation_backend"], "ace-step-test")
+            self.assertEqual(result["generation"]["generated_count"], 3)
+
     def test_mock_is_explicitly_simulated_and_writes_no_audio(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = generate_unmatched_events(self.plan, Path(tmp), MockAudioGenerator())
