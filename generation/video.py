@@ -1,0 +1,210 @@
+"""Provider-neutral video-generation requests and ComfyUI workflow-template adapter.
+
+The adapter intentionally consumes a user-supplied ComfyUI API workflow JSON file.
+Video model/custom-node graphs differ, so the project does not pretend one graph
+works for Wan, LTX-Video, HunyuanVideo, or every ComfyUI installation.
+"""
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import asdict, dataclass
+from pathlib import PurePosixPath
+from typing import Any, Protocol
+
+
+@dataclass(frozen=True)
+class VideoGenerationRequest:
+    job_id: str
+    project_id: str
+    scene_id: str
+    shot_id: str
+    prompt: str
+    negative_prompt: str = ""
+    duration_seconds: float = 5.0
+    width: int = 832
+    height: int = 480
+    fps: int = 24
+    seed: int | None = None
+    reference_asset_ids: tuple[str, ...] = ()
+    reference_image_filename: str | None = None
+    consistency_profile_id: str | None = None
+
+    def validate(self) -> None:
+        for field in ("job_id", "project_id", "scene_id", "shot_id", "prompt"):
+            value = getattr(self, field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{field} must be a non-empty string")
+        if not 0.1 <= self.duration_seconds <= 600:
+            raise ValueError("duration_seconds must be between 0.1 and 600")
+        if not 64 <= self.width <= 4096 or not 64 <= self.height <= 4096:
+            raise ValueError("width and height must be between 64 and 4096")
+        if not 1 <= self.fps <= 120:
+            raise ValueError("fps must be between 1 and 120")
+        if self.seed is not None and self.seed < 0:
+            raise ValueError("seed cannot be negative")
+        if self.reference_image_filename:
+            name = self.reference_image_filename
+            if PurePosixPath(name).name != name or "/" in name or "\\" in name:
+                raise ValueError("reference_image_filename must be a filename in ComfyUI's input folder")
+        if any(not isinstance(item, str) or not item.strip() for item in self.reference_asset_ids):
+            raise ValueError("reference_asset_ids must contain non-empty strings")
+
+    @property
+    def frame_count(self) -> int:
+        return max(1, round(self.duration_seconds * self.fps))
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["reference_asset_ids"] = list(self.reference_asset_ids)
+        data["frame_count"] = self.frame_count
+        return data
+
+
+@dataclass(frozen=True)
+class VideoGenerationResult:
+    job_id: str
+    backend: str
+    status: str
+    output_uri: str | None = None
+    model_name: str | None = None
+    message: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+class VideoGenerationAdapter(Protocol):
+    name: str
+
+    def generate(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        ...
+
+
+class VideoGenerationError(RuntimeError):
+    """Raised when a video backend cannot accept or complete a job."""
+
+
+def _set_path(document: dict[str, Any], dotted_path: str, value: Any) -> None:
+    parts = dotted_path.split(".")
+    current: Any = document
+    for part in parts[:-1]:
+        key: Any = int(part) if isinstance(current, list) and part.isdigit() else part
+        if not isinstance(current, (dict, list)) or key not in current:
+            raise ValueError(f"workflow binding path does not exist: {dotted_path}")
+        current = current[key]
+    last: Any = int(parts[-1]) if isinstance(current, list) and parts[-1].isdigit() else parts[-1]
+    if not isinstance(current, (dict, list)) or last not in current:
+        raise ValueError(f"workflow binding path does not exist: {dotted_path}")
+    current[last] = value
+
+
+def build_bound_workflow(template: dict[str, Any], request: VideoGenerationRequest) -> dict[str, Any]:
+    """Copy an API workflow and set values using explicit dotted-path bindings."""
+    request.validate()
+    workflow = template.get("workflow")
+    bindings = template.get("bindings")
+    if not isinstance(workflow, dict) or not workflow:
+        raise ValueError("workflow template must contain a non-empty workflow object")
+    if not isinstance(bindings, dict) or not bindings:
+        raise ValueError("workflow template must contain explicit bindings")
+    seed = request.seed if request.seed is not None else int(time.time_ns() % (2**31))
+    values = {
+        "prompt": request.prompt,
+        "negative_prompt": request.negative_prompt,
+        "seed": seed,
+        "width": request.width,
+        "height": request.height,
+        "fps": request.fps,
+        "duration_seconds": request.duration_seconds,
+        "frames": request.frame_count,
+        "reference_image_filename": request.reference_image_filename or "",
+    }
+    result = json.loads(json.dumps(workflow))
+    for variable, path in bindings.items():
+        if variable not in values:
+            raise ValueError(f"unsupported workflow binding variable: {variable}")
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError(f"binding path for {variable} must be a non-empty string")
+        _set_path(result, path, values[variable])
+    return result
+
+
+class MockVideoAdapter:
+    """Offline validation adapter; it never creates or claims a video file."""
+    name = "mock"
+
+    def generate(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        request.validate()
+        return VideoGenerationResult(
+            job_id=request.job_id, backend=self.name, status="simulated",
+            message="Validated only; no video was generated and no output file exists.",
+        )
+
+
+class ComfyUIWorkflowVideoAdapter:
+    """Execute a supplied ComfyUI API workflow template and collect video outputs."""
+
+    name = "comfyui-workflow"
+
+    def __init__(self, template: dict[str, Any], server: str = "http://127.0.0.1:8188",
+                 timeout: float = 1800, poll_interval: float = 2.0, model_name: str | None = None):
+        self.template = template
+        self.server = server.rstrip("/")
+        self.timeout = timeout
+        self.poll_interval = poll_interval
+        self.model_name = model_name or template.get("model_name")
+        if timeout <= 0 or poll_interval <= 0:
+            raise ValueError("timeout and poll_interval must be positive")
+
+    def _request(self, path: str, payload: dict[str, Any] | None = None) -> Any:
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(
+            self.server + path, data=data,
+            headers={"Content-Type": "application/json"} if data is not None else {},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=min(self.timeout, 30)) as response:
+                raw = response.read()
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise VideoGenerationError(f"Cannot reach ComfyUI at {self.server}: {exc}") from exc
+        try:
+            return json.loads(raw.decode("utf-8")) if raw else {}
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise VideoGenerationError(f"ComfyUI returned invalid JSON for {path}") from exc
+
+    def generate(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        workflow = build_bound_workflow(self.template, request)
+        submitted = self._request("/prompt", {
+            "prompt": workflow, "client_id": "ai-video-production-studio",
+            "extra_data": {"project_id": request.project_id, "scene_id": request.scene_id,
+                           "shot_id": request.shot_id, "job_id": request.job_id},
+        })
+        prompt_id = submitted.get("prompt_id")
+        if not prompt_id:
+            raise VideoGenerationError(f"ComfyUI did not return prompt_id: {submitted}")
+        deadline = time.monotonic() + self.timeout
+        while time.monotonic() < deadline:
+            history = self._request("/history/" + urllib.parse.quote(str(prompt_id), safe=""))
+            record = history.get(str(prompt_id), {})
+            for node_id, node_output in record.get("outputs", {}).items():
+                for media_kind in ("videos", "gifs", "images"):
+                    for media in node_output.get(media_kind, []):
+                        filename = media.get("filename")
+                        if filename:
+                            query = urllib.parse.urlencode({
+                                "filename": filename, "subfolder": media.get("subfolder", ""),
+                                "type": media.get("type", "output"),
+                            })
+                            return VideoGenerationResult(
+                                job_id=request.job_id, backend=self.name, status="succeeded",
+                                output_uri=f"{self.server}/view?{query}", model_name=self.model_name,
+                                message=f"ComfyUI completed prompt {prompt_id}; media returned by output node {node_id}.",
+                            )
+            if record.get("status", {}).get("status_str") == "error":
+                raise VideoGenerationError(f"ComfyUI generation failed for {prompt_id}: {record.get('status')}")
+            time.sleep(self.poll_interval)
+        raise VideoGenerationError(f"Timed out waiting for ComfyUI prompt {prompt_id}")
