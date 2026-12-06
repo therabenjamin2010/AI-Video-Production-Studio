@@ -15,7 +15,7 @@ The browser panel includes a read-only workspace for locally generated media.
 1. Inspect a queued shot and select **Approve retry**. The approval record preserves the original prompt, negative prompt, canvas dimensions, seed, reference image, reference strength and LoRA settings.
 2. Select **Execute approved retry** only after approval. Supply the reachable ComfyUI server URL and the exact checkpoint filename already installed in that ComfyUI instance.
 3. The executor accepts only approved requests and the real ComfyUI adapter; mock generation is rejected. Each approved request can be executed only once, including failed attempts.
-4. Results are written to `build/regeneration_results.json`. Successful output still requires technical QC and human review; it is not automatically promoted to an approved character reference.
+4. Successful output is downloaded into `build/regenerated_keyframes/`, uploaded to the ComfyUI input folder for future conditioning, and technically inspected. Results are written to `build/regeneration_results.json` and appear in the workspace marked **pending human review**. They are not automatically promoted to an approved character reference.
 
 The browser host must be able to reach the ComfyUI server. A ComfyUI server running only on a different device or private network may not be reachable from a hosted Codespace. This feature does not download model weights or install checkpoints.
 
