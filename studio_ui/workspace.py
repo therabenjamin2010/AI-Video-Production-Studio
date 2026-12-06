@@ -1,0 +1,110 @@
+"""Read-only asset and review aggregation for the browser workspace."""
+from __future__ import annotations
+import json
+import mimetypes
+from pathlib import Path
+from typing import Any
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+VIDEO_EXTS = {".mp4", ".webm", ".mov", ".mkv"}
+AUDIO_EXTS = {".wav", ".mp3", ".ogg", ".flac", ".m4a"}
+MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS | AUDIO_EXTS
+
+def _read(root: Path, relative: str) -> dict[str, Any]:
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root.resolve()) or not path.is_file():
+        return {}
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+def _local_media(root: Path, value: Any) -> str | None:
+    if not isinstance(value, str) or not value:
+        return None
+    candidate = Path(value)
+    if candidate.is_absolute():
+        try:
+            relative = candidate.resolve().relative_to(root.resolve())
+        except ValueError:
+            return None
+    else:
+        relative = candidate
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root.resolve()) or not path.is_file() or path.suffix.lower() not in MEDIA_EXTS:
+        return None
+    return relative.as_posix()
+
+def build_workspace(root: Path) -> dict[str, Any]:
+    assets: list[dict[str, Any]] = []
+    def collect(manifest_path: str, kind: str, category: str):
+        manifest = _read(root, manifest_path)
+        requests = {x.get("job_id"): x for x in manifest.get("requests", [])
+                    if isinstance(x, dict) and x.get("job_id")}
+        for result in manifest.get("results", []):
+            if not isinstance(result, dict):
+                continue
+            request = requests.get(result.get("job_id"), {})
+            raw = result.get("output_uri") or result.get("path") or result.get("local_path")
+            local = _local_media(root, raw)
+            if not local:
+                continue
+            subject = request.get("subject_id") or request.get("character_id") or request.get("location_id") or request.get("shot_id")
+            assets.append({
+                "asset_id": str(result.get("asset_id") or result.get("job_id") or local),
+                "job_id": result.get("job_id"), "kind": kind, "category": request.get("subject_type") or category,
+                "subject_id": subject, "label": request.get("subject_name") or request.get("shot_id") or subject or Path(local).name,
+                "status": result.get("status", "unknown"), "path": local,
+                "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream"
+            })
+    collect("reference_image_manifest.json", "reference", "reference")
+    collect("keyframe_manifest.json", "keyframe", "shot")
+    collect("video_manifest_local.json", "video", "shot")
+    # Bridge manifests carry subject IDs and local file paths for generated references.
+    for manifest_path, kind in [("character_reference_map.json", "reference"), ("shot_reference_map.json", "keyframe")]:
+        data = _read(root, manifest_path)
+        for item in data.get("assets", []):
+            if not isinstance(item, dict):
+                continue
+            local = _local_media(root, item.get("local_path") or item.get("path"))
+            if not local:
+                continue
+            if any(a["path"] == local for a in assets):
+                continue
+            assets.append({"asset_id": str(item.get("asset_id") or item.get("subject_id") or item.get("job_id") or local),
+                "job_id": item.get("job_id"), "kind": kind,
+                "category": item.get("subject_type", "reference"),
+                "subject_id": item.get("subject_id"), "label": item.get("subject_id") or Path(local).name,
+                "status": "localized", "path": local,
+                "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream"})
+    voices = _read(root, "approved_voice_cast.json") or _read(root, "voice_cast_recommendations.json")
+    voice_assignments = []
+    for item in voices.get("assignments", []):
+        if isinstance(item, dict):
+            profile = item.get("voice_profile") or {}
+            voice_assignments.append({"character_id": item.get("character_id"),
+                "character_name": item.get("character_name") or item.get("character_id"),
+                "voice_id": profile.get("voice_id") or item.get("candidate_voice_id"),
+                "status": item.get("approval_status") or profile.get("status", "recommended"),
+                "voice_name": profile.get("voice_name") or item.get("candidate_voice_name")})
+    review = _read(root, "video_review_package.json")
+    return {"assets": assets, "voice_cast": voice_assignments,
+            "review": review, "asset_count": len(assets),
+            "limitations": ["Only local media files inside the studio directory are previewed.",
+                "Voice recommendations are metadata matches; listen to audition files and approve voices yourself.",
+                "Regeneration remains human-gated and is not triggered from this read-only gallery."]}
+
+def resolve_media(root: Path, relative: str) -> tuple[Path, str]:
+    candidate = Path(relative)
+    if candidate.is_absolute() or not relative:
+        raise ValueError("media path must be relative to the studio directory")
+    path = (root / candidate).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError("media path escapes the studio directory")
+    if path.suffix.lower() not in MEDIA_EXTS or not path.is_file():
+        raise FileNotFoundError("media file is unavailable or has an unsupported format")
+    mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    if not (mime.startswith("image/") or mime.startswith("video/") or mime.startswith("audio/")):
+        raise ValueError("unsupported media type")
+    return path, mime
