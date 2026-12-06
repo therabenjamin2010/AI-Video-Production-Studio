@@ -15,6 +15,19 @@ class ImageGenerationTests(unittest.TestCase):
         self.assertEqual(manifest["execution_mode"], "simulation")
         self.assertEqual(manifest["results"][0]["status"], "simulated")
         self.assertIsNone(manifest["results"][0]["output_uri"])
+    def test_reference_and_consistency_settings_are_preserved(self):
+        asset = self.plan["assets"][0]
+        asset.update({"reference_image_filename": "mara-approved.png", "reference_strength": 0.4,
+                      "lora_name": "mara.safetensors", "consistency_profile_id": "mara-v1",
+                      "input_reference_asset_ids": ["ref-mara"]})
+        manifest = run_image_generation(self.plan, MockImageAdapter())
+        request = manifest["requests"][0]
+        self.assertEqual(request["reference_image_filename"], "mara-approved.png")
+        self.assertEqual(request["reference_strength"], 0.4)
+        self.assertEqual(request["lora_name"], "mara.safetensors")
+        self.assertEqual(request["consistency_profile_id"], "mara-v1")
+        self.assertEqual(request["reference_asset_ids"], ["ref-mara"])
+
     def test_rejects_duplicate_asset_ids(self):
         self.plan["assets"].append(dict(self.plan["assets"][0]))
         with self.assertRaises(ValueError): build_image_requests(self.plan)
