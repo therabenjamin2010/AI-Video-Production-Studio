@@ -1,0 +1,78 @@
+"""Execute only explicitly approved, retry-limited shot keyframe regenerations."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from generation.comfyui import ComfyUIImageAdapter
+from generation.image import ImageGenerationRequest
+
+
+def execute_approved_regeneration(root: Path, asset_id: str, server: str,
+                                  checkpoint: str, steps: int = 24,
+                                  cfg: float = 7.0, timeout: float = 600,
+                                  adapter: Any | None = None) -> dict[str, Any]:
+    """Execute one approved retry and persist its result; never runs mock inference."""
+    if not server.strip() or not checkpoint.strip():
+        raise ValueError("a ComfyUI server and installed checkpoint are required")
+    approval_path = (root / "build/approved_regeneration_requests.json").resolve()
+    if not approval_path.is_relative_to(root.resolve()) or not approval_path.is_file():
+        raise ValueError("no approved regeneration request file is available")
+    doc = json.loads(approval_path.read_text(encoding="utf-8"))
+    if doc.get("automatic_generation_performed") is not False:
+        raise ValueError("approved request file failed the human-gated safety check")
+    item = next((x for x in doc.get("approved_requests", [])
+                 if isinstance(x, dict) and x.get("approval", {}).get("asset_id") == asset_id), None)
+    if item is None:
+        raise ValueError("asset has no approved regeneration request")
+    if item.get("execution_status") != "approved_not_executed":
+        raise ValueError("approved retry has already been executed or resolved")
+    original = item.get("original_request")
+    if not isinstance(original, dict):
+        raise ValueError("original generation request is missing")
+    required = ("job_id", "project_id", "asset_id", "subject_type", "subject_id", "prompt")
+    missing = [key for key in required if not original.get(key)]
+    if missing:
+        raise ValueError("original request is incomplete: " + ", ".join(missing))
+    request = ImageGenerationRequest(
+        job_id=f"retry-{original['job_id']}", project_id=original["project_id"],
+        asset_id=original["asset_id"], subject_type=original["subject_type"],
+        subject_id=original["subject_id"], prompt=original["prompt"],
+        negative_prompt=original.get("negative_prompt", ""),
+        width=int(original.get("width", 1024)), height=int(original.get("height", 1024)),
+        seed=original.get("seed"),
+        reference_asset_ids=tuple(original.get("reference_asset_ids", [])),
+        reference_image_filename=original.get("reference_image_filename"),
+        reference_strength=float(original.get("reference_strength", 0.65)),
+        lora_name=original.get("lora_name"),
+        lora_model_strength=float(original.get("lora_model_strength", 1.0)),
+        lora_clip_strength=float(original.get("lora_clip_strength", 1.0)),
+        consistency_profile_id=original.get("consistency_profile_id"))
+    request.validate()
+    engine = adapter or ComfyUIImageAdapter(server=server, checkpoint=checkpoint,
+                                             steps=steps, cfg=cfg, timeout=timeout)
+    if getattr(engine, "name", None) != "comfyui":
+        raise ValueError("controlled regeneration requires the real ComfyUI adapter")
+    result = engine.generate(request).to_dict()
+    if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
+        raise RuntimeError("ComfyUI did not return a successful image; approved retry remains unresolved")
+    item["execution_status"] = "executed"
+    item["execution_result"] = result
+    item["execution_settings"] = {"server": server.rstrip("/"), "checkpoint": checkpoint,
+                                  "steps": steps, "cfg": cfg}
+    approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    results_path = root / "build/regeneration_results.json"
+    previous = json.loads(results_path.read_text(encoding="utf-8")) if results_path.is_file() else {
+        "schema_version": "1.0.0", "project_id": original["project_id"], "results": []}
+    previous["results"] = [x for x in previous.get("results", [])
+                           if x.get("asset_id") != asset_id] + [{
+        "asset_id": asset_id, "subject_id": original["subject_id"],
+        "attempt_number": item["approval"].get("attempt_number", 1),
+        **result, "review_required": True}]
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    results_path.write_text(json.dumps(previous, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"asset_id": asset_id, "execution_status": "executed",
+            "result_path": "build/regeneration_results.json",
+            "output_uri": result["output_uri"],
+            "message": "Approved retry generated. The new image still requires QC and human review."}
