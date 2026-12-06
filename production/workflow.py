@@ -38,12 +38,22 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         stages.append(row)
 
     storyboard_dir = p("storyboard")
-    add("storyboard", "Parse screenplay, plan shots, bibles, style and continuity",
-        [python, "-m", "storyboard.pipeline", project["screenplay"],
+    storyboard_cmd = [python, "-m", "storyboard.pipeline", project["screenplay"],
          "--project-id", project["project_id"], "--script-id", project.get("script_id", "screenplay-v1"),
          "--title", project.get("title", project["project_id"]),
          "--output-dir", storyboard_dir, "--visual-style", project.get("visual_style", "balanced_hybrid"),
-         "--style-strength", str(project.get("style_strength", 1.0))],
+         "--style-strength", str(project.get("style_strength", 1.0))]
+    if project.get("shots_per_scene") is not None:
+        storyboard_cmd += ["--shots-per-scene", str(project["shots_per_scene"])]
+    if project.get("default_scene_seconds") is not None:
+        storyboard_cmd += ["--default-scene-seconds", str(project["default_scene_seconds"])]
+    if project.get("visual_style") == "custom":
+        custom_style = project.get("custom_style_description")
+        if not isinstance(custom_style, str) or not custom_style.strip():
+            raise ValueError("custom visual_style requires custom_style_description")
+        storyboard_cmd += ["--custom-style-description", custom_style]
+    add("storyboard", "Parse screenplay, plan shots, bibles, style and continuity",
+        storyboard_cmd,
         [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
         p("storyboard/voice_briefs.json"), p("storyboard/continuity_report.json")])
     add("creative_approval", "Human approval of character, environment and creative baselines",
