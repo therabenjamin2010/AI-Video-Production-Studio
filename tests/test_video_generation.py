@@ -1,0 +1,88 @@
+import unittest
+from unittest.mock import Mock
+
+from generation.video import (
+    ComfyUIWorkflowVideoAdapter, MockVideoAdapter, VideoGenerationError,
+    VideoGenerationRequest, build_bound_workflow,
+)
+from generation.video_runner import build_video_requests, run_video_generation
+
+
+class VideoGenerationTests(unittest.TestCase):
+    def setUp(self):
+        self.shots = [{
+            "shot_id": "scene-01-shot-01", "project_id": "film-01", "scene_id": "scene-01",
+            "duration_seconds": 4.0, "visual_action": "A woman enters a workshop.",
+            "camera": {"shot_size": "medium", "angle": "eye_level", "movement": "tracking"},
+            "continuity": {"character_ids": ["mara"]},
+            "generation": {"video_prompt": "A cinematic tracking shot of Mara entering.",
+                           "negative_prompt": "identity drift", "reference_asset_ids": ["mara-ref"]},
+        }]
+
+    def test_builds_one_clip_per_shot(self):
+        requests = build_video_requests(self.shots, reference_map={"mara": "mara-approved.png"})
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0].shot_id, "scene-01-shot-01")
+        self.assertEqual(requests[0].frame_count, 96)
+        self.assertEqual(requests[0].reference_image_filename, "mara-approved.png")
+        self.assertIn("tracking", requests[0].prompt)
+
+    def test_mock_is_explicitly_simulated(self):
+        manifest = run_video_generation(self.shots, MockVideoAdapter())
+        self.assertEqual(manifest["simulated_count"], 1)
+        self.assertEqual(manifest["results"][0]["status"], "simulated")
+        self.assertIsNone(manifest["results"][0]["output_uri"])
+
+    def test_rejects_duplicate_shot_ids(self):
+        with self.assertRaises(ValueError):
+            build_video_requests(self.shots + self.shots)
+
+    def test_validates_duration_and_reference_filename(self):
+        with self.assertRaises(ValueError):
+            VideoGenerationRequest("j", "p", "s", "sh", "prompt", duration_seconds=0).validate()
+        with self.assertRaises(ValueError):
+            VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+                                   reference_image_filename="../secret.png").validate()
+
+    def test_workflow_binding_updates_exact_nodes(self):
+        template = {
+            "workflow": {"12": {"inputs": {"text": "old", "seed": 0, "frames": 1}}},
+            "bindings": {"prompt": "12.inputs.text", "seed": "12.inputs.seed", "frames": "12.inputs.frames"},
+        }
+        request = VideoGenerationRequest("j", "p", "s", "sh", "new prompt",
+                                          duration_seconds=2, fps=12, seed=99)
+        workflow = build_bound_workflow(template, request)
+        self.assertEqual(workflow["12"]["inputs"]["text"], "new prompt")
+        self.assertEqual(workflow["12"]["inputs"]["seed"], 99)
+        self.assertEqual(workflow["12"]["inputs"]["frames"], 24)
+        self.assertEqual(template["workflow"]["12"]["inputs"]["text"], "old")
+
+    def test_rejects_unknown_binding(self):
+        with self.assertRaises(ValueError):
+            build_bound_workflow({"workflow": {"1": {"inputs": {"x": 1}}},
+                                  "bindings": {"bad": "1.inputs.x"}},
+                                 VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
+
+    def test_comfyui_adapter_submission_and_video_result(self):
+        template = {"model_name": "test-video-model", "workflow": {"1": {"inputs": {"text": ""}}},
+                    "bindings": {"prompt": "1.inputs.text"}}
+        adapter = ComfyUIWorkflowVideoAdapter(template, timeout=2, poll_interval=0.01)
+        adapter._request = Mock(side_effect=[
+            {"prompt_id": "p-123"},
+            {"p-123": {"outputs": {"99": {"videos": [{"filename": "clip.mp4", "subfolder": "clips", "type": "output"}]}}}},
+        ])
+        result = adapter.generate(VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
+        self.assertEqual(result.status, "succeeded")
+        self.assertIn("clip.mp4", result.output_uri)
+        self.assertEqual(result.model_name, "test-video-model")
+
+    def test_comfyui_adapter_fails_without_prompt_id(self):
+        template = {"workflow": {"1": {"inputs": {"text": ""}}}, "bindings": {"prompt": "1.inputs.text"}}
+        adapter = ComfyUIWorkflowVideoAdapter(template)
+        adapter._request = Mock(return_value={"error": "invalid workflow"})
+        with self.assertRaises(VideoGenerationError):
+            adapter.generate(VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
+
+
+if __name__ == "__main__":
+    unittest.main()
