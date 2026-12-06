@@ -73,6 +73,34 @@ class RegenerationExecutorTests(unittest.TestCase):
         manifest = json.loads((self.root / "build/regeneration_results.json").read_text())
         self.assertTrue(manifest["results"][0]["review_required"])
 
+    def test_uses_only_approved_revised_prompt_and_preserves_original_settings(self):
+        approval_path = self.root / "build/approved_regeneration_requests.json"
+        doc = json.loads(approval_path.read_text())
+        original = doc["approved_requests"][0]["original_request"]
+        correction = {"automatic_generation_performed": False,
+            "approved_corrections": [{
+                "approval": {"asset_id": "keyframe-shot-01", "approved": True},
+                "original_request": original,
+                "revised_prompt": "human-approved revised hero prompt",
+                "execution_status": "approved_not_executed"}]}
+        correction_path = self.root / "build/approved_shot_corrections.json"
+        correction_path.write_text(json.dumps(correction))
+        adapter = FakeComfyAdapter()
+        execute_approved_regeneration(self.root, "keyframe-shot-01",
+            "http://127.0.0.1:8188", "local-checkpoint",
+            adapter=adapter, localizer=self.localize)
+        self.assertEqual(adapter.request.prompt, "human-approved revised hero prompt")
+        self.assertEqual(adapter.request.negative_prompt, "blur")
+        self.assertEqual(adapter.request.seed, 123)
+        self.assertEqual(adapter.request.reference_asset_ids, ("hero-ref",))
+        self.assertEqual(adapter.request.lora_name, "hero.safetensors")
+        saved = json.loads(correction_path.read_text())
+        self.assertEqual(saved["approved_corrections"][0]["execution_status"], "executed")
+        with self.assertRaisesRegex(ValueError, "already been executed"):
+            execute_approved_regeneration(self.root, "keyframe-shot-01",
+                "http://127.0.0.1:8188", "local-checkpoint",
+                adapter=FakeComfyAdapter(), localizer=self.localize)
+
     def test_rejects_mock_backend(self):
         with self.assertRaisesRegex(ValueError, "real ComfyUI"):
             execute_approved_regeneration(self.root, "keyframe-shot-01",
