@@ -61,3 +61,15 @@ the continuity graph. Every candidate must be confirmed by a human and entered
 through the existing human identity review workflow. The report is generated
 separately with a configured local appearance embedder; no embedding model or
 weights are bundled by this workspace.
+
+
+## Unified character continuity review
+
+The workspace optionally reads `build/character_review_package.json` (or a
+root-level package) and displays a shot-by-shot combination of appearance
+candidate suggestions, character tracking results and film-level continuity
+status. Each row includes its review decision and reason codes.
+
+The package is created separately with `python -m quality.character_review`.
+This panel is informational and read-only. Candidate identity suggestions are
+never approved automatically, and no visual inference runs inside the browser.
