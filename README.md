@@ -344,3 +344,14 @@ Important boundary: this milestone is image-file integrity and basic technical Q
 An optional local embedding comparison stage is available in `quality/semantic_consistency.py`. It compares generated character, environment, prop or style images against approved reference images and flags low-similarity results for review. It uses a pluggable embedding interface for testing and an optional OpenCLIP adapter for local inference. Example input and setup are documented in [Semantic Visual Consistency](docs/SEMANTIC_VISUAL_CONSISTENCY.md).
 
 The OpenCLIP adapter requires a compatible local checkpoint supplied explicitly with `--checkpoint`; it does not download model weights. Similarity is a broad visual-feature signal, not proof of identity, wardrobe continuity or prop correctness. Calibrate thresholds for the selected model and workflow, and keep human approval in the loop.
+
+
+## Visual review and controlled regeneration
+
+Combine technical image QC with optional local semantic similarity checks, then produce a per-asset review package and bounded, human-approved regeneration queue:
+
+```bash
+python -m quality.review build/keyframe_manifest.json build/visual_qc_report.json --semantic-report build/semantic_visual_report.json --max-attempts 2 --output build/visual_review_package.json
+```
+
+Without a semantic report, technically inspected assets are labelled `technical_pass`, not full semantic passes. Regeneration is never automatic; original prompts and conditioning are preserved for operator-approved retries. See [Visual Review and Controlled Regeneration](docs/VISUAL_REVIEW_AND_REGENERATION.md).
