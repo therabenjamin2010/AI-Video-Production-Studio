@@ -97,6 +97,24 @@ class RegenerationExecutorTests(unittest.TestCase):
             execute_approved_regeneration(self.root, "keyframe-shot-01",
                 "http://127.0.0.1:8188", "local-checkpoint", adapter=FakeComfyAdapter())
 
+    def test_successful_generation_with_localization_failure_is_consumed(self):
+        def broken_localizer(*args, **kwargs):
+            raise RuntimeError("network interrupted during download")
+        with self.assertRaisesRegex(RuntimeError, "generation succeeded"):
+            execute_approved_regeneration(self.root, "keyframe-shot-01",
+                "http://127.0.0.1:8188", "local-checkpoint",
+                adapter=FakeComfyAdapter(), localizer=broken_localizer)
+        saved = json.loads((self.root / "build/approved_regeneration_requests.json").read_text())
+        self.assertEqual(saved["approved_requests"][0]["execution_status"],
+                         "generated_localization_failed")
+        results = json.loads((self.root / "build/regeneration_results.json").read_text())
+        self.assertEqual(results["results"][0]["execution_status"],
+                         "generated_localization_failed")
+        self.assertIn("network interrupted", results["results"][0]["localization_error"])
+        with self.assertRaisesRegex(ValueError, "already been executed"):
+            execute_approved_regeneration(self.root, "keyframe-shot-01",
+                "http://127.0.0.1:8188", "local-checkpoint", adapter=FakeComfyAdapter())
+
     def test_requires_server_and_checkpoint(self):
         with self.assertRaisesRegex(ValueError, "server and installed checkpoint"):
             execute_approved_regeneration(self.root, "keyframe-shot-01", "", "")
