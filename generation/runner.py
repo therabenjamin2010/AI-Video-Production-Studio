@@ -91,7 +91,7 @@ def main() -> None:
         timeout=args.timeout, poll_interval=args.poll_interval)
     manifest = run_image_generation(plan, adapter, args.width, args.height)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Processed {manifest['request_count']} image request(s) using {adapter.name}.")
 
 if __name__ == "__main__":
