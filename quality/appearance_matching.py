@@ -14,6 +14,58 @@ class AppearanceEmbedder(Protocol):
     def embed(self, image_path: Path, bbox: list[float] | None = None) -> list[float]: ...
 
 
+class OpenCLIPAppearanceEmbedder:
+    """Optional local OpenCLIP crop embedder; broad similarity, not person ReID."""
+    name = "open_clip_local_crop"
+
+    def __init__(self, model_name: str, checkpoint: str | Path, device: str = "cpu"):
+        checkpoint_path = Path(checkpoint)
+        if not checkpoint_path.is_file():
+            raise FileNotFoundError(f"local OpenCLIP checkpoint not found: {checkpoint_path}")
+        try:
+            import open_clip
+            import torch
+        except ImportError as exc:
+            raise RuntimeError("Install open_clip_torch and torch to use this adapter.") from exc
+        self.torch = torch
+        self.model, _, self.preprocess = open_clip.create_model_and_transforms(
+            model_name, pretrained=None
+        )
+        try:
+            state = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+        except TypeError:
+            state = torch.load(checkpoint_path, map_location="cpu")
+        if isinstance(state, dict) and "state_dict" in state:
+            state = state["state_dict"]
+        if isinstance(state, dict) and isinstance(state.get("model"), dict):
+            state = state["model"]
+        if not isinstance(state, dict):
+            raise ValueError("checkpoint must contain a model state dictionary")
+        self.model.load_state_dict(state, strict=True)
+        self.model.eval().to(device)
+        self.device = device
+
+    def embed(self, image_path: Path, bbox: list[float] | None = None) -> list[float]:
+        from PIL import Image
+        with Image.open(image_path) as source:
+            image = source.convert("RGB")
+            if bbox is not None:
+                if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                    raise ValueError("bbox must contain [x1, y1, x2, y2]")
+                width, height = image.size
+                x1, y1, x2, y2 = (float(v) for v in bbox)
+                x1, x2 = max(0, min(width, x1)), max(0, min(width, x2))
+                y1, y2 = max(0, min(height, y1)), max(0, min(height, y2))
+                if x2 <= x1 or y2 <= y1:
+                    raise ValueError("bbox must describe a non-empty crop inside the image")
+                image = image.crop((int(x1), int(y1), int(x2), int(y2)))
+            tensor = self.preprocess(image).unsqueeze(0).to(self.device)
+        with self.torch.no_grad():
+            vector = self.model.encode_image(tensor).float()
+            vector = vector / vector.norm(dim=-1, keepdim=True).clamp(min=1e-12)
+        return vector[0].cpu().tolist()
+
+
 def cosine_similarity(left: list[float], right: list[float]) -> float:
     if not left or len(left) != len(right):
         raise ValueError("embeddings must be non-empty and have equal dimensions")
