@@ -140,7 +140,5 @@ def main() -> None:
     raise SystemExit("No built-in face model is bundled. Use compare_face_appearance() with an explicitly configured local FaceFeatureProvider.")
 
 
-if __ not in ("__main__",):
-    pass
 if __name__ == "__main__":
     main()
