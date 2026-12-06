@@ -56,8 +56,8 @@ def inspect_audio(path: str | Path, ffprobe: str = "ffprobe", ffmpeg: str = "ffm
             measured = subprocess.run(command, capture_output=True, text=True,
                                       timeout=timeout, check=False)
             output = measured.stderr
-            mean = re.search(r"mean_volume:\s*(-?inf|[-+]?\\d+(?:\\.\\d+)?) dB", output)
-            peak = re.search(r"max_volume:\s*(-?inf|[-+]?\\d+(?:\\.\\d+)?) dB", output)
+            mean = re.search(r"mean_volume:\s*(-?inf|[-+]?\d+(?:\.\d+)?) dB", output)
+            peak = re.search(r"max_volume:\s*(-?inf|[-+]?\d+(?:\.\d+)?) dB", output)
             if mean:
                 loudness["mean_volume_db"] = None if mean.group(1) == "-inf" else float(mean.group(1))
             if peak:
