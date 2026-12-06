@@ -435,3 +435,10 @@ See [Audio Quality Control](docs/AUDIO_QUALITY_CONTROL.md) and [manifest schema]
 The final delivery manifest inventories film/audio/subtitle/artwork files, checks their presence, computes SHA-256 hashes, records file sizes, and carries operator-supplied model/source/license metadata. Missing deliverables block release; missing license declarations require review.
 
 See [Delivery and Provenance](docs/DELIVERY_AND_PROVENANCE.md) and [delivery input schema](schemas/delivery-input.schema.json). This does not independently verify licenses, copyright ownership or publishing rights, and it does not upload or publish files.
+
+
+## Landscape, vertical and square delivery exports
+
+The export stage renders reviewed masters into 16:9 landscape 1080p, 9:16 vertical 1080p and 1:1 square 1080p files. It defaults to a full-frame pad strategy; center-crop mode is available but requires manual reframing review.
+
+See [Multi-Format Export](docs/MULTI_FORMAT_EXPORT.md). Subject-aware reframing, platform-specific upload, captions reflow and publication automation are not part of this local FFmpeg export stage.
