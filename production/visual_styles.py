@@ -72,9 +72,13 @@ def build_visual_style(style_id: str = "balanced_hybrid", *, custom_description:
     components = hybrid_components or []
     if any(not isinstance(item, str) or item not in STYLE_PRESETS or item == "balanced_hybrid" for item in components):
         raise ValueError("hybrid_components must contain known non-hybrid preset IDs")
+    description = preset["description"]
+    if components:
+        component_text = "; ".join(STYLE_PRESETS[item]["description"] for item in components)
+        description = f"{description} Hybrid components available for deliberate shot-level use: {component_text}"
     return {
         "schema_version": "1.0.0", "style_id": style_id, "label": preset["label"],
-        "description": preset["description"], "negative_constraints": preset["negative"],
+        "description": description, "negative_constraints": preset["negative"],
         "strength": strength, "scene_overrides": overrides,
         "hybrid_components": components,
         "application": "prompt_conditioning",
@@ -113,4 +117,22 @@ def apply_visual_style(shots: list[dict[str, Any]], style: dict[str, Any]) -> li
         generation["visual_style_id"] = selected_id
         generation["visual_style_label"] = label
         generation["visual_style_strength"] = style.get("strength", 1.0)
+    return result
+
+
+def apply_style_to_reference_plan(reference_plan: dict[str, Any], style: dict[str, Any]) -> dict[str, Any]:
+    """Carry the approved project look into character/environment/prop reference prompts."""
+    result = deepcopy(reference_plan)
+    marker = f"Project visual style ({style.get('label', style.get('style_id'))}): {style.get('description', '')}"
+    for asset in result.get("assets", []):
+        prompt = asset.get("prompt", "")
+        if marker not in prompt:
+            asset["prompt"] = f"{prompt} {marker}".strip()
+        negatives = style.get("negative_constraints", [])
+        if negatives:
+            asset["negative_prompt"] = ", ".join(filter(None, [
+                asset.get("negative_prompt", ""), ", ".join(negatives)
+            ]))
+        asset["visual_style_id"] = style.get("style_id")
+    result["visual_style_id"] = style.get("style_id")
     return result
