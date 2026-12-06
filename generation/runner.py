@@ -1,0 +1,71 @@
+"""Turn visual-reference plans into adapter requests and execution manifests."""
+from __future__ import annotations
+import argparse
+import json
+import re
+from pathlib import Path
+from typing import Any
+from generation.image import ImageGenerationAdapter, ImageGenerationRequest
+from generation.mock_image import MockImageAdapter
+
+def _safe_id(value: str) -> str:
+    return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "asset"
+
+def build_image_requests(reference_plan: dict[str, Any], width: int = 1024, height: int = 1024) -> list[ImageGenerationRequest]:
+    project_id = reference_plan.get("project_id")
+    if not isinstance(project_id, str) or not project_id.strip():
+        raise ValueError("reference plan must contain a non-empty project_id")
+    assets = reference_plan.get("assets")
+    if not isinstance(assets, list):
+        raise ValueError("reference plan assets must be a list")
+    requests = []
+    seen: set[str] = set()
+    for asset in assets:
+        if not isinstance(asset, dict):
+            raise ValueError("each reference asset must be an object")
+        asset_id = asset.get("asset_id")
+        if not isinstance(asset_id, str) or not asset_id.strip():
+            raise ValueError("every reference asset must have an asset_id")
+        if asset_id in seen:
+            raise ValueError(f"duplicate asset_id: {asset_id}")
+        seen.add(asset_id)
+        request = ImageGenerationRequest(
+            job_id=f"image-{_safe_id(asset_id)}", project_id=project_id,
+            asset_id=asset_id, subject_type=asset.get("subject_type", "unknown"),
+            subject_id=asset.get("subject_id", asset_id), prompt=asset.get("prompt", ""),
+            negative_prompt=asset.get("negative_prompt", ""), width=width, height=height,
+            reference_asset_ids=tuple(asset.get("input_reference_asset_ids", [])),
+        )
+        request.validate()
+        requests.append(request)
+    return requests
+
+def run_image_generation(reference_plan: dict[str, Any], adapter: ImageGenerationAdapter,
+                          width: int = 1024, height: int = 1024) -> dict[str, Any]:
+    requests = build_image_requests(reference_plan, width, height)
+    results = [adapter.generate(request).to_dict() for request in requests]
+    simulated = all(item["status"] == "simulated" for item in results)
+    return {
+        "schema_version": "1.0.0", "project_id": reference_plan["project_id"],
+        "backend": adapter.name, "request_count": len(requests), "result_count": len(results),
+        "execution_mode": "simulation" if simulated else "adapter_execution",
+        "results": results,
+        "notes": "Mock execution validates requests only; no image files are produced." if simulated else "Inspect adapter results before approving assets.",
+    }
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Execute visual-reference requests with an image adapter.")
+    parser.add_argument("reference_plan", type=Path, help="Path to visual_references.json")
+    parser.add_argument("--output", type=Path, default=Path("build/generation_manifest.json"))
+    parser.add_argument("--backend", choices=("mock",), default="mock")
+    parser.add_argument("--width", type=int, default=1024)
+    parser.add_argument("--height", type=int, default=1024)
+    args = parser.parse_args()
+    plan = json.loads(args.reference_plan.read_text(encoding="utf-8"))
+    manifest = run_image_generation(plan, MockImageAdapter(), args.width, args.height)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    print(f"Validated {manifest['request_count']} request(s) using mock; no images were generated.")
+
+if __name__ == "__main__":
+    main()
