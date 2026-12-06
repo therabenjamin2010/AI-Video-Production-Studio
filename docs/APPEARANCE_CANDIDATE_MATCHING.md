@@ -47,3 +47,27 @@ existing `apply_human_identity_review` workflow.
 No model, checkpoint or embedding implementation is bundled, and no actual
 model inference has been run by this repository change. The adapter interface
 is ready for a configured local person-ReID or other suitable embedding model.
+
+
+## Optional OpenCLIP adapter
+
+A local OpenCLIP crop embedder is included for a practical open-source baseline.
+Install `torch`, `open_clip_torch` and Pillow in the environment, and provide
+an explicitly obtained local OpenCLIP state-dict checkpoint. The adapter accepts
+the detector bounding box and embeds the cropped region:
+
+```python
+from quality.appearance_matching import OpenCLIPAppearanceEmbedder, rank_appearance_candidates
+
+embedder = OpenCLIPAppearanceEmbedder(
+    model_name="ViT-B-32",
+    checkpoint="models/openclip-local.pt",
+    device="cpu"  # or a supported local accelerator
+)
+report = rank_appearance_candidates(detections, reference_gallery, embedder, base_dir=".")
+```
+
+OpenCLIP is a broad visual feature model, not a specialist person
+re-identification model. Similarity can change with pose, lighting, costume and
+framing. It must remain a human-review suggestion, not automatic character
+identity. No weights are bundled or downloaded by the adapter.
