@@ -88,3 +88,12 @@ The output directory now contains:
 New schemas: `character.schema.json`, `location.schema.json`, and `continuity-ledger.schema.json`.
 
 The integrated pipeline can be run with the same command shown above. It now writes all seven production planning JSON files. Character role, visual design, wardrobe, environment design, and final voice selection still require review/approval. Continuity checks currently validate basic entity references; they do not yet understand visual changes across frames.
+
+
+## Visual reference and asset generation planning
+
+The pipeline now creates a visual-reference plan for every detected character and environment. Each receives a deterministic, persistent reference asset ID and a detailed master-sheet prompt (character turnaround/expression sheet; environment geography/layout sheet). Those IDs are attached to relevant storyboard shots so later image/video adapters can reuse the same identity and location anchors. The planner can also create prop reference prompts when explicit prop records are supplied; it does not guess props from screenplay prose.
+
+The output directory additionally contains `visual_references.json`. The records are prompt/metadata plans only: no images are generated yet, and every reference starts as `planned`. Character/environment details not approved in their bibles are explicitly marked as unspecified rather than invented. See `schemas/visual-reference.schema.json`.
+
+Run the pipeline as before; it now writes eight JSON files including `visual_references.json`. The engine remains dependency-free and does not require paid APIs or a GPU.
