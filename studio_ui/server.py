@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import secrets
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -34,6 +35,10 @@ def save_project(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     config = payload.get("config")
     if not isinstance(config, dict):
         raise ValueError("request must contain a project config object")
+    project_id = config.get("project_id")
+    if not isinstance(project_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+        raise ValueError("project_id must be 1-64 letters, numbers, underscores or hyphens")
+    _safe_relative(root, str(config.get("output_dir", "build")))
     screenplay = config.get("screenplay")
     if not isinstance(screenplay, str) or not screenplay.strip():
         raise ValueError("project config requires a screenplay path")
