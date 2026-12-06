@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Character Voice Profile",
+  "description": "A persistent synthetic voice identity assigned to a fictional character, with settings and provenance for consistent dialogue generation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "voice_profile_id",
+    "project_id",
+    "character_id",
+    "voice_mode",
+    "language",
+    "voice_description",
+    "consistency",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "voice_profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "character_id": {
+      "type": "string"
+    },
+    "voice_mode": {
+      "enum": [
+        "built_in_synthetic_voice",
+        "designed_synthetic_voice",
+        "consented_voice_reference"
+      ]
+    },
+    "provider": {
+      "type": "string"
+    },
+    "model_name": {
+      "type": "string"
+    },
+    "model_version": {
+      "type": "string"
+    },
+    "voice_id": {
+      "type": "string",
+      "description": "Stable voice identifier from the selected TTS backend."
+    },
+    "voice_description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "type": "string",
+      "description": "BCP-47 language tag, e.g. en-US."
+    },
+    "accent": {
+      "type": "string"
+    },
+    "age_quality": {
+      "type": "string",
+      "description": "Perceived vocal age quality for a fictional character; not a real person's age."
+    },
+    "pitch": {
+      "type": "string"
+    },
+    "timbre": {
+      "type": "string"
+    },
+    "delivery_style": {
+      "type": "string"
+    },
+    "speaking_rate": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 2
+    },
+    "stability_settings": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "reference_audio_asset_id": {
+      "type": "string"
+    },
+    "reference_permission": {
+      "enum": [
+        "not_applicable",
+        "confirmed_authorized",
+        "pending",
+        "not_authorized"
+      ]
+    },
+    "consistency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reuse_voice_id",
+        "reuse_settings",
+        "cross_scene_match"
+      ],
+      "properties": {
+        "reuse_voice_id": {
+          "type": "boolean"
+        },
+        "reuse_settings": {
+          "type": "boolean"
+        },
+        "cross_scene_match": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "auditioning",
+        "approved",
+        "deprecated",
+        "blocked"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
