@@ -63,7 +63,7 @@ def _heading_parts(heading: str) -> tuple[str, str, str]:
         location_time = normalized[prefix.end():]
     pieces = re.split(r"\s+-\s+", location_time, maxsplit=1)
     location = pieces[0].strip(" .-") or "unspecified location"
-    time_text = pieces[1].lower() if len(pieces) > 1 else ""
+    time_text = pieces[1].upper() if len(pieces) > 1 else ""
     if "DAWN" in time_text:
         time_of_day = "dawn"
     elif "DAY" in time_text or "AFTERNOON" in time_text:
