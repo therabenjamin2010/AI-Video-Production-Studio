@@ -94,3 +94,12 @@ the reported issue and suggested narrow correction while retaining the
 original prompt, reference IDs/images, seed, dimensions, LoRA and consistency
 settings. It is a draft only: the workspace does not rewrite prompts, approve
 changes or execute generation from the brief.
+
+
+A **Build correction briefs from available QC reports** control is available beside
+the review queue. It reads the current visual review package and any matching
+sequence, character, unified visual, face, region, temporal and video reports
+already present in the project's `build/` folder, then writes
+`build/shot_correction_plan.json`. This removes the need to run the correction
+planner CLI manually. It does not run missing QC engines, alter prompts or
+approve a retry.
