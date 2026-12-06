@@ -74,3 +74,26 @@ Supported binding variables: `prompt`, `negative_prompt`, `seed`, `width`, `heig
 - Character/environment IDs and reference asset IDs remain attached to every job. Consistency is only as strong as the selected model/workflow and its conditioning; this is not automated face recognition or a guarantee of identity.
 - A successful ComfyUI response is recorded as an output URI. The adapter does not yet download/relocate media into the project asset library, score visual quality, perform frame interpolation, or assemble clips into a finished film.
 - Models and custom nodes are not bundled. Check each model and node package license and run inference on hardware you control. GitHub Actions tests use mocks; they do not download models or claim to have rendered footage.
+
+
+## 2A. Generate a still keyframe for every shot
+
+Before generating motion, create a still visual anchor for each shot. This gives the director a frame to review and can provide an image reference to a compatible video workflow.
+
+Offline validation:
+
+```bash
+python -m generation.shot_image_runner build/storyboard/shots.json \
+  --backend mock --output build/keyframe_manifest.json
+```
+
+Real still-image generation through the existing ComfyUI image adapter:
+
+```bash
+python -m generation.shot_image_runner build/storyboard/shots.json \
+  --backend comfyui --server http://127.0.0.1:8188 \
+  --checkpoint YOUR_IMAGE_MODEL.safetensors \
+  --reference-map reference-map.json --output build/keyframe_manifest.json
+```
+
+The keyframe runner carries shot prompts, negative prompts, camera composition, linked reference asset IDs and an optional approved character/location reference filename into the existing image-generation adapter. It produces one planned image request per shot. The keyframe and video manifests remain separate so still-frame review can happen before expensive video inference.
