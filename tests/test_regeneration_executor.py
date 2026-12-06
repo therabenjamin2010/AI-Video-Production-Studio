@@ -51,10 +51,16 @@ class RegenerationExecutorTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def localize(self, manifest, server, output_dir, **kwargs):
+        output_dir.mkdir(parents=True, exist_ok=True)
+        path = output_dir / "retry-shot.png"
+        path.write_bytes(b"test image bytes")
+        return {"transferred_count": 1, "assets": [{"local_path": str(path)}]}
+
     def test_executes_approved_request_with_original_settings(self):
         adapter = FakeComfyAdapter()
         result = execute_approved_regeneration(self.root, "keyframe-shot-01",
-            "http://127.0.0.1:8188", "local-checkpoint", adapter=adapter)
+            "http://127.0.0.1:8188", "local-checkpoint", adapter=adapter, localizer=self.localize)
         self.assertEqual(adapter.request.width, 1080)
         self.assertEqual(adapter.request.height, 1920)
         self.assertEqual(adapter.request.seed, 123)
