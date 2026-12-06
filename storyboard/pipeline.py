@@ -9,7 +9,7 @@ from typing import Any
 from storyboard.planner import build_shot_plan
 from storyboard.screenplay_parser import parse_screenplay
 from continuity.bible import build_bibles_and_continuity
-from visuals.references import build_visual_reference_plan
+from visuals.references import build_visual_reference_plan\nfrom production.director import build_director_plan
 
 
 def screenplay_to_storyboard(
@@ -65,7 +65,7 @@ def main() -> None:
         shots_per_scene=args.shots_per_scene,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references"):
+    for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan"):
         (args.output_dir / f"{key}.json").write_text(
             json.dumps(result[key], indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
