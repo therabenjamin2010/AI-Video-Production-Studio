@@ -1,0 +1,13 @@
+{
+  "name": "AI Video Production Studio",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "AI Video Production Studio",
+      "visibility": "private",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postAttachCommand": "bash .devcontainer/start-studio.sh"
+}
