@@ -21,6 +21,7 @@ from studio_ui.workspace import build_workspace, resolve_media
 from quality.controlled_regeneration import prepare_regeneration
 from quality.regeneration_executor import execute_approved_regeneration
 from quality.shot_correction import approve_shot_correction, build_shot_correction_plan
+from quality.available_diagnostics import run_available_diagnostics
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -249,6 +250,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/regeneration/approve":
                     result = prepare_regeneration(root, str(body.get("asset_id", "")),
                         str(body.get("reviewer", "Project owner")), str(body.get("notes", "")))
+                elif route == "/api/diagnostics/run":
+                    diagnostics = run_available_diagnostics(root)
+                    corrections = build_shot_corrections(root) if (root / "build/visual_review_package.json").is_file() or (root / "visual_review_package.json").is_file() or (root / "video_review_package.json").is_file() else None
+                    result = {"diagnostics": diagnostics, "corrections": corrections,
+                              "message": diagnostics["message"] + (" " + corrections["message"] if corrections else " Run video review to create correction briefs.")}
                 elif route == "/api/shot-corrections/build":
                     result = build_shot_corrections(root)
                 elif route == "/api/shot-correction/approve":
