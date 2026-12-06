@@ -1,0 +1,16 @@
+{
+  "assets": [
+    {
+      "asset_id": "dialogue-master",
+      "path": "build/dialogue_audio/dialogue.wav"
+    },
+    {
+      "asset_id": "music-bed",
+      "path": "build/generated_audio/music.wav"
+    },
+    {
+      "asset_id": "final-audio-mix",
+      "path": "build/final_audio.wav"
+    }
+  ]
+}
