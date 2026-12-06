@@ -19,7 +19,7 @@ Build a modular, mobile-manageable filmmaking platform that takes a creative bri
 4. Scene breakdown and shot list.
 5. Storyboard frames and animatic.
 6. Image/video/3D generation through interchangeable backends.
-7. Dialogue, voice, music, ambience, and sound effects.
+7. Character-specific voice assignment and matching; dialogue synthesis, music, ambience, and sound effects.
 8. Timeline editing, compositing, subtitles, and rendering.
 9. Continuity and technical quality control.
 10. Export, provenance report, and project archive.
@@ -76,3 +76,9 @@ tests/                 unit, integration, and workflow tests
 
 ## First vertical slice
 Build a model-independent path first: create a project brief, store a screenplay, break it into scenes and shots, generate a storyboard plan with placeholder frames, and export a production packet. This gives us useful functionality before GPU inference is available.
+
+
+## Character voice matching (required)
+Every speaking character receives a persistent approved synthetic voice profile. The voice pipeline runs after screenplay parsing and character-bible creation, and before dialogue synthesis and final editing. It creates voice briefs, auditions candidate voices, checks cast distinctiveness, records the approved voice ID and synthesis settings, reuses them across all scenes, and generates per-line dialogue audio with timing metadata. Quality checks cover pronunciation, dialogue completeness, pacing, emotional delivery, clipping, and cross-scene voice consistency.
+
+Use original synthetic voices by default. A real person's voice reference or clone requires appropriate permission and rights, recorded in the profile provenance. Keep a mock adapter for zero-cost development and verify each TTS model's code license, weight license, language support, and compute needs before integration.
