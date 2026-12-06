@@ -291,3 +291,10 @@ python -m production.orchestrator examples/production-workflow.json --run
 ```
 
 State is saved to `build/production_state.json`. Use `--retry-failed` to retry failed stages or `--force` to rerun configured stages. See [Production Orchestrator](docs/PRODUCTION_ORCHESTRATOR.md) and [workflow schema](schemas/production-workflow.schema.json). This is workflow automation, not yet autonomous creative direction; real model inference still requires an available runtime and model weights.
+
+
+## AI Director planning layer
+
+The screenplay pipeline now generates an editable `director_plan.json` with scene mood, lighting/performance/music direction, shot-level camera rationale, continuity instructions, transition intent, and inferred sound-effect/ambience cues. Suggested sound cues are attached to storyboard shots for the sound-design matcher.
+
+This first layer is transparent and deterministic (keyword/rule-based), not an LLM and not footage analysis. Recommendations require director review; it generates no media. See [AI Director Planning](docs/AI_DIRECTOR.md). The screenplay pipeline writes the director plan automatically alongside the other planning artifacts.
