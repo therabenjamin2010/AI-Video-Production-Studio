@@ -210,3 +210,21 @@ python -m audio.mixer build/audio_timeline.json \
 ```
 
 Install FFmpeg separately. Use `--no-ducking` to disable dialogue ducking or `--strict-assets` to fail when referenced files are missing. See [Automatic Audio Mixing](docs/AUDIO_MIXING.md). This is an automated first mix and still needs listening review; advanced mastering and detailed spatial processing are future work.
+
+
+## Local AI generation of sound effects and ambience
+
+The `audio.generative` stage now has a real local MOSS-SoundEffect v2 adapter. It generates missing sound-effect and ambience clips, leaves already matched library assets untouched, records per-event failures, and does not pretend simulated mock output is a real file.
+
+Install MOSS-SoundEffect v2 in its own Python 3.12 environment using the upstream instructions in [Generative Audio](docs/GENERATIVE_AUDIO.md), then run:
+
+```bash
+python -m audio.generative build/sound_design_plan.json \
+  --backend moss --device cuda \
+  --output-dir build/generated_audio \
+  --output-plan build/generated_sound_design_plan.json
+```
+
+For offline pipeline tests, use `--backend mock`. MOSS-SoundEffect v2 is Apache-2.0 and generates effects/ambience up to 30 seconds. It is a large model (about 11 GB of weights) and needs a capable local GPU for practical inference.
+
+**Background music:** ACE-Step 1.5 (MIT) has been selected as the dedicated local music-generation model, but its inference adapter is not yet implemented. The current generation stage intentionally leaves unmatched music cues visible rather than misusing the SFX model as a music composer.
