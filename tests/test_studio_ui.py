@@ -1,0 +1,66 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from studio_ui.server import approve_stage, project_status, save_project
+
+
+class StudioUiServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def payload(self):
+        return {
+            "config": {
+                "project_id": "ui-test-film",
+                "title": "UI Test Film",
+                "screenplay": "projects/ui-test-film/screenplay.fountain",
+                "output_dir": "build/ui-test-film",
+                "visual_style": "balanced_hybrid",
+                "backends": {"image": "mock", "video": "mock", "tts": "mock"},
+                "creative_approval_file": "approvals/ui-test-creative.json",
+            },
+            "screenplay_text": "INT. TEST ROOM - DAY\n\nA person enters.\n",
+        }
+
+    def test_save_project_writes_screenplay_and_workflow(self):
+        result = save_project(self.root, self.payload())
+        self.assertEqual(result["project_id"], "ui-test-film")
+        self.assertGreater(result["stage_count"], 0)
+        self.assertTrue((self.root / "projects/ui-test-film/screenplay.fountain").is_file())
+        self.assertTrue((self.root / "build/studio-workflow.json").is_file())
+        self.assertEqual(project_status(self.root)["project"]["title"], "UI Test Film")
+
+    def test_missing_screenplay_is_rejected(self):
+        payload = self.payload()
+        payload.pop("screenplay_text")
+        with self.assertRaisesRegex(ValueError, "screenplay file does not exist"):
+            save_project(self.root, payload)
+
+    def test_screenplay_path_traversal_is_rejected(self):
+        payload = self.payload()
+        payload["config"]["screenplay"] = "../outside.fountain"
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            save_project(self.root, payload)
+
+    def test_approval_is_written_only_for_configured_gate(self):
+        save_project(self.root, self.payload())
+        result = approve_stage(self.root, "creative_approval", "Reviewer", "Reviewed the story bible.")
+        record = json.loads((self.root / result["approval_file"]).read_text(encoding="utf-8"))
+        self.assertTrue(record["approved"])
+        self.assertEqual(record["reviewer"], "Reviewer")
+        self.assertEqual(record["notes"], "Reviewed the story bible.")
+
+    def test_unknown_stage_cannot_be_approved(self):
+        save_project(self.root, self.payload())
+        with self.assertRaisesRegex(ValueError, "not an approval gate"):
+            approve_stage(self.root, "unknown-stage", "Reviewer", "")
+
+
+if __name__ == "__main__":
+    unittest.main()
