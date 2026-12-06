@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import Any
 
-CHECKS = ("technical", "semantic", "face", "regions", "temporal", "video", "audio")
+CHECKS = ("technical", "semantic", "face", "regions", "temporal", "video", "audio", "film_continuity")
 
 
 def build_visual_consistency_report(manifest: dict[str, Any], **reports: dict[str, Any] | None) -> dict[str, Any]:
