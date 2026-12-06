@@ -25,6 +25,13 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
         if not isinstance(sem_results, list):
             raise ValueError("semantic report must contain a results list")
         sem_map = {x.get("asset_id"): x for x in sem_results if isinstance(x, dict) and x.get("asset_id")}
+    face_map = {}
+    if face_report is not None:
+        face_results = face_report.get("results")
+        if not isinstance(face_results, list):
+            raise ValueError("face report must contain a results list")
+        face_map = {x.get("asset_id"): x for x in face_results
+                    if isinstance(x, dict) and x.get("asset_id")}
     attempts_by_asset = attempts_by_asset or {}
     assets, queue = [], []
     for result in results:
@@ -35,6 +42,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
             raise ValueError("each generation result needs asset_id or job_id")
         qc = qc_map.get(asset_id, {})
         sem = sem_map.get(asset_id)
+        face = face_map.get(asset_id)
         reasons = []
         if result.get("status") not in {"success", "succeeded"}:
             status = "blocked"
@@ -48,6 +56,9 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
         elif semantic_report is not None and (sem is None or sem.get("status") != "pass"):
             status = "review"
             reasons.append(sem.get("reason", "semantic_check_not_passed") if sem else "semantic_result_missing")
+        elif face_report is not None and (face is None or face.get("status") != "pass"):
+            status = "review"
+            reasons.append(face.get("reason", "face_appearance_check_not_passed") if face else "face_appearance_result_missing")
         elif qc.get("status") == "review":
             status = "review"
             reasons.append("technical_qc_warning")
@@ -56,6 +67,7 @@ def build_review_package(manifest: dict[str, Any], qc_report: dict[str, Any],
         record = {"asset_id": asset_id, "status": status, "output_uri": result.get("output_uri"),
                   "technical_qc_status": qc.get("status", "missing"),
                   "semantic_status": sem.get("status") if sem else ("not_run" if semantic_report is None else "missing"),
+                  "face_appearance_status": face.get("status") if face else ("not_run" if face_report is None else "missing"),
                   "reasons": reasons}
         assets.append(record)
         if status in {"failed", "review", "blocked"}:
