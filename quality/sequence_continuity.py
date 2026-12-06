@@ -160,7 +160,7 @@ def main() -> None:
     doc = json.loads(args.input.read_text(encoding="utf-8"))
     report = build_sequence_continuity(doc["expected_plan"], doc.get("clips", []), doc.get("region_report"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Sequence continuity: {report['summary']['review_count']} of {report['summary']['shot_count']} shots need review.")
 
 
