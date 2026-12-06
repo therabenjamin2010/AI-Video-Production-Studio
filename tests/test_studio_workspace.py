@@ -38,6 +38,21 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(data["voice_cast"][0]["voice_id"], "voice-7")
         self.assertEqual(data["review"]["regeneration_queue"][0]["asset_id"], "clip-1")
 
+    def test_workspace_shows_regenerated_media_pending_human_review(self):
+        (self.root / "build").mkdir()
+        (self.root / "build" / "retry.png").write_bytes(b"retry-image")
+        (self.root / "build" / "regeneration_results.json").write_text(json.dumps({
+            "results": [{"asset_id": "shot-1", "subject_id": "shot-1",
+                "job_id": "retry-job", "status": "succeeded",
+                "local_path": "build/retry.png", "human_review_status": "pending",
+                "technical_qc": {"status": "review"}}]
+        }))
+        data = build_workspace(self.root)
+        retry = next(item for item in data["assets"] if item["asset_id"] == "shot-1")
+        self.assertEqual(retry["kind"], "keyframe")
+        self.assertEqual(retry["status"], "pending_human_review")
+        self.assertTrue(retry["review_required"])
+
     def test_media_resolution_allows_supported_local_media(self):
         path, mime = resolve_media(self.root, "reference_images/hero.png")
         self.assertTrue(path.is_file())
