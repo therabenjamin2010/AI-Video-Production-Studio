@@ -227,4 +227,4 @@ python -m audio.generative build/sound_design_plan.json \
 
 For offline pipeline tests, use `--backend mock`. MOSS-SoundEffect v2 is Apache-2.0 and generates effects/ambience up to 30 seconds. It is a large model (about 11 GB of weights) and needs a capable local GPU for practical inference.
 
-**Background music:** ACE-Step 1.5 (MIT) has been selected as the dedicated local music-generation model, but its inference adapter is not yet implemented. The current generation stage intentionally leaves unmatched music cues visible rather than misusing the SFX model as a music composer.
+**Background music:** ACE-Step 1.5 (MIT) is integrated through its local asynchronous REST API. Start the official ACE-Step server, then add `--music-backend acestep --acestep-server http://127.0.0.1:8001` to the generation command. It creates instrumental scene scores and saves the returned audio locally. See [Generative Audio](docs/GENERATIVE_AUDIO.md) for both model installations and full command options.
