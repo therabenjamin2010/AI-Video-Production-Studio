@@ -39,8 +39,9 @@ def screenplay_to_storyboard(
     visual_references = build_visual_reference_plan(
         bible_data["characters"], bible_data["environments"], all_shots, project_id
     )
+    director_plan = build_director_plan(scenes, all_shots)
     return {"script": script, "scenes": scenes, "shots": all_shots, **bible_data,
-            "visual_references": visual_references}
+            "visual_references": visual_references, "director_plan": director_plan}
 
 
 def main() -> None:
