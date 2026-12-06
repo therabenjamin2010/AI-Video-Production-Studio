@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from studio_ui.server import approve_stage, project_status, save_project
+from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project
 
 
 class StudioUiServiceTests(unittest.TestCase):
@@ -72,6 +72,29 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertTrue(record["approved"])
         self.assertEqual(record["reviewer"], "Reviewer")
         self.assertEqual(record["notes"], "Reviewed the story bible.")
+
+    def test_build_shot_corrections_uses_available_reports_and_writes_plan(self):
+        build = self.root / "build"
+        build.mkdir()
+        review = {"project_id": "p", "regeneration_queue": [{
+            "asset_id": "asset-1", "status": "queued_for_human_approval",
+            "reason_codes": [], "regeneration_request": {
+                "asset_id": "asset-1", "shot_id": "shot-1", "prompt": "original",
+                "negative_prompt": "blur", "width": 1024, "height": 576}}]}
+        (build / "visual_review_package.json").write_text(json.dumps(review))
+        temporal = {"results": [{"asset_id": "asset-1", "status": "review",
+            "issues": [{"code": "abrupt_visual_change_suspected", "timestamp_seconds": 1.5}]}]}
+        (build / "temporal_consistency_report.json").write_text(json.dumps(temporal))
+        result = build_shot_corrections(self.root)
+        self.assertEqual(result["summary"]["correction_count"], 1)
+        plan = json.loads((build / "shot_correction_plan.json").read_text())
+        self.assertEqual(plan["corrections"][0]["diagnostic_evidence_count"], 1)
+        self.assertIn("abrupt_visual_change_suspected",
+            [x["issue"] for x in plan["corrections"][0]["corrections"]])
+
+    def test_build_shot_corrections_requires_visual_review_package(self):
+        with self.assertRaisesRegex(ValueError, "Run visual review first"):
+            build_shot_corrections(self.root)
 
     def test_unknown_stage_cannot_be_approved(self):
         save_project(self.root, self.payload())
