@@ -24,7 +24,8 @@ def build_character_review_package(expected_plan: dict[str, Any],
                                     tracking_report: dict[str, Any] | None = None,
                                     film_continuity_report: dict[str, Any] | None = None,
                                     detection_to_shot: dict[str, str] | None = None,
-                                    clip_to_shot: dict[str, str] | None = None) -> dict[str, Any]:
+                                    clip_to_shot: dict[str, str] | None = None,
+                                    sequence_continuity_report: dict[str, Any] | None = None) -> dict[str, Any]:
     """Combine supplied reports without promoting candidate matches to identities."""
     shots = expected_plan.get("shots")
     if not isinstance(shots, list):
@@ -93,11 +94,24 @@ def build_character_review_package(expected_plan: dict[str, Any],
                 raise ValueError(f"duplicate film continuity result for shot {shot_id}")
             continuity_by_shot[shot_id] = result
 
+    sequence_by_shot: dict[str, dict[str, Any]] = {}
+    if sequence_continuity_report is not None:
+        if not isinstance(sequence_continuity_report.get("shots"), list):
+            raise ValueError("sequence continuity report must contain a shots list")
+        for result in sequence_continuity_report["shots"]:
+            shot_id = str(result.get("shot_id", "")).strip()
+            if shot_id not in shot_map:
+                raise ValueError(f"sequence continuity result references unknown shot {shot_id}")
+            if shot_id in sequence_by_shot:
+                raise ValueError(f"duplicate sequence continuity result for shot {shot_id}")
+            sequence_by_shot[shot_id] = result
+
     records = []
     for shot_id, expected in shot_map.items():
         appearance = appearance_by_shot.get(shot_id, [])
         tracking = tracking_by_shot.get(shot_id, [])
         continuity = continuity_by_shot.get(shot_id)
+        sequence_continuity = sequence_by_shot.get(shot_id)
         reasons = []
         if appearance:
             reasons.append("appearance_candidates_require_human_confirmation")
@@ -107,11 +121,15 @@ def build_character_review_package(expected_plan: dict[str, Any],
             reasons.append("film_continuity_result_missing")
         elif continuity.get("status") != "pass":
             reasons.append("film_continuity_requires_review")
+        if sequence_continuity is None and sequence_continuity_report is not None:
+            reasons.append("sequence_continuity_result_missing")
+        elif sequence_continuity is not None and sequence_continuity.get("status") != "pass":
+            reasons.extend(sequence_continuity.get("reason_codes", []) or ["sequence_continuity_requires_review"])
         records.append({
             "shot_id": shot_id, "sequence": expected.get("sequence"),
             "expected_entities": expected.get("expected_entities", []),
             "appearance_candidates": appearance, "tracking": tracking,
-            "film_continuity": continuity,
+            "film_continuity": continuity, "sequence_continuity": sequence_continuity,
             "review_decision": "review" if reasons else "pass",
             "reason_codes": reasons,
             "human_decision": {"status": "pending", "reviewer": None, "notes": None}
@@ -123,7 +141,8 @@ def build_character_review_package(expected_plan: dict[str, Any],
         "decision_policy": "appearance_candidates_never_auto_approved; missing_or_nonpassing_enabled_checks_require_review",
         "enabled_checks": {"appearance": appearance_report is not None,
                            "tracking": tracking_report is not None,
-                           "film_continuity": film_continuity_report is not None},
+                           "film_continuity": film_continuity_report is not None,
+                           "sequence_continuity": sequence_continuity_report is not None},
         "summary": {
             "shot_count": len(records),
             "review_count": sum(x["review_decision"] == "review" for x in records),
@@ -153,6 +172,7 @@ def main() -> None:
         appearance_report=document.get("appearance_report"),
         tracking_report=document.get("tracking_report"),
         film_continuity_report=document.get("film_continuity_report"),
+        sequence_continuity_report=document.get("sequence_continuity_report"),
         detection_to_shot=document.get("detection_to_shot"),
         clip_to_shot=document.get("clip_to_shot")
     )
