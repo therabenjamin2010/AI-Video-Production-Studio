@@ -43,6 +43,9 @@ def _correction_for(code: str, sequence: dict[str, Any] | None) -> dict[str, Any
         return {"issue": code, "evidence": issues,
                 "suggested_action": "Review the flagged interval for an unintended freeze. Compare against the intended action and camera movement before deciding whether motion generation needs correction.",
                 "preserve": ["intentional stillness", "character identity and appearance", "shot duration and framing"]}
+    if code == "face_appearance_requires_review":
+        return {"issue": code, "suggested_action": "Inspect the face-analysis evidence and compare the candidate against the approved character reference. A low-confidence or missing face is not proof of an identity mismatch; correct only after a reviewer confirms a visual defect.",
+                "preserve": ["approved character identity reference", "hairstyle and wardrobe", "pose, framing and lighting"]}
     if code == "face_appearance_mismatch":
         return {"issue": code, "suggested_action": "Compare the flagged face crop with the approved character reference. Correct only the face appearance while retaining hairstyle, wardrobe, pose, framing and all approved references.",
                 "preserve": ["approved character identity reference", "hairstyle and wardrobe", "pose, framing and lighting"]}
@@ -105,7 +108,14 @@ def build_shot_correction_plan(review_package: dict[str, Any],
     character_by_shot = _report_index(character_review_report, ("shots",), "character review")
     visual_by_asset = _report_index(visual_consistency_report, ("assets",), "visual consistency")
     face_by_asset = _report_index(face_report, ("results",), "face")
-    region_by_asset = _report_index(region_report, ("results",), "region")
+    region_by_asset: dict[str, list[dict[str, Any]]] = {}
+    if region_report is not None:
+        if not isinstance(region_report.get("results"), list):
+            raise ValueError("region report must contain results")
+        for record in region_report["results"]:
+            if not isinstance(record, dict) or not record.get("asset_id"):
+                raise ValueError("each region result needs asset_id")
+            region_by_asset.setdefault(str(record["asset_id"]), []).append(record)
     temporal_by_asset = _report_index(temporal_report, ("results",), "temporal")
     video_by_asset = _report_index(video_report, ("assets", "results"), "video")
     plans = []
@@ -127,7 +137,8 @@ def build_shot_correction_plan(review_package: dict[str, Any],
         add_evidence("character_review", character_by_shot.get(str(shot_id)) if shot_id else None)
         add_evidence("visual_consistency", visual_by_asset.get(str(item.get("asset_id"))))
         add_evidence("face", face_by_asset.get(str(item.get("asset_id"))))
-        add_evidence("region", region_by_asset.get(str(item.get("asset_id"))))
+        for region_evidence in region_by_asset.get(str(item.get("asset_id")), []):
+            add_evidence("region", region_evidence)
         add_evidence("temporal", temporal_by_asset.get(str(item.get("asset_id"))))
         add_evidence("video", video_by_asset.get(str(item.get("asset_id"))))
         temporal_record = temporal_by_asset.get(str(item.get("asset_id")))
@@ -137,9 +148,20 @@ def build_shot_correction_plan(review_package: dict[str, Any],
         face_record = face_by_asset.get(str(item.get("asset_id")))
         if face_record and face_record.get("status") == "review":
             evidence_codes.append("face_appearance_mismatch")
-        region_record = region_by_asset.get(str(item.get("asset_id")))
-        if region_record and region_record.get("status") == "review" and region_record.get("reason") == "region_appearance_mismatch":
-            evidence_codes.append("region_appearance_mismatch")
+        region_records = region_by_asset.get(str(item.get("asset_id")), [])
+        if any(x.get("status") == "review" for x in region_records):
+            evidence_codes.append("region_appearance_requires_review")
+        if face_record and face_record.get("status") == "review":
+            if any(x.get("status") == "review" for x in face_record.get("faces", [])):
+                evidence_codes.append("face_appearance_mismatch")
+            else:
+                evidence_codes.append("face_appearance_requires_review")
+        character_record = character_by_shot.get(str(shot_id)) if shot_id else None
+        if character_record:
+            codes.extend(character_record.get("reason_codes") or [])
+        visual_record = visual_by_asset.get(str(item.get("asset_id")))
+        if visual_record:
+            codes.extend(visual_record.get("reason_codes") or [])
         if "abrupt_visual_change_suspected" in temporal_codes:
             evidence_codes.append("abrupt_visual_change_suspected")
         if "low_visual_change_stretch" in temporal_codes:
