@@ -118,8 +118,8 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertEqual(keyframe[keyframe.index("--width") + 1], "576")
         self.assertEqual(keyframe[keyframe.index("--height") + 1], "1024")
         self.assertLess(int(video[video.index("--width") + 1]), int(video[video.index("--height") + 1]))
-        self.assertEqual(assembly[assembly.index("--width") + 1], "608")
-        self.assertEqual(assembly[assembly.index("--height") + 1], "1080")
+        self.assertEqual(assembly[assembly.index("--width") + 1], "1080")
+        self.assertEqual(assembly[assembly.index("--height") + 1], "1920")
 
     def test_invalid_backend_rejected(self):
         with self.assertRaises(ValueError):
