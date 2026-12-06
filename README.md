@@ -229,3 +229,24 @@ python -m audio.generative build/sound_design_plan.json \
 For offline pipeline tests, use `--backend mock`. MOSS-SoundEffect v2 is Apache-2.0 and generates effects/ambience up to 30 seconds. It is a large model (about 11 GB of weights) and needs a capable local GPU for practical inference.
 
 **Background music:** ACE-Step 1.5 (MIT) is integrated through its local asynchronous REST API. Start the official ACE-Step server, then add `--music-backend acestep --acestep-server http://127.0.0.1:8001` to the generation command. It creates instrumental scene scores and saves the returned audio locally. See [Generative Audio](docs/GENERATIVE_AUDIO.md) for both model installations and full command options.
+
+
+## Shot-level visual production engine
+
+The next stage converts every storyboard shot into a reproducible video-generation job. It carries the project, scene and shot IDs; cinematic prompt; negative prompt; duration; resolution; FPS; computed frame count; seed; and continuity/reference IDs. Camera framing, angle and movement are appended to the prompt. A reference map can associate character IDs with approved images placed in ComfyUI's input folder.
+
+Validate the complete shot queue offline:
+
+```bash
+python -m generation.video_runner build/storyboard/shots.json --backend mock --output build/video_manifest.json
+```
+
+For real generation, export a ComfyUI API workflow for the video model/custom nodes you have installed, wrap it with explicit input bindings, and run:
+
+```bash
+python -m generation.video_runner build/storyboard/shots.json \
+  --backend comfyui-workflow --workflow-template my-video-workflow.json \
+  --server http://127.0.0.1:8188 --output build/video_manifest.json
+```
+
+See [Shot-level Video Generation](docs/VIDEO_GENERATION.md) and [Video Job Schema](schemas/video-generation-job.schema.json). A generic workflow-template adapter is used because Wan, LTX-Video, HunyuanVideo and other ComfyUI video graphs have different node inputs; no single hard-coded graph is falsely presented as universal. The adapter records returned media metadata but does not yet download assets into the project library or assemble the final film.
