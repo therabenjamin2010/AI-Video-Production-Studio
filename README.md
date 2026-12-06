@@ -64,3 +64,12 @@ python -m unittest discover -s tests -v
 
 
 Parser fix: slugline time-of-day detection normalizes the time suffix before classification; the CI suite runs on each push to `main`.
+
+
+## Automated character voice matching
+
+Character-specific voice matching is a required pipeline stage, not an optional post-production feature. See [Character Voice Workflow](docs/VOICE_WORKFLOW.md) and [Voice Profile Schema](schemas/voice-profile.schema.json).
+
+Each speaking character gets a persistent approved synthetic voice profile. The planned workflow creates voice briefs, auditions voices, checks cast distinctiveness, locks a voice ID and synthesis settings, reuses them across scenes, generates dialogue audio line by line, and checks timing, pronunciation, emotion, completeness, and cross-scene consistency. Original synthetic voices are the default; real-person voice references require appropriate permission and rights.
+
+The profile schema and workflow specification are committed. TTS model integration and automated voice audition/matching are not yet implemented.
