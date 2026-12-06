@@ -122,7 +122,7 @@ def main() -> None:
     asset_map = json.loads(args.asset_map.read_text(encoding="utf-8")) if args.asset_map else None
     result = build_film_continuity_input(expected, reviewed, asset_map)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Prepared {len(result['shots'])} shots for film continuity audit; "
           f"{result['unassigned_detection_count']} detection(s) remain unassigned.")
 
