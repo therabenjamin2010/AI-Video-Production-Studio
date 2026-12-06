@@ -262,3 +262,18 @@ python -m generation.shot_image_runner build/storyboard/shots.json \
 ```
 
 Switch `--backend mock` to `--backend comfyui` and provide `--checkpoint` and `--server` for actual local image inference. See [Shot-level Video Generation](docs/VIDEO_GENERATION.md).
+
+
+## Automated film assembly and subtitles
+
+The first automated film assembly stage is available in `production/assembly.py`. It validates that every storyboard shot has a successfully generated video clip, normalizes clips to a common resolution and frame rate, concatenates them in screenplay order, and optionally muxes the finished dialogue/music/SFX mix plus selectable SRT subtitles into an H.264/AAC MP4.
+
+See [Film Assembly](docs/FILM_ASSEMBLY.md). Example:
+
+```bash
+python -m production.assembly build/storyboard/shots.json build/video_manifest.json \\
+  --audio build/final_audio.wav --timeline build/audio_timeline.json \\
+  --output build/final_film.mp4
+```
+
+This first renderer uses straight cuts and does not yet perform advanced transitions, color grading, optical-flow interpolation or automatic lip-sync correction. Real FFmpeg rendering requires completed video assets and a local FFmpeg installation; simulated test results are rejected.
