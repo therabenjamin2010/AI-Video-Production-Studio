@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock
 
 from generation.comfyui import ComfyUIImageAdapter, ComfyUIError, build_comfyui_workflow
 from generation.image import ImageGenerationRequest
@@ -27,7 +27,7 @@ class ComfyUITests(unittest.TestCase):
 
     def test_submits_and_returns_image_metadata(self):
         adapter = ComfyUIImageAdapter(checkpoint="test-model.safetensors", timeout=2, poll_interval=0.01)
-        adapter._request = unittest.mock.Mock(side_effect=[
+        adapter._request = Mock(side_effect=[
             {"prompt_id": "prompt-abc"},
             {"prompt-abc": {"outputs": {"7": {"images": [
                 {"filename": "mara.png", "subfolder": "ai_video_studio", "type": "output"}
