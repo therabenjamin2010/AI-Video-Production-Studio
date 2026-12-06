@@ -36,6 +36,18 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertTrue((self.root / "build/studio-workflow.json").is_file())
         self.assertEqual(project_status(self.root)["project"]["title"], "UI Test Film")
 
+    def test_custom_aspect_ratio_is_saved_and_validated(self):
+        payload = self.payload()
+        payload["config"].update({"aspect_ratio": "custom", "aspect_width": 1080, "aspect_height": 1920})
+        save_project(self.root, payload)
+        saved = json.loads((self.root / "studio-project.json").read_text())
+        self.assertEqual(saved["aspect_ratio"], "custom")
+        self.assertEqual(saved["aspect_width"], 1080)
+        with self.assertRaisesRegex(ValueError, "custom aspect ratio"):
+            bad = self.payload()
+            bad["config"].update({"aspect_ratio": "custom", "aspect_width": 10, "aspect_height": 1920})
+            save_project(self.root, bad)
+
     def test_missing_screenplay_is_rejected(self):
         payload = self.payload()
         payload.pop("screenplay_text")
