@@ -21,8 +21,12 @@ def _hash(path):
         for chunk in iter(lambda:f.read(1024*1024), b""): h.update(chunk)
     return h.hexdigest()
 
-def _paths(root, project_id):
+def _paths(root, project_id, revision_id=None):
     folder=f"build/scene-to-shot/{project_id}"
+    if revision_id is not None:
+        if not isinstance(revision_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", revision_id):
+            raise ValueError("revision_id must be a safe identifier")
+        folder += f"/assembly-revisions/{revision_id}"
     return (_inside(root, folder+"/assembly-plan.json"),
             _inside(root, folder+"/final_film.mp4"),
             _inside(root, folder+"/assembly-quality-report.json"),
@@ -48,9 +52,9 @@ def _subtitle_cues(path):
             "text":" ".join(x.strip() for x in text_lines if x.strip())})
     return cues
 
-def build_review_workspace(root, project_id):
+def build_review_workspace(root, project_id, revision_id=None):
     root=Path(root).resolve(); project_id=_safe_id(project_id)
-    plan_path, film, qc, review=_paths(root, project_id)
+    plan_path, film, qc, review=_paths(root, project_id, revision_id)
     if not plan_path.is_file() or not film.is_file() or not qc.is_file():
         raise ValueError("rendered film, assembly plan and post-render quality report are required")
     plan=json.loads(plan_path.read_text(encoding="utf-8")); quality=json.loads(qc.read_text(encoding="utf-8"))
@@ -70,20 +74,20 @@ def build_review_workspace(root, project_id):
     events=[{"event_id":e.get("event_id"),"kind":e.get("kind"),"character_id":e.get("character_id"),
         "text":e.get("text"),"start_seconds":e.get("start_seconds"),"end_seconds":e.get("end_seconds"),
         "audio_file":e.get("audio_file")} for e in timeline.get("events",[])]
-    return {"project_id":project_id,"film_file":str(film.relative_to(root)),
+    return {"project_id":project_id,"revision_id":revision_id,"film_file":str(film.relative_to(root)),
         "film_url":"/api/media?path="+__import__("urllib.parse",fromlist=["quote"]).quote(str(film.relative_to(root)),safe=""),
         "duration_seconds":plan.get("duration_seconds"),"canvas":plan.get("canvas"),
         "shots":shots,"audio_events":events,"subtitle_cues":subtitles,"continuity":quality.get("continuity"),"quality_issues":quality.get("issues",[]),"quality":quality,
         "review":json.loads(review.read_text(encoding="utf-8")) if review.is_file() else None,
         "review_required":True}
 
-def save_final_film_review(root, project_id, reviewer, reviews, overall_notes=''):
+def save_final_film_review(root, project_id, reviewer, reviews, overall_notes='', revision_id=None):
     root=Path(root).resolve(); project_id=_safe_id(project_id)
     if not isinstance(reviewer,str) or not reviewer.strip(): raise ValueError("a named human reviewer is required")
     if not isinstance(reviews,list): raise ValueError("reviews must be a list")
     if not isinstance(overall_notes,str) or len(overall_notes)>8000: raise ValueError("overall_notes must be text up to 8000 characters")
-    plan_path, film, qc, report_path=_paths(root,project_id)
-    workspace=build_review_workspace(root,project_id)
+    plan_path, film, qc, report_path=_paths(root,project_id,revision_id)
+    workspace=build_review_workspace(root,project_id,revision_id)
     shot_ids=[s["shot_id"] for s in workspace["shots"]]
     normalized={}
     for item in reviews:
@@ -110,7 +114,7 @@ def save_final_film_review(root, project_id, reviewer, reviews, overall_notes=''
     if missing: raise ValueError("every shot must be reviewed; missing: "+", ".join(missing))
     rejected=[sid for sid,item in normalized.items() if item["decision"]!="approved"]
     status="needs_correction" if rejected else "approved"
-    report={"schema_version":"1.0.0","project_id":project_id,"status":status,
+    report={"schema_version":"1.0.0","project_id":project_id,"revision_id":revision_id,"status":status,
         "reviewer":reviewer.strip(),"reviewed_at":datetime.now(timezone.utc).isoformat(),
         "overall_notes":overall_notes.strip(),
         "film_file":str(film.relative_to(root)),"film_sha256":_hash(film),
@@ -125,9 +129,9 @@ def save_final_film_review(root, project_id, reviewer, reviews, overall_notes=''
         "shot_count":len(shot_ids),"approved_shot_count":report["approved_shot_count"],
         "blockers":report["blockers"],"message":"Final film review saved. "+("Review corrections before release." if rejected else "All shots have been signed off by the named reviewer.")}
 
-def validate_final_film_review(root, project_id):
+def validate_final_film_review(root, project_id, revision_id=None):
     root=Path(root).resolve(); project_id=_safe_id(project_id)
-    plan,film,qc,review=_paths(root,project_id)
+    plan,film,qc,review=_paths(root,project_id,revision_id)
     if not review.is_file(): return {"ready":False,"blocker":"final_film_review_missing"}
     try: data=json.loads(review.read_text(encoding="utf-8"))
     except (OSError,json.JSONDecodeError): return {"ready":False,"blocker":"final_film_review_invalid"}
@@ -139,7 +143,7 @@ def validate_final_film_review(root, project_id):
         plan_data=json.loads(plan.read_text(encoding="utf-8"))
         expected=[x.get("shot_id") for x in plan_data.get("segments",[])]
         shot_reviews=data.get("shots")
-        if (data.get("project_id")!=project_id or not expected or not isinstance(shot_reviews,list)
+        if (data.get("project_id")!=project_id or data.get("revision_id")!=revision_id or not expected or not isinstance(shot_reviews,list)
                 or data.get("shot_count")!=len(expected) or data.get("approved_shot_count")!=len(expected)
                 or [x.get("shot_id") for x in shot_reviews if isinstance(x,dict)]!=expected
                 or any(not isinstance(x,dict) or x.get("decision")!="approved" for x in shot_reviews)
