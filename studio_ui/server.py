@@ -152,6 +152,54 @@ def execute_media_correction(root: Path, approval_file: str, ffmpeg: str = "ffmp
 
 
 
+
+def prepare_image_correction_approval(root: Path, asset_id: str, reviewer: str,
+                                      notes: str = "",
+                                      plan_path: str = "build/shot_correction_plan.json",
+                                      review_path: str = "build/visual_review_package.json") -> dict[str, Any]:
+    """Bridge a reviewed image-keyframe correction into the existing retry-limited approval."""
+    from quality.correction_router import route_correction
+    from quality.controlled_regeneration import prepare_regeneration
+    root = root.resolve()
+    def safe(value: str) -> Path:
+        path = (root / value).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError("correction path escapes the studio directory")
+        return path
+    plan_file, review_file = safe(plan_path), safe(review_path)
+    if not plan_file.is_file() or not review_file.is_file():
+        raise ValueError("build a shot correction plan from the current visual review first")
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+    review = json.loads(review_file.read_text(encoding="utf-8"))
+    if plan.get("automatic_generation_performed") is not False or plan.get("automatic_prompt_rewrite_performed") is not False:
+        raise ValueError("correction plan failed the no-automatic-generation and no-automatic-rewrite safety checks")
+    draft = next((x for x in plan.get("corrections", []) if x.get("asset_id") == asset_id), None)
+    if not draft:
+        raise ValueError("no correction brief exists for this asset")
+    route = draft.get("correction_route") or route_correction(draft.get("corrections", []), draft.get("diagnostic_evidence", []))
+    if route.get("action") != "image_keyframe_regeneration_candidate":
+        raise ValueError("asset is not routed to image keyframe regeneration")
+    queued = next((x for x in review.get("regeneration_queue", []) if x.get("asset_id") == asset_id), None)
+    if not queued or not isinstance(queued.get("regeneration_request"), dict):
+        raise ValueError("original image generation request is unavailable")
+    approved_file = safe("build/approved_shot_corrections.json")
+    if not approved_file.is_file():
+        raise ValueError("approve the revised shot prompt before preparing image regeneration")
+    approved_doc = json.loads(approved_file.read_text(encoding="utf-8"))
+    if approved_doc.get("automatic_generation_performed") is not False:
+        raise ValueError("approved correction file failed the human-gated safety check")
+    approved = next((x for x in approved_doc.get("approved_corrections", [])
+                     if isinstance(x, dict) and x.get("approval", {}).get("asset_id") == asset_id), None)
+    if not approved or approved.get("execution_status") != "approved_not_executed":
+        raise ValueError("a current, unused human-approved prompt correction is required")
+    if approved.get("original_request") != queued["regeneration_request"]:
+        raise ValueError("approved correction no longer matches the original image request")
+    result = prepare_regeneration(root, asset_id, reviewer, notes, review_path=review_path)
+    result["route"] = "image_keyframe_regeneration_candidate"
+    result["message"] = "Human-approved image retry safely prepared with the original settings locked. No image generation has been executed."
+    return result
+
+
 def prepare_video_correction_approval(root: Path, asset_id: str, reviewer: str,
                                       approval_id: str, approved_keyframe_file: str,
                                       workflow_template_file: str,
@@ -405,6 +453,9 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/media-correction/execute":
                     result = execute_media_correction(root, str(body.get("approval_file", "")),
                                                        str(body.get("ffmpeg", "ffmpeg")))
+                elif route == "/api/image-correction/prepare":
+                    result = prepare_image_correction_approval(root, str(body.get("asset_id", "")),
+                        str(body.get("reviewer", "")), str(body.get("notes", "")))
                 elif route == "/api/video-correction/prepare":
                     result = prepare_video_correction_approval(root, str(body.get("asset_id", "")),
                         str(body.get("reviewer", "")), str(body.get("approval_id", "")),
