@@ -192,8 +192,15 @@ def prepare_image_correction_approval(root: Path, asset_id: str, reviewer: str,
                      if isinstance(x, dict) and x.get("approval", {}).get("asset_id") == asset_id), None)
     if not approved or approved.get("execution_status") != "approved_not_executed":
         raise ValueError("a current, unused human-approved prompt correction is required")
+    approval_record = approved.get("approval", {})
+    if approval_record.get("approved") is not True or not str(approval_record.get("reviewer", "")).strip():
+        raise ValueError("image correction approval must include explicit approval and a named reviewer")
+    if not isinstance(approved.get("revised_prompt"), str) or not approved["revised_prompt"].strip():
+        raise ValueError("approved revised image prompt is missing")
     if approved.get("original_request") != queued["regeneration_request"]:
         raise ValueError("approved correction no longer matches the original image request")
+    if draft.get("original_prompt") != queued["regeneration_request"].get("prompt"):
+        raise ValueError("correction plan no longer matches the original image prompt; rebuild the plan")
     result = prepare_regeneration(root, asset_id, reviewer, notes, review_path=review_path)
     result["route"] = "image_keyframe_regeneration_candidate"
     result["message"] = "Human-approved image retry safely prepared with the original settings locked. No image generation has been executed."
