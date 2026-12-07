@@ -52,6 +52,28 @@ class OrchestratorTests(unittest.TestCase):
             (root / "approvals/approved.json").write_text('{"approved":true}')
             self.assertEqual(assess_stages(config, root)[0]["status"], "completed")
 
+    def test_approval_gate_requires_valid_json_approved_true(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "approvals").mkdir()
+            approval = root / "approvals" / "gate.json"
+            config = {"stages": [{"id": "gate", "approval_file": "approvals/gate.json"}]}
+            for content in ("", "not-json", '{"approved": false}', '{"status": "approved"}'):
+                approval.write_text(content)
+                self.assertEqual(assess_stages(config, root)[0]["status"], "awaiting_approval")
+            approval.write_text('{"approved": true}')
+            self.assertEqual(assess_stages(config, root)[0]["status"], "completed")
+
+    def test_load_config_rejects_paths_outside_project_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config_path = root / "workflow.json"
+            config_path.write_text(json.dumps({"stages": [
+                {"id": "unsafe", "inputs": ["../outside.txt"], "command": ["python", "-V"]}
+            ]}))
+            with self.assertRaisesRegex(ValueError, "escapes the project root"):
+                load_config(config_path)
+
     def test_rejects_unknown_dependency_and_cycle(self):
         with self.assertRaisesRegex(ValueError, "unknown dependencies"):
             config = {"stages": [{"id": "a", "depends_on": ["missing"]}]}
