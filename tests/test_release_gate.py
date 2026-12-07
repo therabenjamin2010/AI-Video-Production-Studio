@@ -103,6 +103,29 @@ class FinalReleaseGateTests(unittest.TestCase):
         self.assertFalse(result["ready"])
         self.assertTrue(any("delivery_asset_path_invalid" in x for x in result["blockers"]))
 
+    def test_scene_assembly_quality_must_pass_when_scene_film_exists(self):
+        film_dir = self.root / "build/scene-to-shot/film"
+        film_dir.mkdir(parents=True)
+        (film_dir / "final_film.mp4").write_bytes(b"assembled")
+        report = film_dir / "assembly-quality-report.json"
+        report.write_text(json.dumps({"status": "review_required"}))
+        result = evaluate_release_readiness(self.root)
+        self.assertFalse(result["ready"])
+        self.assertIn("assembly_quality_not_passed", result["blockers"])
+        report.write_text(json.dumps({"status": "passed"}))
+        self.assertTrue(evaluate_release_readiness(self.root)["ready"])
+
+    def test_assembly_quality_report_is_hash_bound_to_release_approval(self):
+        film_dir = self.root / "build/scene-to-shot/film"
+        film_dir.mkdir(parents=True)
+        (film_dir / "final_film.mp4").write_bytes(b"assembled")
+        report = film_dir / "assembly-quality-report.json"
+        report.write_text(json.dumps({"status": "passed"}))
+        prepared = prepare_release_approval(self.root, "Director", "assembly-qc-tamper")
+        report.write_text(json.dumps({"status": "passed", "reviewed_again": True}))
+        with self.assertRaisesRegex(ValueError, "changed after approval"):
+            confirm_release(self.root, prepared["approval_file"], "Director")
+
     def test_manifest_review_status_blocks_warnings(self):
         self.manifest["release_status"] = "review"
         self.manifest["issues"] = [{"severity": "warning", "code": "license_metadata_missing"}]
