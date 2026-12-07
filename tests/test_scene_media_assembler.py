@@ -89,7 +89,6 @@ class SceneMediaAssemblerTests(unittest.TestCase):
             render_approved_assembly(self.root, "assembly-film", approval["approval_file"], "Reviewer")
 
     @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
-    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
     def test_builds_dialogue_timeline_and_mixes_only_after_approval(self, probe):
         scene = self.package["scenes"][0]
         block = scene["dialogue_blocks"][0]
@@ -122,7 +121,7 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         self.assertEqual(rendered["status"], "rendered")
         self.assertTrue((self.root / "build/scene-to-shot/assembly-film/final_film.srt").is_file())
 
-    def test_plan_only_does_not_call_ffmpeg(self, probe):
+    def test_plan_only_does_not_call_ffmpeg(self):
         with patch("production.scene_media_assembler.subprocess.run") as run:
             result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
         run.assert_not_called()
