@@ -25,6 +25,7 @@ from quality.available_diagnostics import run_available_diagnostics
 from quality.video_regeneration_executor import execute_approved_video_regeneration
 from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
 from production.delivery_controller import run_delivery_controller
+from production.resources import load_resource_config, save_resource_config, run_resource_scan
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -622,6 +623,12 @@ def make_handler(root: Path, token: str):
                 self._send(200, delivery_controller_snapshot(root))
             elif route == "/api/delivery-config":
                 self._send(200, load_delivery_config(root))
+            elif route == "/api/resources/config":
+                self._send(200, load_resource_config(root))
+            elif route == "/api/resources":
+                report_path = _safe_relative(root, "build/resource-inventory.json")
+                report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
+                self._send(200, {"status": "available" if report else "not_scanned", "report": report})
             elif route == "/api/release-gate":
                 self._send(200, evaluate_release_readiness(root))
             elif route == "/api/media":
@@ -696,6 +703,10 @@ def make_handler(root: Path, token: str):
                         str(body.get("decision", "")), str(body.get("notes", "")))
                 elif route == "/api/delivery-config":
                     result = save_delivery_config(root, body)
+                elif route == "/api/resources/config":
+                    result = save_resource_config(root, body)
+                elif route == "/api/resources/scan":
+                    result = {"status": "completed", "report": run_resource_scan(root)}
                 elif route == "/api/delivery/run":
                     result = delivery_controller_snapshot(root, run=True,
                         config_file=str(body.get("config_file", "build/delivery-controller.json")),
