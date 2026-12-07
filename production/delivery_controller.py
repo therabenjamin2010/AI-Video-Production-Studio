@@ -128,7 +128,7 @@ def run_delivery_controller(config_file: str | Path = "examples/delivery-control
             if not subtitle_source.is_file():
                 raise FileNotFoundError(f"subtitle source not found: {subtitle_source_value}")
             subtitle_check = inspect_srt(subtitle_source)
-            if subtitle_check.get("status") != "passed":
+            if subtitle_check.get("status") != "inspected":
                 raise ValueError("subtitle source failed structural QC: " +
                                  json.dumps(subtitle_check.get("issues", [])))
             subtitle_output = _safe(root, str(subtitle_cfg.get("output_file", "build/final_film.srt")))
