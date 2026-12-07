@@ -502,3 +502,8 @@ The resource manager can compare an API-format video workflow's exact model-sele
 ### Hardware-aware video workflow settings
 
 The local resource manager can recommend conservative video dimensions, FPS, duration and frame count using the latest detected system RAM/NVIDIA VRAM and the selected workflow's aspect ratio. The dashboard can copy the recommendation into editable builder fields, but never changes a saved workflow automatically. These are generic heuristics—not model memory estimates or runtime guarantees—and must be followed by a local inference smoke test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
+
+
+## Integrated pre-generation readiness gate
+
+The local resource manager now combines ComfyUI workflow validation, exact model-selector matching, hardware recommendations and video smoke-test evidence in one inspection-only readiness assessment. It distinguishes blocked, review-required, ready-for-smoke-test and smoke-test-passed states. Smoke-test evidence is tied to the exact workflow-template SHA-256 so edits invalidate prior success. The assessment never starts generation or changes a workflow. See [Local Model and Hardware Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
