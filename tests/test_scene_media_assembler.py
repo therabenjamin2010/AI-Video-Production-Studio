@@ -6,6 +6,7 @@ from unittest.mock import patch, Mock
 
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
 from production.scene_media_assembler import build_scene_assembly_plan, prepare_assembly_approval, render_approved_assembly
+from audio.timeline import _dialogue_id
 
 SCRIPT = """Title: Assembly Test
 
@@ -92,7 +93,7 @@ class SceneMediaAssemblerTests(unittest.TestCase):
     def test_builds_dialogue_timeline_and_mixes_only_after_approval(self, probe):
         scene = self.package["scenes"][0]
         block = scene["dialogue_blocks"][0]
-        dialogue_id = scene["scene_id"].lower().replace(" ", "-") + "-" + block["character_id"].lower().replace(" ", "-") + "-001"
+        dialogue_id = _dialogue_id(scene["scene_id"], block["character_id"], 1)
         wav = self.root / "build/dialogue_audio/line.wav"
         wav.parent.mkdir(parents=True)
         wav.write_bytes(b"wav")
