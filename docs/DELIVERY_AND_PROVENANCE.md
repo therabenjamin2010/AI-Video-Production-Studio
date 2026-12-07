@@ -78,3 +78,32 @@ The gate blocks if the manifest is absent or not clean, required roles or files 
 The studio dashboard's **Final release approval gate** exposes the same checks. A named reviewer first prepares a uniquely identified approval, then separately confirms it. The approval is bound to SHA-256 hashes of both the delivery manifest and QC report. Confirmation rechecks readiness and both hashes, requires the same reviewer, and consumes the approval by moving it into `approvals/releases/consumed/` before writing `build/release_record.json`. A consumed approval cannot be replayed. Any manifest/QC change requires a fresh review and approval.
 
 A successful record means only **human_approved_ready**. It is an auditable local decision, not an upload, distribution, platform publish, legal clearance or guarantee of creative quality. The studio does not publish the film through this gate.
+
+
+## Coordinated production delivery controller
+
+The controller runs the final packaging stages in a single ordered workflow and saves a stage-by-stage report at `build/delivery_controller_report.json`. Start from the example configuration:
+
+```bash
+cp examples/delivery-controller.template.json build/delivery-controller.json
+```
+
+Edit the copied JSON for the current project:
+- Set `project.project_id` and the exact `required_roles` for the deliverables this film must contain.
+- Confirm `master_file` points to the reviewed master.
+- Choose any combination of landscape, vertical and square export profiles; `pad` preserves the full frame while `crop` requires additional visual review.
+- Set `audio.timeline_file` to the final audio timeline JSON to render a synchronized WAV mix. Leave it null only if audio is already embedded in the master and a separate mix is not required.
+- Set `subtitles.source_file` to a structurally valid SRT to package it at the requested output path.
+- Fill in truthful license/source/model metadata for each creative asset role. Blank license metadata creates a review warning and prevents release readiness. Do not claim a license that has not been verified.
+- Use `additional_assets` for posters, project files or other deliverables outside the standard inventory.
+
+Run a no-render plan first, then execute:
+
+```bash
+python -m production.delivery_controller --config build/delivery-controller.json --base-dir . --plan-only
+python -m production.delivery_controller --config build/delivery-controller.json --base-dir .
+```
+
+The controller validates the master, renders selected aspect-ratio derivatives, mixes configured audio with strict missing-asset checks, validates and packages subtitles, writes provenance hashes, builds the delivery manifest, runs role-aware technical QC, refreshes the manifest to hash the final QC report, and evaluates release readiness. It stops on a failed packaging stage and writes the report for diagnosis. The dashboard exposes the same operation under **Complete production delivery controller**; configure the path to the copied JSON file before running.
+
+The controller does not create missing dialogue, music, SFX or subtitles, and does not guess licensing metadata. If a stage is not configured, it is skipped; if its role remains required, the release gate will remain blocked. A successful result is only `ready_for_human_approval`: the reviewer must still watch the film and separately use the one-use release approval gate. No automatic approval, upload or publishing occurs.
