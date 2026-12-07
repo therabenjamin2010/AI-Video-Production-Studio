@@ -57,9 +57,11 @@ def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any]
         if not candidate.is_relative_to(root):
             raise ValueError("audio path escapes project root")
         audio = inspect_audio(candidate, ffprobe, ffmpeg)
-        if audio.get("status") in {"failed", "not_inspected"}:
+        if audio.get("status") in {"failed", "not_inspected", "review"}:
             issues.extend({"code": "audio_" + x.get("code", "qc_issue"),
                            "severity": x.get("severity", "warning")} for x in audio.get("issues", []))
+        if not video.get("audio_stream_present"):
+            issues.append({"code": "assembled_audio_stream_missing", "severity": "error"})
     subtitles = None
     subtitle_path = plan.get("subtitle_file")
     if subtitle_path:
@@ -67,9 +69,10 @@ def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any]
         if not candidate.is_relative_to(root):
             raise ValueError("subtitle path escapes project root")
         subtitles = inspect_srt(candidate)
-        if subtitles.get("status") == "failed":
+        if subtitles.get("status") in {"failed", "review"}:
             issues.extend({"code": "subtitle_" + x.get("code", "qc_issue"),
-                           "severity": x.get("severity", "error")} for x in subtitles.get("issues", []))
+                           "severity": x.get("severity", "error" if subtitles.get("status") == "failed" else "warning")}
+                          for x in subtitles.get("issues", []))
     continuity = None
     if continuity_observations_file:
         observation_path = (root / continuity_observations_file).resolve()
