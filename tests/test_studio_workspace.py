@@ -115,5 +115,22 @@ class WorkspaceTests(unittest.TestCase):
             resolve_media(self.root, "notes.txt")
 
 
+    def test_regenerated_video_is_added_as_pending_review_asset(self):
+        from studio_ui.workspace import build_workspace
+        (self.root / "build").mkdir(exist_ok=True)
+        clip = self.root / "build/retry.mp4"
+        clip.write_bytes(b"fake clip")
+        (self.root / "build/video_regeneration_results.json").write_text(json.dumps({
+            "results": [{"approval_id": "approval-1", "job_id": "retry-video-1",
+                "shot_id": "shot-1", "local_path": str(clip),
+                "human_review_status": "pending", "execution_status": "executed_pending_human_review",
+                "technical_qc": {"status": "inspected"}}]}))
+        workspace = build_workspace(self.root)
+        asset = next(x for x in workspace["assets"] if x["asset_id"] == "approval-1")
+        self.assertEqual(asset["kind"], "video")
+        self.assertEqual(asset["status"], "pending_human_review")
+        self.assertTrue(asset["review_required"])
+
+
 if __name__ == "__main__":
     unittest.main()
