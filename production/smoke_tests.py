@@ -387,6 +387,6 @@ def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_tem
                 ).hexdigest()[:12] + ".json"
                 (project / OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
                 (project / OUTPUT_DIR / report_name).write_text(
-                    json.dumps(failure, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+                    json.dumps(failure, indent=2, ensure_ascii=False), encoding="utf-8"
                 )
         raise
