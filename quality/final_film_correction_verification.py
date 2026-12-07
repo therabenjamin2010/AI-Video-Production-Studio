@@ -153,6 +153,9 @@ def record_final_film_correction_decisions(root, project_id, reviewer, decisions
   candidate=by_job.get(job_id)
   if not candidate or candidate.get("verification_status")!="review_required":
    raise ValueError("only technically valid candidates awaiting human review can be decided")
+  candidate_path=_safe(root,candidate["output_file"])
+  if not candidate_path.is_file() or _hash(candidate_path)!=candidate.get("output_sha256"):
+   raise ValueError("candidate output changed after verification; rerun verification")
   notes=item.get("notes","")
   if not isinstance(notes,str) or len(notes)>4000: raise ValueError("decision notes must be text up to 4000 characters")
   normalized.append({"job_id":job_id,"shot_id":candidate["shot_id"],"decision":decision,
