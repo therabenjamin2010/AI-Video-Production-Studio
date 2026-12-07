@@ -27,3 +27,16 @@ All asset paths are resolved against `--base-dir` and must remain inside that pr
 Set `project.required_roles` to the deliverable roles required by this production. The manifest blocks release if any required role has no existing in-project file. A role is considered present only when its referenced file exists; a missing file cannot satisfy a required role. The summary reports the required-role count and missing roles.
 
 The example shows a comprehensive release profile: master, landscape/vertical/square exports, final audio mix, subtitles, provenance record and QC report. Adjust the list when a production intentionally omits a deliverable (for example, a dialogue-free film may not need subtitles). This is a completeness gate, not a media-content validator: file hashes do not prove that a video has the correct aspect ratio, that audio is actually mixed into the master, or that subtitles are synchronized. Those checks must be supplied by the relevant media QC stages and human review.
+
+
+### Automatic conventional inventory
+
+To avoid hand-writing the eight standard inventory entries, run:
+
+```bash
+python -m production.delivery examples/delivery-manifest.template.json --base-dir . --standard-inventory
+```
+
+The standard inventory checks these conventional paths: `build/final_film.mp4`, three files under `build/exports/`, `build/final_audio.wav`, `build/final_film.srt`, `build/provenance.json` and `build/qc_report.json`. Missing files remain in the inventory and block a release when their roles are required. If your workflow uses different output paths, use the JSON inventory instead and set the matching role names.
+
+The audio mixer now also verifies that FFmpeg actually created a non-empty mix and records its byte size. A zero exit code alone is not accepted as proof of a usable audio deliverable.
