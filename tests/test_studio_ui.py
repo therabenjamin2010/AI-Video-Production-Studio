@@ -159,5 +159,50 @@ class StudioUiServiceTests(unittest.TestCase):
             create_video_regeneration_approval(self.root, payload)
 
 
+    def test_routed_video_correction_prepares_locked_one_use_approval(self):
+        from studio_ui.server import prepare_video_correction_approval
+        (self.root / "build").mkdir()
+        (self.root / "refs").mkdir()
+        (self.root / "refs/approved.png").write_bytes(b"approved keyframe")
+        (self.root / "workflows").mkdir()
+        (self.root / "workflows/video.json").write_text(json.dumps({
+            "workflow": {"1": {"inputs": {"text": "placeholder"}}},
+            "bindings": {"prompt": "1.inputs.text"}}))
+        original = {"job_id": "job-1", "project_id": "film", "scene_id": "scene-1",
+            "shot_id": "shot-1", "prompt": "original motion", "negative_prompt": "flicker",
+            "duration_seconds": 4, "width": 832, "height": 480, "fps": 24, "seed": 77,
+            "reference_asset_ids": ["hero"], "reference_strength": 0.8}
+        (self.root / "build/visual_review_package.json").write_text(json.dumps({
+            "regeneration_queue": [{"asset_id": "asset-1", "regeneration_request": original}]}))
+        (self.root / "build/shot_correction_plan.json").write_text(json.dumps({
+            "automatic_generation_performed": False, "corrections": [{
+                "asset_id": "asset-1", "original_prompt": "original motion",
+                "correction_route": {"action": "video_regeneration_candidate"},
+                "human_edit": {"approved": True, "revised_prompt": "approved motion edit",
+                    "notes": "reviewed"}}]}))
+        result = prepare_video_correction_approval(self.root, "asset-1", "Director",
+            "video-retry-1", "refs/approved.png", "workflows/video.json", "hero-shot.png")
+        record = json.loads((self.root / result["approval_file"]).read_text())
+        self.assertEqual(result["route"], "video_regeneration_candidate")
+        self.assertEqual(record["execution_status"], "approved_not_executed")
+        self.assertEqual(record["original_request"]["seed"], 77)
+        self.assertEqual(record["original_request"]["negative_prompt"], "flicker")
+        self.assertEqual(record["revised_prompt"], "approved motion edit")
+
+    def test_routed_video_correction_rejects_unapproved_or_wrong_lane(self):
+        from studio_ui.server import prepare_video_correction_approval
+        (self.root / "build").mkdir()
+        (self.root / "build/visual_review_package.json").write_text(json.dumps({
+            "regeneration_queue": [{"asset_id": "asset-1", "regeneration_request": {"prompt": "p"}}]}))
+        (self.root / "build/shot_correction_plan.json").write_text(json.dumps({
+            "automatic_generation_performed": False, "corrections": [{
+                "asset_id": "asset-1", "original_prompt": "p",
+                "correction_route": {"action": "editing_timeline_correction"},
+                "human_edit": {"approved": False}}]}))
+        with self.assertRaisesRegex(ValueError, "not routed to video"):
+            prepare_video_correction_approval(self.root, "asset-1", "Director",
+                "retry-2", "key.png", "workflow.json", "hero.png")
+
+
 if __name__ == "__main__":
     unittest.main()
