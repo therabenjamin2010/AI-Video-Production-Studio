@@ -545,3 +545,8 @@ Controlled shot replacement now produces a separate assembly revision rather tha
 For release, set the delivery configuration's **Selected assembly revision ID** and point **Reviewed master film path** to that revision's `final_film.mp4`. The delivery controller carries the revision ID into the manifest and points its film-master asset at the selected revision. The release gate then requires the revision's own passed assembly QC and signed review, and binds those records to the one-use release approval. See [controlled replacement and revision reassembly](docs/SHOT_REPLACEMENT_AND_REVISION_REASSEMBLY.md).
 
 CI validates the revision workflow with synthetic media and mocked FFmpeg/quality adapters. It does not run local model inference or certify creative quality; the final real-media test still has to be run on the production computer.
+
+
+## Kaggle GPU preflight notebook
+
+A safe, diagnostic-only notebook is available at [Kaggle GPU Preflight](notebooks/kaggle_gpu_preflight.ipynb). Import it into a private Kaggle notebook, enable the GPU accelerator if your account has quota, and run the cells to record GPU/VRAM and runtime details. It does not download models, expose a server, or generate media. Use the results to decide whether a small licensed image-model pilot is realistic before attempting video generation.
