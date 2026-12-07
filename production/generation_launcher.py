@@ -363,7 +363,7 @@ def list_generation_jobs(root: str | Path, limit: int = 50) -> list[dict[str, An
         try:
             record = json.loads(item.read_text(encoding="utf-8"))
             if isinstance(record, dict):
-                output.append(record)
+                output.append(get_generation_job(project, str(record.get("job_id", ""))))
         except (OSError, json.JSONDecodeError):
             continue
     return output
