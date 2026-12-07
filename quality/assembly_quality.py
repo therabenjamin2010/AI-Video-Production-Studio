@@ -107,7 +107,8 @@ def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any]
             "Human creative review remains required before release."
         ]
     }
-    report_path = (root / report_file).resolve() if report_file else root / "build" / "scene-to-shot" / project_id / "assembly-quality-report.json"\n    if not report_path.is_relative_to(root):
+    report_path = (root / report_file).resolve() if report_file else root / "build" / "scene-to-shot" / project_id / "assembly-quality-report.json"
+    if not report_path.is_relative_to(root):
         raise ValueError("quality report path escapes project root")
     report_path.parent.mkdir(parents=True, exist_ok=True)
     temp = report_path.with_suffix(".json.tmp")
