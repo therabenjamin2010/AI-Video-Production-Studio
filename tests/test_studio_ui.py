@@ -337,6 +337,15 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertEqual(revised["config"]["path_overrides"]["film_master"], config["master_file"])
         self.assertEqual(load_delivery_config(self.root)["config"]["project"]["assembly_revision_id"], "revision-001")
 
+
+    def test_delivery_configuration_rejects_unsafe_revision_id(self):
+        from studio_ui.server import load_delivery_config, save_delivery_config
+        config = load_delivery_config(self.root)["config"]
+        config["project"].update({"project_id":"safe-revision","title":"Safe Revision",
+                                  "required_roles":["film_master"],"assembly_revision_id":"../outside"})
+        with self.assertRaisesRegex(ValueError,"assembly_revision_id"):
+            save_delivery_config(self.root,{"config":config})
+
     def test_delivery_configuration_rejects_unsafe_paths_and_unknown_profiles(self):
         from studio_ui.server import load_delivery_config, save_delivery_config
         config = load_delivery_config(self.root)["config"]
