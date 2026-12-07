@@ -253,9 +253,11 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
             generated_audio = _inside(root, f"build/scene-to-shot/{project_id}/final_audio.wav", "audio mix")
             mix_result = render_timeline(runtime_timeline, generated_audio, strict_assets=True)
         if plan.get("generate_subtitles"):
-            generated_subtitles = _inside(root, f"build/scene-to-shot/{project_id}/final_film.srt", "generated subtitles")
-            generated_subtitles.parent.mkdir(parents=True, exist_ok=True)
-            generated_subtitles.write_text(build_srt(runtime_timeline), encoding="utf-8")
+            subtitle_text = build_srt(runtime_timeline)
+            if subtitle_text.strip():
+                generated_subtitles = _inside(root, f"build/scene-to-shot/{project_id}/final_film.srt", "generated subtitles")
+                generated_subtitles.parent.mkdir(parents=True, exist_ok=True)
+                generated_subtitles.write_text(subtitle_text, encoding="utf-8")
     inputs, filters, labels = [], [], []
     for i, segment in enumerate(segments):
         path = _inside(root, segment["media_file"], "segment media")
