@@ -497,3 +497,8 @@ A model-family ComfyUI workflow builder now wraps an operator-exported API graph
 ### Automatic ComfyUI workflow-to-model matching
 
 The resource manager can compare an API-format video workflow's exact model-selector values with both the saved local model inventory and the active ComfyUI node choice lists. It reports confirmed selector availability, missing models/nodes and cases needing review. Matching never guesses model architecture or edits the workflow; even a confirmed match must pass an explicit local inference smoke test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
+
+
+### Hardware-aware video workflow settings
+
+The local resource manager can recommend conservative video dimensions, FPS, duration and frame count using the latest detected system RAM/NVIDIA VRAM and the selected workflow's aspect ratio. The dashboard can copy the recommendation into editable builder fields, but never changes a saved workflow automatically. These are generic heuristics—not model memory estimates or runtime guarantees—and must be followed by a local inference smoke test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
