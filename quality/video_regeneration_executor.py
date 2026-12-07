@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import urllib.request
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -140,9 +141,7 @@ def execute_approved_video_regeneration(
     try:
         uploaded_name = (uploader or _upload_approved_keyframe)(
             keyframe, str(original["reference_image_filename"]), server, min(timeout, 120))
-        request = VideoGenerationRequest(**{**request.to_dict(),
-            "reference_asset_ids": tuple(request.reference_asset_ids),
-            "reference_image_filename": uploaded_name})
+        request = replace(request, reference_image_filename=uploaded_name)
         request.validate()
         doc["keyframe_upload_status"] = "uploaded_to_comfyui_input"
         approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
