@@ -114,5 +114,29 @@ class VideoRegenerationTests(unittest.TestCase):
                 "http://127.0.0.1:8188", adapter=Mock())
 
 
+    def test_comfyui_keyframe_upload_builds_multipart_input_request(self):
+        import io
+        from unittest.mock import patch
+        from quality.video_regeneration_executor import _upload_approved_keyframe
+        captured = {}
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"name":"hero.png","subfolder":""}'
+        def open_request(request, timeout):
+            captured["url"] = request.full_url
+            captured["body"] = request.data
+            captured["headers"] = request.headers
+            return Response()
+        with patch("quality.video_regeneration_executor.urllib.request.urlopen", side_effect=open_request):
+            name = _upload_approved_keyframe(self.root / "refs/keyframe.png",
+                "hero.png", "http://127.0.0.1:8188", 30)
+        self.assertEqual(name, "hero.png")
+        self.assertIn(b"filename=\"hero.png\"", captured["body"])
+        self.assertIn(b"\r\n", captured["body"])
+        self.assertIn(b"name=\"type\"", captured["body"])
+        self.assertIn(b"input", captured["body"])
+
+
 if __name__ == "__main__":
     unittest.main()
