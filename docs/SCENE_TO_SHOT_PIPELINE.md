@@ -152,3 +152,17 @@ After rendering, open **Unified final-film review workspace** in the browser das
 The review report is bound by SHA-256 to the rendered film, assembly plan and post-render quality report. Any changed source invalidates the sign-off. A film assembled by the scene-to-shot pipeline cannot pass the final release gate without a complete, approved final-film review. The named reviewer and review record are also bound into the one-use release approval.
 
 The workspace uses the existing root-confined `/api/media` endpoint for playback; it does not expose arbitrary filesystem paths. This is a human review/sign-off workflow, not automated visual understanding. The reviewer must actually watch the film and inspect dialogue/audio/subtitle timing. Shot notes are recorded but do not automatically modify media. No publishing or upload is performed.
+
+
+## Final-film correction handoff
+
+The final-film review cards allow a reviewer to select a structured finding (for example, face appearance mismatch, motion artifact, missing dialogue, audio sync offset or edit issue) and add shot notes. Saving the review stores that finding alongside the shot decision. Selecting a finding marks the shot as needing correction; approving the shot clears the selected finding.
+
+**Build correction handoff** writes `final-film-correction-handoff.json`. It binds the handoff to SHA-256 hashes of the signed review, rendered film, assembly plan, post-render QC report and production package. It routes each finding through the conservative correction router:
+- Image appearance/composition findings become image-keyframe regeneration candidates.
+- Motion findings become video-regeneration candidates.
+- Audio, editing, technical and uncertain findings remain routed to their respective existing correction lanes; they are not converted into generative retries.
+
+For image/video candidates, **Prepare selected image/video retries** creates new generation-launcher jobs using the original planned prompt, dimensions, duration and frame rate, plus the model/workflow selected in the scene-to-shot configuration. The current source hashes are rechecked before preparation. The jobs remain `awaiting_approval`; no generation runs and no prompt is rewritten. Each retry must still pass the launcher's model/workflow checks and be separately approved and executed through the unified generation launcher.
+
+Audio and editing findings are deliberately handed off as recommendations rather than guessed into arbitrary timeline operations. The reviewer must specify a concrete, safe edit in the existing audio or media correction workspace. If the film, plan, quality report, package or review changes, rebuild the correction handoff. Retry preparation is not an approval, render, or release action.
