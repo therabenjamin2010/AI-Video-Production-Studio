@@ -59,6 +59,14 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete"):
             prepare_assembly_approval(self.root, "assembly-film", "Reviewer", "approval-1")
 
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_accepts_localizer_absolute_path_inside_project(self, probe):
+        record = json.loads((self.jobdir / "video-job.json").read_text())
+        record["result"]["local_output"] = str(self.video.resolve())
+        (self.jobdir / "video-job.json").write_text(json.dumps(record))
+        result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
+        self.assertEqual(result["plan"]["segments"][0]["media_file"], "build/generated_video/clip.mp4")
+
     def test_rejects_unsafe_local_output_path(self):
         record = json.loads((self.jobdir / "video-job.json").read_text())
         record["result"]["local_output"] = "../../outside.mp4"
