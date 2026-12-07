@@ -848,6 +848,22 @@ def make_handler(root: Path, token: str):
                     from quality.final_film_correction_verification import record_final_film_correction_decisions
                     result = record_final_film_correction_decisions(root, str(body.get("project_id", "")),
                         str(body.get("reviewer", "")), body.get("decisions", []))
+                elif route == "/api/scene-to-shot/revisions/prepare":
+                    from production.shot_replacement import prepare_shot_replacement_revision
+                    result = prepare_shot_replacement_revision(root, str(body.get("project_id", "")),
+                        str(body.get("revision_id", "")), str(body.get("reviewer", "")),
+                        body.get("accepted_job_ids", []))
+                elif route == "/api/scene-to-shot/revisions/approve":
+                    from production.shot_replacement import prepare_revision_render_approval
+                    result = prepare_revision_render_approval(root, str(body.get("project_id", "")),
+                        str(body.get("revision_id", "")), str(body.get("reviewer", "")),
+                        str(body.get("approval_id", "")))
+                elif route == "/api/scene-to-shot/revisions/render":
+                    from production.shot_replacement import render_approved_revision
+                    result = render_approved_revision(root, str(body.get("project_id", "")),
+                        str(body.get("revision_id", "")), str(body.get("approval_file", "")),
+                        str(body.get("reviewer", "")), str(body.get("ffmpeg", "ffmpeg")),
+                        str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
