@@ -35,6 +35,7 @@ from production.comfyui_workflow_builder import inspect_api_workflow, build_mode
 from production.generation_launcher import (prepare_generation_job, approve_generation_job,
     execute_approved_generation_job, get_generation_job, list_generation_jobs)
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
+from production.scene_generation_bridge import prepare_scene_generation_jobs
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -660,6 +661,17 @@ def make_handler(root: Path, token: str):
                     else:
                         package = json.loads(package_path.read_text(encoding="utf-8"))
                         self._send(200, {"status": package.get("production_status"), "package": package})
+            elif route == "/api/scene-to-shot/queue":
+                from urllib.parse import parse_qs
+                project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+                    self._send(400, {"error": "a safe project_id query is required"})
+                else:
+                    queue_path = _safe_relative(root, f"build/scene-to-shot/{project_id}/generation-queue.json")
+                    if not queue_path.is_file():
+                        self._send(404, {"error": "No generation queue has been prepared for this project."})
+                    else:
+                        self._send(200, json.loads(queue_path.read_text(encoding="utf-8")))
             elif route == "/api/generation/jobs":
                 from urllib.parse import parse_qs
                 job_id = parse_qs(urlparse(self.path).query).get("job_id", [""])[0]
@@ -756,6 +768,8 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/scene-to-shot/plan":
                     result = build_scene_to_shot_plan(root, body)
                     result.pop("package", None)
+                elif route == "/api/scene-to-shot/prepare-jobs":
+                    result = prepare_scene_generation_jobs(root, body)
                 elif route == "/api/generation/prepare":
                     result = prepare_generation_job(root, body)
                 elif route == "/api/generation/approve":
