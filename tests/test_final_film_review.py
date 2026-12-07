@@ -44,7 +44,7 @@ class FinalFilmReviewTests(unittest.TestCase):
   self.assertEqual(data["shots"][0]["finding_code"],"face_appearance_mismatch")
   with self.assertRaisesRegex(ValueError,"requires needs_correction"):
    save_final_film_review(self.root,"film","Director",[{"shot_id":"s1","decision":"approved","finding_code":"voice_mismatch"},{"shot_id":"s2","decision":"approved"}])
-\n def test_path_traversal_project_id_rejected(self):
+ def test_path_traversal_project_id_rejected(self):
   with self.assertRaises(ValueError): build_review_workspace(self.root,"../secret")
 
 if __name__=="__main__": unittest.main()
