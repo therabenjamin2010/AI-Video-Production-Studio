@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from production.assembly import build_srt
+from audio.timeline import build_audio_timeline
+from audio.mixer import render_timeline
 
 
 def _safe_id(value: str) -> str:
@@ -136,7 +138,33 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
             "order": shot.get("order", 0), "kind": kind, "media_file": str(media.relative_to(root)),
             "duration_seconds": duration, "source_duration_seconds": details["duration_seconds"],
             "probe": details})
+    audio_manifest_file = payload.get("audio_manifest_file")
+    sound_design_plan_file = payload.get("sound_design_plan_file")
+    audio_timeline = None
+    if audio_manifest_file or sound_design_plan_file:
+        audio_manifest = {}
+        sound_plan = None
+        if audio_manifest_file:
+            manifest_path = _inside(root, audio_manifest_file, "audio_manifest_file")
+            if not manifest_path.is_file():
+                raise ValueError("audio_manifest_file does not exist")
+            audio_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if sound_design_plan_file:
+            sound_path = _inside(root, sound_design_plan_file, "sound_design_plan_file")
+            if not sound_path.is_file():
+                raise ValueError("sound_design_plan_file does not exist")
+            sound_plan = json.loads(sound_path.read_text(encoding="utf-8"))
+        audio_timeline = build_audio_timeline(package.get("scenes", []), shots,
+                                              audio_manifest, sound_design_plan=sound_plan)
+        for event in audio_timeline.get("events", []):
+            if event.get("audio_file"):
+                media_audio = _media_path(root, str(event["audio_file"]), "audio event")
+                if not media_audio.is_file() or media_audio.stat().st_size == 0:
+                    raise ValueError(f"audio event file is missing or empty: {event.get('event_id')}")
+                event["audio_file"] = str(media_audio.relative_to(root))
     audio_file = payload.get("audio_file")
+    if audio_file and audio_timeline:
+        raise ValueError("choose either audio_file or audio manifests/sound design plan, not both")
     if audio_file:
         audio = _inside(root, audio_file, "audio_file")
         if not audio.is_file() or audio.stat().st_size == 0:
@@ -153,7 +181,9 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
     plan = {"schema_version": "1.0.0", "project_id": project_id, "mode": mode,
         "canvas": {"width": width, "height": height, "fps": fps},
         "segments": segments, "missing_shots": missing, "audio_file": audio_file,
-        "subtitle_file": subtitle_file, "duration_seconds": round(total, 3),
+        "subtitle_file": subtitle_file, "audio_timeline": audio_timeline,
+        "generate_subtitles": bool(payload.get("generate_subtitles", True)),
+        "duration_seconds": round(total, 3),
         "summary": {"planned_shots": len(shots), "included_segments": len(segments),
                     "missing_shots": len(missing), "still_placeholders": sum(s["kind"] == "still" for s in segments)},
         "status": status, "rendered": False, "human_approval_required": True}
@@ -210,6 +240,22 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
     approval["execution_status"] = "attempt_started"
     _write(approval_path, approval)
     segments = plan["segments"]
+    generated_audio = None
+    generated_subtitles = None
+    timeline = plan.get("audio_timeline")
+    if timeline:
+        runtime_timeline = json.loads(json.dumps(timeline))
+        for event in runtime_timeline.get("events", []):
+            if event.get("audio_file"):
+                event["audio_file"] = str(_media_path(root, event["audio_file"], "audio event"))
+        if any(event.get("audio_file") and event.get("status") != "unmatched"
+               for event in runtime_timeline.get("events", [])):
+            generated_audio = _inside(root, f"build/scene-to-shot/{project_id}/final_audio.wav", "audio mix")
+            mix_result = render_timeline(runtime_timeline, generated_audio, strict_assets=True)
+        if plan.get("generate_subtitles"):
+            generated_subtitles = _inside(root, f"build/scene-to-shot/{project_id}/final_film.srt", "generated subtitles")
+            generated_subtitles.parent.mkdir(parents=True, exist_ok=True)
+            generated_subtitles.write_text(build_srt(runtime_timeline), encoding="utf-8")
     inputs, filters, labels = [], [], []
     for i, segment in enumerate(segments):
         path = _inside(root, segment["media_file"], "segment media")
@@ -229,8 +275,8 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
     filters.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[vout]")
     command = [ffmpeg, "-y", *inputs]
     next_input = len(segments)
-    audio = plan.get("audio_file")
-    subtitles = plan.get("subtitle_file")
+    audio = plan.get("audio_file") or (str(generated_audio) if generated_audio else None)
+    subtitles = plan.get("subtitle_file") or (str(generated_subtitles) if generated_subtitles else None)
     if audio:
         command.extend(["-i", str(_inside(root, audio, "audio_file"))])
     if subtitles:
@@ -255,7 +301,9 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
         _write(approval_path, approval)
         return {"status": "rendered", "output_file": str(output.relative_to(root)),
             "size_bytes": output.stat().st_size, "duration_seconds": plan["duration_seconds"],
-            "segment_count": len(segments), "command": command}
+            "segment_count": len(segments), "audio_mix_file": str(generated_audio.relative_to(root)) if generated_audio else audio,
+            "subtitle_file": str(generated_subtitles.relative_to(root)) if generated_subtitles else subtitles,
+            "command": command}
     except Exception as exc:
         approval["execution_status"] = "attempt_failed_consumed"
         approval["error"] = str(exc)[:2000]
