@@ -46,5 +46,12 @@ class ReleaseQCTests(unittest.TestCase):
         self.assertEqual(report["assets"][0]["issues"][0]["code"], "asset_file_missing")
 
 
+    def test_qc_report_role_is_excluded_from_self_inspection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = build_release_qc_report({"assets": [
+                {"asset_id": "qc", "role": "qc_report", "path": "build/qc_report.json"}]}, tmp)
+        self.assertEqual(report["release_qc_status"], "passed")
+        self.assertEqual(report["assets"][0]["status"], "not_applicable")
+
 if __name__ == "__main__":
     unittest.main()
