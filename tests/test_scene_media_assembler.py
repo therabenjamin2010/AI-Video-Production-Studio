@@ -89,8 +89,9 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "escapes"):
             build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
 
+    @patch("production.scene_media_assembler.audit_assembled_film", return_value={"status": "review_required", "report_file": "build/qc.json", "summary": {}, "issues": []})
     @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
-    def test_approval_is_one_use_and_bound_to_unchanged_plan(self, probe):
+    def test_approval_is_one_use_and_bound_to_unchanged_plan(self, probe, audit):
         build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
         approval = prepare_assembly_approval(self.root, "assembly-film", "Reviewer", "approval-2")
         with patch("production.scene_media_assembler.subprocess.run") as run:
@@ -102,8 +103,9 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already been consumed|not available"):
             render_approved_assembly(self.root, "assembly-film", approval["approval_file"], "Reviewer")
 
+    @patch("production.scene_media_assembler.audit_assembled_film", return_value={"status": "review_required", "report_file": "build/qc.json", "summary": {}, "issues": []})
     @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
-    def test_builds_dialogue_timeline_and_mixes_only_after_approval(self, probe):
+    def test_builds_dialogue_timeline_and_mixes_only_after_approval(self, probe, audit):
         scene = self.package["scenes"][0]
         block = scene["dialogue_blocks"][0]
         dialogue_id = _dialogue_id(scene["scene_id"], block["character_id"], 1)
