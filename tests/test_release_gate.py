@@ -1,0 +1,114 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from production.release_gate import (
+    confirm_release, evaluate_release_readiness, prepare_release_approval,
+)
+
+
+class FinalReleaseGateTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "build").mkdir()
+        (self.root / "build/master.mp4").write_bytes(b"master-video")
+        (self.root / "build/qc_report.json").write_text(json.dumps({
+            "release_qc_status": "passed", "summary": {"failed_count": 0}}))
+        import hashlib
+        asset = self.root / "build/master.mp4"
+        self.manifest = {
+            "release_status": "ready_for_human_release_approval",
+            "project": {"project_id": "film"},
+            "summary": {"missing_count": 0, "missing_required_roles": [], "required_role_count": 1},
+            "issues": [],
+            "assets": [{
+                "asset_id": "master", "role": "film_master", "path": "build/master.mp4",
+                "path_valid": True, "exists": True,
+                "sha256": hashlib.sha256(asset.read_bytes()).hexdigest(),
+            }],
+        }
+        self.write_manifest()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_manifest(self):
+        (self.root / "build/delivery_manifest.json").write_text(
+            json.dumps(self.manifest, indent=2) + "\n", encoding="utf-8")
+
+    def test_ready_requires_complete_manifest_and_passed_qc(self):
+        result = evaluate_release_readiness(self.root)
+        self.assertTrue(result["ready"])
+        self.assertEqual(result["status"], "ready_for_human_approval")
+
+    def test_missing_manifest_and_qc_block(self):
+        (self.root / "build/delivery_manifest.json").unlink()
+        (self.root / "build/qc_report.json").unlink()
+        result = evaluate_release_readiness(self.root)
+        self.assertFalse(result["ready"])
+        self.assertIn("delivery_manifest_missing", result["blockers"])
+        self.assertIn("release_qc_report_missing", result["blockers"])
+
+    def test_failed_or_review_qc_blocks(self):
+        for status in ("failed", "review"):
+            (self.root / "build/qc_report.json").write_text(json.dumps({"release_qc_status": status}))
+            self.assertFalse(evaluate_release_readiness(self.root)["ready"])
+
+    def test_changed_asset_hash_blocks_even_if_manifest_is_unchanged(self):
+        (self.root / "build/master.mp4").write_bytes(b"changed video")
+        result = evaluate_release_readiness(self.root)
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("delivery_asset_hash_changed" in x for x in result["blockers"]))
+
+    def test_manifest_and_qc_are_hash_bound_and_approval_is_one_use(self):
+        prepared = prepare_release_approval(self.root, "Film Director", "release-001")
+        self.assertEqual(prepared["status"], "approved_not_confirmed")
+        confirmed = confirm_release(self.root, prepared["approval_file"], "Film Director")
+        self.assertEqual(confirmed["status"], "human_approved_ready")
+        release = json.loads((self.root / "build/release_record.json").read_text())
+        self.assertFalse(release["publishing_performed"])
+        self.assertTrue((self.root / "approvals/releases/consumed/release-001.json").is_file())
+        with self.assertRaisesRegex(ValueError, "does not exist or was already consumed"):
+            confirm_release(self.root, prepared["approval_file"], "Film Director")
+
+    def test_qc_tampering_after_approval_blocks_confirmation(self):
+        prepared = prepare_release_approval(self.root, "Director", "qc-tamper")
+        (self.root / "build/qc_report.json").write_text(json.dumps({"release_qc_status": "passed", "changed": True}))
+        with self.assertRaisesRegex(ValueError, "changed after approval"):
+            confirm_release(self.root, prepared["approval_file"], "Director")
+
+    def test_manifest_tampering_after_approval_blocks_confirmation(self):
+        prepared = prepare_release_approval(self.root, "Director", "manifest-tamper")
+        self.manifest["project"]["project_id"] = "changed"
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "changed after approval"):
+            confirm_release(self.root, prepared["approval_file"], "Director")
+
+    def test_reviewer_is_required_and_must_match(self):
+        with self.assertRaisesRegex(ValueError, "named human reviewer"):
+            prepare_release_approval(self.root, "", "no-reviewer")
+        prepared = prepare_release_approval(self.root, "Director", "reviewer-check")
+        with self.assertRaisesRegex(ValueError, "must match"):
+            confirm_release(self.root, prepared["approval_file"], "Someone Else")
+
+    def test_external_asset_path_is_blocked(self):
+        with tempfile.TemporaryDirectory() as outside:
+            path = Path(outside) / "secret.mp4"
+            path.write_bytes(b"not in project")
+            self.manifest["assets"][0].update({"path": str(path), "sha256": "x"})
+            self.write_manifest()
+            result = evaluate_release_readiness(self.root)
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("delivery_asset_path_invalid" in x for x in result["blockers"]))
+
+    def test_manifest_review_status_blocks_warnings(self):
+        self.manifest["release_status"] = "review"
+        self.manifest["issues"] = [{"severity": "warning", "code": "license_metadata_missing"}]
+        self.write_manifest()
+        self.assertFalse(evaluate_release_readiness(self.root)["ready"])
+
+
+if __name__ == "__main__":
+    unittest.main()
