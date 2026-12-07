@@ -4,6 +4,10 @@ Open-source, agentic AI filmmaking and automated movie production platform.
 
 
 
+## End-to-end scene production and film assembly
+
+The scene-to-shot planner connects screenplay breakdown to reviewed image/video generation jobs. Completed local outputs can then be assembled into an ordered film timeline with optional final audio and subtitles, followed by a one-use human-approved FFmpeg render. See [Scene-to-shot planning, generation and assembly](docs/SCENE_TO_SHOT_PIPELINE.md).
+
 ## Browser control panel
 
 A mobile-friendly browser dashboard is available for project creation, visual-style selection, workflow readiness, human approval gates and stage execution.
