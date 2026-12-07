@@ -400,7 +400,6 @@ el("approveGenerationJob").onclick=approveGenerationJobUi;
 el("executeGenerationJob").onclick=executeGenerationJobUi;
 el("refreshGenerationJobs").onclick=refreshGenerationJobsUi;
 el("genEngine").onchange=()=>{const video=el("genEngine").value==="video";el("genWidth").value=video?512:1024;el("genHeight").value=video?288:1024;el("genWorkflowPath").disabled=!video;el("genFps").disabled=!video;el("genDuration").disabled=!video};
-el("genWorkflowPath").value=el("comfyVideoTemplate").value;
 el("genEngine").dispatchEvent(new Event("change"));
 
 
