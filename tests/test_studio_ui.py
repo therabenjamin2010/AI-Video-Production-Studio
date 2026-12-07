@@ -96,6 +96,28 @@ class StudioUiServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Run visual review first"):
             build_shot_corrections(self.root)
 
+    def test_media_correction_approval_requires_reviewer_and_safe_paths(self):
+        from studio_ui.server import create_media_correction_approval
+        payload = {"action": "audio_correction", "reviewer": "Editor", "approval_id": "mix-fix-1",
+            "timeline_file": "build/audio_timeline.json",
+            "corrected_timeline_file": "build/audio_timeline_corrected.json",
+            "output_file": "build/audio_corrected.wav",
+            "operations": [{"event_id": "line-1", "operation": "set_gain", "gain_multiplier": 0.8}]}
+        result = create_media_correction_approval(self.root, payload)
+        record = json.loads((self.root / result["approval_file"]).read_text())
+        self.assertTrue(record["approved"])
+        self.assertEqual(record["execution_status"], "approved_not_executed")
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            create_media_correction_approval(self.root, payload)
+        unsafe = dict(payload, approval_id="unsafe", output_file="../outside.wav")
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            create_media_correction_approval(self.root, unsafe)
+
+    def test_media_correction_approval_rejects_unknown_action(self):
+        from studio_ui.server import create_media_correction_approval
+        with self.assertRaisesRegex(ValueError, "action must be"):
+            create_media_correction_approval(self.root, {"action": "regenerate_video"})
+
     def test_unknown_stage_cannot_be_approved(self):
         save_project(self.root, self.payload())
         with self.assertRaisesRegex(ValueError, "not an approval gate"):
