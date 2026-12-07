@@ -107,3 +107,15 @@ approve a retry.
 
 ## Approved audio and edit corrections
 The browser workspace now includes a correction request editor. It accepts an explicit JSON operation list, requires a named reviewer and unique approval ID, then saves a one-use approval record. The user must separately confirm execution. Audio supports event timing and gain changes; editing supports shot duration and complete shot reordering. The executor writes corrected manifests separately and uses the existing FFmpeg audio mixer or film assembler. It does not regenerate media. See `docs/MEDIA_CORRECTION_EXECUTION.md` for the exact request fields and safety rules.
+
+
+## Approved video clip retries
+
+The workspace's **Approved video clip regeneration** panel accepts the original
+video-generation request, approved keyframe path, ComfyUI input filename and workflow
+template path. Saving approval fingerprints the still; execution uploads that exact
+still to ComfyUI's input folder and runs the selected local video workflow. A successful
+clip is localized and appears in the asset gallery as a separate video retry with
+pending human review. It is not promoted to an approved keyframe and is not inserted
+into the edit automatically. See [VIDEO_REGENERATION_EXECUTION.md](VIDEO_REGENERATION_EXECUTION.md)
+for the request schema and command-line alternative.
