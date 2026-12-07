@@ -54,7 +54,7 @@ class FinalFilmCorrectionTests(unittest.TestCase):
   with patch("production.generation_launcher.prepare_generation_job",side_effect=prepare):
    prepare_final_film_correction_jobs(self.root,"film",{"reviewer":"Director","shot_ids":["s1"],"image_model_path":"models/test.safetensors"})
   self.assertEqual(captured["prompt"],"Correct the face while preserving approved wardrobe.")
-\n def test_unknown_project_and_issue_rejected(self):
+ def test_unknown_project_and_issue_rejected(self):
   with self.assertRaises(ValueError): build_final_film_correction_handoff(self.root,"../bad")
   data=json.loads((self.folder/"final-film-review.json").read_text()); data["shots"][0]["finding_code"]="run_shell"
   (self.folder/"final-film-review.json").write_text(json.dumps(data))
