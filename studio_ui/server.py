@@ -110,6 +110,124 @@ def build_shot_corrections(root: Path) -> dict[str, Any]:
 
 
 
+DELIVERY_CONFIG_PATH = "build/delivery-controller.json"
+DELIVERY_PROFILES = {"landscape_1080p", "vertical_1080p", "square_1080p"}
+DELIVERY_ROLES = {"film_master", "landscape_export", "vertical_export", "square_export",
+                  "final_audio_mix", "subtitle_file", "provenance_record", "qc_report"}
+
+
+def load_delivery_config(root: Path) -> dict[str, Any]:
+    path = _safe_relative(root, DELIVERY_CONFIG_PATH)
+    if path.is_file():
+        config = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            raise ValueError("saved delivery configuration must be a JSON object")
+        return {"config": config, "config_path": DELIVERY_CONFIG_PATH, "saved": True}
+    template = _safe_relative(root, "examples/delivery-controller.template.json")
+    if template.is_file():
+        config = json.loads(template.read_text(encoding="utf-8"))
+    else:
+        config = {
+            "project": {"project_id": "my-film", "title": "My Film",
+                        "required_roles": ["film_master", "provenance_record", "qc_report"]},
+            "master_file": "build/final_film.mp4",
+            "exports": {"profiles": ["landscape_1080p"], "output_dir": "build/exports", "fit": "pad"},
+            "audio": {"timeline_file": None, "output_file": "build/final_audio.wav", "duck_music": True},
+            "subtitles": {"source_file": None, "output_file": "build/final_film.srt"},
+            "provenance_file": "build/provenance.json", "path_overrides": {},
+            "asset_metadata": {}, "additional_assets": [],
+        }
+    return {"config": config, "config_path": DELIVERY_CONFIG_PATH, "saved": False}
+
+
+def save_delivery_config(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    config = payload.get("config")
+    if not isinstance(config, dict):
+        raise ValueError("config must be a JSON object")
+    project = config.get("project")
+    if not isinstance(project, dict):
+        raise ValueError("project settings are required")
+    project_id = str(project.get("project_id", "")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+        raise ValueError("project_id must be 1-64 safe letters, numbers, underscores or hyphens")
+    title = str(project.get("title", "")).strip()
+    if not title:
+        raise ValueError("film title is required")
+    roles = project.get("required_roles", [])
+    if not isinstance(roles, list) or not roles or any(role not in DELIVERY_ROLES for role in roles):
+        raise ValueError("required_roles must contain one or more supported delivery roles")
+    if len(set(roles)) != len(roles):
+        raise ValueError("required_roles cannot contain duplicates")
+    exports = config.get("exports", {})
+    if not isinstance(exports, dict):
+        raise ValueError("exports must be an object")
+    profiles = exports.get("profiles", [])
+    if not isinstance(profiles, list) or any(p not in DELIVERY_PROFILES for p in profiles):
+        raise ValueError("select only supported landscape, vertical or square export profiles")
+    if len(set(profiles)) != len(profiles):
+        raise ValueError("export profiles cannot contain duplicates")
+    fit = exports.get("fit", "pad")
+    if fit not in {"pad", "crop"}:
+        raise ValueError("export fit must be pad or crop")
+    audio = config.get("audio", {})
+    subtitles = config.get("subtitles", {})
+    if not isinstance(audio, dict) or not isinstance(subtitles, dict):
+        raise ValueError("audio and subtitles settings must be objects")
+    path_values = {
+        "master_file": config.get("master_file", "build/final_film.mp4"),
+        "exports.output_dir": exports.get("output_dir", "build/exports"),
+        "audio.output_file": audio.get("output_file", "build/final_audio.wav"),
+        "subtitles.output_file": subtitles.get("output_file", "build/final_film.srt"),
+        "provenance_file": config.get("provenance_file", "build/provenance.json"),
+    }
+    for label, value in path_values.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(label + " must be a non-empty project-relative path")
+        _safe_relative(root, value)
+    for label, value in (("audio.timeline_file", audio.get("timeline_file")),
+                         ("subtitles.source_file", subtitles.get("source_file"))):
+        if value not in (None, ""):
+            if not isinstance(value, str):
+                raise ValueError(label + " must be a project-relative path or blank")
+            _safe_relative(root, value)
+    metadata = config.get("asset_metadata", {})
+    if not isinstance(metadata, dict):
+        raise ValueError("asset_metadata must be an object")
+    for role, details in metadata.items():
+        if role not in DELIVERY_ROLES or not isinstance(details, dict):
+            raise ValueError("asset_metadata must map supported roles to metadata objects")
+        for field in ("license", "source", "model"):
+            if field in details and not isinstance(details[field], str):
+                raise ValueError("asset_metadata.%s.%s must be text" % (role, field))
+    additional = config.get("additional_assets", [])
+    if not isinstance(additional, list):
+        raise ValueError("additional_assets must be a list")
+    for item in additional:
+        if not isinstance(item, dict) or not item.get("path") or not item.get("role"):
+            raise ValueError("each additional asset requires a role and path")
+        _safe_relative(root, str(item["path"]))
+    normalized = {
+        "project": {"project_id": project_id, "title": title,
+                    "version": str(project.get("version", "1.0.0")),
+                    "required_roles": roles},
+        "master_file": path_values["master_file"],
+        "exports": {"profiles": profiles, "output_dir": path_values["exports.output_dir"], "fit": fit},
+        "audio": {"timeline_file": audio.get("timeline_file") or None,
+                  "output_file": path_values["audio.output_file"],
+                  "duck_music": bool(audio.get("duck_music", True))},
+        "subtitles": {"source_file": subtitles.get("source_file") or None,
+                      "output_file": path_values["subtitles.output_file"]},
+        "provenance_file": path_values["provenance_file"],
+        "path_overrides": config.get("path_overrides", {}),
+        "asset_metadata": metadata, "additional_assets": additional,
+    }
+    path = _safe_relative(root, DELIVERY_CONFIG_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(normalized, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"config": normalized, "config_path": DELIVERY_CONFIG_PATH,
+            "saved": True, "message": "Delivery configuration validated and saved."}
+
+
 def delivery_controller_snapshot(root: Path, run: bool = False,
                                  config_file: str = "examples/delivery-controller.json",
                                  ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe",
@@ -502,6 +620,8 @@ def make_handler(root: Path, token: str):
                 self._send(200, release_qc_snapshot(root))
             elif route == "/api/delivery":
                 self._send(200, delivery_controller_snapshot(root))
+            elif route == "/api/delivery-config":
+                self._send(200, load_delivery_config(root))
             elif route == "/api/release-gate":
                 self._send(200, evaluate_release_readiness(root))
             elif route == "/api/media":
@@ -574,6 +694,8 @@ def make_handler(root: Path, token: str):
                     result = record_manual_review(root, str(body.get("plan_file", "build/shot_correction_plan.json")),
                         str(body.get("asset_id", "")), str(body.get("reviewer", "")),
                         str(body.get("decision", "")), str(body.get("notes", "")))
+                elif route == "/api/delivery-config":
+                    result = save_delivery_config(root, body)
                 elif route == "/api/delivery/run":
                     result = delivery_controller_snapshot(root, run=True,
                         config_file=str(body.get("config_file", "examples/delivery-controller.json")),
