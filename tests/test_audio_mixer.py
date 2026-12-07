@@ -39,6 +39,24 @@ class AudioMixerTests(unittest.TestCase):
             self.assertIn("not-here.wav", warnings[0])
             self.assertIn(str(existing), command)
 
+    def test_applies_per_event_gain_multiplier(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            voice.touch()
+            timeline = {"events": [{"event_id": "voice", "kind": "dialogue", "audio_file": str(voice),
+                "start_seconds": 0, "duration_seconds": 2, "gain_multiplier": 0.5}]}
+            command, _ = build_ffmpeg_command(timeline, "mix.wav")
+            self.assertIn("volume=0.5000", " ".join(command))
+
+    def test_rejects_invalid_event_gain_multiplier(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            voice.touch()
+            timeline = {"events": [{"event_id": "voice", "kind": "dialogue", "audio_file": str(voice),
+                "start_seconds": 0, "duration_seconds": 2, "gain_multiplier": 5}]}
+            with self.assertRaisesRegex(ValueError, "gain_multiplier"):
+                build_ffmpeg_command(timeline, "mix.wav")
+
     def test_rejects_invalid_gain(self):
         with self.assertRaisesRegex(ValueError, "gain"):
             build_ffmpeg_command({"events": []}, "mix.wav", gains={"music": 8})
