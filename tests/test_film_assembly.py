@@ -1,4 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
+from production.assembly import render_film
 from production.assembly import build_assembly_command, build_srt
 
 
@@ -55,6 +59,14 @@ class FilmAssemblyTests(unittest.TestCase):
         self.assertIn("00:00:01,200 --> 00:00:02,700", srt)
         self.assertIn("Hello there.", srt)
         self.assertNotIn("ignored", srt)
+
+    def test_render_requires_ffmpeg_to_create_nonempty_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "film.mp4"
+            with patch("production.assembly.subprocess.run", return_value=type(
+                    "Completed", (), {"returncode": 0, "stderr": ""})()):
+                with self.assertRaisesRegex(RuntimeError, "did not create a non-empty"):
+                    render_film(self.shots, self.manifest, output)
 
     def test_rejects_invalid_subtitle_timing(self):
         with self.assertRaises(ValueError):
