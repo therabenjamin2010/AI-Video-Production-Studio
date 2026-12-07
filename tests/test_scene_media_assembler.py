@@ -138,7 +138,6 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         self.assertTrue((self.root / "build/scene-to-shot/assembly-film/final_film.srt").is_file())
 
     @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
-    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
     def test_modified_media_after_approval_is_rejected_before_render(self, probe):
         build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
         approval = prepare_assembly_approval(self.root, "assembly-film", "Reviewer", "approval-tamper")
@@ -156,6 +155,7 @@ class SceneMediaAssemblerTests(unittest.TestCase):
             build_scene_assembly_plan(self.root, {"project_id": "assembly-film",
                 "continuity_observations_file": "bad-observations.json"})
 
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
     def test_plan_only_does_not_call_ffmpeg(self, probe):
         with patch("production.scene_media_assembler.subprocess.run") as run:
             result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
