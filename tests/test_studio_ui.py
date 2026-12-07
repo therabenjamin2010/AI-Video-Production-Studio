@@ -329,6 +329,13 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertEqual(reloaded["config"]["project"]["project_id"], "delivery-test")
         self.assertEqual(reloaded["config"]["exports"]["profiles"],
                          ["landscape_1080p", "vertical_1080p"])
+        config["project"]["assembly_revision_id"] = "revision-001"
+        config["master_file"] = "build/scene-to-shot/delivery-test/assembly-revisions/revision-001/final_film.mp4"
+        config["path_overrides"] = {"film_master": config["master_file"]}
+        revised = save_delivery_config(self.root, {"config": config})
+        self.assertEqual(revised["config"]["project"]["assembly_revision_id"], "revision-001")
+        self.assertEqual(revised["config"]["path_overrides"]["film_master"], config["master_file"])
+        self.assertEqual(load_delivery_config(self.root)["config"]["project"]["assembly_revision_id"], "revision-001")
 
     def test_delivery_configuration_rejects_unsafe_paths_and_unknown_profiles(self):
         from studio_ui.server import load_delivery_config, save_delivery_config
