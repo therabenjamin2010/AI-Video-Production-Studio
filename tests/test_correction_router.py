@@ -39,6 +39,14 @@ class CorrectionRouterTests(unittest.TestCase):
     def test_unknown_codes_fall_back_to_manual_review(self):
         self.assertEqual(route_correction([{"issue": "unmapped_future_code"}])["action"], "manual_review")
 
+    def test_technical_image_fault_routes_to_non_generative_file_repair(self):
+        for issue in ("technical_image_issue", "image_decode_failure"):
+            result = route_correction([{"issue": issue}])
+            self.assertEqual(result["action"], "technical_file_repair")
+            self.assertIn("original media file", result["required_inputs"])
+            self.assertTrue(result["human_approval_required"])
+            self.assertFalse(result["automatic_generation_performed"])
+
     def test_plan_integration_does_not_change_approval_or_execution(self):
         plan = {"corrections": [{"corrections": [{"issue": "expected_entity_not_detected"}],
                                  "diagnostic_evidence": [], "human_edit": {"approved": False},
