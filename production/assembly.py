@@ -120,6 +120,9 @@ def render_film(shots_document: Any, video_manifest: dict[str, Any], output: Pat
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode:
         raise RuntimeError(f"FFmpeg assembly failed ({result.returncode}): {result.stderr[-3000:]}")
+    if not output.is_file() or output.stat().st_size == 0:
+        raise RuntimeError(f"FFmpeg returned success but did not create a non-empty film master: {output}")
+    metadata["output_size_bytes"] = output.stat().st_size
     return {"status": "rendered", "output_file": str(output), "metadata": metadata, "command": command}
 
 
