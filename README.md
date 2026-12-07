@@ -484,3 +484,5 @@ Reference-image and shot-keyframe handoffs now produce local manifests consumed 
 ## Local model and hardware resource manager
 
 The dashboard can scan configured model directories, inventory common open-source weight formats, and report detected CPU/RAM/NVIDIA GPU and local media tools. The inventory is metadata-only and marks runtime compatibility as unverified until a real local inference test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
+
+The resource manager now includes conservative runtime readiness assessments and operator-triggered local smoke tests: Piper voice synthesis, ComfyUI checkpoint image generation, and ComfyUI video workflows supplied in API format. Smoke-test outputs are saved under `build/smoke-tests/` and remain subject to human review. No models are downloaded and no paid inference APIs are used. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md) for setup, safety limits and workflow-template requirements.
