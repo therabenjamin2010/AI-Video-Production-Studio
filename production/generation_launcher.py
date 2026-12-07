@@ -16,7 +16,7 @@ from generation.image import ImageGenerationRequest
 from generation.video import ComfyUIWorkflowVideoAdapter, VideoGenerationRequest
 from generation.video_asset_bridge import localize_video_manifest
 from production.pre_generation_readiness import assess_pre_generation_readiness
-from production.smoke_tests import _comfy_server_url, _inventory_model
+from production.smoke_tests import _comfy_server_url, _inventory_model, inspect_comfyui
 
 _JOB_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _ACTIVE: dict[str, threading.Thread] = {}
@@ -93,6 +93,19 @@ def _localize_image(uri: str, server: str, destination: Path, timeout: float = 3
             "size_bytes": len(payload), "source_uri": uri}
 
 
+def _checkpoint_name(project: Path, model_path: str, server: str) -> str:
+    model = _inventory_model(project, model_path, {"image_checkpoint", "checkpoint"})
+    path: Path = model["_resolved_path"]
+    checkpoint_root = next((parent for parent in path.parents if parent.name.lower() == "checkpoints"), None)
+    if checkpoint_root is None:
+        raise ValueError("image model must be inside a ComfyUI checkpoints folder")
+    checkpoint = path.relative_to(checkpoint_root).as_posix()
+    inspection = inspect_comfyui(server)
+    if not inspection.get("checkpoint_loader_available") or checkpoint not in inspection.get("installed_checkpoints", []):
+        raise ValueError("selected image checkpoint is not advertised by the connected ComfyUI instance")
+    return checkpoint
+
+
 def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[str, Any]:
     """Validate and persist a job; never generates until separately approved and executed."""
     project = Path(root).resolve()
@@ -113,6 +126,7 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
     if not model_path:
         raise ValueError("an exact inventoried model_path is required")
     if engine == "image":
+        checkpoint_name = _checkpoint_name(project, model_path, server)
         model = _inventory_model(project, model_path, {"image_checkpoint", "checkpoint"})
         width, height = int(payload.get("width", 1024)), int(payload.get("height", 1024))
         if not 64 <= width <= 4096 or not 64 <= height <= 4096:
@@ -125,6 +139,7 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
         if request["seed"] is not None and int(request["seed"]) < 0:
             raise ValueError("seed cannot be negative")
         model_name = model.get("path", model_path)
+        request["checkpoint_name"] = checkpoint_name
     else:
         model = _inventory_model(project, model_path, {"video_model"})
         template_rel = str(payload.get("workflow_template_path", "")).strip()
@@ -216,7 +231,7 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 subject_type="shot", subject_id=record["shot_id"], prompt=record["prompt"],
                 negative_prompt=request_data["negative_prompt"], width=request_data["width"],
                 height=request_data["height"], seed=request_data["seed"])
-            adapter = ComfyUIImageAdapter(server=record["server"], checkpoint=Path(record["model_path"]).name,
+            adapter = ComfyUIImageAdapter(server=record["server"], checkpoint=request_data["checkpoint_name"],
                 steps=request_data["steps"], timeout=1800, poll_interval=2,
                 progress_callback=lambda event: _record_progress(project, job_id, event))
             result = adapter.generate(image_request).to_dict()
