@@ -280,7 +280,7 @@ def run_comfyui_image_smoke_test(root: str | Path, model_path: str, prompt: str,
     return report
 
 
-def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_template_path: str,
+def _run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_template_path: str,
                                   prompt: str, server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
     """Run a short clip through an operator-supplied ComfyUI API workflow template."""
     from generation.video import ComfyUIWorkflowVideoAdapter, VideoGenerationRequest
@@ -360,3 +360,33 @@ def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_tem
     report_path = project / OUTPUT_DIR / f"comfyui-video-{digest}.json"
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
+
+
+def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_template_path: str,
+                                  prompt: str, server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
+    """Run a video smoke test and persist a revision-bound failure record on errors."""
+    project = Path(root).resolve()
+    try:
+        return _run_comfyui_video_smoke_test(project, model_path, workflow_template_path, prompt, server)
+    except Exception as exc:
+        supplied = Path(workflow_template_path)
+        if not supplied.is_absolute():
+            template_file = (project / supplied).resolve()
+            if template_file.is_relative_to(project) and template_file.is_file():
+                digest = hashlib.sha256(template_file.read_bytes()).hexdigest()
+                completed = datetime.now(timezone.utc).isoformat()
+                failure = {
+                    "status": "failed", "engine": "comfyui-video", "model_path": model_path,
+                    "workflow_template": workflow_template_path,
+                    "workflow_template_path": workflow_template_path,
+                    "workflow_template_sha256": digest, "completed_at": completed,
+                    "runtime_verified": False, "error": str(exc)[:2000],
+                }
+                report_name = "comfyui-video-failure-" + hashlib.sha256(
+                    (workflow_template_path + completed).encode("utf-8")
+                ).hexdigest()[:12] + ".json"
+                (project / OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
+                (project / OUTPUT_DIR / report_name).write_text(
+                    json.dumps(failure, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+                )
+        raise
