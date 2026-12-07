@@ -88,6 +88,39 @@ class SceneMediaAssemblerTests(unittest.TestCase):
             render_approved_assembly(self.root, "assembly-film", approval["approval_file"], "Reviewer")
 
     @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_builds_dialogue_timeline_and_mixes_only_after_approval(self, probe):
+        scene = self.package["scenes"][0]
+        block = scene["dialogue_blocks"][0]
+        dialogue_id = scene["scene_id"].lower().replace(" ", "-") + "-" + block["character_id"].lower().replace(" ", "-") + "-001"
+        wav = self.root / "build/dialogue_audio/line.wav"
+        wav.parent.mkdir(parents=True)
+        wav.write_bytes(b"wav")
+        manifest = {"results": [{"dialogue_id": dialogue_id, "status": "generated",
+            "audio_file": "build/dialogue_audio/line.wav", "duration_seconds": 1.2,
+            "voice_id": "voice-mara"}]}
+        manifest_path = self.root / "build/dialogue-manifest.json"
+        manifest_path.write_text(json.dumps(manifest))
+        plan = build_scene_assembly_plan(self.root, {"project_id": "assembly-film",
+            "audio_manifest_file": "build/dialogue-manifest.json"})
+        events = plan["plan"]["audio_timeline"]["events"]
+        self.assertTrue(any(e["kind"] == "dialogue" and e["audio_file"] for e in events))
+        approval = prepare_assembly_approval(self.root, "assembly-film", "Reviewer", "approval-audio")
+        with patch("production.scene_media_assembler.render_timeline") as mixer, \\
+             patch("production.scene_media_assembler.subprocess.run") as ffmpeg:
+            mixer.return_value = {"status": "rendered"}
+            output = self.root / "build/scene-to-shot/assembly-film/final_film.mp4"
+            def fake_ffmpeg(*args, **kwargs):
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_bytes(b"mp4")
+                return Mock(returncode=0, stderr="")
+            ffmpeg.side_effect = fake_ffmpeg
+            rendered = render_approved_assembly(self.root, "assembly-film",
+                approval["approval_file"], "Reviewer")
+        mixer.assert_called_once()
+        self.assertEqual(rendered["status"], "rendered")
+        self.assertTrue((self.root / "build/scene-to-shot/assembly-film/final_film.srt").is_file())
+
     def test_plan_only_does_not_call_ffmpeg(self, probe):
         with patch("production.scene_media_assembler.subprocess.run") as run:
             result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
