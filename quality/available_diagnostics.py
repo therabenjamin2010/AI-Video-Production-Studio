@@ -39,9 +39,9 @@ def run_available_diagnostics(root: Path) -> dict[str, Any]:
     root = root.resolve()
     checks: list[dict[str, Any]] = []
 
-    image_manifest, image_path = _read(root, "keyframe_manifest.json")
+    image_manifest, image_path = _read(root, "shot_reference_map.json")
     if image_manifest is None:
-        image_manifest, image_path = _read(root, "shot_reference_map.json")
+        image_manifest, image_path = _read(root, "keyframe_manifest.json")
     if image_manifest is not None and isinstance(image_manifest.get("results"), list):
         report = build_visual_qc_report(image_manifest, root)
         _write(root, "build/shot_visual_qc_report.json", report)
