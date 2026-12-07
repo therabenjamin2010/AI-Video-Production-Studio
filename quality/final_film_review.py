@@ -123,6 +123,18 @@ def validate_final_film_review(root, project_id):
         return {"ready":False,"blocker":"final_film_review_not_approved"}
     if not all(p.is_file() for p in (plan,film,qc)):
         return {"ready":False,"blocker":"final_film_review_source_missing"}
+    try:
+        plan_data=json.loads(plan.read_text(encoding="utf-8"))
+        expected=[x.get("shot_id") for x in plan_data.get("segments",[])]
+        shot_reviews=data.get("shots")
+        if (data.get("project_id")!=project_id or not expected or not isinstance(shot_reviews,list)
+                or data.get("shot_count")!=len(expected) or data.get("approved_shot_count")!=len(expected)
+                or [x.get("shot_id") for x in shot_reviews if isinstance(x,dict)]!=expected
+                or any(not isinstance(x,dict) or x.get("decision")!="approved" for x in shot_reviews)
+                or data.get("blockers")):
+            return {"ready":False,"blocker":"final_film_review_incomplete"}
+    except (OSError,json.JSONDecodeError,AttributeError):
+        return {"ready":False,"blocker":"final_film_review_invalid"}
     if data.get("film_sha256")!=_hash(film) or data.get("quality_report_sha256")!=_hash(qc) or data.get("assembly_plan_sha256")!=_hash(plan):
         return {"ready":False,"blocker":"final_film_review_source_changed"}
     return {"ready":True,"report_file":str(review.relative_to(root)),"report_sha256":_hash(review),
