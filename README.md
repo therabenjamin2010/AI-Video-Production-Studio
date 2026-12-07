@@ -14,6 +14,14 @@ python -m studio_ui.server
 
 Open `http://127.0.0.1:8765`. For private forwarded-port access from another device, see [Browser Control Panel](docs/BROWSER_CONTROL_PANEL.md).
 
+The visual review queue also exposes routed correction actions: image/video retry preparation, explicit audio/timeline operations, technical image-file repair, and manual-review decisions. Technical image repair requires the optional Pillow dependency:
+
+```bash
+python -m pip install -r requirements-technical-repair.txt
+```
+
+See [Technical Repair and Manual Review](docs/TECHNICAL_REPAIR_AND_MANUAL_REVIEW.md), [Correction Routing](docs/CORRECTION_ROUTING.md), and [Media Correction Execution](docs/MEDIA_CORRECTION_EXECUTION.md).
+
 ## Initial data foundation
 
 The first versioned JSON Schema contracts are now in `schemas/`:
