@@ -193,7 +193,7 @@ def create_video_regeneration_approval(root: Path, payload: dict[str, Any]) -> d
     if path.exists():
         raise ValueError("approval_id already exists; create a fresh approval ID")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"approval_file": f"approvals/video-regeneration/{approval_id}.json",
             "message": "Video retry approved and keyframe fingerprint locked. Nothing has generated yet."}
 
