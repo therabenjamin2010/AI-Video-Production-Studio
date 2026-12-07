@@ -151,12 +151,14 @@ class ComfyUIWorkflowVideoAdapter:
     name = "comfyui-workflow"
 
     def __init__(self, template: dict[str, Any], server: str = "http://127.0.0.1:8188",
-                 timeout: float = 1800, poll_interval: float = 2.0, model_name: str | None = None):
+                 timeout: float = 1800, poll_interval: float = 2.0, model_name: str | None = None,
+                 progress_callback: Any | None = None):
         self.template = template
         self.server = server.rstrip("/")
         self.timeout = timeout
         self.poll_interval = poll_interval
         self.model_name = model_name or template.get("model_name")
+        self.progress_callback = progress_callback
         if timeout <= 0 or poll_interval <= 0:
             raise ValueError("timeout and poll_interval must be positive")
 
@@ -186,10 +188,17 @@ class ComfyUIWorkflowVideoAdapter:
         prompt_id = submitted.get("prompt_id")
         if not prompt_id:
             raise VideoGenerationError(f"ComfyUI did not return prompt_id: {submitted}")
+        if self.progress_callback:
+            self.progress_callback({"stage": "queued", "prompt_id": str(prompt_id), "message": "ComfyUI accepted the video job."})
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
             history = self._request("/history/" + urllib.parse.quote(str(prompt_id), safe=""))
             record = history.get(str(prompt_id), {})
+            if self.progress_callback:
+                status = record.get("status", {})
+                self.progress_callback({"stage": "processing", "prompt_id": str(prompt_id),
+                    "comfyui_status": status.get("status_str", "running"),
+                    "message": "ComfyUI is processing the video job."})
             for node_id, node_output in record.get("outputs", {}).items():
                 for media_kind in ("videos", "gifs"):
                     for media in node_output.get(media_kind, []):
