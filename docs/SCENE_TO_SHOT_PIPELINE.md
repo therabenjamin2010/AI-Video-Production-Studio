@@ -120,3 +120,22 @@ The assembly panel can also accept:
 - `generate_subtitles`: defaults to true when an audio timeline is supplied; SRT captions are built from screenplay dialogue text and muxed into the final film.
 
 When an audio timeline has usable local audio assets, the approved render first runs the existing FFmpeg audio mixer (dialogue, music ducking, ambience and effects), then muxes that final WAV into the picture. If no usable audio files are present, the film is rendered without audio and the missing dialogue/music/effects remain review items. A supplied pre-mixed audio file cannot be combined with separate audio manifests in the same plan.
+
+
+## Post-render film quality and continuity audit
+
+Every approved assembly render now runs a post-render audit and writes `build/scene-to-shot/<project_id>/assembly-quality-report.json`.
+
+The audit checks:
+- Output file existence, video stream, resolution, frame rate and duration against the approved timeline.
+- Audio stream metadata and basic peak/mean level checks when a final mix is present.
+- SRT structural validity when subtitles are present.
+- Character/prop/environment continuity only when a structured observation file is supplied.
+
+Optional `continuity_observations_file` in the assembly plan request points to a project-relative JSON file with the format accepted by `quality.film_continuity.audit_film_continuity`: an ordered `shots` list, each containing `shot_id`, `sequence`, `expected_entities` and `observed_entities`. Each entity uses a stable `entity_id` and may include wardrobe, hairstyle, props, appearance state and environment context fields. Observations must come from human review or a configured detector/recognition workflow; the audit does not inspect pixels or invent identity labels.
+
+The result is `passed`, `review_required`, or `failed`. Missing visual observations intentionally produce `review_required`, even when technical media checks pass. A report is not a release approval. Review it in the dashboard using **Load post-render quality report**, then continue through the existing delivery and release approval gates.
+
+API: `GET /api/scene-to-shot/assembly-quality?project_id=my-film`.
+
+Limitations: technical metadata checks cannot establish that the film looks good, that dialogue is intelligible or correctly spoken, that music is licensed, that lip-sync is correct, or that subtitles match speech. Audio level analysis is not LUFS/true-peak measurement. Human creative review remains mandatory.
