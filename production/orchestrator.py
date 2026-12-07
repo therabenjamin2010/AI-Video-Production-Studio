@@ -12,12 +12,14 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _validated_project_path(root: Path, value: str, field: str) -> Path:
+def _validated_project_path(root: Path, value: str, field: str, allow_absolute: bool = False) -> Path:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{field} must be a non-empty relative path")
     candidate = Path(value)
     if candidate.is_absolute():
-        raise ValueError(f"{field} must be relative to the project root")
+        if not allow_absolute:
+            raise ValueError(f"{field} must be relative to the project root")
+        return candidate.resolve()
     resolved = (root.resolve() / candidate).resolve()
     if not resolved.is_relative_to(root.resolve()):
         raise ValueError(f"{field} escapes the project root")
@@ -88,9 +90,9 @@ def assess_stages(config: dict[str, Any], root: Path = Path(".")) -> list[dict[s
         sid = stage["id"]
         missing_deps = [d for d in stage.get("depends_on", []) if statuses.get(d) != "completed"]
         missing_inputs = [p for p in stage.get("inputs", [])
-                          if not _validated_project_path(root, p, f"{sid}.input").is_file()]
+                          if not _validated_project_path(root, p, f"{sid}.input", allow_absolute=True).is_file()]
         outputs_exist = bool(stage.get("outputs")) and all(
-            _validated_project_path(root, p, f"{sid}.output").is_file() for p in stage["outputs"])
+            _validated_project_path(root, p, f"{sid}.output", allow_absolute=True).is_file() for p in stage["outputs"])
         approval_file = stage.get("approval_file")
         approval_missing = bool(approval_file and not _approval_is_valid(root, approval_file))
         if missing_deps or missing_inputs:
