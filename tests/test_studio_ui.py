@@ -177,9 +177,11 @@ class StudioUiServiceTests(unittest.TestCase):
         (self.root / "build/shot_correction_plan.json").write_text(json.dumps({
             "automatic_generation_performed": False, "corrections": [{
                 "asset_id": "asset-1", "original_prompt": "original motion",
-                "correction_route": {"action": "video_regeneration_candidate"},
-                "human_edit": {"approved": True, "revised_prompt": "approved motion edit",
-                    "notes": "reviewed"}}]}))
+                "correction_route": {"action": "video_regeneration_candidate"}}]}))
+        (self.root / "build/approved_shot_corrections.json").write_text(json.dumps({
+            "approved_corrections": [{"approval": {"asset_id": "asset-1", "approved": True,
+                "reviewer": "Director", "notes": "reviewed"},
+                "revised_prompt": "approved motion edit"}]}))
         result = prepare_video_correction_approval(self.root, "asset-1", "Director",
             "video-retry-1", "refs/approved.png", "workflows/video.json", "hero-shot.png")
         record = json.loads((self.root / result["approval_file"]).read_text())
