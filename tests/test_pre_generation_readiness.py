@@ -55,7 +55,7 @@ class PreGenerationReadinessTests(unittest.TestCase):
         self.save_smoke()
         result = self.assess(hardware={"status": "conservative_unknown_gpu"})
         self.assertEqual(result["status"], "smoke_test_passed")
-        self.assertTrue(any("capacity is uncertain" in item for item in result["next_actions"]))
+        self.assertTrue(any("capacity as uncertain" in item for item in result["next_actions"]))
 
     def test_stale_smoke_test_does_not_count_as_success(self):
         self.save_smoke(digest="old-template-hash")
