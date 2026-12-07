@@ -479,3 +479,8 @@ The integrated workflow also transfers generated character/environment reference
 The integrated runner now localizes generated ComfyUI video clips before FFprobe/FFmpeg processing and can optionally schedule temporal-motion diagnostics, OpenCLIP sampled-frame checks, supplied character-detection tracking, local face-reference matching, and still-image semantic comparison. These advanced checks are enabled only when their required local inputs and model checkpoints are configured.
 
 Reference-image and shot-keyframe handoffs now produce local manifests consumed by the still-image QC engine. Video outputs are localized before technical inspection and final assembly; optional frame-level, temporal, face and tracking diagnostics can be added to the human video-approval gate.
+
+
+## Local model and hardware resource manager
+
+The dashboard can scan configured model directories, inventory common open-source weight formats, and report detected CPU/RAM/NVIDIA GPU and local media tools. The inventory is metadata-only and marks runtime compatibility as unverified until a real local inference test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
