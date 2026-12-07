@@ -1,7 +1,8 @@
 import tempfile
 import unittest
+from unittest.mock import patch, Mock
 from pathlib import Path
-from audio.mixer import build_ffmpeg_command
+from audio.mixer import build_ffmpeg_command, render_timeline
 
 
 class AudioMixerTests(unittest.TestCase):
@@ -65,6 +66,31 @@ class AudioMixerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no usable audio"):
             build_ffmpeg_command({"events": []}, "mix.wav")
 
+
+    def test_render_requires_ffmpeg_to_create_nonempty_mix(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            voice.write_bytes(b"voice")
+            output = Path(directory) / "mix.wav"
+            timeline = {"events": [{"event_id": "voice", "kind": "dialogue",
+                "audio_file": str(voice), "start_seconds": 0, "duration_seconds": 1}]}
+            with patch("audio.mixer.subprocess.run", return_value=Mock(returncode=0, stderr="")):
+                with self.assertRaisesRegex(RuntimeError, "non-empty audio mix"):
+                    render_timeline(timeline, output)
+
+    def test_render_reports_audio_mix_size(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            voice.write_bytes(b"voice")
+            output = Path(directory) / "mix.wav"
+            timeline = {"events": [{"event_id": "voice", "kind": "dialogue",
+                "audio_file": str(voice), "start_seconds": 0, "duration_seconds": 1}]}
+            def fake_ffmpeg(*args, **kwargs):
+                output.write_bytes(b"mixed-audio")
+                return Mock(returncode=0, stderr="")
+            with patch("audio.mixer.subprocess.run", side_effect=fake_ffmpeg):
+                report = render_timeline(timeline, output)
+        self.assertEqual(report["size_bytes"], len(b"mixed-audio"))
 
 if __name__ == "__main__":
     unittest.main()
