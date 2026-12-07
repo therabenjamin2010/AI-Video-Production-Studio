@@ -514,6 +514,14 @@ def make_handler(root: Path, token: str):
                         str(body.get("approval_file", "")), str(body.get("server", "http://127.0.0.1:8188")),
                         str(body.get("ffprobe", "ffprobe")), float(body.get("timeout", 1800)),
                         float(body.get("poll_interval", 2)))
+                elif route == "/api/technical-image-repair/approve":
+                    from quality.technical_file_repair import prepare_technical_image_repair
+                    result = prepare_technical_image_repair(root, str(body.get("source_file", "")),
+                        str(body.get("output_file", "")), str(body.get("reviewer", "")),
+                        str(body.get("approval_id", "")))
+                elif route == "/api/technical-image-repair/execute":
+                    from quality.technical_file_repair import execute_technical_image_repair
+                    result = execute_technical_image_repair(root, str(body.get("approval_file", "")))
                 elif route == "/api/diagnostics/run":
                     diagnostics = run_available_diagnostics(root)
                     corrections = build_shot_corrections(root) if (root / "build/visual_review_package.json").is_file() or (root / "visual_review_package.json").is_file() or (root / "video_review_package.json").is_file() else None
