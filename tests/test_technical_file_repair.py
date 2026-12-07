@@ -1,14 +1,19 @@
 import json
 import tempfile
 import unittest
+import importlib.util
 from pathlib import Path
 
-from PIL import Image
+if importlib.util.find_spec("PIL") is not None:
+    from PIL import Image
+else:
+    Image = None
 from quality.technical_file_repair import (
     prepare_technical_image_repair, execute_technical_image_repair,
 )
 
 
+@unittest.skipUnless(Image is not None, "Pillow is an optional local image-repair dependency")
 class TechnicalFileRepairTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
