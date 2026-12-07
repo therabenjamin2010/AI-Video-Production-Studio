@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project
+from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project, release_qc_snapshot
 
 
 class StudioUiServiceTests(unittest.TestCase):
@@ -283,6 +283,35 @@ class StudioUiServiceTests(unittest.TestCase):
             prepare_video_correction_approval(self.root, "asset-1", "Director",
                 "retry-2", "key.png", "workflow.json", "hero.png")
 
+
+
+    def test_release_qc_dashboard_reports_manifest_not_yet_inspected(self):
+        build = self.root / "build"
+        build.mkdir()
+        (build / "delivery_manifest.json").write_text(json.dumps({"assets": []}), encoding="utf-8")
+        result = release_qc_snapshot(self.root)
+        self.assertEqual(result["status"], "not_run")
+        self.assertIsNone(result["report"])
+
+    def test_release_qc_dashboard_runs_and_persists_report(self):
+        from unittest.mock import patch
+        build = self.root / "build"
+        build.mkdir()
+        (build / "master.mp4").write_bytes(b"video")
+        (build / "delivery_manifest.json").write_text(json.dumps({
+            "project": {"project_id": "dashboard-test"},
+            "assets": [{"asset_id": "master", "role": "film_master", "path": "build/master.mp4"}]
+        }), encoding="utf-8")
+        with patch("quality.release_qc.inspect_video", return_value={
+            "status": "inspected", "duration_seconds": 10.0, "width": 1920,
+            "height": 1080, "frame_rate": "24/1", "issues": []}):
+            result = release_qc_snapshot(self.root, run=True)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["report"]["release_qc_status"], "passed")
+        self.assertTrue((build / "qc_report.json").is_file())
+        latest = release_qc_snapshot(self.root)
+        self.assertEqual(latest["status"], "available")
+        self.assertEqual(latest["report"]["summary"]["inspected_count"], 1)
 
 if __name__ == "__main__":
     unittest.main()
