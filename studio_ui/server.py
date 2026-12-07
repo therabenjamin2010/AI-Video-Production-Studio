@@ -27,6 +27,7 @@ from production.release_gate import evaluate_release_readiness, prepare_release_
 from production.delivery_controller import run_delivery_controller
 from production.resources import load_resource_config, save_resource_config, run_resource_scan
 from production.smoke_tests import run_piper_smoke_test, inspect_comfyui, run_comfyui_image_smoke_test, run_comfyui_video_smoke_test
+from production.comfyui_validator import validate_comfyui_workflow
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -626,6 +627,9 @@ def make_handler(root: Path, token: str):
                 self._send(200, load_delivery_config(root))
             elif route == "/api/resources/config":
                 self._send(200, load_resource_config(root))
+            elif route == "/api/comfyui/validate-workflow":
+                result = validate_comfyui_workflow(root, str(body.get("workflow_template_path", "")),
+                    str(body.get("server", "http://127.0.0.1:8188")))
             elif route == "/api/comfyui/inspect":
                 from urllib.parse import parse_qs
                 server = parse_qs(urlparse(self.path).query).get("server", ["http://127.0.0.1:8188"])[0]
