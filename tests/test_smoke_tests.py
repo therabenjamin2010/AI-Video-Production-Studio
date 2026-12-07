@@ -98,7 +98,7 @@ class ComfyUISmokeTestTests(unittest.TestCase):
         with patch("production.smoke_tests._comfy_get", side_effect=[
             ({"system": {"comfyui_version": "test"}, "devices": [{"name": "GPU", "type": "cuda",
               "vram_total": 8000, "vram_free": 6000}]}, "application/json"),
-            ({"CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["test.safetensors"]]}}}, "x"),
+            ({"CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["test.safetensors"]]}}}}, "application/json"),
         ]):
             report = inspect_comfyui()
         self.assertEqual(report["status"], "connected")
