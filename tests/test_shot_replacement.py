@@ -87,6 +87,40 @@ class ShotReplacementTests(unittest.TestCase):
         self.assertEqual(digest(original),original_hash)
         self.assertEqual(rendered["quality_report_file"], result["plan_file"].replace("assembly-plan.json","assembly-quality-report.json"))
 
+
+    @patch("quality.assembly_quality.audit_assembled_film", return_value={"status":"passed","summary":{},"issues":[]})
+    def test_end_to_end_revision_review_and_release_gate(self, audit):
+        from quality.final_film_review import save_final_film_review
+        from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
+        result = prepare_shot_replacement_revision(self.root,"film","rev-e2e","Director",["retry-1"])
+        approval = prepare_revision_render_approval(self.root,"film","rev-e2e","Director","approve-e2e")
+        output = self.root/result["plan_file"].replace("assembly-plan.json","final_film.mp4")
+        def fake_run(*args, **kwargs):
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(b"completed-revision-film")
+            return Mock(returncode=0, stderr="")
+        with patch("subprocess.run", side_effect=fake_run):
+            rendered = render_approved_revision(self.root,"film","rev-e2e",approval["approval_file"],"Director")
+        self.assertEqual(rendered["quality_status"],"passed")
+        save_final_film_review(self.root,"film","Director",[{"shot_id":"shot-1","decision":"approved"}],revision_id="rev-e2e")
+        relative = str(output.relative_to(self.root))
+        manifest = {"release_status":"ready_for_human_release_approval",
+            "project":{"project_id":"film","assembly_revision_id":"rev-e2e","required_roles":["film_master"]},
+            "summary":{"missing_count":0,"missing_required_roles":[]},
+            "issues":[],"assets":[{"asset_id":"master","role":"film_master","path":relative,
+                "path_valid":True,"exists":True,"sha256":digest(output)}]}
+        build = self.root/"build"
+        (build/"delivery_manifest.json").write_text(json.dumps(manifest))
+        (build/"qc_report.json").write_text(json.dumps({"release_qc_status":"passed"}))
+        readiness = evaluate_release_readiness(self.root)
+        self.assertTrue(readiness["ready"],readiness["blockers"])
+        release = prepare_release_approval(self.root,"Director","revision-e2e-release")
+        confirmed = confirm_release(self.root,release["approval_file"],"Director")
+        self.assertEqual(confirmed["status"],"human_approved_ready")
+        record = json.loads((build/"release_record.json").read_text())
+        self.assertEqual(record["assembly_revision_id"],"rev-e2e")
+        self.assertFalse(record["publishing_performed"])
+
     def test_rejects_unaccepted_candidate(self):
         decisions_path = self.folder/"correction-human-decisions.json"
         data = json.loads(decisions_path.read_text())
