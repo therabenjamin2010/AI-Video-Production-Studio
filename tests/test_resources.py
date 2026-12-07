@@ -28,7 +28,7 @@ class ResourceInventoryTests(unittest.TestCase):
         kinds = {item["name"]: item["kind"] for item in report["models"]}
         self.assertEqual(kinds["film-model.safetensors"], "image_checkpoint")
         self.assertEqual(kinds["style.safetensors"], "lora")
-        self.assertEqual(kinds["en_US-lessac-medium.onnx"], "speech_recognition")
+        self.assertEqual(kinds["en_US-lessac-medium.onnx"], "piper_voice")
         self.assertIn("logical_cpu_count", report["hardware"])
         self.assertIn("gpu", report["hardware"])
         self.assertEqual(report["missing_directories"], ["missing"])
