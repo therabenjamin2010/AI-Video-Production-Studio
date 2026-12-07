@@ -5,7 +5,7 @@ import wave
 from pathlib import Path
 from unittest.mock import patch
 
-from production.smoke_tests import run_piper_smoke_test
+from production.smoke_tests import (run_piper_smoke_test, inspect_comfyui,\n    run_comfyui_image_smoke_test, run_comfyui_video_smoke_test, _comfy_server_url)
 
 
 class PiperSmokeTestTests(unittest.TestCase):
@@ -63,6 +63,106 @@ class PiperSmokeTestTests(unittest.TestCase):
         self.assertEqual(report["sample_rate_hz"], 22050)
         self.assertTrue((self.root / report["output_path"]).is_file())
         self.assertEqual(run.call_args.kwargs["timeout"], 120)
+
+
+class ComfyUISmokeTestTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.checkpoint = self.root / "ComfyUI/models/checkpoints/test.safetensors"
+        self.checkpoint.parent.mkdir(parents=True)
+        self.checkpoint.write_bytes(b"checkpoint metadata")
+        self.video_model = self.root / "ComfyUI/models/video_models/video-test.safetensors"
+        self.video_model.parent.mkdir(parents=True)
+        self.video_model.write_bytes(b"video model metadata")
+        (self.root / "build").mkdir()
+        (self.root / "build/resource-inventory.json").write_text(json.dumps({
+            "models": [
+                {"name": "test.safetensors", "path": "ComfyUI/models/checkpoints/test.safetensors",
+                 "format": ".safetensors", "kind": "image_checkpoint"},
+                {"name": "video-test.safetensors", "path": "ComfyUI/models/video_models/video-test.safetensors",
+                 "format": ".safetensors", "kind": "video_model"},
+            ]
+        }), encoding="utf-8")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_comfyui_server_rejects_non_loopback_hosts(self):
+        with self.assertRaisesRegex(ValueError, "localhost"):
+            _comfy_server_url("http://example.com:8188")
+        with self.assertRaisesRegex(ValueError, "localhost"):
+            _comfy_server_url("https://127.0.0.1:8188")
+
+    def test_inspect_comfyui_reports_checkpoint_choices_and_devices(self):
+        with patch("production.smoke_tests._comfy_get", side_effect=[
+            ({"system": {"comfyui_version": "test"}, "devices": [{"name": "GPU", "type": "cuda",
+              "vram_total": 8000, "vram_free": 6000}]}, "application/json"),
+            ({"CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["test.safetensors"]]}}}, "x"),
+        ]):
+            report = inspect_comfyui()
+        self.assertEqual(report["status"], "connected")
+        self.assertEqual(report["installed_checkpoints"], ["test.safetensors"])
+        self.assertEqual(report["devices"][0]["name"], "GPU")
+
+    def test_image_smoke_test_requires_checkpoint_reported_by_comfyui(self):
+        with patch("production.smoke_tests.inspect_comfyui", return_value={
+            "checkpoint_loader_available": True, "installed_checkpoints": ["another.safetensors"]}):
+            with self.assertRaisesRegex(RuntimeError, "not listed"):
+                run_comfyui_image_smoke_test(self.root,
+                    "ComfyUI/models/checkpoints/test.safetensors", "A test image")
+
+    def test_image_smoke_test_downloads_and_reports_verified_png(self):
+        from types import SimpleNamespace
+        def download(server, uri, destination, maximum, suffixes):
+            path = Path(str(destination) + ".png")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"fake-png")
+            return {"path": str(path), "size_bytes": path.stat().st_size, "content_type": "image/png"}
+        with patch("production.smoke_tests.inspect_comfyui", return_value={
+            "checkpoint_loader_available": True, "installed_checkpoints": ["test.safetensors"]}), \\
+             patch("generation.comfyui.ComfyUIImageAdapter.generate",
+                   return_value=SimpleNamespace(output_uri="http://127.0.0.1:8188/view?filename=sample.png")) as generate, \\
+             patch("production.smoke_tests._download_comfy_output", side_effect=download):
+            report = run_comfyui_image_smoke_test(self.root,
+                "ComfyUI/models/checkpoints/test.safetensors", "A test image")
+        self.assertEqual(report["status"], "smoke_test_passed")
+        self.assertTrue((self.root / report["output_path"]).is_file())
+        self.assertEqual(generate.call_args.args[0].width, 512)
+
+    def test_video_smoke_test_requires_template_referencing_selected_model(self):
+        template = self.root / "build/video-template.json"
+        template.write_text(json.dumps({"workflow": {"1": {"inputs": {"model": "wrong.safetensors"}}},
+                                        "bindings": {"prompt": "1.inputs.prompt"}}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "does not visibly reference"):
+            run_comfyui_video_smoke_test(self.root,
+                "ComfyUI/models/video_models/video-test.safetensors",
+                "build/video-template.json", "A short test clip")
+
+    def test_video_smoke_test_verifies_video_stream(self):
+        from types import SimpleNamespace
+        template = self.root / "build/video-template.json"
+        template.write_text(json.dumps({"workflow": {"1": {"inputs": {"model": "video-test.safetensors",
+            "prompt": ""}}}, "bindings": {"prompt": "1.inputs.prompt"}}), encoding="utf-8")
+        def download(server, uri, destination, maximum, suffixes):
+            path = Path(str(destination) + ".mp4")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"fake mp4 bytes")
+            return {"path": str(path), "size_bytes": path.stat().st_size, "content_type": "video/mp4"}
+        class Probe:
+            returncode = 0
+            stdout = json.dumps({"format": {"duration": "1.0"},
+                                 "streams": [{"codec_type": "video", "width": 512, "height": 512}]})
+        with patch("generation.video.ComfyUIWorkflowVideoAdapter.generate",
+                   return_value=SimpleNamespace(output_uri="http://127.0.0.1:8188/view?filename=clip.mp4")), \\
+             patch("production.smoke_tests._download_comfy_output", side_effect=download), \\
+             patch("production.smoke_tests.shutil.which", return_value="/usr/bin/ffprobe"), \\
+             patch("production.smoke_tests.subprocess.run", return_value=Probe()):
+            report = run_comfyui_video_smoke_test(self.root,
+                "ComfyUI/models/video_models/video-test.safetensors",
+                "build/video-template.json", "A short test clip")
+        self.assertEqual(report["status"], "smoke_test_passed")
+        self.assertEqual(report["streams"][0]["codec_type"], "video")
 
 
 if __name__ == "__main__":
