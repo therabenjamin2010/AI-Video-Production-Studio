@@ -33,7 +33,7 @@ class MediaCorrectionTests(unittest.TestCase):
 
     def test_audio_execution_requires_approval_and_consumes_once(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d); (root/"timeline.json").write_text(json.dumps({"events":[]}))
+            root=Path(d); (root/"timeline.json").write_text(json.dumps({"events":[{"event_id":"line","kind":"dialogue","audio_file":"voice.wav","start_seconds":0,"duration_seconds":1}]}))
             approval={"approved":True,"reviewer":"Editor","action":"audio_correction","timeline_file":"timeline.json","corrected_timeline_file":"build/corrected.json","output_file":"build/mix.wav","operations":[{"event_id":"line","operation":"set_gain","gain_multiplier":1}]}
             (root/"approval.json").write_text(json.dumps(approval))
             with patch("audio.mixer.render_timeline",return_value={"status":"rendered","output_file":"x"}) as render:
@@ -46,7 +46,7 @@ class MediaCorrectionTests(unittest.TestCase):
 
     def test_failed_render_consumes_approval(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d); (root/"timeline.json").write_text(json.dumps({"events":[]}))
+            root=Path(d); (root/"timeline.json").write_text(json.dumps({"events":[{"event_id":"line","kind":"dialogue","audio_file":"voice.wav","start_seconds":0,"duration_seconds":1}]}))
             (root/"approval.json").write_text(json.dumps({"approved":True,"reviewer":"R","action":"audio_correction","timeline_file":"timeline.json","corrected_timeline_file":"build/corrected.json","output_file":"build/mix.wav","operations":[{"event_id":"line","operation":"set_gain","gain_multiplier":1}]}))
             with patch("audio.mixer.render_timeline",side_effect=RuntimeError("ffmpeg error")):
                 with self.assertRaisesRegex(RuntimeError,"ffmpeg error"):
