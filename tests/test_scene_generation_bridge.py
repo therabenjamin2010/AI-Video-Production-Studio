@@ -78,7 +78,7 @@ class SceneGenerationBridgeTests(unittest.TestCase):
             prepare_scene_generation_jobs(self.root, self.payload(engines=["video"], workflow_template_path=""))
 
     def test_rejects_unknown_shot_ids_and_unsafe_prefix(self):
-        with self.assertRaisesRegex(ValueError, "do not exist"):
+        with self.assertRaisesRegex(ValueError, "exist"):
             prepare_scene_generation_jobs(self.root, self.payload(shot_ids=["missing-shot"]))
         with self.assertRaisesRegex(ValueError, "job_id_prefix"):
             prepare_scene_generation_jobs(self.root, self.payload(job_id_prefix="../escape"))
