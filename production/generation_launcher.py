@@ -162,6 +162,17 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
             raise ValueError("video job blocked: pre-generation readiness must be smoke_test_passed; current status is " + readiness["status"])
         if readiness["workflow_template_sha256"] != template_sha256:
             raise ValueError("workflow template changed during readiness assessment; rerun the check")
+        matching = readiness.get("stages", {}).get("model_matching", {})
+        selected_name = Path(model_path).name
+        selector_matches = [selector for selector in matching.get("selectors", [])
+            if selector.get("workflow_value") == selected_name or any(
+                match.get("path") == model_path or Path(str(match.get("path", ""))).name == selected_name
+                for match in selector.get("inventory_matches", []))]
+        if not selector_matches:
+            raise ValueError("selected video model is not an exact model selector in the validated workflow")
+        smoke = readiness.get("stages", {}).get("video_smoke_test", {})
+        if smoke.get("model_path") != model_path:
+            raise ValueError("the successful smoke test used a different model path; rerun it with the selected model")
         model_name = model.get("path", model_path)
     record = {
         "schema_version": "1.0.0", "job_id": job_id, "engine": engine,
