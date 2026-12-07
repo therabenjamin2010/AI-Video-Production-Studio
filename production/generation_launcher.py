@@ -254,6 +254,7 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
             result = adapter.generate(image_request).to_dict()
             if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
                 raise RuntimeError(result.get("message", "ComfyUI image generation did not return an output"))
+            _record_progress(project, job_id, {"stage": "localizing_output", "message": "Downloading and validating the generated image."})
             local = _localize_image(result["output_uri"], record["server"],
                                     project / "build/generated_images" / job_id)
             result["local_output"] = local
@@ -274,6 +275,7 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
             result = adapter.generate(video_request).to_dict()
             if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
                 raise RuntimeError(result.get("message", "ComfyUI video generation did not return an output"))
+            _record_progress(project, job_id, {"stage": "localizing_output", "message": "Downloading the generated video into the project workspace."})
             manifest = {"project_id": record["project_id"], "requests": [video_request.to_dict()],
                         "results": [result]}
             localized = localize_video_manifest(manifest, record["server"],
