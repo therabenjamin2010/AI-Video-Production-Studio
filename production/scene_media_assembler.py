@@ -11,6 +11,7 @@ from typing import Any
 from production.assembly import build_srt
 from audio.timeline import build_audio_timeline
 from audio.mixer import render_timeline
+from quality.assembly_quality import audit_assembled_film
 
 
 def _safe_id(value: str) -> str:
@@ -186,6 +187,7 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
         "canvas": {"width": width, "height": height, "fps": fps},
         "segments": segments, "missing_shots": missing, "audio_file": audio_file,
         "subtitle_file": subtitle_file, "audio_timeline": audio_timeline,
+        "continuity_observations_file": payload.get("continuity_observations_file"),
         "generate_subtitles": bool(payload.get("generate_subtitles", True)),
         "duration_seconds": round(total, 3),
         "summary": {"planned_shots": len(shots), "included_segments": len(segments),
@@ -223,7 +225,8 @@ def prepare_assembly_approval(root: str | Path, project_id: str, reviewer: str,
 
 
 def render_approved_assembly(root: str | Path, project_id: str, approval_file: str,
-                             reviewer: str, ffmpeg: str = "ffmpeg") -> dict[str, Any]:
+                             reviewer: str, ffmpeg: str = "ffmpeg",
+                             ffprobe: str = "ffprobe") -> dict[str, Any]:
     root = Path(root).resolve()
     project_id = _safe_id(project_id)
     approval_path = _inside(root, approval_file, "approval_file")
@@ -303,9 +306,16 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
         result = subprocess.run(command, capture_output=True, text=True, check=False)
         if result.returncode or not output.is_file() or output.stat().st_size == 0:
             raise RuntimeError(f"FFmpeg assembly failed ({result.returncode}): {result.stderr[-2000:]}")
+        audit_plan = dict(plan)
+        audit_plan["audio_file"] = (str(generated_audio.relative_to(root)) if generated_audio else plan.get("audio_file"))
+        audit_plan["subtitle_file"] = (str(generated_subtitles.relative_to(root)) if generated_subtitles else plan.get("subtitle_file"))
+        quality = audit_assembled_film(root, project_id, audit_plan, output, ffprobe, ffmpeg,
+            plan.get("continuity_observations_file"))
         approval["execution_status"] = "consumed"
         _write(approval_path, approval)
-        return {"status": "rendered", "output_file": str(output.relative_to(root)),
+        return {"status": "rendered", "quality_status": quality["status"],
+            "quality_report_file": quality["report_file"], "quality_summary": quality["summary"],
+            "quality_issues": quality["issues"], "output_file": str(output.relative_to(root)),
             "size_bytes": output.stat().st_size, "duration_seconds": plan["duration_seconds"],
             "segment_count": len(segments), "audio_mix_file": str(generated_audio.relative_to(root)) if generated_audio else audio,
             "subtitle_file": str(generated_subtitles.relative_to(root)) if generated_subtitles else subtitles,
