@@ -68,6 +68,20 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
         self.assertEqual(result["plan"]["segments"][0]["media_file"], "build/generated_video/clip.mp4")
 
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 0, "width": 512, "height": 512, "fps": None, "has_audio": False})
+    def test_uses_completed_image_as_still_placeholder(self, probe):
+        image = self.root / "build/generated_images/keyframe.png"
+        image.parent.mkdir(parents=True)
+        image.write_bytes(b"png")
+        (self.jobdir / "image-job.json").write_text(json.dumps({
+            "job_id": "image-job", "project_id": "assembly-film", "scene_id": self.shot["scene_id"],
+            "shot_id": self.shot["shot_id"], "engine": "image", "status": "succeeded",
+            "result": {"local_output": {"path": "build/generated_images/keyframe.png"}}}))
+        (self.jobdir / "video-job.json").unlink()
+        result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film", "mode": "video_with_stills"})
+        self.assertEqual(result["plan"]["segments"][0]["kind"], "still")
+        self.assertEqual(result["plan"]["summary"]["still_placeholders"], 1)
+
     def test_rejects_unsafe_local_output_path(self):
         record = json.loads((self.jobdir / "video-job.json").read_text())
         record["result"]["local_output"] = "../../outside.mp4"
