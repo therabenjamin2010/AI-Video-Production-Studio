@@ -673,6 +673,14 @@ def make_handler(root: Path, token: str):
                         self._send(404, {"error": "No post-render quality report exists yet."})
                     else:
                         self._send(200, json.loads(report_path.read_text(encoding="utf-8")))
+            elif route == "/api/scene-to-shot/review":
+                from urllib.parse import parse_qs
+                from quality.final_film_review import build_review_workspace
+                project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
+                try:
+                    self._send(200, build_review_workspace(root, project_id))
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/scene-to-shot/assembly":
                 from urllib.parse import parse_qs
                 project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
@@ -793,6 +801,10 @@ def make_handler(root: Path, token: str):
                     result.pop("package", None)
                 elif route == "/api/scene-to-shot/prepare-jobs":
                     result = prepare_scene_generation_jobs(root, body)
+                elif route == "/api/scene-to-shot/review/save":
+                    from quality.final_film_review import save_final_film_review
+                    result = save_final_film_review(root, str(body.get("project_id", "")),
+                        str(body.get("reviewer", "")), body.get("reviews", []))
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
