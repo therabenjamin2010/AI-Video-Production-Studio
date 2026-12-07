@@ -46,7 +46,7 @@ class CorrectionVerificationTests(unittest.TestCase):
   with patch("quality.final_film_correction_verification.inspect_video",return_value={"status":"inspected","width":640,"height":360,"frame_rate":"24/1","duration_seconds":4,"issues":[]}):
    verify_final_film_correction_jobs(self.root,"film")
   self.output.write_bytes(b"tampered")
-  with self.assertRaisesRegex(ValueError,"output changed"):
+  with self.assertRaisesRegex(ValueError,"changed after verification"):
    record_final_film_correction_decisions(self.root,"film","Director",[{"job_id":"retry-s1-video","decision":"accept"}])
  def test_frame_rate_mismatch_requires_technical_review(self):
   from unittest.mock import patch
