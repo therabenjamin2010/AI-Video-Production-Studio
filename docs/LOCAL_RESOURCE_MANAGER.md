@@ -37,3 +37,10 @@ Possible statuses include:
 The dashboard shows the likely engine, assessment reasons, next-step recommendations and runtime package presence. Hardware fit is deliberately reported as `unknown`: model file size is not a reliable substitute for peak inference memory, and model architecture/precision/context requirements are not inferred from filenames. The advisor does not probe arbitrary network endpoints, install packages, download weights, load models or run inference. A model-specific local smoke test remains mandatory before production use.
 
 The inventory schema is now version `1.1.0`; compatibility data is embedded under `compatibility` in `build/resource-inventory.json`.
+
+
+## Explicit Piper voice smoke test
+
+The resource dashboard provides a **Run local Piper voice test** action for inventoried Piper ONNX voices. The operator supplies a short sentence and explicitly starts the test. The server accepts only a voice present in the latest inventory, requires its matching `.onnx.json` config and a `piper` executable on PATH, then invokes that executable with a fixed argument list and a 120-second timeout. It does not use a shell.
+
+Generated WAV and JSON report files are written under `build/smoke-tests/`; the dashboard exposes an audio player for listening. The report verifies that Piper produced a readable, non-empty WAV and records its duration, sample rate and channel count. This is a technical smoke test only: it does not judge pronunciation, intelligibility, emotion, character fit or mix quality. Listen to and approve the voice before assigning it to a character. The current smoke-test runner supports Piper ONNX voices only; other model families remain manual until they have model-specific test adapters.
