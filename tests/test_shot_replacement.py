@@ -24,7 +24,7 @@ class ShotReplacementTests(unittest.TestCase):
         self.old.write_bytes(b"old-video")
         self.new = self.root / "build/generated_video/new.mp4"
         self.new.write_bytes(b"new-video")
-        self.plan = {"project_id":"film","status":"ready_for_review","segments":[
+        self.plan = {"project_id":"film","status":"ready_for_review","canvas":{"width":640,"height":360,"fps":24},"duration_seconds":3,"segments":[
             {"shot_id":"shot-1","kind":"video","media_file":"build/generated_video/old.mp4","duration_seconds":3}],
             "asset_fingerprints":{"build/generated_video/old.mp4":digest(self.old)}}
         (self.folder / "assembly-plan.json").write_text(json.dumps(self.plan))
@@ -85,7 +85,7 @@ class ShotReplacementTests(unittest.TestCase):
         self.assertEqual(rendered["status"],"rendered")
         self.assertTrue(rendered["original_film_preserved"])
         self.assertEqual(digest(original),original_hash)
-        self.assertTrue((output.parent/"quality-report.json").is_file())
+        self.assertEqual(rendered["quality_report_file"], result["plan_file"].replace("assembly-plan.json","quality-report.json"))
 
     def test_rejects_unaccepted_candidate(self):
         decisions_path = self.folder/"correction-human-decisions.json"
