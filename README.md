@@ -512,3 +512,8 @@ The local resource manager now combines ComfyUI workflow validation, exact model
 ## Unified human-approved generation launcher
 
 The dashboard can prepare local ComfyUI image and video jobs, require a named one-use human approval, execute approved jobs in a background worker, localize outputs and persist status/progress/failure records. Video jobs are gated by current workflow readiness and the exact smoke-tested model. See [Local Model and Hardware Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
+
+
+## Automatic scene-to-shot production planner
+
+The Studio dashboard now provides a single screenplay-to-production planning pass. It combines the existing scene parser, storyboard/shot planner, character and environment bibles, visual references, selectable visual styles, aspect-ratio canvas, stable per-character voice assignment, dialogue requests, shot timing, sound/music cue planning and paired image/video job specifications. Packages are saved under `build/scene-to-shot/<project_id>/`. The planner is inspection-only: generation jobs are not submitted and no voice/audio inference is started. Review the package, then use the unified generation launcher for individually approved jobs. See [Automatic Scene-to-Shot Pipeline](docs/SCENE_TO_SHOT_PIPELINE.md).
