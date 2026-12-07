@@ -15,6 +15,7 @@ class DeliveryManifestTests(unittest.TestCase):
         self.assertEqual(report["summary"]["present_count"], 1)
         self.assertEqual(len(report["assets"][0]["sha256"]), 64)
         self.assertEqual(report["release_status"], "ready_for_human_release_approval")
+        self.assertEqual(report["project"]["required_roles"], [])
 
     def test_missing_file_blocks_release(self):
         report = build_delivery_manifest({}, [{"asset_id": "master", "path": "missing.mp4"}])
