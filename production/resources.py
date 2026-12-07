@@ -309,6 +309,16 @@ def assess_model_compatibility(inventory: dict[str, Any], root: str | Path = "."
                 status = "manual_verification_required"
                 reasons.append("ComfyUI folder exists, but model architecture, node support and workflow references were not inspected.")
                 recommendations.append("Load the exact model in a matching workflow and run a one-image smoke test.")
+        elif kind == "video_model":
+            engine = "comfyui_video"
+            if not any(p.is_dir() for p in (project / "ComfyUI", project / "comfyui")):
+                status = "missing_runtime"
+                reasons.append("No ComfyUI installation directory was found in the project root.")
+                recommendations.append("Configure the local ComfyUI installation and required video custom nodes.")
+            else:
+                status = "manual_verification_required"
+                reasons.append("ComfyUI is present, but video model architecture, custom nodes and API workflow bindings require verification.")
+                recommendations.append("Supply a matching API workflow template and run the one-second local video smoke test.")
         elif model.get("format") == ".onnx":
             engine = "onnxruntime"
             if not runtime["python_packages"]["onnxruntime"]:
