@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -55,8 +56,49 @@ def build_export_plan(source: str, output_dir: str | Path,
                 "Platform upload and publication are not performed."]}
 
 
+def inspect_export(path: Path, profile: str, ffprobe: str = "ffprobe") -> dict[str, Any]:
+    """Verify rendered dimensions, frame rate, duration and audio stream via ffprobe."""
+    if not shutil.which(ffprobe):
+        raise RuntimeError("ffprobe is required to verify export dimensions and frame rate")
+    command = [ffprobe, "-v", "error", "-show_entries",
+               "format=duration:stream=codec_type,width,height,avg_frame_rate",
+               "-of", "json", str(path)]
+    result = subprocess.run(command, capture_output=True, text=True, check=False, timeout=30)
+    if result.returncode:
+        raise RuntimeError(f"ffprobe failed for {profile}: {result.stderr[-1000:]}")
+    try:
+        data = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"ffprobe returned invalid JSON for {profile}") from exc
+    video = next((x for x in data.get("streams", []) if x.get("codec_type") == "video"), None)
+    audio = next((x for x in data.get("streams", []) if x.get("codec_type") == "audio"), None)
+    expected = EXPORT_PROFILES[profile]
+    if video is None:
+        raise RuntimeError(f"{profile} export has no video stream")
+    actual = {"width": int(video.get("width", 0)), "height": int(video.get("height", 0)),
+              "frame_rate": video.get("avg_frame_rate", "0/0")}
+    if actual["width"] != expected["width"] or actual["height"] != expected["height"]:
+        raise RuntimeError(f"{profile} export dimensions mismatch: {actual['width']}x{actual['height']}")
+    try:
+        numerator, denominator = actual["frame_rate"].split("/", 1)
+        actual_fps = float(numerator) / float(denominator)
+    except (ValueError, ZeroDivisionError):
+        actual_fps = 0.0
+    if abs(actual_fps - expected["fps"]) > 0.05:
+        raise RuntimeError(f"{profile} export frame rate mismatch: {actual['frame_rate']}")
+    try:
+        duration = float(data.get("format", {}).get("duration", 0))
+    except (TypeError, ValueError):
+        duration = 0.0
+    if duration <= 0:
+        raise RuntimeError(f"{profile} export has no valid duration")
+    return {"width": actual["width"], "height": actual["height"],
+            "frame_rate": actual["frame_rate"], "duration_seconds": duration,
+            "audio_stream_present": audio is not None}
+
+
 def render_exports(source: Path, output_dir: Path, profiles: list[str] | None = None,
-                   ffmpeg: str = "ffmpeg", fit: str = "pad") -> dict[str, Any]:
+                   ffmpeg: str = "ffmpeg", fit: str = "pad", ffprobe: str = "ffprobe") -> dict[str, Any]:
     if not source.is_file():
         raise FileNotFoundError(f"master film not found: {source}")
     selected = profiles or list(EXPORT_PROFILES)
@@ -70,8 +112,9 @@ def render_exports(source: Path, output_dir: Path, profiles: list[str] | None = 
             raise RuntimeError(f"FFmpeg export failed for {profile}: {result.stderr[-2000:]}")
         if not output.is_file() or output.stat().st_size == 0:
             raise RuntimeError(f"FFmpeg returned success but did not create a non-empty {profile} export: {output}")
-        results.append({"profile": profile, "status": "rendered", "output": str(output),
-                        "size_bytes": output.stat().st_size})
+        verification = inspect_export(output, profile, ffprobe)
+        results.append({"profile": profile, "status": "rendered_and_verified", "output": str(output),
+                        "size_bytes": output.stat().st_size, "verification": verification})
     return {"status": "rendered", "source_master": str(source), "exports": results}
 
 
@@ -82,6 +125,7 @@ def main() -> None:
     parser.add_argument("--profiles", nargs="+", choices=sorted(EXPORT_PROFILES))
     parser.add_argument("--fit", choices=["pad", "crop"], default="pad")
     parser.add_argument("--ffmpeg", default="ffmpeg")
+    parser.add_argument("--ffprobe", default="ffprobe")
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--output-plan", type=Path, default=Path("build/export_plan.json"))
     args = parser.parse_args()
@@ -91,7 +135,7 @@ def main() -> None:
         args.output_plan.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
         print(f"Created export plan for {len(plan['exports'])} profiles.")
     else:
-        report = render_exports(args.master, args.output_dir, args.profiles, args.ffmpeg, args.fit)
+        report = render_exports(args.master, args.output_dir, args.profiles, args.ffmpeg, args.fit, args.ffprobe)
         print(f"Rendered {len(report['exports'])} platform-neutral exports.")
 
 
