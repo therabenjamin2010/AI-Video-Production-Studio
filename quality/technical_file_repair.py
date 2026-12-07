@@ -61,11 +61,14 @@ def execute_technical_image_repair(root: Path, approval_file: str) -> dict[str, 
     import hashlib
     if hashlib.sha256(source.read_bytes()).hexdigest() != record.get("source_sha256"):
         raise ValueError("source changed after approval; prepare a fresh approval")
+    try:
+        from PIL import Image, ImageFile
+    except ImportError as exc:
+        raise RuntimeError("Pillow is required for technical image repair; install the optional Pillow dependency and retry with a fresh approval") from exc
     # Consume approval before touching the output; a failed attempt cannot be replayed.
     record["execution_status"] = "execution_started"
     approval_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     try:
-        from PIL import Image, ImageFile
         ImageFile.LOAD_TRUNCATED_IMAGES = False
         with Image.open(source) as image:
             image.load()
