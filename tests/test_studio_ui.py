@@ -143,6 +143,13 @@ class StudioUiServiceTests(unittest.TestCase):
             prepare_image_correction_approval(self.root, "asset-img", "Director")
         (self.root / "build/approved_shot_corrections.json").write_text(json.dumps({
             "automatic_generation_performed": False,
+            "approved_corrections": [{"approval": {"asset_id": "asset-img", "approved": False,
+                "reviewer": "Director"}, "execution_status": "approved_not_executed",
+                "original_request": original, "revised_prompt": "unapproved"}]}))
+        with self.assertRaisesRegex(ValueError, "explicit approval"):
+            prepare_image_correction_approval(self.root, "asset-img", "Director")
+        (self.root / "build/approved_shot_corrections.json").write_text(json.dumps({
+            "automatic_generation_performed": False,
             "approved_corrections": [{"approval": {"asset_id": "asset-img", "approved": True,
                 "reviewer": "Director"}, "execution_status": "approved_not_executed",
                 "original_request": original, "revised_prompt": "approved corrected frame"}]}))
