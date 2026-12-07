@@ -47,7 +47,6 @@ class ComfyUIWorkflowValidatorTests(unittest.TestCase):
     def test_reports_missing_custom_node_and_missing_required_input(self):
         info = self.object_info()
         del info["SaveVideo"]
-        del info["VideoSampler"]["input"]["required"]["frames"]
         data = json.loads(self.template.read_text())
         del data["workflow"]["1"]["inputs"]["frames"]
         self.template.write_text(json.dumps(data))
