@@ -673,6 +673,17 @@ def make_handler(root: Path, token: str):
                         self._send(404, {"error": "No post-render quality report exists yet."})
                     else:
                         self._send(200, json.loads(report_path.read_text(encoding="utf-8")))
+            elif route == "/api/scene-to-shot/corrections/verification":
+                from urllib.parse import parse_qs
+                project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+                    self._send(400, {"error": "a safe project_id query is required"})
+                else:
+                    report_path = _safe_relative(root, f"build/scene-to-shot/{project_id}/correction-verification-report.json")
+                    if not report_path.is_file():
+                        self._send(404, {"error": "No correction verification report exists yet."})
+                    else:
+                        self._send(200, json.loads(report_path.read_text(encoding="utf-8")))
             elif route == "/api/scene-to-shot/review":
                 from urllib.parse import parse_qs
                 from quality.final_film_review import build_review_workspace
@@ -829,6 +840,14 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/scene-to-shot/corrections/prepare":
                     from quality.final_film_corrections import prepare_final_film_correction_jobs
                     result = prepare_final_film_correction_jobs(root, str(body.get("project_id", "")), body)
+                elif route == "/api/scene-to-shot/corrections/verify":
+                    from quality.final_film_correction_verification import verify_final_film_correction_jobs
+                    result = verify_final_film_correction_jobs(root, str(body.get("project_id", "")),
+                        str(body.get("ffprobe", "ffprobe")), str(body.get("observations_file", "")))
+                elif route == "/api/scene-to-shot/corrections/decisions":
+                    from quality.final_film_correction_verification import record_final_film_correction_decisions
+                    result = record_final_film_correction_decisions(root, str(body.get("project_id", "")),
+                        str(body.get("reviewer", "")), body.get("decisions", []))
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
