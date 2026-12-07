@@ -15,14 +15,17 @@ from quality.visual_qc import build_visual_qc_report
 from quality.video_qc import build_video_qc_report
 
 
-def _read(root: Path, relative: str) -> dict[str, Any] | None:
-    path = root / relative
-    if not path.is_file():
-        return None
-    value = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError(f"{relative} must contain a JSON object")
-    return value
+def _read(root: Path, relative: str) -> tuple[dict[str, Any] | None, Path | None]:
+    # Production workflows place their manifests inside the configured output
+    # directory (normally ./build); root-level fallback supports standalone use.
+    candidates = (root / "build" / relative, root / relative)
+    for path in candidates:
+        if path.is_file():
+            value = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(value, dict):
+                raise ValueError(f"{path.relative_to(root)} must contain a JSON object")
+            return value, path
+    return None, None
 
 
 def _write(root: Path, relative: str, report: dict[str, Any]) -> None:
@@ -36,21 +39,22 @@ def run_available_diagnostics(root: Path) -> dict[str, Any]:
     root = root.resolve()
     checks: list[dict[str, Any]] = []
 
-    image_manifest = _read(root, "keyframe_manifest.json")
+    image_manifest, image_path = _read(root, "keyframe_manifest.json")
     if image_manifest is None:
-        image_manifest = _read(root, "shot_reference_map.json")
+        image_manifest, image_path = _read(root, "shot_reference_map.json")
     if image_manifest is not None and isinstance(image_manifest.get("results"), list):
         report = build_visual_qc_report(image_manifest, root)
         _write(root, "build/shot_visual_qc_report.json", report)
         checks.append({"id": "technical_image_qc", "status": "completed",
                        "output": "build/shot_visual_qc_report.json",
+                       "manifest": str(image_path.relative_to(root)),
                        "summary": report["summary"],
                        "inference_performed": False})
     else:
         checks.append({"id": "technical_image_qc", "status": "skipped",
                        "reason": "No supported keyframe generation manifest with a results list was found."})
 
-    video_manifest = _read(root, "video_manifest_local.json")
+    video_manifest, video_path = _read(root, "video_manifest_local.json")
     if video_manifest is not None and isinstance(video_manifest.get("results"), list):
         report = build_video_qc_report(video_manifest, base_dir=root)
         _write(root, "build/video_qc_report.json", report)
@@ -61,6 +65,7 @@ def run_available_diagnostics(root: Path) -> dict[str, Any]:
         checks.append({"id": "technical_video_qc",
                        "status": "completed_with_skips" if unavailable else "completed",
                        "output": "build/video_qc_report.json",
+                       "manifest": str(video_path.relative_to(root)),
                        "summary": report["summary"], "inference_performed": False,
                        **({"reason": "ffprobe is not installed; affected clips were marked not_inspected."}
                           if unavailable else {})})
@@ -68,7 +73,7 @@ def run_available_diagnostics(root: Path) -> dict[str, Any]:
         checks.append({"id": "technical_video_qc", "status": "skipped",
                        "reason": "No localized video manifest with a results list was found."})
 
-    temporal_manifest = _read(root, "video_analysis_manifest.json")
+    temporal_manifest, temporal_path = _read(root, "video_analysis_manifest.json")
     if temporal_manifest is not None and isinstance(temporal_manifest.get("clips"), list):
         if importlib.util.find_spec("cv2") is None:
             checks.append({"id": "temporal_motion_qc", "status": "skipped",
@@ -79,6 +84,7 @@ def run_available_diagnostics(root: Path) -> dict[str, Any]:
             _write(root, "build/temporal_consistency_report.json", report)
             checks.append({"id": "temporal_motion_qc", "status": "completed",
                            "output": "build/temporal_consistency_report.json",
+                           "manifest": str(temporal_path.relative_to(root)),
                            "summary": report["summary"], "inference_performed": True,
                            "model": "OpenCV frame difference and optical flow"})
     else:
