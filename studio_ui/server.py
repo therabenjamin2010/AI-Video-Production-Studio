@@ -139,7 +139,7 @@ def create_media_correction_approval(root: Path, payload: dict[str, Any]) -> dic
     if path.exists():
         raise ValueError("approval_id already exists; use a new ID for a fresh reviewed approval")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record, indent=2) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return {"approval_file": f"approvals/media-corrections/{approval_id}.json",
             "message": "Correction operations saved as a human-approved, one-use request. Nothing has rendered yet."}
 
