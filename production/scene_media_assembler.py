@@ -54,7 +54,11 @@ def _probe(path: Path, ffprobe: str) -> dict[str, Any]:
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
     if not video:
         raise ValueError(f"{path.name} has no video stream")
-    duration = float((data.get("format") or {}).get("duration") or video.get("duration") or 0)
+    raw_duration = (data.get("format") or {}).get("duration") or video.get("duration") or 0
+    try:
+        duration = float(raw_duration)
+    except (TypeError, ValueError):
+        duration = 0.0
     if duration <= 0 and path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
         raise ValueError(f"{path.name} has no measurable duration")
     return {"duration_seconds": duration, "width": video.get("width"),
