@@ -31,14 +31,14 @@ def _paths(root, project_id):
 def _subtitle_cues(path):
     if not path.is_file(): return []
     content=path.read_text(encoding="utf-8-sig")
-    blocks=re.split(r"\\r?\\n\\s*\\r?\\n",content.strip())
+    blocks=re.split(r"\r?\n\s*\r?\n",content.strip())
     cues=[]
     for block in blocks:
         lines=block.splitlines()
         if len(lines)<2: continue
         timing=next((line for line in lines if "-->" in line),None)
         if not timing: continue
-        match=re.match(r"\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})",timing)
+        match=re.match(r"\s*(\d{2}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2},\d{3})",timing)
         if not match: continue
         def seconds(value):
             hh,mm,tail=value.split(":"); ss,ms=tail.split(",")
