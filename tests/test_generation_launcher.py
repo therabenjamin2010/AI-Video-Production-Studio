@@ -1,0 +1,121 @@
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from generation.image import ImageGenerationResult
+from production.generation_launcher import (
+    prepare_generation_job, approve_generation_job, execute_approved_generation_job,
+    get_generation_job, _job_path,
+)
+
+
+class GenerationLauncherTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "build").mkdir()
+        (self.root / "workflows").mkdir()
+        self.template = self.root / "workflows/video.json"
+        self.template.write_text(json.dumps({
+            "workflow": {"1": {"class_type": "SaveVideo", "inputs": {"text": "x", "w": 512, "h": 288, "frames": 8}}},
+            "bindings": {"prompt": "1.inputs.text", "width": "1.inputs.w", "height": "1.inputs.h", "frames": "1.inputs.frames"},
+        }))
+        self.model = {"path": "models/checkpoint.safetensors"}
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def image_payload(self, job_id="img-1"):
+        return {"engine": "image", "job_id": job_id, "model_path": "models/checkpoint.safetensors",
+                "prompt": "A test image", "width": 512, "height": 512}
+
+    def video_payload(self, job_id="vid-1"):
+        return {"engine": "video", "job_id": job_id, "model_path": "models/wan.safetensors",
+                "workflow_template_path": "workflows/video.json", "prompt": "A test clip",
+                "width": 512, "height": 288, "fps": 8, "duration_seconds": 1}
+
+    @patch("production.generation_launcher._inventory_model")
+    def test_prepare_image_job_does_not_start_generation(self, inventory):
+        inventory.return_value = self.model
+        result = prepare_generation_job(self.root, self.image_payload())
+        self.assertEqual(result["job"]["status"], "awaiting_approval")
+        self.assertFalse(result["job"]["result"])
+        self.assertTrue(_job_path(self.root, "img-1").is_file())
+
+    @patch("production.generation_launcher.assess_pre_generation_readiness")
+    @patch("production.generation_launcher._inventory_model")
+    def test_video_job_requires_exact_readiness_success(self, inventory, readiness):
+        inventory.return_value = self.model
+        readiness.return_value = {"status": "ready_for_smoke_test"}
+        with self.assertRaisesRegex(ValueError, "must be smoke_test_passed"):
+            prepare_generation_job(self.root, self.video_payload())
+        readiness.return_value = {"status": "smoke_test_passed",
+                                  "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest()}
+        result = prepare_generation_job(self.root, self.video_payload())
+        self.assertEqual(result["job"]["status"], "awaiting_approval")
+
+    @patch("production.generation_launcher._inventory_model")
+    def test_duplicate_job_id_is_rejected(self, inventory):
+        inventory.return_value = self.model
+        prepare_generation_job(self.root, self.image_payload())
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            prepare_generation_job(self.root, self.image_payload())
+
+    @patch("production.generation_launcher._inventory_model")
+    def test_approval_requires_named_reviewer_and_is_bound_to_request(self, inventory):
+        inventory.return_value = self.model
+        prepare_generation_job(self.root, self.image_payload())
+        with self.assertRaisesRegex(ValueError, "named reviewer"):
+            approve_generation_job(self.root, "img-1", "", "approval-1")
+        approve_generation_job(self.root, "img-1", "Director", "approval-1")
+        path = _job_path(self.root, "img-1")
+        job = json.loads(path.read_text())
+        job["prompt"] = "tampered after approval"
+        path.write_text(json.dumps(job))
+        with self.assertRaisesRegex(ValueError, "changed after approval"):
+            execute_approved_generation_job(self.root, "img-1")
+
+    @patch("production.generation_launcher._localize_image")
+    @patch("production.generation_launcher.ComfyUIImageAdapter")
+    @patch("production.generation_launcher._inventory_model")
+    def test_approved_image_job_executes_in_background(self, inventory, adapter_cls, localize):
+        inventory.return_value = self.model
+        adapter = adapter_cls.return_value
+        adapter.generate.return_value = ImageGenerationResult("img-2", "comfyui", "succeeded",
+            output_uri="http://127.0.0.1:8188/view?filename=img.png")
+        localize.return_value = {"path": "build/generated_images/img-2.png"}
+        prepare_generation_job(self.root, self.image_payload("img-2"))
+        approve_generation_job(self.root, "img-2", "Director", "approval-2")
+        result = execute_approved_generation_job(self.root, "img-2")
+        self.assertEqual(result["job"]["status"], "running")
+        for _ in range(100):
+            status = get_generation_job(self.root, "img-2")
+            if status["status"] in {"succeeded", "failed"}:
+                break
+            time.sleep(0.01)
+        self.assertEqual(status["status"], "succeeded")
+        self.assertEqual(status["result"]["local_output"]["path"], "build/generated_images/img-2.png")
+        approval = json.loads((self.root / "approvals/generation/approval-2.json").read_text())
+        self.assertEqual(approval["execution_status"], "consumed")
+
+    @patch("production.generation_launcher._inventory_model")
+    def test_execution_requires_approval(self, inventory):
+        inventory.return_value = self.model
+        prepare_generation_job(self.root, self.image_payload())
+        with self.assertRaisesRegex(ValueError, "requires an approved job"):
+            execute_approved_generation_job(self.root, "img-1")
+
+    @patch("production.generation_launcher._inventory_model")
+    @patch("production.generation_launcher.assess_pre_generation_readiness")
+    def test_changed_video_template_blocks_preparation(self, readiness, inventory):
+        inventory.return_value = {"path": "models/wan.safetensors"}
+        readiness.return_value = {"status": "smoke_test_passed", "workflow_template_sha256": "wrong-hash"}
+        with self.assertRaisesRegex(ValueError, "changed during readiness"):
+            prepare_generation_job(self.root, self.video_payload())
+
+
+if __name__ == "__main__":
+    unittest.main()
