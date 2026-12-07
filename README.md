@@ -13,6 +13,10 @@ For the complete operator sequence—from local model readiness and screenplay p
 
 The scene-to-shot planner connects screenplay breakdown to reviewed image/video generation jobs. Completed local outputs can then be assembled into an ordered film timeline with optional final audio and subtitles, followed by a one-use human-approved FFmpeg render, post-render technical/continuity audit, and a hash-bound scene-by-scene final-film review before release, with hash-bound correction routing, controlled image/video retry preparation, automated technical verification and human acceptance/rejection of candidate repairs. See [Scene-to-shot planning, generation and assembly](docs/SCENE_TO_SHOT_PIPELINE.md).
 
+## No-cost GPU pilot
+
+Before spending on hosted compute, read the [No-Cost GPU Pilot Plan](docs/NO_COST_GPU_PILOT.md). It explains the limits of Kaggle, Colab and Hugging Face ZeroGPU, and gives a safe zero-spend experiment. Free notebook GPUs are not a guaranteed full-film video-generation service.
+
 ## Remote GPU operation from Android
 
 The supported remote-compute layout runs the Studio dashboard, ComfyUI, model files and FFmpeg together on the GPU computer; Android connects to the dashboard over a private authenticated network. A Codespace is not currently a remote-ComfyUI bridge. Read the [Remote GPU Deployment Guide](docs/REMOTE_GPU_DEPLOYMENT.md) before provisioning compute; it includes security guidance and a no-spend-first checklist.
