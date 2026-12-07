@@ -93,6 +93,14 @@ def _localize_image(uri: str, server: str, destination: Path, timeout: float = 3
             "size_bytes": len(payload), "source_uri": uri}
 
 
+def _seed_value(value: Any) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 2**31 - 1:
+        raise ValueError("seed must be an integer between 0 and 2147483647")
+    return value
+
+
 def _checkpoint_name(project: Path, model_path: str, server: str) -> str:
     model = _inventory_model(project, model_path, {"image_checkpoint", "checkpoint"})
     path: Path = model["_resolved_path"]
@@ -133,11 +141,9 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
             raise ValueError("image dimensions must be between 64 and 4096")
         template_path, template_sha256 = None, None
         request = {"width": width, "height": height, "negative_prompt": str(payload.get("negative_prompt", "")),
-                   "seed": payload.get("seed"), "steps": int(payload.get("steps", 24))}
+                   "seed": _seed_value(payload.get("seed")), "steps": int(payload.get("steps", 24))}
         if not 1 <= request["steps"] <= 150:
             raise ValueError("image steps must be between 1 and 150")
-        if request["seed"] is not None and int(request["seed"]) < 0:
-            raise ValueError("seed cannot be negative")
         model_name = model.get("path", model_path)
         request["checkpoint_name"] = checkpoint_name
     else:
@@ -154,7 +160,7 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
         width, height = int(payload.get("width", 512)), int(payload.get("height", 288))
         fps, duration = int(payload.get("fps", 8)), float(payload.get("duration_seconds", 1))
         request = {"width": width, "height": height, "fps": fps, "duration_seconds": duration,
-                   "negative_prompt": str(payload.get("negative_prompt", "")), "seed": payload.get("seed")}
+                   "negative_prompt": str(payload.get("negative_prompt", "")), "seed": _seed_value(payload.get("seed"))}
         if not 64 <= width <= 4096 or not 64 <= height <= 4096 or not 1 <= fps <= 120 or not 0.1 <= duration <= 600:
             raise ValueError("video dimensions, FPS or duration are outside supported limits")
         readiness = assess_pre_generation_readiness(project, template_rel, server)
