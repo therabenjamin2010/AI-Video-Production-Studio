@@ -35,3 +35,14 @@ ComfyUI input filename; save a reviewer approval; then execute it separately. Th
 approved keyframe is fingerprinted when approval is saved and rechecked before use.
 Generated clips appear in the asset gallery as video retries marked pending human
 review. The browser does not automatically replace the timeline clip or approved still.
+
+
+## Routed correction handoff
+
+When a video QC finding is routed to `video_regeneration_candidate`, the review queue
+shows a **Prepare approved video retry** action. First approve the revised prompt through
+the existing **Approve revised prompt** control. Then supply the approved keyframe path,
+ComfyUI workflow-template path, and ComfyUI input filename. The bridge verifies the
+current correction plan and original review request, requires the persisted human prompt
+approval, and creates the one-use video approval record. It does not execute generation;
+the separate **Execute approved video retry** control remains the final action gate.
