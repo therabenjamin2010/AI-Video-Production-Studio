@@ -37,7 +37,8 @@ def inspect_srt(path: str | Path, encoding: str = "utf-8-sig") -> dict[str, Any]
     for index, block in enumerate(blocks, 1):
         lines = [line.strip("\ufeff").strip() for line in block.splitlines()]
         if len(lines) < 3:
-            issues.append({"code": "subtitle_cue_incomplete", "severity": "error", "cue": index})
+            code = "subtitle_text_empty" if len(lines) == 2 and "-->" in lines[1] else "subtitle_cue_incomplete"
+            issues.append({"code": code, "severity": "error", "cue": index})
             continue
         timing = lines[1]
         if "-->" not in timing:
