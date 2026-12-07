@@ -20,4 +20,4 @@ python -m production.delivery examples/delivery-manifest.template.json \
   --base-dir . --output build/delivery_manifest.json
 ```
 
-Missing files block release. Missing license declarations create warnings. A clean manifest only means files are present and metadata fields were supplied; it is not a legal opinion, ownership check, automated copyright clearance or approval to publish. Human release approval and platform-specific exports remain separate.
+All asset paths are resolved against `--base-dir` and must remain inside that project root. Absolute paths are accepted only when they resolve inside the root; parent traversal and symlinks targeting files outside the root are recorded as blocking errors and are never hashed. Missing files block release. Missing license declarations create warnings. A clean manifest only means files are present and metadata fields were supplied; it is not a legal opinion, ownership check, automated copyright clearance or approval to publish. Human release approval and platform-specific exports remain separate.
