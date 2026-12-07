@@ -126,7 +126,7 @@ def release_qc_snapshot(root: Path, run: bool = False,
     delivery = json.loads(manifest_path.read_text(encoding="utf-8"))
     report = build_release_qc_report(delivery, root, ffprobe, ffmpeg)
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"status": "completed", "message": "Release media QC completed and report saved.",
             "report": report, "report_path": "build/qc_report.json"}
 
