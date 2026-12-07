@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from production.delivery import build_delivery_manifest
+from production.delivery import build_delivery_manifest, standard_delivery_assets
 
 
 class DeliveryManifestTests(unittest.TestCase):
@@ -87,6 +87,29 @@ class DeliveryManifestTests(unittest.TestCase):
             [{"asset_id": "master", "path": "missing.mp4", "role": "film_master"}])
         self.assertEqual(report["release_status"], "blocked")
         self.assertEqual(report["summary"]["missing_required_roles"], ["film_master"])
+
+
+    def test_standard_inventory_includes_all_release_roles_even_when_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            assets = standard_delivery_assets(tmp)
+            report = build_delivery_manifest(
+                {"required_roles": [item["role"] for item in assets]}, assets, tmp)
+        self.assertEqual(len(assets), 8)
+        self.assertEqual(report["release_status"], "blocked")
+        self.assertEqual(report["summary"]["missing_count"], 8)
+        self.assertIn("vertical_export", report["summary"]["missing_required_roles"])
+
+    def test_standard_inventory_accepts_path_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            master = Path(tmp) / "master-final.mp4"
+            master.write_bytes(b"film")
+            assets = standard_delivery_assets(tmp, {"film_master": "master-final.mp4"})
+        self.assertEqual(assets[0]["path"], "master-final.mp4")
+        self.assertEqual(assets[0]["role"], "film_master")
+
+    def test_standard_inventory_rejects_unknown_role_override(self):
+        with self.assertRaisesRegex(ValueError, "unknown standard delivery role"):
+            standard_delivery_assets(".", {"poster": "poster.png"})
 
 if __name__ == "__main__":
     unittest.main()
