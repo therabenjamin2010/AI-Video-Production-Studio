@@ -76,14 +76,14 @@ class VideoRegenerationTests(unittest.TestCase):
         self.approval.write_text(json.dumps(doc))
         adapter = FakeVideoAdapter()
         execute_approved_video_regeneration(self.root, "approvals/video.json",
-            "http://127.0.0.1:8188", adapter=adapter, localizer=self.localize, inspector=self.inspect)
+            "http://127.0.0.1:8188", adapter=adapter, localizer=self.localize, inspector=self.inspect, uploader=self.upload)
         self.assertEqual(adapter.request.prompt, "approved revised action")
         self.assertEqual(adapter.request.negative_prompt, "flicker")
 
     def test_approval_is_one_use(self):
         execute_approved_video_regeneration(self.root, "approvals/video.json",
             "http://127.0.0.1:8188", adapter=FakeVideoAdapter(),
-            localizer=self.localize, inspector=self.inspect)
+            localizer=self.localize, inspector=self.inspect, uploader=self.upload)
         with self.assertRaisesRegex(ValueError, "already been consumed"):
             execute_approved_video_regeneration(self.root, "approvals/video.json",
                 "http://127.0.0.1:8188", adapter=FakeVideoAdapter(),
