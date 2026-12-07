@@ -28,6 +28,26 @@ def _paths(root, project_id):
             _inside(root, folder+"/assembly-quality-report.json"),
             _inside(root, folder+"/final-film-review.json"))
 
+def _subtitle_cues(path):
+    if not path.is_file(): return []
+    content=path.read_text(encoding="utf-8-sig")
+    blocks=re.split(r"\\r?\\n\\s*\\r?\\n",content.strip())
+    cues=[]
+    for block in blocks:
+        lines=block.splitlines()
+        if len(lines)<2: continue
+        timing=next((line for line in lines if "-->" in line),None)
+        if not timing: continue
+        match=re.match(r"\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})\\s*-->\\s*(\\d{2}:\\d{2}:\\d{2},\\d{3})",timing)
+        if not match: continue
+        def seconds(value):
+            hh,mm,tail=value.split(":"); ss,ms=tail.split(",")
+            return int(hh)*3600+int(mm)*60+int(ss)+int(ms)/1000
+        text_lines=lines[lines.index(timing)+1:]
+        cues.append({"start_seconds":seconds(match.group(1)),"end_seconds":seconds(match.group(2)),
+            "text":" ".join(x.strip() for x in text_lines if x.strip())})
+    return cues
+
 def build_review_workspace(root, project_id):
     root=Path(root).resolve(); project_id=_safe_id(project_id)
     plan_path, film, qc, review=_paths(root, project_id)
@@ -50,7 +70,7 @@ def build_review_workspace(root, project_id):
     return {"project_id":project_id,"film_file":str(film.relative_to(root)),
         "film_url":"/api/media?path="+__import__("urllib.parse",fromlist=["quote"]).quote(str(film.relative_to(root)),safe=""),
         "duration_seconds":plan.get("duration_seconds"),"canvas":plan.get("canvas"),
-        "shots":shots,"audio_events":events,"quality":quality,
+        "shots":shots,"audio_events":events,"subtitle_cues":subtitles,"continuity":quality.get("continuity"),"quality_issues":quality.get("issues",[]),"quality":quality,
         "review":json.loads(review.read_text(encoding="utf-8")) if review.is_file() else None,
         "review_required":True}
 
