@@ -629,7 +629,10 @@ def make_handler(root: Path, token: str):
             elif route == "/api/comfyui/inspect":
                 from urllib.parse import parse_qs
                 server = parse_qs(urlparse(self.path).query).get("server", ["http://127.0.0.1:8188"])[0]
-                self._send(200, inspect_comfyui(server))
+                try:
+                    self._send(200, inspect_comfyui(server))
+                except (ValueError, OSError, RuntimeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/resources":
                 report_path = _safe_relative(root, "build/resource-inventory.json")
                 report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
