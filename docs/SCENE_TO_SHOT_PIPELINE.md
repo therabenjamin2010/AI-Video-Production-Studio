@@ -141,3 +141,5 @@ API: `GET /api/scene-to-shot/assembly-quality?project_id=my-film`.
 Limitations: technical metadata checks cannot establish that the film looks good, that dialogue is intelligible or correctly spoken, that music is licensed, that lip-sync is correct, or that subtitles match speech. Audio level analysis is not LUFS/true-peak measurement. Human creative review remains mandatory.
 
 Assembly approvals also fingerprint every referenced local picture/audio/subtitle/continuity input with SHA-256. The renderer rechecks these hashes immediately before consuming the one-use approval; changed or missing source assets are rejected and require a fresh plan/review/approval. The optional continuity JSON is validated when the plan is built, not deferred until after rendering.
+
+The final release gate is also linked to this assembly audit: when a scene-to-shot final film exists for the delivery manifest's project ID, the matching assembly quality report must exist and have status `passed`. Its SHA-256 is bound into the release approval and rechecked at confirmation. A `review_required` or `failed` assembly report blocks final release approval.
