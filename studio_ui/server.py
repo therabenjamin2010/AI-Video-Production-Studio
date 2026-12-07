@@ -198,8 +198,8 @@ def prepare_video_correction_approval(root: Path, asset_id: str, reviewer: str,
                      "workflow_template_file": workflow_template_file,
                      "reference_image_filename": reference_image_filename})
     payload = {"reviewer": reviewer, "approval_id": approval_id,
-               "original_request": original, "revised_prompt": revised_prompt or draft["human_edit"].get("revised_prompt"),
-               "notes": draft["human_edit"].get("notes", "")}
+               "original_request": original, "revised_prompt": revised_prompt or approved_edit.get("revised_prompt"),
+               "notes": approved_edit.get("approval", {}).get("notes", "")}
     result = create_video_regeneration_approval(root, payload)
     result["asset_id"] = asset_id
     result["route"] = route["action"]
