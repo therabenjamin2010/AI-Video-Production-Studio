@@ -139,7 +139,7 @@ class StudioUiServiceTests(unittest.TestCase):
             "corrections": [{"asset_id": "asset-img", "original_prompt": "original frame",
                 "corrections": [{"issue": "expected_entity_not_detected"}],
                 "correction_route": {"action": "image_keyframe_regeneration_candidate"}}]}))
-        with self.assertRaisesRegex(ValueError, "human-approved"):
+        with self.assertRaisesRegex(ValueError, "approve the revised shot prompt"):
             prepare_image_correction_approval(self.root, "asset-img", "Director")
         (self.root / "build/approved_shot_corrections.json").write_text(json.dumps({
             "automatic_generation_performed": False,
