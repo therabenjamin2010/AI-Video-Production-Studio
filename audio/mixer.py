@@ -46,7 +46,10 @@ def build_ffmpeg_command(
             inputs.extend(["-i", str(path)])
         label = f"ev{index}"
         delay = round(start * 1000)
-        gain = levels[kind]
+        event_gain = float(event.get("gain_multiplier", 1.0))
+        if not 0 <= event_gain <= 4:
+            raise ValueError(f"{event.get('event_id')}: gain_multiplier must be between 0 and 4")
+        gain = levels[kind] * event_gain
         filters.append(
             f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
             f"atrim=duration={duration:.3f},asetpts=PTS-STARTPTS,"
