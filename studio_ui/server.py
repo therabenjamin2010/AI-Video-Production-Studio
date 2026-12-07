@@ -29,6 +29,7 @@ from production.resources import load_resource_config, save_resource_config, run
 from production.smoke_tests import run_piper_smoke_test, inspect_comfyui, run_comfyui_image_smoke_test, run_comfyui_video_smoke_test
 from production.comfyui_validator import validate_comfyui_workflow
 from production.comfyui_model_matcher import match_workflow_models
+from production.hardware_workflow_advisor import recommend_workflow_settings
 from production.comfyui_workflow_builder import inspect_api_workflow, build_model_workflow_template
 
 MAX_BODY = 2 * 1024 * 1024
@@ -728,6 +729,8 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/comfyui/recommend-workflow-settings":
+                    result = recommend_workflow_settings(root, str(body.get("workflow_template_path", "")))
                 elif route == "/api/comfyui/match-workflow-models":
                     result = match_workflow_models(root, str(body.get("workflow_template_path", "")),
                         str(body.get("server", "http://127.0.0.1:8188")))
