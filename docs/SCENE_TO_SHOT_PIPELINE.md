@@ -78,3 +78,36 @@ Example body:
 The response is partial-success aware: each shot/engine pair reports \`awaiting_approval\` or a specific validation failure. The full queue is saved to \`build/scene-to-shot/<project_id>/generation-queue.json\` and can be retrieved with \`GET /api/scene-to-shot/queue?project_id=<project_id>\`. The production package is updated with each planned job's queue status and actual launcher job ID.
 
 The bridge never approves, executes, or retries a job. Duplicate IDs are rejected by the underlying launcher. Choose a fresh batch prefix for each new preparation attempt. Video jobs independently re-check pre-generation readiness; only an exact workflow revision with a successful matching smoke test can be prepared.
+
+
+## Automatic media-to-film assembly
+
+Once the shot jobs have been individually approved and executed, the **Automatic media-to-film assembly** panel can collect their localized outputs and prepare a single edit timeline.
+
+1. Select **Completed video clips only** for a video-only cut, or **Use generated stills as placeholders** to fill missing video shots with completed image jobs.
+2. Optionally attach an already-rendered, synchronized audio mix and an existing subtitle file using project-relative paths. The assembler does not synthesize dialogue, invent music/SFX or create subtitle text.
+3. Choose **Scan outputs and build timeline**. FFprobe checks each selected media file; the saved `assembly-plan.json` lists shots in screenplay/shot order, duration, media path, dimensions, frame rate and missing assets.
+4. Review the full timeline and resolve all missing shots. Only a complete plan can be approved.
+5. Enter a reviewer and unique approval ID, choose **Approve reviewed timeline**, then use **Render approved film** as a separate action. The approval is one-use and is bound to the exact plan hash. A changed plan requires a new review and approval.
+
+API routes:
+
+- `POST /api/scene-to-shot/assembly/plan` — build and save an inspection-only timeline.
+- `GET /api/scene-to-shot/assembly?project_id=my-film` — load the saved plan.
+- `POST /api/scene-to-shot/assembly/approve` — create one-use human approval.
+- `POST /api/scene-to-shot/assembly/render` — consume approval and run local FFmpeg.
+
+Example planning body:
+
+```json
+{
+  "project_id": "my-film",
+  "mode": "video_with_stills",
+  "audio_file": "build/final_audio.wav",
+  "subtitle_file": "build/final_film.srt"
+}
+```
+
+The final master is written to `build/scene-to-shot/<project_id>/final_film.mp4`. The output canvas and frame rate inherit the scene-to-shot package unless explicitly overridden by the API. Video clips are trimmed to planned shot durations, normalized to the common canvas and concatenated in order; still images are looped for their planned shot duration. The optional audio file is mapped as a single final mix and padded if shorter than the picture. The optional subtitle file is muxed as a subtitle stream.
+
+**Limits:** this stage checks local file existence and FFprobe stream metadata, not visual continuity, lip-sync, dialogue accuracy, color, loudness or creative quality. The optional audio mix must already contain the intended dialogue, music, ambience and effects. Still placeholders are static images, not animated video. FFmpeg and FFprobe must be installed locally. CI uses mocked probes/renderers; actual rendering happens on the user's machine after local generation and explicit approval.
