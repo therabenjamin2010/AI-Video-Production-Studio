@@ -1,0 +1,82 @@
+name: Kaggle image pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_image_generation:
+        description: "Run the first Stable Diffusion image test on Kaggle"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  kaggle-pilot:
+    if: ${{ inputs.run_image_generation }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Configure private Kaggle notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_USERNAME}" ] || [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Add KAGGLE_USERNAME and KAGGLE_KEY as GitHub Actions secrets before running."
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/kaggle"
+          printf '{"username":"%s","key":"%s"}' "$KAGGLE_USERNAME" "$KAGGLE_KEY" > "$HOME/.config/kaggle/kaggle.json"
+          chmod 600 "$HOME/.config/kaggle/kaggle.json"
+
+      - name: Prepare Kaggle notebook package
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kaggle-image-pilot
+          cp notebooks/kaggle_image_generation_pilot.ipynb /tmp/kaggle-image-pilot/
+          cat > /tmp/kaggle-image-pilot/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-image-pilot",
+            "title": "AI Video Studio Image Pilot",
+            "code_file": "kaggle_image_generation_pilot.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+
+      - name: Push and start private Kaggle notebook
+        run: kaggle kernels push -p /tmp/kaggle-image-pilot
+
+      - name: Show Kaggle run status
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set +e
+          for attempt in $(seq 1 12); do
+            kaggle kernels status "${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
+            status_code=$?
+            if [ "$status_code" -eq 0 ]; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "Kaggle accepted the notebook submission, but status polling did not confirm completion."
