@@ -111,3 +111,12 @@ Example planning body:
 The final master is written to `build/scene-to-shot/<project_id>/final_film.mp4`. The output canvas and frame rate inherit the scene-to-shot package unless explicitly overridden by the API. Video clips are trimmed to planned shot durations, normalized to the common canvas and concatenated in order; still images are looped for their planned shot duration. The optional audio file is mapped as a single final mix and padded if shorter than the picture. The optional subtitle file is muxed as a subtitle stream.
 
 **Limits:** this stage checks local file existence and FFprobe stream metadata, not visual continuity, lip-sync, dialogue accuracy, color, loudness or creative quality. The optional audio mix must already contain the intended dialogue, music, ambience and effects. Still placeholders are static images, not animated video. FFmpeg and FFprobe must be installed locally. CI uses mocked probes/renderers; actual rendering happens on the user's machine after local generation and explicit approval.
+
+### Dialogue, music and sound-effects integration
+
+The assembly panel can also accept:
+- `audio_manifest_file`: a dialogue manifest produced by the voice synthesis workflow. Generated WAV paths are checked and placed on the scene audio timeline using the stable scene/character dialogue IDs.
+- `sound_design_plan_file`: a sound-design plan whose matched effects, ambience and music refer to verified local catalog files. Unmatched events remain visible as omissions and are not fabricated.
+- `generate_subtitles`: defaults to true when an audio timeline is supplied; SRT captions are built from screenplay dialogue text and muxed into the final film.
+
+When an audio timeline has usable local audio assets, the approved render first runs the existing FFmpeg audio mixer (dialogue, music ducking, ambience and effects), then muxes that final WAV into the picture. If no usable audio files are present, the film is rendered without audio and the missing dialogue/music/effects remain review items. A supplied pre-mixed audio file cannot be combined with separate audio manifests in the same plan.
