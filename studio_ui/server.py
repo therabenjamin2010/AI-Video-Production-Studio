@@ -32,6 +32,8 @@ from production.comfyui_model_matcher import match_workflow_models
 from production.hardware_workflow_advisor import recommend_workflow_settings
 from production.pre_generation_readiness import assess_pre_generation_readiness
 from production.comfyui_workflow_builder import inspect_api_workflow, build_model_workflow_template
+from production.generation_launcher import (prepare_generation_job, approve_generation_job,
+    execute_approved_generation_job, get_generation_job, list_generation_jobs)
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -645,6 +647,14 @@ def make_handler(root: Path, token: str):
                     self._send(200, inspect_comfyui(server))
                 except (ValueError, OSError, RuntimeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/generation/jobs":
+                from urllib.parse import parse_qs
+                job_id = parse_qs(urlparse(self.path).query).get("job_id", [""])[0]
+                try:
+                    result = get_generation_job(root, job_id) if job_id else {"jobs": list_generation_jobs(root)}
+                    self._send(200, result)
+                except (ValueError, OSError, RuntimeError) as exc:
+                    self._send(404, {"error": str(exc)})
             elif route == "/api/resources":
                 report_path = _safe_relative(root, "build/resource-inventory.json")
                 report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
@@ -730,6 +740,13 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/generation/prepare":
+                    result = prepare_generation_job(root, body)
+                elif route == "/api/generation/approve":
+                    result = approve_generation_job(root, str(body.get("job_id", "")),
+                        str(body.get("reviewer", "")), str(body.get("approval_id", "")))
+                elif route == "/api/generation/execute":
+                    result = execute_approved_generation_job(root, str(body.get("job_id", "")))
                 elif route == "/api/comfyui/pre-generation-readiness":
                     result = assess_pre_generation_readiness(root, str(body.get("workflow_template_path", "")),
                         str(body.get("server", "http://127.0.0.1:8188")))
