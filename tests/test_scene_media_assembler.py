@@ -138,6 +138,24 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         self.assertTrue((self.root / "build/scene-to-shot/assembly-film/final_film.srt").is_file())
 
     @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_modified_media_after_approval_is_rejected_before_render(self, probe):
+        build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
+        approval = prepare_assembly_approval(self.root, "assembly-film", "Reviewer", "approval-tamper")
+        self.video.write_bytes(b"changed after review")
+        with self.assertRaisesRegex(ValueError, "changed after review"):
+            render_approved_assembly(self.root, "assembly-film", approval["approval_file"], "Reviewer")
+        saved = json.loads((self.root / approval["approval_file"]).read_text())
+        self.assertEqual(saved["execution_status"], "unused")
+
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_invalid_continuity_observations_rejected_during_planning(self, probe):
+        bad = self.root / "bad-observations.json"
+        bad.write_text(json.dumps({"shots": "not-a-list"}))
+        with self.assertRaisesRegex(ValueError, "continuity observations are invalid"):
+            build_scene_assembly_plan(self.root, {"project_id": "assembly-film",
+                "continuity_observations_file": "bad-observations.json"})
+
     def test_plan_only_does_not_call_ffmpeg(self, probe):
         with patch("production.scene_media_assembler.subprocess.run") as run:
             result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
