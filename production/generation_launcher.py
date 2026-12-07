@@ -292,12 +292,12 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
         record["error"] = str(exc)[:3000]
         record["progress"] = {"stage": "failed", "message": "Generation failed; this approval cannot be replayed."}
     finally:
-        record["updated_at"] = _now()
-        record["history"].append({"at": _now(), "status": record["status"]})
-        _write(path, record)
         approval["execution_status"] = "consumed" if record["status"] == "succeeded" else "attempt_failed_consumed"
         approval["execution_finished_at"] = _now()
         _write(approval_path, approval)
+        record["updated_at"] = _now()
+        record["history"].append({"at": _now(), "status": record["status"]})
+        _write(path, record)
 
 
 def execute_approved_generation_job(root: str | Path, job_id: str) -> dict[str, Any]:
