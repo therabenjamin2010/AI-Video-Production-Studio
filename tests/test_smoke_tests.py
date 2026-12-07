@@ -117,7 +117,7 @@ class ComfyUISmokeTestTests(unittest.TestCase):
         def download(server, uri, destination, maximum, suffixes):
             path = Path(str(destination) + ".png")
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"fake-png")
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"fake-png")
             return {"path": str(path), "size_bytes": path.stat().st_size, "content_type": "image/png"}
         with patch("production.smoke_tests.inspect_comfyui", return_value={
             "checkpoint_loader_available": True, "installed_checkpoints": ["test.safetensors"]}), \\
@@ -133,7 +133,7 @@ class ComfyUISmokeTestTests(unittest.TestCase):
     def test_video_smoke_test_requires_template_referencing_selected_model(self):
         template = self.root / "build/video-template.json"
         template.write_text(json.dumps({"workflow": {"1": {"inputs": {"model": "wrong.safetensors"}}},
-                                        "bindings": {"prompt": "1.inputs.prompt"}}), encoding="utf-8")
+                                        "bindings": {"prompt": "1.inputs.prompt", "frames": "1.inputs.frames", "width": "1.inputs.width", "height": "1.inputs.height"}}), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "does not visibly reference"):
             run_comfyui_video_smoke_test(self.root,
                 "ComfyUI/models/video_models/video-test.safetensors",
@@ -143,7 +143,7 @@ class ComfyUISmokeTestTests(unittest.TestCase):
         from types import SimpleNamespace
         template = self.root / "build/video-template.json"
         template.write_text(json.dumps({"workflow": {"1": {"inputs": {"model": "video-test.safetensors",
-            "prompt": ""}}}, "bindings": {"prompt": "1.inputs.prompt"}}), encoding="utf-8")
+            "prompt": "", "frames": 8, "width": 512, "height": 512}}}, "bindings": {"prompt": "1.inputs.prompt", "frames": "1.inputs.frames", "width": "1.inputs.width", "height": "1.inputs.height"}}), encoding="utf-8")
         def download(server, uri, destination, maximum, suffixes):
             path = Path(str(destination) + ".mp4")
             path.parent.mkdir(parents=True, exist_ok=True)
