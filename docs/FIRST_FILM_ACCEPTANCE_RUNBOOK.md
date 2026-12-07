@@ -6,7 +6,7 @@ This is the operational path for taking one screenplay through real local genera
 
 Use a Windows, Linux or macOS computer with Python 3.11+, FFmpeg and FFprobe. A supported local ComfyUI installation and compatible model weights are required for image/video generation. Video models can require substantial GPU VRAM, RAM and disk space; check the selected model's own requirements before downloading it.
 
-The browser dashboard can be opened from another device through a private forwarded port. That does not move model inference to the phone. Android can operate the dashboard, but a phone-only setup is not a practical substitute for the GPU/compute machine required by the chosen local models.
+The browser dashboard can be opened from another device through a private forwarded port. That does not move model inference to the phone. Android can operate the dashboard, but a phone-only setup is not a practical substitute for the GPU/compute machine required by the chosen local models. For a hosted GPU computer operated from Android, follow the [Remote GPU Deployment Guide](REMOTE_GPU_DEPLOYMENT.md); run the Studio and ComfyUI together on that GPU machine rather than treating a Codespace as the inference host.
 
 Start the dashboard from the repository root:
 
