@@ -5,7 +5,7 @@ import wave
 from pathlib import Path
 from unittest.mock import patch
 
-from production.smoke_tests import (run_piper_smoke_test, inspect_comfyui,\n    run_comfyui_image_smoke_test, run_comfyui_video_smoke_test, _comfy_server_url)
+from production.smoke_tests import run_piper_smoke_test, inspect_comfyui, run_comfyui_image_smoke_test, run_comfyui_video_smoke_test, _comfy_server_url
 
 
 class PiperSmokeTestTests(unittest.TestCase):
