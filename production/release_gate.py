@@ -112,8 +112,16 @@ def evaluate_release_readiness(root: str | Path = ".",
                 revision_folder += f"/assembly-revisions/{revision_id}"
             candidate = _inside(base, revision_folder + "/assembly-quality-report.json")
             assembled_film = _inside(base, revision_folder + "/final_film.mp4")
-            if candidate.exists() or assembled_film.exists():
+            if candidate.exists() or assembled_film.exists() or revision_id:
                 assembly_quality_path = candidate
+                if revision_id:
+                    selected_master = f"{revision_folder}/final_film.mp4"
+                    master_records = [a for a in manifest.get("assets", [])
+                                      if isinstance(a, dict) and a.get("role") == "film_master"]
+                    if not assembled_film.is_file():
+                        blockers.append("selected_assembly_revision_film_missing")
+                    if not any(a.get("path") == selected_master for a in master_records):
+                        blockers.append("delivery_manifest_not_pointing_to_selected_revision")
                 if not candidate.is_file():
                     blockers.append("assembly_quality_report_missing")
                 else:
@@ -172,6 +180,7 @@ def prepare_release_approval(root: str | Path, reviewer: str, approval_id: str,
         "manifest_file": readiness["manifest_file"], "qc_report_file": readiness["qc_report_file"],
         "manifest_sha256": readiness["manifest_sha256"],
         "qc_report_sha256": readiness["qc_report_sha256"],
+        "assembly_revision_id": readiness.get("assembly_revision_id"),
         "assembly_quality_file": readiness["assembly_quality_file"],
         "assembly_quality_sha256": readiness["assembly_quality_sha256"],
         "final_film_review_file": readiness["final_film_review_file"],
@@ -205,6 +214,7 @@ def confirm_release(root: str | Path, approval_file: str, reviewer: str) -> dict
     if (readiness["manifest_sha256"] != record.get("manifest_sha256") or
             readiness["qc_report_sha256"] != record.get("qc_report_sha256") or
             readiness["assembly_quality_sha256"] != record.get("assembly_quality_sha256") or
+            readiness.get("assembly_revision_id") != record.get("assembly_revision_id") or
             readiness["final_film_review_sha256"] != record.get("final_film_review_sha256")):
         raise ValueError("delivery, QC, assembly or final-film review changed after approval; prepare a fresh approval")
     if not readiness["ready"]:
