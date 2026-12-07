@@ -56,3 +56,10 @@ python -m production.delivery examples/delivery-manifest.template.json --base-di
 The release QC runner routes assets by their delivery role. It verifies exact width, height, frame rate and duration for the three derivative profiles using ffprobe; inspects the film master's video stream; checks the final audio mix for an audio stream and basic level issues; and validates SRT timestamps, cue order and non-empty caption text. It rejects paths outside the project root, missing files, and failed media inspections. The resulting `build/qc_report.json` is the standard QC deliverable in the release inventory.
 
 This remains technical QC, not a substitute for watching the film: it does not establish subtitle-to-speech accuracy, lip-sync, intelligent reframing, creative continuity, integrated LUFS/true peak, or subjective sound quality. Human review and final release approval remain explicit.
+
+
+### Studio dashboard integration
+
+The browser workspace exposes the same release check at **Final delivery media quality**. The dashboard reads the saved `build/delivery_manifest.json`, runs local FFprobe/FFmpeg inspections on request, writes `build/qc_report.json`, and displays per-role status, dimensions, frame rate, duration, audio-stream presence, subtitle cue counts and issues. Refresh loads the latest saved report without rerunning analysis.
+
+The QC report asset is deliberately excluded from inspecting itself. After the first QC run, rebuild the delivery manifest so it records the QC report's final size and SHA-256 hash. The dashboard does not publish or modify the film media.
