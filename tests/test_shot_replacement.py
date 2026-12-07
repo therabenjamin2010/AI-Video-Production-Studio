@@ -1,6 +1,7 @@
 import hashlib, json, tempfile, unittest
 from pathlib import Path
-from production.shot_replacement import prepare_shot_replacement_revision, prepare_revision_render_approval
+from production.shot_replacement import (prepare_shot_replacement_revision, prepare_revision_render_approval, render_approved_revision)
+from unittest.mock import patch, Mock
 
 
 def digest(path):
@@ -66,6 +67,25 @@ class ShotReplacementTests(unittest.TestCase):
         self.assertEqual(approval["status"],"approved_for_revision_render")
         with self.assertRaisesRegex(ValueError,"already been used"):
             prepare_revision_render_approval(self.root,"film","rev-1","Director","approve-1")
+
+
+    @patch("quality.assembly_quality.audit_assembled_film", return_value={"status":"review_required","summary":{},"issues":[]})
+    def test_revision_render_is_separate_and_preserves_original(self, audit):
+        original = self.folder/"final_film.mp4"
+        original_hash = digest(original)
+        result = prepare_shot_replacement_revision(self.root,"film","rev-render","Director",["retry-1"])
+        approval = prepare_revision_render_approval(self.root,"film","rev-render","Director","approve-render")
+        output = self.root/result["plan_file"].replace("assembly-plan.json","final_film.mp4")
+        def fake_run(*args, **kwargs):
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(b"revision-film")
+            return Mock(returncode=0, stderr="")
+        with patch("subprocess.run", side_effect=fake_run):
+            rendered = render_approved_revision(self.root,"film","rev-render",approval["approval_file"],"Director")
+        self.assertEqual(rendered["status"],"rendered")
+        self.assertTrue(rendered["original_film_preserved"])
+        self.assertEqual(digest(original),original_hash)
+        self.assertTrue((output.parent/"quality-report.json").is_file())
 
     def test_rejects_unaccepted_candidate(self):
         decisions_path = self.folder/"correction-human-decisions.json"
