@@ -12,6 +12,29 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _validated_project_path(root: Path, value: str, field: str) -> Path:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be a non-empty relative path")
+    candidate = Path(value)
+    if candidate.is_absolute():
+        raise ValueError(f"{field} must be relative to the project root")
+    resolved = (root.resolve() / candidate).resolve()
+    if not resolved.is_relative_to(root.resolve()):
+        raise ValueError(f"{field} escapes the project root")
+    return resolved
+
+
+def _approval_is_valid(root: Path, approval_file: str) -> bool:
+    path = _validated_project_path(root, approval_file, "approval_file")
+    if not path.is_file():
+        return False
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return isinstance(record, dict) and record.get("approved") is True
+
+
 def load_config(path: Path) -> dict[str, Any]:
     config = json.loads(path.read_text(encoding="utf-8"))
     stages = config.get("stages")
@@ -32,9 +55,12 @@ def load_config(path: Path) -> dict[str, Any]:
         unknown = set(stage.get("depends_on", [])) - known
         if unknown:
             raise ValueError(f"{stage['id']}: unknown dependencies: {sorted(unknown)}")
+        for field in ("inputs", "outputs"):
+            for value in stage.get(field, []):
+                _validated_project_path(path.parent, value, f"{stage['id']}.{field}")
         approval = stage.get("approval_file")
-        if approval is not None and (not isinstance(approval, str) or not approval.strip()):
-            raise ValueError(f"{stage['id']}: approval_file must be a non-empty path")
+        if approval is not None:
+            _validated_project_path(path.parent, approval, f"{stage['id']}.approval_file")
     _assert_acyclic(stages)
     return config
 
@@ -61,10 +87,12 @@ def assess_stages(config: dict[str, Any], root: Path = Path(".")) -> list[dict[s
     for stage in config["stages"]:
         sid = stage["id"]
         missing_deps = [d for d in stage.get("depends_on", []) if statuses.get(d) != "completed"]
-        missing_inputs = [p for p in stage.get("inputs", []) if not (root / p).is_file()]
-        outputs_exist = bool(stage.get("outputs")) and all((root / p).is_file() for p in stage["outputs"])
+        missing_inputs = [p for p in stage.get("inputs", [])
+                          if not _validated_project_path(root, p, f"{sid}.input").is_file()]
+        outputs_exist = bool(stage.get("outputs")) and all(
+            _validated_project_path(root, p, f"{sid}.output").is_file() for p in stage["outputs"])
         approval_file = stage.get("approval_file")
-        approval_missing = bool(approval_file and not (root / approval_file).is_file())
+        approval_missing = bool(approval_file and not _approval_is_valid(root, approval_file))
         if missing_deps or missing_inputs:
             status = "blocked"
         elif approval_missing:
