@@ -726,7 +726,7 @@ def make_handler(root: Path, token: str):
                     start, end, status = 0, max(0, size - 1), 200
                     requested = self.headers.get("Range", "")
                     if requested:
-                        match = re.fullmatch(r"bytes=(\\d*)-(\\d*)", requested.strip())
+                        match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested.strip())
                         if not match or (not match.group(1) and not match.group(2)):
                             self.send_response(416); self.send_header("Content-Range", f"bytes */{size}"); self.end_headers(); return
                         if match.group(1):
