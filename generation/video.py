@@ -191,7 +191,7 @@ class ComfyUIWorkflowVideoAdapter:
             history = self._request("/history/" + urllib.parse.quote(str(prompt_id), safe=""))
             record = history.get(str(prompt_id), {})
             for node_id, node_output in record.get("outputs", {}).items():
-                for media_kind in ("videos", "gifs", "images"):
+                for media_kind in ("videos", "gifs"):
                     for media in node_output.get(media_kind, []):
                         filename = media.get("filename")
                         if filename:
