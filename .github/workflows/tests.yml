@@ -16,5 +16,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Check browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("studio_ui/static/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
+          if not scripts:
+              raise SystemExit("No inline studio script found")
+          Path("/tmp/studio-ui.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/studio-ui.js
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
