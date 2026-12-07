@@ -61,5 +61,32 @@ class DeliveryManifestTests(unittest.TestCase):
                                          {"asset_id": "a", "path": "b"}])
 
 
+    def test_missing_required_release_roles_block_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            master = Path(tmp) / "master.mp4"
+            master.write_bytes(b"master")
+            report = build_delivery_manifest(
+                {"required_roles": ["film_master", "vertical_export", "subtitle_file"]},
+                [{"asset_id": "master", "path": "master.mp4", "role": "film_master"}],
+                tmp)
+        self.assertEqual(report["release_status"], "blocked")
+        self.assertEqual(report["summary"]["missing_required_roles"],
+                         ["subtitle_file", "vertical_export"])
+        missing = [issue for issue in report["issues"]
+                   if issue["code"] == "required_delivery_role_missing"]
+        self.assertEqual(len(missing), 2)
+
+    def test_required_roles_must_be_a_list_of_nonempty_strings(self):
+        with self.assertRaises(ValueError):
+            build_delivery_manifest({"required_roles": "film_master"},
+                                    [{"asset_id": "a", "path": "missing"}])
+
+    def test_missing_required_role_is_not_satisfied_by_missing_asset(self):
+        report = build_delivery_manifest(
+            {"required_roles": ["film_master"]},
+            [{"asset_id": "master", "path": "missing.mp4", "role": "film_master"}])
+        self.assertEqual(report["release_status"], "blocked")
+        self.assertEqual(report["summary"]["missing_required_roles"], ["film_master"])
+
 if __name__ == "__main__":
     unittest.main()
