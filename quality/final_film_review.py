@@ -98,7 +98,14 @@ def save_final_film_review(root, project_id, reviewer, reviews, overall_notes=''
             from quality.final_film_corrections import ISSUES
             if finding_code not in ISSUES: raise ValueError("unsupported correction finding code")
             if decision!="needs_correction": raise ValueError("a correction finding requires needs_correction decision")
-        normalized[sid]={"shot_id":sid,"decision":decision,"notes":notes.strip(),"finding_code":finding_code}
+        revised_prompt=item.get("revised_prompt","")
+        prompt_approved=item.get("prompt_approved",False)
+        if not isinstance(revised_prompt,str) or len(revised_prompt)>5000: raise ValueError("revised_prompt must be text up to 5000 characters")
+        if not isinstance(prompt_approved,bool): raise ValueError("prompt_approved must be boolean")
+        if prompt_approved and (not revised_prompt.strip() or not finding_code or decision!="needs_correction"):
+            raise ValueError("an approved revised prompt requires a correction finding, non-empty prompt and needs_correction decision")
+        normalized[sid]={"shot_id":sid,"decision":decision,"notes":notes.strip(),"finding_code":finding_code,
+            "revised_prompt":revised_prompt.strip(),"prompt_approved":prompt_approved}
     missing=sorted(set(shot_ids)-set(normalized))
     if missing: raise ValueError("every shot must be reviewed; missing: "+", ".join(missing))
     rejected=[sid for sid,item in normalized.items() if item["decision"]!="approved"]
