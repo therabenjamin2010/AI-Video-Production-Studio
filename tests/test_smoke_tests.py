@@ -120,9 +120,9 @@ class ComfyUISmokeTestTests(unittest.TestCase):
             path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"fake-png")
             return {"path": str(path), "size_bytes": path.stat().st_size, "content_type": "image/png"}
         with patch("production.smoke_tests.inspect_comfyui", return_value={
-            "checkpoint_loader_available": True, "installed_checkpoints": ["test.safetensors"]}), \\
+            "checkpoint_loader_available": True, "installed_checkpoints": ["test.safetensors"]}), \
              patch("generation.comfyui.ComfyUIImageAdapter.generate",
-                   return_value=SimpleNamespace(output_uri="http://127.0.0.1:8188/view?filename=sample.png")) as generate, \\
+                   return_value=SimpleNamespace(output_uri="http://127.0.0.1:8188/view?filename=sample.png")) as generate, \
              patch("production.smoke_tests._download_comfy_output", side_effect=download):
             report = run_comfyui_image_smoke_test(self.root,
                 "ComfyUI/models/checkpoints/test.safetensors", "A test image")
@@ -154,9 +154,9 @@ class ComfyUISmokeTestTests(unittest.TestCase):
             stdout = json.dumps({"format": {"duration": "1.0"},
                                  "streams": [{"codec_type": "video", "width": 512, "height": 512}]})
         with patch("generation.video.ComfyUIWorkflowVideoAdapter.generate",
-                   return_value=SimpleNamespace(output_uri="http://127.0.0.1:8188/view?filename=clip.mp4")), \\
-             patch("production.smoke_tests._download_comfy_output", side_effect=download), \\
-             patch("production.smoke_tests.shutil.which", return_value="/usr/bin/ffprobe"), \\
+                   return_value=SimpleNamespace(output_uri="http://127.0.0.1:8188/view?filename=clip.mp4")), \
+             patch("production.smoke_tests._download_comfy_output", side_effect=download), \
+             patch("production.smoke_tests.shutil.which", return_value="/usr/bin/ffprobe"), \
              patch("production.smoke_tests.subprocess.run", return_value=Probe()):
             report = run_comfyui_video_smoke_test(self.root,
                 "ComfyUI/models/video_models/video-test.safetensors",
