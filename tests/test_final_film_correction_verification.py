@@ -61,7 +61,7 @@ class CorrectionVerificationTests(unittest.TestCase):
   self.assertEqual(result["results"][0]["verification_status"],"failed")
   with self.assertRaisesRegex(ValueError,"only technically valid"):
    record_final_film_correction_decisions(self.root,"film","Director",[{"job_id":"retry-s1-video","decision":"accept"}])
-\n def test_invalid_project_id_rejected(self):
+ def test_invalid_project_id_rejected(self):
   with self.assertRaises(ValueError): verify_final_film_correction_jobs(self.root,"../bad")
 
 if __name__=="__main__": unittest.main()
