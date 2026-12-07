@@ -123,7 +123,7 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
 
     if blockers:
         status = "blocked"
-    elif smoke_status == "smoke_test_passed" and validation == "passed" and matching == "compatible" and hardware == "measured_gpu_heuristic":
+    elif smoke_status == "smoke_test_passed" and validation == "passed" and matching == "compatible" and hardware != "high_memory_risk":
         status = "smoke_test_passed"
     elif validation == "passed" and matching == "compatible" and hardware == "measured_gpu_heuristic":
         status = "ready_for_smoke_test"
