@@ -26,7 +26,7 @@ from quality.video_regeneration_executor import execute_approved_video_regenerat
 from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
 from production.delivery_controller import run_delivery_controller
 from production.resources import load_resource_config, save_resource_config, run_resource_scan
-from production.smoke_tests import (run_piper_smoke_test, inspect_comfyui,\n    run_comfyui_image_smoke_test, run_comfyui_video_smoke_test)
+from production.smoke_tests import run_piper_smoke_test, inspect_comfyui, run_comfyui_image_smoke_test, run_comfyui_video_smoke_test
 
 MAX_BODY = 2 * 1024 * 1024
 
