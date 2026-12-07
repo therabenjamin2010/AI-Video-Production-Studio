@@ -662,6 +662,17 @@ def make_handler(root: Path, token: str):
                     else:
                         package = json.loads(package_path.read_text(encoding="utf-8"))
                         self._send(200, {"status": package.get("production_status"), "package": package})
+            elif route == "/api/scene-to-shot/assembly-quality":
+                from urllib.parse import parse_qs
+                project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+                    self._send(400, {"error": "a safe project_id query is required"})
+                else:
+                    report_path = _safe_relative(root, f"build/scene-to-shot/{project_id}/assembly-quality-report.json")
+                    if not report_path.is_file():
+                        self._send(404, {"error": "No post-render quality report exists yet."})
+                    else:
+                        self._send(200, json.loads(report_path.read_text(encoding="utf-8")))
             elif route == "/api/scene-to-shot/assembly":
                 from urllib.parse import parse_qs
                 project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
@@ -737,7 +748,7 @@ def make_handler(root: Path, token: str):
                     result = create_media_correction_approval(root, body)
                 elif route == "/api/media-correction/execute":
                     result = execute_media_correction(root, str(body.get("approval_file", "")),
-                                                       str(body.get("ffmpeg", "ffmpeg")))
+                                                       str(body.get("ffmpeg", "ffmpeg")), str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/routed-media-correction/approve":
                     result = prepare_routed_media_correction_approval(root, str(body.get("asset_id", "")), body.get("approval", {}))
                 elif route == "/api/image-correction/prepare":
@@ -784,6 +795,7 @@ def make_handler(root: Path, token: str):
                     result = prepare_scene_generation_jobs(root, body)
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
+                elif route == "/api/scene-to-shot/assembly/render":
                 elif route == "/api/scene-to-shot/assembly/approve":
                     result = prepare_assembly_approval(root, str(body.get("project_id", "")),
                         str(body.get("reviewer", "")), str(body.get("approval_id", "")))
