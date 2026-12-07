@@ -124,5 +124,40 @@ class StudioUiServiceTests(unittest.TestCase):
             approve_stage(self.root, "unknown-stage", "Reviewer", "")
 
 
+    def test_video_regeneration_approval_locks_keyframe_and_validates_inputs(self):
+        from studio_ui.server import create_video_regeneration_approval
+        (self.root / "build").mkdir()
+        (self.root / "build/keyframe.png").write_bytes(b"approved frame")
+        (self.root / "build/video-workflow.json").write_text(json.dumps({
+            "workflow": {"1": {"inputs": {"text": "placeholder"}}},
+            "bindings": {"prompt": "1.inputs.text"}}))
+        payload = {"reviewer": "Director", "approval_id": "clip-retry-1",
+            "original_request": {"job_id": "video-1", "project_id": "film",
+                "scene_id": "scene-1", "shot_id": "shot-1", "prompt": "walk forward",
+                "duration_seconds": 4, "width": 832, "height": 480, "fps": 24,
+                "seed": 42, "reference_image_filename": "hero.png",
+                "approved_keyframe_file": "build/keyframe.png",
+                "workflow_template_file": "build/video-workflow.json"}}
+        result = create_video_regeneration_approval(self.root, payload)
+        record = json.loads((self.root / result["approval_file"]).read_text())
+        self.assertTrue(record["approved"])
+        self.assertEqual(record["execution_status"], "approved_not_executed")
+        self.assertEqual(len(record["original_request"]["approved_keyframe_sha256"]), 64)
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            create_video_regeneration_approval(self.root, payload)
+
+    def test_video_regeneration_approval_rejects_path_escape(self):
+        from studio_ui.server import create_video_regeneration_approval
+        payload = {"reviewer": "Director", "approval_id": "clip-retry-unsafe",
+            "original_request": {"job_id": "video-1", "project_id": "film",
+                "scene_id": "scene-1", "shot_id": "shot-1", "prompt": "walk",
+                "duration_seconds": 4, "width": 832, "height": 480, "fps": 24,
+                "reference_image_filename": "hero.png",
+                "approved_keyframe_file": "../outside.png",
+                "workflow_template_file": "workflow.json"}}
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            create_video_regeneration_approval(self.root, payload)
+
+
 if __name__ == "__main__":
     unittest.main()
