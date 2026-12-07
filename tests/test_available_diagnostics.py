@@ -48,5 +48,20 @@ class AvailableDiagnosticsTests(unittest.TestCase):
         self.assertIn("video_analysis_manifest", temporal["reason"])
 
 
+    def test_discovers_manifests_inside_default_production_output_directory(self):
+        self.write("build/shot_reference_map.json", {"project_id": "p", "results": [
+            {"asset_id": "local-still", "status": "simulated"}]})
+        self.write("build/video_manifest_local.json", {"project_id": "p", "results": [
+            {"asset_id": "local-clip", "status": "simulated"}]})
+        result = run_available_diagnostics(self.root)
+        self.assertEqual(result["completed_count"], 2)
+        image = next(x for x in result["checks"] if x["id"] == "technical_image_qc")
+        video = next(x for x in result["checks"] if x["id"] == "technical_video_qc")
+        self.assertEqual(image["manifest"], "build/shot_reference_map.json")
+        self.assertEqual(video["manifest"], "build/video_manifest_local.json")
+        self.assertTrue((self.root / "build/shot_visual_qc_report.json").is_file())
+        self.assertTrue((self.root / "build/video_qc_report.json").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
