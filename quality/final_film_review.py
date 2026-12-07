@@ -93,7 +93,12 @@ def save_final_film_review(root, project_id, reviewer, reviews, overall_notes=''
         if decision not in {"approved","needs_correction"}: raise ValueError("each shot decision must be approved or needs_correction")
         notes=item.get("notes","")
         if not isinstance(notes,str) or len(notes)>4000: raise ValueError("review notes must be text up to 4000 characters")
-        normalized[sid]={"shot_id":sid,"decision":decision,"notes":notes.strip()}
+        finding_code=item.get("finding_code","")
+        if finding_code:
+            from quality.final_film_corrections import ISSUES
+            if finding_code not in ISSUES: raise ValueError("unsupported correction finding code")
+            if decision!="needs_correction": raise ValueError("a correction finding requires needs_correction decision")
+        normalized[sid]={"shot_id":sid,"decision":decision,"notes":notes.strip(),"finding_code":finding_code}
     missing=sorted(set(shot_ids)-set(normalized))
     if missing: raise ValueError("every shot must be reviewed; missing: "+", ".join(missing))
     rejected=[sid for sid,item in normalized.items() if item["decision"]!="approved"]
