@@ -37,5 +37,13 @@ class SubtitleQCTests(unittest.TestCase):
         self.assertEqual(report["issues"][0]["code"], "subtitle_file_missing")
 
 
+    def test_empty_timestamp_endpoint_is_reported_not_crashed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "captions.srt"
+            path.write_text("1\n --> 00:00:02,000\nText\n", encoding="utf-8")
+            report = inspect_srt(path)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["issues"][0]["code"], "subtitle_timestamp_invalid")
+
 if __name__ == "__main__":
     unittest.main()
