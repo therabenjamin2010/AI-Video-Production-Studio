@@ -19,11 +19,11 @@ class FinalFilmReviewTests(unittest.TestCase):
   self.assertEqual(validate_final_film_review(self.root,"film")["blocker"],"final_film_review_source_changed")
 
  def test_workspace_parses_subtitle_cues(self):
-  (self.folder/"final_film.srt").write_text("1\\n00:00:01,000 --> 00:00:02,500\\nHello there\\n",encoding="utf-8")
+  (self.folder/"final_film.srt").write_text("1\n00:00:01,000 --> 00:00:02,500\nHello there\n",encoding="utf-8")
   d=build_review_workspace(self.root,"film")
   self.assertEqual(d["subtitle_cues"][0]["text"],"Hello there")
   self.assertEqual(d["subtitle_cues"][0]["start_seconds"],1.0)
-\n def test_needs_correction_blocks(self):
+ def test_needs_correction_blocks(self):
   reviews=[{"shot_id":"s1","decision":"approved"},{"shot_id":"s2","decision":"needs_correction"}]
   self.assertEqual(save_final_film_review(self.root,"film","Director",reviews)["status"],"needs_correction")
   self.assertFalse(validate_final_film_review(self.root,"film")["ready"])
