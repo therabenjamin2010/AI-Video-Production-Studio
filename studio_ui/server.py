@@ -22,6 +22,7 @@ from quality.controlled_regeneration import prepare_regeneration
 from quality.regeneration_executor import execute_approved_regeneration
 from quality.shot_correction import approve_shot_correction, build_shot_correction_plan
 from quality.available_diagnostics import run_available_diagnostics
+from quality.video_regeneration_executor import execute_approved_video_regeneration
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -147,6 +148,55 @@ def create_media_correction_approval(root: Path, payload: dict[str, Any]) -> dic
 def execute_media_correction(root: Path, approval_file: str, ffmpeg: str = "ffmpeg") -> dict[str, Any]:
     from quality.media_correction import execute_approved_correction
     return execute_approved_correction(root, approval_file, ffmpeg)
+
+
+
+def create_video_regeneration_approval(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """Save a one-use approval for a specific video request and immutable keyframe."""
+    reviewer = str(payload.get("reviewer", "")).strip()
+    approval_id = str(payload.get("approval_id", "")).strip()
+    original = payload.get("original_request")
+    if not reviewer or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", approval_id):
+        raise ValueError("reviewer and a safe approval_id are required")
+    if not isinstance(original, dict):
+        raise ValueError("original_request object is required")
+    required = ("job_id", "project_id", "scene_id", "shot_id", "prompt",
+                "duration_seconds", "width", "height", "fps", "workflow_template_file",
+                "approved_keyframe_file", "reference_image_filename")
+    missing = [key for key in required if original.get(key) is None or original.get(key) == ""]
+    if missing:
+        raise ValueError("original video request is incomplete: " + ", ".join(missing))
+    from generation.video import VideoGenerationRequest
+    VideoGenerationRequest(job_id=str(original["job_id"]), project_id=str(original["project_id"]),
+        scene_id=str(original["scene_id"]), shot_id=str(original["shot_id"]),
+        prompt=str(original["prompt"]), negative_prompt=str(original.get("negative_prompt", "")),
+        duration_seconds=float(original["duration_seconds"]), width=int(original["width"]),
+        height=int(original["height"]), fps=int(original["fps"]), seed=original.get("seed"),
+        reference_asset_ids=tuple(original.get("reference_asset_ids", [])),
+        reference_image_filename=str(original["reference_image_filename"]),
+        consistency_profile_id=original.get("consistency_profile_id")).validate()
+    keyframe = _safe_relative(root, str(original["approved_keyframe_file"]))
+    workflow = _safe_relative(root, str(original["workflow_template_file"]))
+    if not keyframe.is_file() or not workflow.is_file():
+        raise ValueError("approved keyframe and workflow template files must exist")
+    if Path(str(original["reference_image_filename"])).name != str(original["reference_image_filename"]):
+        raise ValueError("reference_image_filename must be a filename, not a path")
+    import hashlib
+    approved_original = dict(original)
+    approved_original["approved_keyframe_sha256"] = hashlib.sha256(keyframe.read_bytes()).hexdigest()
+    record = {"approval_id": approval_id, "approved": True, "reviewer": reviewer,
+        "approval_kind": "explicit_video_clip_regeneration",
+        "execution_status": "approved_not_executed", "original_request": approved_original,
+        "revised_prompt": str(payload.get("revised_prompt", "")).strip() or None,
+        "notes": str(payload.get("notes", "")).strip()}
+    path = _safe_relative(root, f"approvals/video-regeneration/{approval_id}.json")
+    if path.exists():
+        raise ValueError("approval_id already exists; create a fresh approval ID")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return {"approval_file": f"approvals/video-regeneration/{approval_id}.json",
+            "message": "Video retry approved and keyframe fingerprint locked. Nothing has generated yet."}
+
 
 
 def project_status(root: Path) -> dict[str, Any]:
@@ -298,6 +348,13 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/media-correction/execute":
                     result = execute_media_correction(root, str(body.get("approval_file", "")),
                                                        str(body.get("ffmpeg", "ffmpeg")))
+                elif route == "/api/video-regeneration/approve":
+                    result = create_video_regeneration_approval(root, body)
+                elif route == "/api/video-regeneration/execute":
+                    result = execute_approved_video_regeneration(root,
+                        str(body.get("approval_file", "")), str(body.get("server", "http://127.0.0.1:8188")),
+                        str(body.get("ffprobe", "ffprobe")), float(body.get("timeout", 1800)),
+                        float(body.get("poll_interval", 2)))
                 elif route == "/api/diagnostics/run":
                     diagnostics = run_available_diagnostics(root)
                     corrections = build_shot_corrections(root) if (root / "build/visual_review_package.json").is_file() or (root / "visual_review_package.json").is_file() or (root / "video_review_package.json").is_file() else None
@@ -318,7 +375,7 @@ def make_handler(root: Path, token: str):
                     self._send(404, {"error": "not found"})
                     return
                 self._send(200, result)
-            except (ValueError, OSError, json.JSONDecodeError) as exc:
+            except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
                 self._send(400, {"error": str(exc)})
 
         def log_message(self, fmt: str, *args: Any) -> None:
