@@ -86,3 +86,18 @@ The source workflow is never overwritten. Existing output templates are protecte
 Dashboard APIs: `GET /api/comfyui/workflow-nodes?path=...`, `POST /api/comfyui/build-workflow-template`, and `POST /api/comfyui/validate-workflow`.
 
 This is a workflow-template builder, not a model installer or automatic node-graph author. It does not install custom nodes, download weights, submit generation jobs, or prove model/hardware compatibility.
+
+
+## Automatic workflow-to-model matching
+
+After scanning the configured model folders and building a model-specific workflow template, choose **Find compatible models**. The matcher reads the saved inventory and the local ComfyUI `/object_info` response, then checks literal model-selector inputs in the API graph.
+
+For each detected selector it reports:
+- `compatible`: the exact filename exists in the saved inventory and is advertised by that installed ComfyUI node.
+- `needs_review`: only one evidence source matched, the node does not expose a comparable choice list, or no exact match could be established.
+- `missing_model`: the workflow's selected value is not among the choices advertised by that node.
+- `missing_nodes`: the workflow references a node class absent from the current ComfyUI server.
+
+The matcher intentionally uses exact names only. It does not guess that similarly named Wan/LTX/Hunyuan checkpoints are interchangeable, infer architecture from file extensions, or automatically rewrite the workflow. A `compatible` result is selector-availability evidence only; it is not proof of successful model loading, node execution, memory fit or quality. Resolve all review/missing findings and run the explicit local video smoke test before production.
+
+API: `POST /api/comfyui/match-workflow-models` with `workflow_template_path` and optional loopback `server`.
