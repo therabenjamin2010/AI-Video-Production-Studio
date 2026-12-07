@@ -27,6 +27,14 @@ def _inside(root: Path, value: str, label: str) -> Path:
     return path
 
 
+def _media_path(root: Path, value: str, label: str) -> Path:
+    candidate = Path(value)
+    path = candidate.resolve() if candidate.is_absolute() else (root / candidate).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError(f"{label} escapes the project root")
+    return path
+
+
 def _write(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(path.suffix + ".tmp")
@@ -111,7 +119,7 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
                             "image_status": (available.get("image") or {}).get("status", "not_prepared")})
             continue
         kind, relative = chosen
-        media = _inside(root, str(relative), f"{kind} output for {shot_id}")
+        media = _media_path(root, str(relative), f"{kind} output for {shot_id}")
         if not media.is_file() or media.stat().st_size == 0:
             missing.append({"shot_id": shot_id, "scene_id": shot.get("scene_id"), "error": "output file missing or empty"})
             continue
