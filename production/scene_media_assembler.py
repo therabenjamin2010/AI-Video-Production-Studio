@@ -278,9 +278,9 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
     audio = plan.get("audio_file") or (str(generated_audio) if generated_audio else None)
     subtitles = plan.get("subtitle_file") or (str(generated_subtitles) if generated_subtitles else None)
     if audio:
-        command.extend(["-i", str(_inside(root, audio, "audio_file"))])
+        command.extend(["-i", str(_media_path(root, audio, "audio_file"))])
     if subtitles:
-        command.extend(["-i", str(_inside(root, subtitles, "subtitle_file"))])
+        command.extend(["-i", str(_media_path(root, subtitles, "subtitle_file"))])
     command.extend(["-filter_complex", ";".join(filters), "-map", "[vout]"])
     if audio:
         command.extend(["-map", f"{next_input}:a:0", "-af", "apad", "-c:a", "aac", "-b:a", "192k"])
