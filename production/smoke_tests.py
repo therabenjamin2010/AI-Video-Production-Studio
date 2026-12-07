@@ -237,9 +237,10 @@ def run_comfyui_image_smoke_test(root: str | Path, model_path: str, prompt: str,
         raise ValueError("smoke-test image dimensions must be 256, 384 or 512 pixels.")
     model = _inventory_model(project, model_path, {"image_checkpoint", "checkpoint"})
     path: Path = model["_resolved_path"]
-    if path.parent.name.lower() != "checkpoints":
+    checkpoint_root = next((parent for parent in path.parents if parent.name.lower() == "checkpoints"), None)
+    if checkpoint_root is None:
         raise ValueError("Image smoke test requires a checkpoint inside a ComfyUI checkpoints folder.")
-    checkpoint = path.name
+    checkpoint = path.relative_to(checkpoint_root).as_posix()
     inspection = inspect_comfyui(server)
     if not inspection["checkpoint_loader_available"]:
         raise RuntimeError("ComfyUI standard CheckpointLoaderSimple node is unavailable.")
@@ -329,9 +330,13 @@ def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_tem
     if not ffprobe:
         output.unlink(missing_ok=True)
         raise RuntimeError("ffprobe is required to verify the generated video container and streams.")
-    probe = subprocess.run([ffprobe, "-v", "error", "-show_entries",
-        "format=duration:stream=codec_type,width,height", "-of", "json", str(output)],
-        capture_output=True, text=True, timeout=20, check=False)
+    try:
+        probe = subprocess.run([ffprobe, "-v", "error", "-show_entries",
+            "format=duration:stream=codec_type,width,height", "-of", "json", str(output)],
+            capture_output=True, text=True, timeout=20, check=False)
+    except subprocess.TimeoutExpired as exc:
+        output.unlink(missing_ok=True)
+        raise RuntimeError("ffprobe timed out while inspecting the generated video.") from exc
     if probe.returncode != 0:
         output.unlink(missing_ok=True)
         raise RuntimeError("ffprobe could not read the generated video output.")
