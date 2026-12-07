@@ -28,6 +28,7 @@ from production.delivery_controller import run_delivery_controller
 from production.resources import load_resource_config, save_resource_config, run_resource_scan
 from production.smoke_tests import run_piper_smoke_test, inspect_comfyui, run_comfyui_image_smoke_test, run_comfyui_video_smoke_test
 from production.comfyui_validator import validate_comfyui_workflow
+from production.comfyui_workflow_builder import inspect_api_workflow, build_model_workflow_template
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -627,9 +628,13 @@ def make_handler(root: Path, token: str):
                 self._send(200, load_delivery_config(root))
             elif route == "/api/resources/config":
                 self._send(200, load_resource_config(root))
-            elif route == "/api/comfyui/validate-workflow":
-                result = validate_comfyui_workflow(root, str(body.get("workflow_template_path", "")),
-                    str(body.get("server", "http://127.0.0.1:8188")))
+            elif route == "/api/comfyui/workflow-nodes":
+                from urllib.parse import parse_qs
+                workflow_path = parse_qs(urlparse(self.path).query).get("path", [""])[0]
+                try:
+                    self._send(200, inspect_api_workflow(root, workflow_path))
+                except (ValueError, OSError, RuntimeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/comfyui/inspect":
                 from urllib.parse import parse_qs
                 server = parse_qs(urlparse(self.path).query).get("server", ["http://127.0.0.1:8188"])[0]
@@ -722,6 +727,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/comfyui/validate-workflow":
+                    result = validate_comfyui_workflow(root, str(body.get("workflow_template_path", "")),
+                        str(body.get("server", "http://127.0.0.1:8188")))
+                elif route == "/api/comfyui/build-workflow-template":
+                    result = build_model_workflow_template(root, body)
                 elif route == "/api/comfyui/image-smoke-test":
                     result = run_comfyui_image_smoke_test(root, str(body.get("model_path", "")),
                         str(body.get("prompt", "")), str(body.get("server", "http://127.0.0.1:8188")),
