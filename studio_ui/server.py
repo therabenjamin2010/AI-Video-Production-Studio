@@ -108,6 +108,29 @@ def build_shot_corrections(root: Path) -> dict[str, Any]:
 
 
 
+def release_qc_snapshot(root: Path, run: bool = False,
+                        ffprobe: str = "ffprobe", ffmpeg: str = "ffmpeg") -> dict[str, Any]:
+    """Read the latest release QC report or run it against the saved delivery manifest."""
+    manifest_path = _safe_relative(root, "build/delivery_manifest.json")
+    report_path = _safe_relative(root, "build/qc_report.json")
+    if not manifest_path.is_file():
+        return {"status": "not_ready", "message": "Build the delivery manifest first; expected build/delivery_manifest.json.",
+                "report": None}
+    if not run:
+        if not report_path.is_file():
+            return {"status": "not_run", "message": "Delivery manifest found. Run release QC to inspect the actual files.",
+                    "report": None}
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        return {"status": "available", "message": "Latest saved release QC report.", "report": report}
+    from quality.release_qc import build_release_qc_report
+    delivery = json.loads(manifest_path.read_text(encoding="utf-8"))
+    report = build_release_qc_report(delivery, root, ffprobe, ffmpeg)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return {"status": "completed", "message": "Release media QC completed and report saved.",
+            "report": report, "report_path": "build/qc_report.json"}
+
+
 def create_media_correction_approval(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """Persist a specific human-approved correction request; never execute it here."""
     action = payload.get("action")
@@ -457,6 +480,8 @@ def make_handler(root: Path, token: str):
                 self._send(200, project_status(root))
             elif route == "/api/workspace":
                 self._send(200, build_workspace(root))
+            elif route == "/api/release-qc":
+                self._send(200, release_qc_snapshot(root))
             elif route == "/api/media":
                 from urllib.parse import parse_qs
                 relative = parse_qs(urlparse(self.path).query).get("path", [""])[0]
@@ -527,6 +552,10 @@ def make_handler(root: Path, token: str):
                     result = record_manual_review(root, str(body.get("plan_file", "build/shot_correction_plan.json")),
                         str(body.get("asset_id", "")), str(body.get("reviewer", "")),
                         str(body.get("decision", "")), str(body.get("notes", "")))
+                elif route == "/api/release-qc/run":
+                    result = release_qc_snapshot(root, run=True,
+                        ffprobe=str(body.get("ffprobe", "ffprobe")),
+                        ffmpeg=str(body.get("ffmpeg", "ffmpeg")))
                 elif route == "/api/diagnostics/run":
                     diagnostics = run_available_diagnostics(root)
                     corrections = build_shot_corrections(root) if (root / "build/visual_review_package.json").is_file() or (root / "visual_review_package.json").is_file() or (root / "video_review_package.json").is_file() else None
