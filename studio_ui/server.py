@@ -24,6 +24,7 @@ from quality.shot_correction import approve_shot_correction, build_shot_correcti
 from quality.available_diagnostics import run_available_diagnostics
 from quality.video_regeneration_executor import execute_approved_video_regeneration
 from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
+from production.delivery_controller import run_delivery_controller
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -107,6 +108,22 @@ def build_shot_corrections(root: Path) -> dict[str, Any]:
             "summary": plan["summary"],
             "message": f"Built {plan['summary']['correction_count']} evidence-linked correction brief(s). No prompts or media were changed."}
 
+
+
+def delivery_controller_snapshot(root: Path, run: bool = False,
+                                 config_file: str = "examples/delivery-controller.json",
+                                 ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe",
+                                 plan_only: bool = False) -> dict[str, Any]:
+    """Read the latest delivery controller report or execute the configured packaging pipeline."""
+    report_path = _safe_relative(root, "build/delivery_controller_report.json")
+    if not run:
+        if not report_path.is_file():
+            return {"status": "not_run", "message": "No delivery controller report exists yet.",
+                    "report": None}
+        return {"status": "available", "report": json.loads(report_path.read_text(encoding="utf-8"))}
+    result = run_delivery_controller(config_file, root, ffmpeg, ffprobe, plan_only)
+    return {"status": result.get("status"), "report": result,
+            "message": "Delivery controller finished: " + str(result.get("status"))}
 
 
 def release_qc_snapshot(root: Path, run: bool = False,
@@ -483,6 +500,8 @@ def make_handler(root: Path, token: str):
                 self._send(200, build_workspace(root))
             elif route == "/api/release-qc":
                 self._send(200, release_qc_snapshot(root))
+            elif route == "/api/delivery":
+                self._send(200, delivery_controller_snapshot(root))
             elif route == "/api/release-gate":
                 self._send(200, evaluate_release_readiness(root))
             elif route == "/api/media":
@@ -555,6 +574,12 @@ def make_handler(root: Path, token: str):
                     result = record_manual_review(root, str(body.get("plan_file", "build/shot_correction_plan.json")),
                         str(body.get("asset_id", "")), str(body.get("reviewer", "")),
                         str(body.get("decision", "")), str(body.get("notes", "")))
+                elif route == "/api/delivery/run":
+                    result = delivery_controller_snapshot(root, run=True,
+                        config_file=str(body.get("config_file", "examples/delivery-controller.json")),
+                        ffmpeg=str(body.get("ffmpeg", "ffmpeg")),
+                        ffprobe=str(body.get("ffprobe", "ffprobe")),
+                        plan_only=bool(body.get("plan_only", False)))
                 elif route == "/api/release-gate/prepare":
                     result = prepare_release_approval(root, str(body.get("reviewer", "")),
                         str(body.get("approval_id", "")))
