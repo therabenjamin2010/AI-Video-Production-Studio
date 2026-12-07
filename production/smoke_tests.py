@@ -347,7 +347,10 @@ def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_tem
         raise RuntimeError("Generated output contains no video stream.")
     report = {
         "status": "smoke_test_passed", "engine": "comfyui-video", "model_path": model_path,
-        "workflow_template": workflow_template_path, "output_path": str(output.relative_to(project)),
+        "workflow_template": workflow_template_path, "workflow_template_path": workflow_template_path,
+        "workflow_template_sha256": hashlib.sha256(template_file.read_bytes()).hexdigest(),
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "output_path": str(output.relative_to(project)),
         "output_size_bytes": downloaded["size_bytes"], "streams": streams,
         "duration_seconds": details.get("format", {}).get("duration"),
         "runtime_verified": True,
