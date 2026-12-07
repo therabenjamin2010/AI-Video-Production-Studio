@@ -190,6 +190,17 @@ def approve_generation_job(root: str | Path, job_id: str, reviewer: str,
     return {"job": record, "approval": approval}
 
 
+def _record_progress(project: Path, job_id: str, event: dict[str, Any]) -> None:
+    try:
+        path, current = _read_job(project, job_id)
+        current["progress"] = dict(event)
+        current["updated_at"] = _now()
+        _write(path, current)
+    except (OSError, ValueError, json.JSONDecodeError):
+        # A progress-reporting problem must not terminate a valid inference job.
+        return
+
+
 def _worker(project: Path, job_id: str, approval_path: Path) -> None:
     path, record = _read_job(project, job_id)
     approval = json.loads(approval_path.read_text(encoding="utf-8"))
@@ -206,7 +217,8 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 negative_prompt=request_data["negative_prompt"], width=request_data["width"],
                 height=request_data["height"], seed=request_data["seed"])
             adapter = ComfyUIImageAdapter(server=record["server"], checkpoint=Path(record["model_path"]).name,
-                steps=request_data["steps"], timeout=1800, poll_interval=2)
+                steps=request_data["steps"], timeout=1800, poll_interval=2,
+                progress_callback=lambda event: _record_progress(project, job_id, event))
             result = adapter.generate(image_request).to_dict()
             if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
                 raise RuntimeError(result.get("message", "ComfyUI image generation did not return an output"))
@@ -225,7 +237,8 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 duration_seconds=request_data["duration_seconds"], width=request_data["width"],
                 height=request_data["height"], fps=request_data["fps"], seed=request_data["seed"])
             adapter = ComfyUIWorkflowVideoAdapter(template, server=record["server"],
-                timeout=1800, poll_interval=2, model_name=record["model_name"])
+                timeout=1800, poll_interval=2, model_name=record["model_name"],
+                progress_callback=lambda event: _record_progress(project, job_id, event))
             result = adapter.generate(video_request).to_dict()
             if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
                 raise RuntimeError(result.get("message", "ComfyUI video generation did not return an output"))
