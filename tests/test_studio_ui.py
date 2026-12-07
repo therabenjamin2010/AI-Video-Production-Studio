@@ -312,6 +312,48 @@ class StudioUiServiceTests(unittest.TestCase):
         latest = release_qc_snapshot(self.root)
         self.assertEqual(latest["status"], "available")
         self.assertEqual(latest["report"]["summary"]["inspected_count"], 1)
+    def test_delivery_configuration_loads_defaults_and_saves_validated_settings(self):
+        from studio_ui.server import load_delivery_config, save_delivery_config
+        loaded = load_delivery_config(self.root)
+        self.assertFalse(loaded["saved"])
+        config = loaded["config"]
+        config["project"].update({"project_id": "delivery-test", "title": "Delivery Test",
+                                  "required_roles": ["film_master", "provenance_record", "qc_report"]})
+        config["exports"]["profiles"] = ["landscape_1080p", "vertical_1080p"]
+        config["audio"]["timeline_file"] = "build/audio_timeline.json"
+        result = save_delivery_config(self.root, {"config": config})
+        self.assertTrue(result["saved"])
+        self.assertTrue((self.root / "build/delivery-controller.json").is_file())
+        reloaded = load_delivery_config(self.root)
+        self.assertTrue(reloaded["saved"])
+        self.assertEqual(reloaded["config"]["project"]["project_id"], "delivery-test")
+        self.assertEqual(reloaded["config"]["exports"]["profiles"],
+                         ["landscape_1080p", "vertical_1080p"])
+
+    def test_delivery_configuration_rejects_unsafe_paths_and_unknown_profiles(self):
+        from studio_ui.server import load_delivery_config, save_delivery_config
+        config = load_delivery_config(self.root)["config"]
+        config["project"].update({"project_id": "safe", "title": "Safe",
+                                  "required_roles": ["film_master"]})
+        config["master_file"] = "../outside.mp4"
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            save_delivery_config(self.root, {"config": config})
+        config["master_file"] = "build/final_film.mp4"
+        config["exports"]["profiles"] = ["unlisted_profile"]
+        with self.assertRaisesRegex(ValueError, "supported landscape"):
+            save_delivery_config(self.root, {"config": config})
+
+    def test_delivery_configuration_rejects_empty_required_roles_and_bad_metadata(self):
+        from studio_ui.server import load_delivery_config, save_delivery_config
+        config = load_delivery_config(self.root)["config"]
+        config["project"].update({"project_id": "safe", "title": "Safe", "required_roles": []})
+        with self.assertRaisesRegex(ValueError, "required_roles"):
+            save_delivery_config(self.root, {"config": config})
+        config["project"]["required_roles"] = ["film_master"]
+        config["asset_metadata"] = {"film_master": {"license": 123}}
+        with self.assertRaisesRegex(ValueError, "must be text"):
+            save_delivery_config(self.root, {"config": config})
+
 
 if __name__ == "__main__":
     unittest.main()
