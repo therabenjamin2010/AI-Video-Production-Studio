@@ -19,3 +19,13 @@ The revision renderer creates its own `final_film.mp4`, optional audio mix/subti
 - Automatic checks verify files, hashes, streams, dimensions, frame rate, duration, and available audio/subtitle/continuity evidence. They do not establish subjective visual quality, identity consistency, lip-sync, or creative correctness.
 - The original final-film review and release gate remain tied to the original film. A revision must undergo its own review and release binding before it can be treated as the final deliverable. Creating/rendering a revision does not publish or release it.
 - Rendering requires FFmpeg and any configured local audio/model dependencies on the user's machine. CI uses mocks and does not generate a real film.
+
+## Studio API endpoints
+
+The same flow is exposed by the local Studio server:
+
+- `POST /api/scene-to-shot/revisions/prepare`: `project_id`, `revision_id`, `reviewer`, and `accepted_job_ids`.
+- `POST /api/scene-to-shot/revisions/approve`: `project_id`, `revision_id`, `reviewer`, and `approval_id`.
+- `POST /api/scene-to-shot/revisions/render`: `project_id`, `revision_id`, `reviewer`, and the returned `approval_file`; optional `ffmpeg` and `ffprobe`.
+
+All three endpoints use the same hash checks and one-use approval rules as the Python functions.
