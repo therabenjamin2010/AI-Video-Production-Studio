@@ -34,6 +34,27 @@ class ResourceInventoryTests(unittest.TestCase):
         self.assertEqual(report["missing_directories"], ["missing"])
         self.assertTrue(all(item["runtime_verified"] is False for item in report["models"]))
 
+    def test_compatibility_advisor_flags_missing_piper_config(self):
+        report = scan_resources(self.root, ["voices"])
+        assessment = report["compatibility"]["assessments"][0]
+        self.assertEqual(assessment["status"], "missing_companion_config")
+        self.assertEqual(assessment["engine"], "piper_tts")
+        self.assertFalse(assessment["runtime_verified"])
+        self.assertEqual(assessment["hardware_fit"], "unknown")
+
+    def test_piper_candidate_requires_both_config_and_runtime(self):
+        voice = self.root / "voices/en_US-lessac-medium.onnx"
+        Path(str(voice) + ".json").write_text("{}", encoding="utf-8")
+        from unittest.mock import patch
+        with patch("production.resources._runtime_capabilities", return_value={
+            "executables": {"comfyui_command": None, "piper": "/usr/bin/piper"},
+            "python_packages": {"torch": False, "onnxruntime": False,
+                                "diffusers": False, "transformers": False, "cv2": False},
+        }):
+            report = scan_resources(self.root, ["voices"])
+        self.assertEqual(report["compatibility"]["assessments"][0]["status"],
+                         "candidate_ready_for_smoke_test")
+
     def test_config_can_be_saved_and_reloaded(self):
         initial = load_resource_config(self.root)
         self.assertFalse(initial["saved"])
