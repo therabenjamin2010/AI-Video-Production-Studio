@@ -184,7 +184,7 @@ def prepare_routed_media_correction_approval(root: Path, asset_id: str,
     record["asset_id"] = asset_id
     record["correction_route"] = route["action"]
     record["approval_kind"] = "routed_explicit_media_correction"
-    approval_path.write_text(json.dumps(record, indent=2) + "\\n", encoding="utf-8")
+    approval_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     result.update({"asset_id": asset_id, "route": route["action"],
                    "message": "Explicit operations saved for this routed asset as a one-use human-approved request. Nothing has rendered yet."})
     return result
