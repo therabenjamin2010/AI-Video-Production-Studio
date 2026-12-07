@@ -26,6 +26,7 @@ from quality.video_regeneration_executor import execute_approved_video_regenerat
 from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
 from production.delivery_controller import run_delivery_controller
 from production.resources import load_resource_config, save_resource_config, run_resource_scan
+from production.smoke_tests import run_piper_smoke_test
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -707,6 +708,9 @@ def make_handler(root: Path, token: str):
                     result = save_resource_config(root, body)
                 elif route == "/api/resources/scan":
                     result = {"status": "completed", "report": run_resource_scan(root)}
+                elif route == "/api/resources/smoke-test":
+                    result = run_piper_smoke_test(root, str(body.get("model_path", "")),
+                                                  str(body.get("text", "")))
                 elif route == "/api/delivery/run":
                     result = delivery_controller_snapshot(root, run=True,
                         config_file=str(body.get("config_file", "build/delivery-controller.json")),
