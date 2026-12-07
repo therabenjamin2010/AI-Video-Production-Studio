@@ -153,6 +153,43 @@ def execute_media_correction(root: Path, approval_file: str, ffmpeg: str = "ffmp
 
 
 
+
+def prepare_routed_media_correction_approval(root: Path, asset_id: str,
+                                             payload: dict[str, Any],
+                                             plan_path: str = "build/shot_correction_plan.json") -> dict[str, Any]:
+    """Bind explicit human-authored audio/edit operations to the routed asset lane."""
+    from quality.correction_router import route_correction
+    root = root.resolve()
+    plan_file = (root / plan_path).resolve()
+    if not plan_file.is_relative_to(root) or not plan_file.is_file():
+        raise ValueError("shot correction plan is unavailable or outside the studio root")
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+    if plan.get("automatic_generation_performed") is not False:
+        raise ValueError("correction plan failed the no-automatic-generation safety check")
+    draft = next((x for x in plan.get("corrections", []) if x.get("asset_id") == asset_id), None)
+    if not draft:
+        raise ValueError("no correction brief exists for this asset")
+    route = draft.get("correction_route") or route_correction(
+        draft.get("corrections", []), draft.get("diagnostic_evidence", []))
+    expected = {"audio_correction": "audio_correction",
+                "editing_timeline_correction": "editing_timeline_correction"}
+    action = payload.get("action")
+    if action not in expected or route.get("action") != expected[action]:
+        raise ValueError("media correction action does not match this asset's routed correction lane")
+    result = create_media_correction_approval(root, payload)
+    approval_path = (root / result["approval_file"]).resolve()
+    if not approval_path.is_relative_to(root):
+        raise ValueError("media correction approval path escapes the studio root")
+    record = json.loads(approval_path.read_text(encoding="utf-8"))
+    record["asset_id"] = asset_id
+    record["correction_route"] = route["action"]
+    record["approval_kind"] = "routed_explicit_media_correction"
+    approval_path.write_text(json.dumps(record, indent=2) + "\\n", encoding="utf-8")
+    result.update({"asset_id": asset_id, "route": route["action"],
+                   "message": "Explicit operations saved for this routed asset as a one-use human-approved request. Nothing has rendered yet."})
+    return result
+
+
 def prepare_image_correction_approval(root: Path, asset_id: str, reviewer: str,
                                       notes: str = "",
                                       plan_path: str = "build/shot_correction_plan.json",
@@ -460,6 +497,8 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/media-correction/execute":
                     result = execute_media_correction(root, str(body.get("approval_file", "")),
                                                        str(body.get("ffmpeg", "ffmpeg")))
+                elif route == "/api/routed-media-correction/approve":
+                    result = prepare_routed_media_correction_approval(root, str(body.get("asset_id", "")), body.get("approval", {}))
                 elif route == "/api/image-correction/prepare":
                     result = prepare_image_correction_approval(root, str(body.get("asset_id", "")),
                         str(body.get("reviewer", "")), str(body.get("notes", "")))
