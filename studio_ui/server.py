@@ -179,7 +179,14 @@ def prepare_video_correction_approval(root: Path, asset_id: str, reviewer: str,
     route = draft.get("correction_route") or route_correction(draft.get("corrections", []), draft.get("diagnostic_evidence", []))
     if route.get("action") != "video_regeneration_candidate":
         raise ValueError("this asset is not routed to video regeneration")
-    if draft.get("human_edit", {}).get("approved") is not True:
+    approved_file = safe("build/approved_shot_corrections.json")
+    if not approved_file.is_file():
+        raise ValueError("approve the revised shot prompt in the review queue before preparing video regeneration")
+    approved_doc = json.loads(approved_file.read_text(encoding="utf-8"))
+    approved_edit = next((x for x in approved_doc.get("approved_corrections", [])
+                          if x.get("approval", {}).get("asset_id") == asset_id
+                          and x.get("approval", {}).get("approved") is True), None)
+    if not approved_edit:
         raise ValueError("review and approve the shot correction prompt before preparing video regeneration")
     queued = next((x for x in review.get("regeneration_queue", []) if x.get("asset_id") == asset_id), None)
     if not queued or not isinstance(queued.get("regeneration_request"), dict):
