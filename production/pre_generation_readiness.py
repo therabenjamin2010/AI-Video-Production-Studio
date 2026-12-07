@@ -1,0 +1,159 @@
+"""Conservative, inspection-only readiness assessment for local ComfyUI video workflows."""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from production.comfyui_validator import validate_comfyui_workflow
+from production.comfyui_model_matcher import match_workflow_models
+from production.hardware_workflow_advisor import recommend_workflow_settings
+
+
+def _template_identity(root: Path, workflow_template_path: str) -> tuple[Path, str]:
+    supplied = Path(workflow_template_path)
+    if supplied.is_absolute():
+        raise ValueError("workflow template path must be project-relative")
+    path = (root / supplied).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise ValueError("workflow template must be an existing file inside the project")
+    if path.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError("workflow template exceeds the 2 MB safety limit")
+    return path, hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _latest_video_smoke(root: Path, workflow_template_path: str,
+                        template_sha256: str) -> dict[str, Any]:
+    folder = root / "build/smoke-tests"
+    if not folder.is_dir():
+        return {"status": "not_tested", "reason": "No video smoke-test reports exist yet."}
+    matches: list[tuple[str, dict[str, Any]]] = []
+    stale = False
+    for report_path in folder.glob("comfyui-video-*.json"):
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if not isinstance(report, dict) or report.get("engine") != "comfyui-video":
+            continue
+        report_template = report.get("workflow_template_path", report.get("workflow_template"))
+        if report_template != workflow_template_path:
+            continue
+        if not report.get("workflow_template_sha256"):
+            stale = True
+            continue
+        if report.get("workflow_template_sha256") != template_sha256:
+            stale = True
+            continue
+        matches.append((str(report.get("completed_at", "")), report))
+    if not matches:
+        reason = ("A prior report exists, but it cannot be proven to match the current template revision."
+                  if stale else "No smoke test has been run for this exact workflow template revision.")
+        return {"status": "not_tested", "reason": reason, "stale_or_unattributed_report_found": stale}
+    matches.sort(key=lambda item: item[0])
+    report = matches[-1][1]
+    return {
+        "status": report.get("status", "unknown"),
+        "model_path": report.get("model_path"),
+        "output_path": report.get("output_path"),
+        "completed_at": report.get("completed_at"),
+        "workflow_template_sha256": report.get("workflow_template_sha256"),
+        "runtime_verified": bool(report.get("runtime_verified")),
+        "reason": "Latest report matching the exact workflow path and SHA-256 revision.",
+    }
+
+
+def assess_pre_generation_readiness(root: str | Path, workflow_template_path: str,
+                                    server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
+    """Combine dependency, selector, hardware and exact-revision smoke-test evidence.
+
+    This function never submits a generation job or modifies the workflow.
+    """
+    project = Path(root).resolve()
+    template_path, template_sha256 = _template_identity(project, workflow_template_path)
+    stages: dict[str, Any] = {}
+    errors: list[str] = []
+
+    for key, operation in (
+        ("workflow_validation", lambda: validate_comfyui_workflow(project, workflow_template_path, server)),
+        ("model_matching", lambda: match_workflow_models(project, workflow_template_path, server)),
+        ("hardware_advice", lambda: recommend_workflow_settings(project, workflow_template_path)),
+    ):
+        try:
+            stages[key] = operation()
+        except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
+            stages[key] = {"status": "unavailable", "error": str(exc)}
+            errors.append(f"{key}: {exc}")
+
+    smoke = _latest_video_smoke(project, workflow_template_path, template_sha256)
+    stages["video_smoke_test"] = smoke
+
+    validation = stages["workflow_validation"].get("status")
+    matching = stages["model_matching"].get("status")
+    hardware = stages["hardware_advice"].get("status")
+    smoke_status = smoke.get("status")
+    blockers: list[str] = []
+    next_actions: list[str] = []
+
+    if validation in {"failed", "unavailable"}:
+        blockers.append("Workflow validation failed or could not be completed.")
+        next_actions.append("Resolve ComfyUI node, input and binding errors, then rerun validation.")
+    elif validation == "review":
+        next_actions.append("Review model-choice warnings reported by workflow validation.")
+
+    if matching in {"missing_model", "missing_nodes", "unavailable"}:
+        blockers.append("One or more workflow model selectors or required nodes are missing.")
+        next_actions.append("Install or select the exact required model/node dependencies, rescan, and rerun matching.")
+    elif matching != "compatible":
+        next_actions.append("Resolve model selector evidence gaps and rerun exact model matching.")
+
+    if hardware == "high_memory_risk":
+        blockers.append("The hardware advisor detected a high system-memory risk.")
+        next_actions.append("Reduce the workload or use a machine with more memory before attempting inference.")
+    elif hardware != "measured_gpu_heuristic":
+        next_actions.append("Treat hardware capacity as uncertain; inspect available GPU/runtime and monitor memory during a smoke test.")
+
+    if smoke_status in {"failed", "error"}:
+        blockers.append("The latest matching video inference smoke test failed.")
+        next_actions.append("Inspect the smoke-test error and correct the workflow/runtime before retrying.")
+    elif smoke_status != "smoke_test_passed":
+        next_actions.append("Run the explicit short video smoke test and review the generated clip.")
+
+    if blockers:
+        status = "blocked"
+    elif smoke_status == "smoke_test_passed" and validation == "passed" and matching == "compatible" and hardware == "measured_gpu_heuristic":
+        status = "smoke_test_passed"
+    elif validation == "passed" and matching == "compatible" and hardware == "measured_gpu_heuristic":
+        status = "ready_for_smoke_test"
+    else:
+        status = "review_required"
+
+    if not next_actions and status == "smoke_test_passed":
+        next_actions.append("Review the clip's visual quality and motion manually; this gate does not approve production use.")
+
+    return {
+        "status": status,
+        "workflow_template_path": workflow_template_path,
+        "workflow_template_sha256": template_sha256,
+        "assessed_at": datetime.now(timezone.utc).isoformat(),
+        "stages": stages,
+        "blockers": blockers,
+        "next_actions": list(dict.fromkeys(next_actions)),
+        "summary": {
+            "workflow_validation": validation or "unavailable",
+            "model_matching": matching or "unavailable",
+            "hardware_advice": hardware or "unavailable",
+            "video_smoke_test": smoke_status or "not_tested",
+        },
+        "runtime_verified": smoke_status == "smoke_test_passed",
+        "workflow_modified": False,
+        "generation_started": False,
+        "limitations": [
+            "This is a pre-generation evidence gate, not production approval or a quality assessment.",
+            "A passing smoke test proves one short inference produced a video container with a video stream; it does not prove visual quality, identity continuity, audio, sustained stability or production-resolution performance.",
+            "Hardware advice is heuristic and only detects NVIDIA VRAM through the saved inventory.",
+            "Only smoke-test reports carrying the exact current workflow-template SHA-256 are eligible; older or unattributed reports are not treated as current evidence.",
+        ],
+    }
