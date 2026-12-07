@@ -77,10 +77,11 @@ def build_review_workspace(root, project_id):
         "review":json.loads(review.read_text(encoding="utf-8")) if review.is_file() else None,
         "review_required":True}
 
-def save_final_film_review(root, project_id, reviewer, reviews):
+def save_final_film_review(root, project_id, reviewer, reviews, overall_notes=''):
     root=Path(root).resolve(); project_id=_safe_id(project_id)
     if not isinstance(reviewer,str) or not reviewer.strip(): raise ValueError("a named human reviewer is required")
     if not isinstance(reviews,list): raise ValueError("reviews must be a list")
+    if not isinstance(overall_notes,str) or len(overall_notes)>8000: raise ValueError("overall_notes must be text up to 8000 characters")
     plan_path, film, qc, report_path=_paths(root,project_id)
     workspace=build_review_workspace(root,project_id)
     shot_ids=[s["shot_id"] for s in workspace["shots"]]
@@ -99,6 +100,7 @@ def save_final_film_review(root, project_id, reviewer, reviews):
     status="needs_correction" if rejected else "approved"
     report={"schema_version":"1.0.0","project_id":project_id,"status":status,
         "reviewer":reviewer.strip(),"reviewed_at":datetime.now(timezone.utc).isoformat(),
+        "overall_notes":overall_notes.strip(),
         "film_file":str(film.relative_to(root)),"film_sha256":_hash(film),
         "quality_report_file":str(qc.relative_to(root)),"quality_report_sha256":_hash(qc),
         "assembly_plan_sha256":_hash(plan_path),"shot_count":len(shot_ids),
