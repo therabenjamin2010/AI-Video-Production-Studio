@@ -68,3 +68,8 @@ The planner also separates broad semantic-reference review from hard technical
 image-integrity failures. Semantic similarity asks for a human comparison against
 the approved reference and shot intent; technical image failures recommend
 checking file integrity and export before replacing creative content.
+
+
+## Correction-method routing
+
+Every generated correction brief now includes a conservative `correction_route` with an advisory action, matched issue codes, diagnostic evidence sources and required inputs. The browser workspace displays this route beside the brief. Supported lanes include image keyframe regeneration candidate, video regeneration candidate, editing/timeline correction, audio correction, technical file repair and manual review. Uncertain or missing evidence (including absent frames and unmapped detections) takes precedence and routes to manual review. Routes never execute work or change the existing approval state. See `docs/CORRECTION_ROUTING.md` for the routing policy and current limitations.
