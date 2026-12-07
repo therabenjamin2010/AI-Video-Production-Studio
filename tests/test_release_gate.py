@@ -113,6 +113,12 @@ class FinalReleaseGateTests(unittest.TestCase):
         self.assertFalse(result["ready"])
         self.assertIn("assembly_quality_not_passed", result["blockers"])
         report.write_text(json.dumps({"status": "passed"}))
+        self.assertIn("final_film_review_missing", evaluate_release_readiness(self.root)["blockers"])
+        plan = film_dir / "assembly-plan.json"
+        plan.write_text(json.dumps({"segments": [{"shot_id": "shot-1", "duration_seconds": 4}]}))
+        from quality.final_film_review import save_final_film_review
+        save_final_film_review(self.root, "film", "Director",
+            [{"shot_id": "shot-1", "decision": "approved"}])
         self.assertTrue(evaluate_release_readiness(self.root)["ready"])
 
     def test_assembly_quality_report_is_hash_bound_to_release_approval(self):
@@ -121,6 +127,11 @@ class FinalReleaseGateTests(unittest.TestCase):
         (film_dir / "final_film.mp4").write_bytes(b"assembled")
         report = film_dir / "assembly-quality-report.json"
         report.write_text(json.dumps({"status": "passed"}))
+        plan = film_dir / "assembly-plan.json"
+        plan.write_text(json.dumps({"segments": [{"shot_id": "shot-1", "duration_seconds": 4}]}))
+        from quality.final_film_review import save_final_film_review
+        save_final_film_review(self.root, "film", "Director",
+            [{"shot_id": "shot-1", "decision": "approved"}])
         prepared = prepare_release_approval(self.root, "Director", "assembly-qc-tamper")
         report.write_text(json.dumps({"status": "passed", "reviewed_again": True}))
         with self.assertRaisesRegex(ValueError, "changed after approval"):
