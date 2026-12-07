@@ -260,8 +260,8 @@ def run_comfyui_image_smoke_test(root: str | Path, model_path: str, prompt: str,
         {".png", ".jpg", ".jpeg", ".webp"})
     media_path = Path(downloaded["path"])
     header = media_path.read_bytes()[:16]
-    valid = (header.startswith(b"\\x89PNG\\r\\n\\x1a\\n") or
-             header.startswith(b"\\xff\\xd8\\xff") or
+    valid = (header.startswith(b"\x89PNG\r\n\x1a\n") or
+             header.startswith(b"\xff\xd8\xff") or
              header.startswith(b"RIFF") and header[8:12] == b"WEBP")
     if not valid:
         media_path.unlink(missing_ok=True)
@@ -275,7 +275,7 @@ def run_comfyui_image_smoke_test(root: str | Path, model_path: str, prompt: str,
                         "It does not establish production quality, prompt adherence, identity consistency or peak VRAM requirements."],
     }
     report_path = project / OUTPUT_DIR / f"comfyui-image-{digest}.json"
-    report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
