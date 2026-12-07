@@ -102,3 +102,246 @@ def run_piper_smoke_test(root: str | Path, model_path: str, text: str) -> dict[s
     report_path = project / OUTPUT_DIR / f"piper-{digest}.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return report
+
+
+COMFYUI_TIMEOUT_SECONDS = 20
+MAX_IMAGE_BYTES = 30 * 1024 * 1024
+MAX_VIDEO_BYTES = 250 * 1024 * 1024
+
+
+def _comfy_server_url(value: str) -> str:
+    from urllib.parse import urlsplit
+    import ipaddress
+
+    parsed = urlsplit(value.strip())
+    if parsed.scheme != "http" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("ComfyUI server must be a plain HTTP localhost URL.")
+    host = parsed.hostname.lower()
+    if host != "localhost":
+        try:
+            if not ipaddress.ip_address(host).is_loopback:
+                raise ValueError("For safety, ComfyUI smoke tests can connect only to localhost/loopback.")
+        except ValueError as exc:
+            if "For safety" in str(exc):
+                raise
+            raise ValueError("For safety, ComfyUI smoke tests can connect only to localhost/loopback.") from exc
+    return value.rstrip("/")
+
+
+def _comfy_get(server: str, path: str, timeout: int = COMFYUI_TIMEOUT_SECONDS) -> tuple[Any, str]:
+    from urllib.request import Request, urlopen
+    from urllib.error import URLError
+
+    url = server + path
+    try:
+        with urlopen(Request(url), timeout=timeout) as response:
+            raw = response.read(8 * 1024 * 1024 + 1)
+            if len(raw) > 8 * 1024 * 1024:
+                raise RuntimeError("ComfyUI response exceeded the 8 MB safety limit.")
+            content_type = response.headers.get("Content-Type", "")
+    except (URLError, TimeoutError, OSError) as exc:
+        raise RuntimeError(f"Cannot reach ComfyUI at {server}: {exc}") from exc
+    try:
+        return json.loads(raw.decode("utf-8")), content_type
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"ComfyUI returned invalid JSON for {path}.") from exc
+
+
+def inspect_comfyui(server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
+    """Inspect a local ComfyUI instance and its standard checkpoint loader."""
+    server = _comfy_server_url(server)
+    stats, _ = _comfy_get(server, "/system_stats")
+    node_info, _ = _comfy_get(server, "/object_info/CheckpointLoaderSimple")
+    loader = node_info.get("CheckpointLoaderSimple", {}) if isinstance(node_info, dict) else {}
+    inputs = loader.get("input", {}).get("required", {})
+    checkpoint_options = inputs.get("ckpt_name", [[]])[0] if inputs else []
+    devices = stats.get("devices", []) if isinstance(stats, dict) else []
+    return {
+        "status": "connected",
+        "server": server,
+        "comfyui_version": stats.get("system", {}).get("comfyui_version"),
+        "python_version": stats.get("system", {}).get("python_version"),
+        "devices": [{"name": item.get("name"), "type": item.get("type"),
+                     "vram_total": item.get("vram_total"), "vram_free": item.get("vram_free")}
+                    for item in devices],
+        "checkpoint_loader_available": bool(loader),
+        "installed_checkpoints": checkpoint_options if isinstance(checkpoint_options, list) else [],
+        "runtime_verified": True,
+        "limitations": [
+            "This confirms the local ComfyUI API and standard checkpoint loader respond.",
+            "It does not prove a checkpoint can load or that custom video nodes are installed.",
+        ],
+    }
+
+
+def _inventory_model(root: Path, model_path: str, allowed_kinds: set[str]) -> dict[str, Any]:
+    inventory_file = root / INVENTORY_FILE
+    if not inventory_file.is_file():
+        raise ValueError("Run a local resource scan before testing a model.")
+    inventory = json.loads(inventory_file.read_text(encoding="utf-8"))
+    matches = [item for item in inventory.get("models", []) if item.get("path") == model_path]
+    if len(matches) != 1:
+        raise ValueError("Selected model is not present exactly once in the latest inventory.")
+    model = matches[0]
+    if model.get("kind") not in allowed_kinds:
+        raise ValueError("Selected inventory file is not classified for this smoke-test type.")
+    supplied = Path(model_path)
+    resolved = supplied.resolve() if supplied.is_absolute() else (root / supplied).resolve()
+    if not resolved.is_file():
+        raise ValueError("Selected model file is no longer available at its inventoried path.")
+    return {**model, "_resolved_path": resolved}
+
+
+def _download_comfy_output(server: str, output_uri: str, destination: Path,
+                           maximum: int, allowed_suffixes: set[str]) -> dict[str, Any]:
+    from urllib.parse import urlsplit, parse_qs
+    from urllib.request import Request, urlopen
+
+    parsed_server, parsed_output = urlsplit(server), urlsplit(output_uri)
+    if (parsed_output.scheme, parsed_output.hostname, parsed_output.port) != (
+        parsed_server.scheme, parsed_server.hostname, parsed_server.port
+    ):
+        raise RuntimeError("ComfyUI returned an output URL outside the configured local server.")
+    query = parse_qs(parsed_output.query)
+    filename = query.get("filename", [""])[0]
+    suffix = Path(filename).suffix.lower()
+    if suffix not in allowed_suffixes or Path(filename).name != filename:
+        raise RuntimeError("ComfyUI returned an unsupported or unsafe output filename.")
+    request = Request(output_uri)
+    with urlopen(request, timeout=COMFYUI_TIMEOUT_SECONDS) as response:
+        content = response.read(maximum + 1)
+        content_type = response.headers.get("Content-Type", "")
+    if len(content) > maximum:
+        raise RuntimeError("Generated media exceeded the smoke-test output size limit.")
+    if not content:
+        raise RuntimeError("ComfyUI returned an empty media file.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination = destination.with_suffix(suffix)
+    destination.write_bytes(content)
+    return {"path": str(destination), "size_bytes": len(content), "content_type": content_type}
+
+
+def run_comfyui_image_smoke_test(root: str | Path, model_path: str, prompt: str,
+                                  server: str = "http://127.0.0.1:8188",
+                                  width: int = 512, height: int = 512) -> dict[str, Any]:
+    """Run a deliberately small txt2img test with an inventoried ComfyUI checkpoint."""
+    from urllib.parse import quote
+    from generation.comfyui import ComfyUIImageAdapter
+    from generation.image import ImageGenerationRequest
+
+    project = Path(root).resolve()
+    server = _comfy_server_url(server)
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 500:
+        raise ValueError("image test prompt must contain 1-500 characters")
+    if width not in {256, 384, 512} or height not in {256, 384, 512}:
+        raise ValueError("smoke-test image dimensions must be 256, 384 or 512 pixels.")
+    model = _inventory_model(project, model_path, {"image_checkpoint", "checkpoint"})
+    path: Path = model["_resolved_path"]
+    if path.parent.name.lower() != "checkpoints":
+        raise ValueError("Image smoke test requires a checkpoint inside a ComfyUI checkpoints folder.")
+    checkpoint = path.name
+    inspection = inspect_comfyui(server)
+    if not inspection["checkpoint_loader_available"]:
+        raise RuntimeError("ComfyUI standard CheckpointLoaderSimple node is unavailable.")
+    if checkpoint not in inspection["installed_checkpoints"]:
+        raise RuntimeError(f"Selected checkpoint '{checkpoint}' is not listed by this ComfyUI instance.")
+    request = ImageGenerationRequest(
+        job_id="smoke-image", project_id="local-smoke-test", asset_id="smoke-image",
+        subject_type="smoke_test", subject_id="local", prompt=prompt.strip(),
+        negative_prompt="blurry, malformed, low quality", width=width, height=height, seed=123456,
+    )
+    adapter = ComfyUIImageAdapter(server=server, checkpoint=checkpoint, steps=4, cfg=5.0,
+                                  timeout=180, poll_interval=1.0)
+    result = adapter.generate(request)
+    import hashlib
+    digest = hashlib.sha256((model_path + prompt).encode("utf-8")).hexdigest()[:12]
+    downloaded = _download_comfy_output(server, result.output_uri or "",
+        project / OUTPUT_DIR / f"comfyui-image-{digest}", MAX_IMAGE_BYTES,
+        {".png", ".jpg", ".jpeg", ".webp"})
+    media_path = Path(downloaded["path"])
+    header = media_path.read_bytes()[:16]
+    valid = (header.startswith(b"\\x89PNG\\r\\n\\x1a\\n") or
+             header.startswith(b"\\xff\\xd8\\xff") or
+             header.startswith(b"RIFF") and header[8:12] == b"WEBP")
+    if not valid:
+        media_path.unlink(missing_ok=True)
+        raise RuntimeError("ComfyUI output was downloaded but is not a recognized PNG, JPEG or WebP image.")
+    report = {
+        "status": "smoke_test_passed", "engine": "comfyui-image", "model_path": model_path,
+        "checkpoint": checkpoint, "output_path": str(media_path.relative_to(project)),
+        "output_size_bytes": downloaded["size_bytes"], "width": width, "height": height,
+        "steps": 4, "seed": 123456, "runtime_verified": True,
+        "limitations": ["This confirms one small txt2img request completed and returned a readable image file.",
+                        "It does not establish production quality, prompt adherence, identity consistency or peak VRAM requirements."],
+    }
+    report_path = project / OUTPUT_DIR / f"comfyui-image-{digest}.json"
+    report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    return report
+
+
+def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_template_path: str,
+                                  prompt: str, server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
+    """Run a short clip through an operator-supplied ComfyUI API workflow template."""
+    from generation.video import ComfyUIWorkflowVideoAdapter, VideoGenerationRequest
+    from urllib.parse import urlsplit
+
+    project = Path(root).resolve()
+    server = _comfy_server_url(server)
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 500:
+        raise ValueError("video test prompt must contain 1-500 characters")
+    template_path = Path(workflow_template_path)
+    if template_path.is_absolute():
+        raise ValueError("workflow template path must be relative to the studio project.")
+    template_file = (project / template_path).resolve()
+    if not template_file.is_relative_to(project) or not template_file.is_file():
+        raise ValueError("workflow template must be an existing file inside the project.")
+    if template_file.stat().st_size > 2 * 1024 * 1024:
+        raise ValueError("workflow template exceeds the 2 MB safety limit.")
+    model = _inventory_model(project, model_path, {"video_model"})
+    template = json.loads(template_file.read_text(encoding="utf-8"))
+    serialized = json.dumps(template.get("workflow", {}), ensure_ascii=False)
+    if model["name"] not in serialized:
+        raise ValueError("The supplied workflow does not visibly reference the selected inventoried video model filename.")
+    request = VideoGenerationRequest(
+        job_id="smoke-video", project_id="local-smoke-test", scene_id="smoke",
+        shot_id="smoke-video", prompt=prompt.strip(), duration_seconds=1.0,
+        width=512, height=512, fps=8, seed=123456,
+    )
+    adapter = ComfyUIWorkflowVideoAdapter(template, server=server, timeout=600,
+                                          poll_interval=2, model_name=model["name"])
+    result = adapter.generate(request)
+    if not result.output_uri:
+        raise RuntimeError("ComfyUI did not return a video output URL.")
+    import hashlib
+    digest = hashlib.sha256((model_path + workflow_template_path + prompt).encode("utf-8")).hexdigest()[:12]
+    downloaded = _download_comfy_output(server, result.output_uri,
+        project / OUTPUT_DIR / f"comfyui-video-{digest}", MAX_VIDEO_BYTES,
+        {".mp4", ".webm", ".mov", ".mkv"})
+    output = Path(downloaded["path"])
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        output.unlink(missing_ok=True)
+        raise RuntimeError("ffprobe is required to verify the generated video container and streams.")
+    probe = subprocess.run([ffprobe, "-v", "error", "-show_entries",
+        "format=duration:stream=codec_type,width,height", "-of", "json", str(output)],
+        capture_output=True, text=True, timeout=20, check=False)
+    if probe.returncode != 0:
+        output.unlink(missing_ok=True)
+        raise RuntimeError("ffprobe could not read the generated video output.")
+    details = json.loads(probe.stdout or "{}")
+    streams = details.get("streams", [])
+    if not any(stream.get("codec_type") == "video" for stream in streams):
+        output.unlink(missing_ok=True)
+        raise RuntimeError("Generated output contains no video stream.")
+    report = {
+        "status": "smoke_test_passed", "engine": "comfyui-video", "model_path": model_path,
+        "workflow_template": workflow_template_path, "output_path": str(output.relative_to(project)),
+        "output_size_bytes": downloaded["size_bytes"], "streams": streams,
+        "duration_seconds": details.get("format", {}).get("duration"),
+        "runtime_verified": True,
+        "limitations": ["This confirms one short workflow completed and produced a file with a video stream.",
+                        "It does not assess visual quality, temporal consistency, audio, identity consistency or performance at production resolution."],
+    }
+    report_path = project / OUTPUT_DIR / f"comfyui-video-{digest}.json"
+    report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    return report
