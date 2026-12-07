@@ -44,3 +44,17 @@ The inventory schema is now version `1.1.0`; compatibility data is embedded unde
 The resource dashboard provides a **Run local Piper voice test** action for inventoried Piper ONNX voices. The operator supplies a short sentence and explicitly starts the test. The server accepts only a voice present in the latest inventory, requires its matching `.onnx.json` config and a `piper` executable on PATH, then invokes that executable with a fixed argument list and a 120-second timeout. It does not use a shell.
 
 Generated WAV and JSON report files are written under `build/smoke-tests/`; the dashboard exposes an audio player for listening. The report verifies that Piper produced a readable, non-empty WAV and records its duration, sample rate and channel count. This is a technical smoke test only: it does not judge pronunciation, intelligibility, emotion, character fit or mix quality. Listen to and approve the voice before assigning it to a character. The current smoke-test runner supports Piper ONNX voices only; other model families remain manual until they have model-specific test adapters.
+
+
+## ComfyUI image and video smoke tests
+
+The resource dashboard can inspect a local ComfyUI server (default `http://127.0.0.1:8188`) and run explicit small inference tests:
+
+- **Image checkpoint:** the selected file must be in an inventoried `checkpoints` folder and must appear in ComfyUI's `CheckpointLoaderSimple` checkpoint choices. The test submits one 512×512 image at four sampling steps, downloads the result into `build/smoke-tests/`, and verifies PNG/JPEG/WebP file signatures.
+- **Video model:** the selected file must be inventoried under a `video_models` folder. Supply a ComfyUI **API-format workflow JSON** inside the project. Its workflow must visibly reference the selected model filename and explicitly bind the prompt, width, height, and either frame count or both duration and FPS. The test supplies a 1-second, 512×512, 8 FPS request, downloads the returned MP4/WebM/MOV/MKV and verifies a video stream with FFprobe. The workflow must use the selected model and produce a video output node; custom nodes and model-specific inputs remain the operator's responsibility.
+
+The ComfyUI endpoint is restricted to plain HTTP loopback/localhost to avoid sending smoke-test requests to arbitrary hosts. Output downloads are restricted to the same server, known media suffixes and bounded file sizes (30 MB images, 250 MB video). These tests perform real local inference only after the operator presses the test button. They may use GPU/CPU resources and create files under `build/smoke-tests/`; video tests may take several minutes.
+
+A successful test verifies basic execution and output-file structure only. It does not approve visual quality, motion, prompt adherence, identity continuity, audio, production resolution, or resource headroom. Review the media before using the model in a film. No model downloads, package installations or workflow creation are performed automatically.
+
+Dashboard API: `GET /api/comfyui/inspect`, `POST /api/comfyui/image-smoke-test`, and `POST /api/comfyui/video-smoke-test`.
