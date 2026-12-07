@@ -21,3 +21,19 @@ Hardware detection reports operating system/architecture, CPU thread count, syst
 - Dashboard API: `GET /api/resources/config`, `POST /api/resources/config`, `GET /api/resources`, `POST /api/resources/scan`
 
 The scanner only reads filesystem metadata. It does not load model weights, download anything, install dependencies, execute arbitrary model code, or start inference. Engine compatibility is a hint based on file format and folder name; it is not proof of architecture compatibility. ComfyUI requires a compatible checkpoint, custom nodes and workflow. Piper requires a valid voice model and its matching configuration. Runtime verification and model-specific memory requirements remain future work; do not treat a discovered file as production-ready until a real local inference test succeeds.
+
+
+## Model Compatibility and Hardware Advisor
+
+Every inventory scan now includes a conservative `compatibility` section with per-model assessments and local runtime capability checks. It checks whether the Piper executable and common Python packages (PyTorch, ONNX Runtime, Diffusers, Transformers and OpenCV) are discoverable without importing those packages. It also checks whether a Piper ONNX voice has its companion `.onnx.json` file and whether a ComfyUI installation directory exists in the project root.
+
+Possible statuses include:
+
+- `missing_companion_config`: a Piper voice ONNX file has no adjacent matching config.
+- `missing_runtime`: a basic runtime prerequisite is absent.
+- `candidate_ready_for_smoke_test`: basic prerequisites were found, but the model has not been loaded or tested.
+- `manual_verification_required`: architecture, workflow or adapter support must be checked by an operator.
+
+The dashboard shows the likely engine, assessment reasons, next-step recommendations and runtime package presence. Hardware fit is deliberately reported as `unknown`: model file size is not a reliable substitute for peak inference memory, and model architecture/precision/context requirements are not inferred from filenames. The advisor does not probe arbitrary network endpoints, install packages, download weights, load models or run inference. A model-specific local smoke test remains mandatory before production use.
+
+The inventory schema is now version `1.1.0`; compatibility data is embedded under `compatibility` in `build/resource-inventory.json`.
