@@ -23,6 +23,7 @@ from quality.regeneration_executor import execute_approved_regeneration
 from quality.shot_correction import approve_shot_correction, build_shot_correction_plan
 from quality.available_diagnostics import run_available_diagnostics
 from quality.video_regeneration_executor import execute_approved_video_regeneration
+from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -482,6 +483,8 @@ def make_handler(root: Path, token: str):
                 self._send(200, build_workspace(root))
             elif route == "/api/release-qc":
                 self._send(200, release_qc_snapshot(root))
+            elif route == "/api/release-gate":
+                self._send(200, evaluate_release_readiness(root))
             elif route == "/api/media":
                 from urllib.parse import parse_qs
                 relative = parse_qs(urlparse(self.path).query).get("path", [""])[0]
@@ -552,6 +555,12 @@ def make_handler(root: Path, token: str):
                     result = record_manual_review(root, str(body.get("plan_file", "build/shot_correction_plan.json")),
                         str(body.get("asset_id", "")), str(body.get("reviewer", "")),
                         str(body.get("decision", "")), str(body.get("notes", "")))
+                elif route == "/api/release-gate/prepare":
+                    result = prepare_release_approval(root, str(body.get("reviewer", "")),
+                        str(body.get("approval_id", "")))
+                elif route == "/api/release-gate/confirm":
+                    result = confirm_release(root, str(body.get("approval_file", "")),
+                        str(body.get("reviewer", "")))
                 elif route == "/api/release-qc/run":
                     result = release_qc_snapshot(root, run=True,
                         ffprobe=str(body.get("ffprobe", "ffprobe")),
