@@ -68,7 +68,10 @@ def render_exports(source: Path, output_dir: Path, profiles: list[str] | None = 
         result = subprocess.run(command, capture_output=True, text=True, check=False)
         if result.returncode:
             raise RuntimeError(f"FFmpeg export failed for {profile}: {result.stderr[-2000:]}")
-        results.append({"profile": profile, "status": "rendered", "output": str(output)})
+        if not output.is_file() or output.stat().st_size == 0:
+            raise RuntimeError(f"FFmpeg returned success but did not create a non-empty {profile} export: {output}")
+        results.append({"profile": profile, "status": "rendered", "output": str(output),
+                        "size_bytes": output.stat().st_size})
     return {"status": "rendered", "source_master": str(source), "exports": results}
 
 
