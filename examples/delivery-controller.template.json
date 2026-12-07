@@ -1,0 +1,45 @@
+{
+  "project": {
+    "project_id": "replace-with-project-id",
+    "title": "Replace with final film title",
+    "version": "1.0.0",
+    "required_roles": [
+      "film_master",
+      "landscape_export",
+      "vertical_export",
+      "square_export",
+      "final_audio_mix",
+      "subtitle_file",
+      "provenance_record",
+      "qc_report"
+    ]
+  },
+  "master_file": "build/final_film.mp4",
+  "exports": {
+    "profiles": ["landscape_1080p", "vertical_1080p", "square_1080p"],
+    "output_dir": "build/exports",
+    "fit": "pad"
+  },
+  "audio": {
+    "timeline_file": null,
+    "output_file": "build/final_audio.wav",
+    "duck_music": true
+  },
+  "subtitles": {
+    "source_file": null,
+    "output_file": "build/final_film.srt"
+  },
+  "provenance_file": "build/provenance.json",
+  "path_overrides": {},
+  "asset_metadata": {
+    "film_master": {"license": "", "source": "", "model": ""},
+    "landscape_export": {"license": "", "source": "", "model": ""},
+    "vertical_export": {"license": "", "source": "", "model": ""},
+    "square_export": {"license": "", "source": "", "model": ""},
+    "final_audio_mix": {"license": "", "source": "", "model": ""},
+    "subtitle_file": {"license": "", "source": "", "model": ""},
+    "provenance_record": {"license": "generated project record", "source": "AI Video Production Studio"},
+    "qc_report": {"license": "generated technical report", "source": "AI Video Production Studio"}
+  },
+  "additional_assets": []
+}
