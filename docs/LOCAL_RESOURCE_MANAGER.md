@@ -138,3 +138,27 @@ Video smoke-test reports now record the workflow template SHA-256 and completion
 The assessment is read-only: it does not edit workflow JSON, start generation, install dependencies, download models or approve production use. A passing result confirms only that a short local inference completed and returned a video stream; manually inspect the clip and monitor sustained hardware use before production.
 
 API: `POST /api/comfyui/pre-generation-readiness` with `workflow_template_path` and optional loopback `server`.
+
+
+## Unified human-approved generation launcher
+
+The dashboard now includes a **Unified generation launcher** for local ComfyUI image and video jobs.
+
+### Job lifecycle
+
+1. **Prepare job** validates the engine, exact model inventory entry, prompt, dimensions and local ComfyUI target. Image jobs additionally verify that the selected checkpoint is advertised by the connected ComfyUI checkpoint loader. Video jobs require the current workflow to have passed the pre-generation readiness gate, and require the selected model to match a workflow selector and the successful smoke test's exact model path.
+2. **Approve job** records a named reviewer and a unique one-use approval ID. The approval is cryptographically bound to the immutable job request.
+3. **Execute approved job** consumes the approval before starting a background worker. A failed attempt cannot be replayed with that approval; prepare and approve a new job after correcting the issue.
+4. **Refresh job status** reads persistent job records, including ComfyUI prompt ID, queued/processing stage, completion, failure details and local output path.
+
+Jobs are stored in `build/generation-jobs/`; approval records are stored in `approvals/generation/`. Image outputs are downloaded to `build/generated_images/`; video outputs are localized to `build/generated_video/`. Status can be queried through `GET /api/generation/jobs` or `GET /api/generation/jobs?job_id=...`.
+
+API actions:
+- `POST /api/generation/prepare`
+- `POST /api/generation/approve`
+- `POST /api/generation/execute`
+- `GET /api/generation/jobs`
+
+The worker uses local ComfyUI adapters only. It does not download models, install custom nodes, bypass the workflow template, or publish results. Video readiness requires a successful smoke test tied to the exact workflow SHA-256 and exact selected model path. A successful generation is not creative approval; review outputs before editing or delivery.
+
+Progress reports show queued and processing states from ComfyUI history, not a fabricated percentage. If the Studio server restarts while a worker is active, the job is marked `interrupted` rather than automatically replayed. The consumed approval remains unusable. The local ComfyUI server must remain available throughout inference.
