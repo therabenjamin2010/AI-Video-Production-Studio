@@ -19,7 +19,7 @@ def build_delivery_manifest(project: dict[str, Any], assets: list[dict[str, Any]
                             base_dir: str | Path = ".") -> dict[str, Any]:
     if not isinstance(assets, list) or not assets:
         raise ValueError("assets must be a non-empty list")
-    root = Path(base_dir)
+    root = Path(base_dir).resolve()
     seen = set()
     records, issues = [], []
     for item in assets:
@@ -29,23 +29,31 @@ def build_delivery_manifest(project: dict[str, Any], assets: list[dict[str, Any]
         if asset_id in seen:
             raise ValueError(f"duplicate asset_id: {asset_id}")
         seen.add(asset_id)
-        path = Path(item["path"])
-        if not path.is_absolute():
-            path = root / path
+        supplied_path = Path(item["path"])
+        candidate = supplied_path if supplied_path.is_absolute() else root / supplied_path
+        path = candidate.resolve()
+        try:
+            path.relative_to(root)
+            path_is_safe = True
+        except ValueError:
+            path_is_safe = False
         record = {"asset_id": asset_id, "role": item.get("role", "unspecified"),
-                  "path": str(item["path"]), "exists": path.is_file(),
+                  "path": str(item["path"]), "path_valid": path_is_safe,
+                  "exists": path_is_safe and path.is_file(),
                   "media_type": item.get("media_type"),
                   "license": item.get("license"),
                   "source": item.get("source"),
                   "model": item.get("model")}
-        if path.is_file():
+        if not path_is_safe:
+            issues.append({"asset_id": asset_id, "code": "asset_path_outside_project", "severity": "error"})
+        elif path.is_file():
             stat = path.stat()
             record.update({"size_bytes": stat.st_size, "sha256": sha256_file(path)})
             if stat.st_size == 0:
                 issues.append({"asset_id": asset_id, "code": "empty_asset", "severity": "error"})
             if not item.get("license"):
                 issues.append({"asset_id": asset_id, "code": "license_metadata_missing", "severity": "warning"})
-        else:
+        elif path_is_safe:
             issues.append({"asset_id": asset_id, "code": "asset_file_missing", "severity": "error"})
         records.append(record)
     return {"schema_version": "1.0.0", "engine": "reproducible_delivery_manifest",
