@@ -1,4 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
+from production.exports import render_exports
 from production.exports import build_export_command, build_export_plan
 
 
@@ -16,6 +20,15 @@ class ExportTests(unittest.TestCase):
     def test_unknown_profile_rejected(self):
         with self.assertRaises(ValueError):
             build_export_command("master.mp4", "out.mp4", "unknown")
+
+    def test_export_requires_ffmpeg_to_create_nonempty_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "master.mp4"
+            source.write_bytes(b"master")
+            with patch("production.exports.subprocess.run", return_value=type(
+                    "Completed", (), {"returncode": 0, "stderr": ""})()):
+                with self.assertRaisesRegex(RuntimeError, "did not create a non-empty"):
+                    render_exports(source, Path(directory) / "exports", ["square_1080p"])
 
     def test_pad_is_default_safe_fit(self):
         command = build_export_command("master.mp4", "out.mp4", "square_1080p")
