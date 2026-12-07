@@ -489,3 +489,6 @@ The resource manager now includes conservative runtime readiness assessments and
 
 
 The local resource manager also validates operator-supplied ComfyUI API video workflows against the running server's node/input metadata before a video smoke test. It reports missing custom-node classes, missing required inputs, invalid binding paths and likely model-selector mismatches; this is read-only validation, not a generation run. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
+
+
+A model-family ComfyUI workflow builder now wraps an operator-exported API graph with explicit prompt, dimension, frame/duration, seed and reference bindings. It supports Wan, LTX-Video, HunyuanVideo and generic family labels without fabricating node graphs. Validate the result against the installed ComfyUI server before running a local video smoke test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
