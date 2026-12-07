@@ -34,6 +34,7 @@ from production.pre_generation_readiness import assess_pre_generation_readiness
 from production.comfyui_workflow_builder import inspect_api_workflow, build_model_workflow_template
 from production.generation_launcher import (prepare_generation_job, approve_generation_job,
     execute_approved_generation_job, get_generation_job, list_generation_jobs)
+from production.scene_to_shot_pipeline import build_scene_to_shot_plan
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -647,6 +648,18 @@ def make_handler(root: Path, token: str):
                     self._send(200, inspect_comfyui(server))
                 except (ValueError, OSError, RuntimeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/scene-to-shot/latest":
+                from urllib.parse import parse_qs
+                project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+                    self._send(400, {"error": "a safe project_id query is required"})
+                else:
+                    package_path = _safe_relative(root, f"build/scene-to-shot/{project_id}/production_package.json")
+                    if not package_path.is_file():
+                        self._send(404, {"error": "No scene-to-shot package exists for this project yet."})
+                    else:
+                        package = json.loads(package_path.read_text(encoding="utf-8"))
+                        self._send(200, {"status": package.get("production_status"), "package": package})
             elif route == "/api/generation/jobs":
                 from urllib.parse import parse_qs
                 job_id = parse_qs(urlparse(self.path).query).get("job_id", [""])[0]
@@ -740,6 +753,9 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/scene-to-shot/plan":
+                    result = build_scene_to_shot_plan(root, body)
+                    result.pop("package", None)
                 elif route == "/api/generation/prepare":
                     result = prepare_generation_job(root, body)
                 elif route == "/api/generation/approve":
