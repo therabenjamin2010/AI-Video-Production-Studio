@@ -27,7 +27,7 @@ def _validated_project_path(root: Path, value: str, field: str, allow_absolute: 
 
 
 def _approval_is_valid(root: Path, approval_file: str) -> bool:
-    path = _validated_project_path(root, approval_file, "approval_file")
+    path = _validated_project_path(root, approval_file, "approval_file", allow_absolute=True)
     if not path.is_file():
         return False
     try:
