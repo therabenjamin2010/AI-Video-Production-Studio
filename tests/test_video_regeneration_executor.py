@@ -51,10 +51,15 @@ class VideoRegenerationTests(unittest.TestCase):
     def inspect(self, path, ffprobe="ffprobe"):
         return {"status": "inspected", "path": str(path), "issues": []}
 
+    def upload(self, path, filename, server, timeout):
+        self.assertTrue(Path(path).is_file())
+        self.assertEqual(filename, "hero.png")
+        return filename
+
     def test_executes_with_original_settings_and_keeps_keyframe(self):
         adapter = FakeVideoAdapter()
         result = execute_approved_video_regeneration(self.root, "approvals/video.json",
-            "http://127.0.0.1:8188", adapter=adapter, localizer=self.localize, inspector=self.inspect)
+            "http://127.0.0.1:8188", adapter=adapter, localizer=self.localize, inspector=self.inspect, uploader=self.upload)
         self.assertEqual(adapter.request.seed, 77)
         self.assertEqual(adapter.request.duration_seconds, 4)
         self.assertEqual(adapter.request.reference_image_filename, "hero.png")
