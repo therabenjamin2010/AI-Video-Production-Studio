@@ -194,13 +194,13 @@ def confirm_release(root: str | Path, approval_file: str, reviewer: str) -> dict
     if reviewer.casefold() != str(record.get("reviewer", "")).casefold():
         raise ValueError("confirming reviewer must match the named approving reviewer")
     readiness = evaluate_release_readiness(base, record["manifest_file"], record["qc_report_file"])
-    if not readiness["ready"]:
-        raise ValueError("release readiness changed: " + ", ".join(readiness["blockers"]))
     if (readiness["manifest_sha256"] != record.get("manifest_sha256") or
             readiness["qc_report_sha256"] != record.get("qc_report_sha256") or
             readiness["assembly_quality_sha256"] != record.get("assembly_quality_sha256") or
             readiness["final_film_review_sha256"] != record.get("final_film_review_sha256")):
         raise ValueError("delivery, QC, assembly or final-film review changed after approval; prepare a fresh approval")
+    if not readiness["ready"]:
+        raise ValueError("release readiness changed: " + ", ".join(readiness["blockers"]))
     consumed_dir = _inside(base, "approvals/releases/consumed")
     consumed_dir.mkdir(parents=True, exist_ok=True)
     consumed_path = consumed_dir / (approval_path.stem + ".json")
