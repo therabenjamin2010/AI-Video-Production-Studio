@@ -5,7 +5,7 @@ The delivery stage inventories the final film, audio masters, subtitle files, ar
 ## Input
 ```json
 {
-  "project": {"project_id": "film-001", "title": "The Last Light", "version": "1.0"},
+  "project": {"project_id": "film-001", "title": "The Last Light", "version": "1.0",\n              "required_roles": ["film_master", "landscape_export", "vertical_export",\n                                 "square_export", "final_audio_mix", "subtitle_file",\n                                 "provenance_record", "qc_report"]},
   "assets": [
     {"asset_id": "film-master", "role": "film_master", "path": "build/final_film.mp4",
      "media_type": "video/mp4", "license": "operator-confirmed",
@@ -21,3 +21,9 @@ python -m production.delivery examples/delivery-manifest.template.json \
 ```
 
 All asset paths are resolved against `--base-dir` and must remain inside that project root. Absolute paths are accepted only when they resolve inside the root; parent traversal and symlinks targeting files outside the root are recorded as blocking errors and are never hashed. Missing files block release. Missing license declarations create warnings. A clean manifest only means files are present and metadata fields were supplied; it is not a legal opinion, ownership check, automated copyright clearance or approval to publish. Human release approval and platform-specific exports remain separate.
+
+## Release completeness gates
+
+Set `project.required_roles` to the deliverable roles required by this production. The manifest blocks release if any required role has no existing in-project file. A role is considered present only when its referenced file exists; a missing file cannot satisfy a required role. The summary reports the required-role count and missing roles.
+
+The example shows a comprehensive release profile: master, landscape/vertical/square exports, final audio mix, subtitles, provenance record and QC report. Adjust the list when a production intentionally omits a deliverable (for example, a dialogue-free film may not need subtitles). This is a completeness gate, not a media-content validator: file hashes do not prove that a video has the correct aspect ratio, that audio is actually mixed into the master, or that subtitles are synchronized. Those checks must be supplied by the relevant media QC stages and human review.
