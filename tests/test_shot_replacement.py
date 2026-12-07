@@ -85,7 +85,7 @@ class ShotReplacementTests(unittest.TestCase):
         self.assertEqual(rendered["status"],"rendered")
         self.assertTrue(rendered["original_film_preserved"])
         self.assertEqual(digest(original),original_hash)
-        self.assertEqual(rendered["quality_report_file"], result["plan_file"].replace("assembly-plan.json","quality-report.json"))
+        self.assertEqual(rendered["quality_report_file"], result["plan_file"].replace("assembly-plan.json","assembly-quality-report.json"))
 
     def test_rejects_unaccepted_candidate(self):
         decisions_path = self.folder/"correction-human-decisions.json"
