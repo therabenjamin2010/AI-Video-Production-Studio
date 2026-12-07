@@ -102,9 +102,16 @@ def evaluate_release_readiness(root: str | Path = ".",
     final_film_review = None
     if manifest is not None:
         project_id = manifest.get("project", {}).get("project_id")
+        revision_id = manifest.get("project", {}).get("assembly_revision_id")
         if isinstance(project_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
-            candidate = _inside(base, f"build/scene-to-shot/{project_id}/assembly-quality-report.json")
-            assembled_film = _inside(base, f"build/scene-to-shot/{project_id}/final_film.mp4")
+            if revision_id is not None and (not isinstance(revision_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", revision_id)):
+                blockers.append("assembly_revision_id_invalid")
+                revision_id = None
+            revision_folder = f"build/scene-to-shot/{project_id}"
+            if revision_id:
+                revision_folder += f"/assembly-revisions/{revision_id}"
+            candidate = _inside(base, revision_folder + "/assembly-quality-report.json")
+            assembled_film = _inside(base, revision_folder + "/final_film.mp4")
             if candidate.exists() or assembled_film.exists():
                 assembly_quality_path = candidate
                 if not candidate.is_file():
@@ -120,7 +127,7 @@ def evaluate_release_readiness(root: str | Path = ".",
                     except (OSError, json.JSONDecodeError, ValueError):
                         blockers.append("assembly_quality_report_invalid")
                 from quality.final_film_review import validate_final_film_review
-                final_film_review = validate_final_film_review(base, project_id)
+                final_film_review = validate_final_film_review(base, project_id, revision_id)
                 if not final_film_review.get("ready"):
                     blockers.append(final_film_review.get("blocker", "final_film_review_not_approved"))
     if qc is not None and qc.get("release_qc_status") != "passed":
@@ -131,6 +138,7 @@ def evaluate_release_readiness(root: str | Path = ".",
         "blockers": list(dict.fromkeys(blockers)),
         "manifest_sha256": _hash(manifest_path) if manifest_path.is_file() else None,
         "qc_report_sha256": _hash(qc_path) if qc_path.is_file() else None,
+        "assembly_revision_id": manifest.get("project", {}).get("assembly_revision_id") if manifest else None,
         "assembly_quality_file": str(assembly_quality_path.relative_to(base)) if assembly_quality_path else None,
         "assembly_quality_sha256": assembly_quality_hash,
         "final_film_review_file": final_film_review.get("report_file") if final_film_review and final_film_review.get("ready") else None,
