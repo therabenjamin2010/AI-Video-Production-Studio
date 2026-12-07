@@ -106,17 +106,17 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         events = plan["plan"]["audio_timeline"]["events"]
         self.assertTrue(any(e["kind"] == "dialogue" and e["audio_file"] for e in events))
         approval = prepare_assembly_approval(self.root, "assembly-film", "Reviewer", "approval-audio")
-        with patch("production.scene_media_assembler.render_timeline") as mixer, \\
-             patch("production.scene_media_assembler.subprocess.run") as ffmpeg:
-            mixer.return_value = {"status": "rendered"}
-            output = self.root / "build/scene-to-shot/assembly-film/final_film.mp4"
-            def fake_ffmpeg(*args, **kwargs):
-                output.parent.mkdir(parents=True, exist_ok=True)
-                output.write_bytes(b"mp4")
-                return Mock(returncode=0, stderr="")
-            ffmpeg.side_effect = fake_ffmpeg
-            rendered = render_approved_assembly(self.root, "assembly-film",
-                approval["approval_file"], "Reviewer")
+        with patch("production.scene_media_assembler.render_timeline") as mixer:
+            with patch("production.scene_media_assembler.subprocess.run") as ffmpeg:
+                mixer.return_value = {"status": "rendered"}
+                output = self.root / "build/scene-to-shot/assembly-film/final_film.mp4"
+                def fake_ffmpeg(*args, **kwargs):
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    output.write_bytes(b"mp4")
+                    return Mock(returncode=0, stderr="")
+                ffmpeg.side_effect = fake_ffmpeg
+                rendered = render_approved_assembly(self.root, "assembly-film",
+                    approval["approval_file"], "Reviewer")
         mixer.assert_called_once()
         self.assertEqual(rendered["status"], "rendered")
         self.assertTrue((self.root / "build/scene-to-shot/assembly-film/final_film.srt").is_file())
