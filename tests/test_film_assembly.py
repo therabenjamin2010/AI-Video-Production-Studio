@@ -23,6 +23,19 @@ class FilmAssemblyTests(unittest.TestCase):
         self.assertEqual(metadata["duration_seconds"], 7.0)
         self.assertEqual(metadata["shot_count"], 2)
 
+    def test_shot_job_id_slug_matches_video_runner_for_repeated_punctuation(self):
+        from generation.video_runner import build_video_requests
+        shot_id = "Scene__01...Shot--A"
+        shot = {"shot_id": shot_id, "project_id": "p", "scene_id": "s",
+                "duration_seconds": 2.0, "visual_action": "A test shot."}
+        request = build_video_requests([shot])[0]
+        manifest = {"requests": [request.to_dict()],
+                    "results": [{"job_id": request.job_id, "status": "succeeded",
+                                 "output_uri": "clip.mp4"}]}
+        command, metadata = build_assembly_command([shot], manifest, "film.mp4")
+        self.assertIn("clip.mp4", command)
+        self.assertEqual(metadata["shot_count"], 1)
+
     def test_rejects_simulated_or_missing_video(self):
         manifest = dict(self.manifest)
         manifest["results"] = [dict(self.manifest["results"][0], status="simulated"), self.manifest["results"][1]]
