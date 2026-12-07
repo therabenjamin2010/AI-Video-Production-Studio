@@ -27,7 +27,16 @@ class FinalFilmReviewTests(unittest.TestCase):
   reviews=[{"shot_id":"s1","decision":"approved"},{"shot_id":"s2","decision":"needs_correction"}]
   self.assertEqual(save_final_film_review(self.root,"film","Director",reviews)["status"],"needs_correction")
   self.assertFalse(validate_final_film_review(self.root,"film")["ready"])
- def test_path_traversal_project_id_rejected(self):
+
+ def test_release_validation_requires_every_shot_signed(self):
+  reviews=[{"shot_id":"s1","decision":"approved"},{"shot_id":"s2","decision":"approved"}]
+  save_final_film_review(self.root,"film","Director",reviews)
+  report=self.folder/"final-film-review.json"
+  data=json.loads(report.read_text())
+  data["shots"]=data["shots"][:1]
+  report.write_text(json.dumps(data))
+  self.assertEqual(validate_final_film_review(self.root,"film")["blocker"],"final_film_review_incomplete")
+\n def test_path_traversal_project_id_rejected(self):
   with self.assertRaises(ValueError): build_review_workspace(self.root,"../secret")
 
 if __name__=="__main__": unittest.main()
