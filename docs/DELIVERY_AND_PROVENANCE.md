@@ -40,3 +40,19 @@ python -m production.delivery examples/delivery-manifest.template.json --base-di
 The standard inventory checks these conventional paths: `build/final_film.mp4`, three files under `build/exports/`, `build/final_audio.wav`, `build/final_film.srt`, `build/provenance.json` and `build/qc_report.json`. Missing files remain in the inventory and block a release when their roles are required. If your workflow uses different output paths, use the JSON inventory instead and set the matching role names.
 
 The audio mixer now also verifies that FFmpeg actually created a non-empty mix and records its byte size. A zero exit code alone is not accepted as proof of a usable audio deliverable.
+
+
+## Role-aware final media QC
+
+After generating the master and derivatives, create a delivery inventory, run role-aware QC, then rebuild the manifest so it hashes the QC report:
+
+```bash
+python -m production.exports build/final_film.mp4 --output-dir build/exports
+python -m production.delivery examples/delivery-manifest.template.json --base-dir . --standard-inventory
+python -m quality.release_qc build/delivery_manifest.json --base-dir . --output build/qc_report.json
+python -m production.delivery examples/delivery-manifest.template.json --base-dir . --standard-inventory
+```
+
+The release QC runner routes assets by their delivery role. It verifies exact width, height, frame rate and duration for the three derivative profiles using ffprobe; inspects the film master's video stream; checks the final audio mix for an audio stream and basic level issues; and validates SRT timestamps, cue order and non-empty caption text. It rejects paths outside the project root, missing files, and failed media inspections. The resulting `build/qc_report.json` is the standard QC deliverable in the release inventory.
+
+This remains technical QC, not a substitute for watching the film: it does not establish subtitle-to-speech accuracy, lip-sync, intelligent reframing, creative continuity, integrated LUFS/true peak, or subjective sound quality. Human review and final release approval remain explicit.
