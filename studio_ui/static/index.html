@@ -91,6 +91,26 @@ voices</textarea>
    <div class="actions"><button class="secondary" id="inspectComfyUI" type="button">Inspect local ComfyUI</button><button class="secondary" id="validateComfyWorkflow" type="button">Validate video workflow</button></div><div id="comfyWorkflowValidation" class="notice">Select a workflow template, then validate its installed nodes, inputs, model choices and bindings before running a video test.</div><div class="actions"><button class="secondary" id="matchWorkflowModels" type="button">Find compatible models</button></div><div id="workflowModelMatch" class="notice">After scanning local model folders, compare this workflow’s exact model selectors with the inventory and installed ComfyUI choices.</div><div class="actions"><button class="secondary" id="recommendWorkflowSettings" type="button">Recommend settings for my hardware</button></div><div id="hardwareWorkflowAdvice" class="notice">Uses the latest local hardware scan and selected workflow profile. Recommendations are conservative and never alter the workflow automatically.</div>
    <div class="actions"><button id="preGenerationReadiness" type="button">Run pre-generation readiness check</button></div><div id="preGenerationReadinessReport" class="notice">Combines workflow validation, exact model matching, hardware advice and the latest smoke test for this exact workflow revision. This check never starts generation.</div>
    <div style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px">
+    <h4>Unified generation launcher</h4>
+    <p class="note">Prepare a ComfyUI image or video job, approve it by name, then explicitly start it. Video generation is blocked unless the current workflow has passed the exact-revision readiness check. Jobs run in the background and their status is saved locally.</p>
+    <div class="grid">
+     <div><label for="genEngine">Generation engine</label><select id="genEngine"><option value="image">ComfyUI image</option><option value="video">ComfyUI video workflow</option></select></div>
+     <div><label for="genJobId">Unique job ID</label><input id="genJobId" placeholder="scene01-shot01-v1"></div>
+     <div><label for="genModelPath">Exact model path from inventory</label><input id="genModelPath" placeholder="ComfyUI/models/checkpoints/model.safetensors"></div>
+     <div><label for="genWorkflowPath">Video workflow template path</label><input id="genWorkflowPath" placeholder="workflows/video-api-template.json"></div>
+     <div><label for="genWidth">Width</label><input id="genWidth" type="number" min="64" max="4096" value="1024"></div>
+     <div><label for="genHeight">Height</label><input id="genHeight" type="number" min="64" max="4096" value="1024"></div>
+     <div><label for="genFps">Video FPS</label><input id="genFps" type="number" min="1" max="120" value="8"></div>
+     <div><label for="genDuration">Video duration (seconds)</label><input id="genDuration" type="number" min="0.1" max="600" step="0.1" value="1"></div>
+     <div><label for="genReviewer">Approving reviewer</label><input id="genReviewer" placeholder="Your name"></div>
+     <div><label for="genApprovalId">Unique approval ID</label><input id="genApprovalId" placeholder="approve-shot01-v1"></div>
+    </div>
+    <label for="genPrompt">Generation prompt (up to 5,000 characters)</label><textarea id="genPrompt" rows="3" maxlength="5000" placeholder="Describe the exact image or video shot to generate."></textarea>
+    <div class="actions"><button id="prepareGenerationJob" type="button">1. Prepare job</button><button class="secondary" id="approveGenerationJob" type="button">2. Approve job</button><button id="executeGenerationJob" type="button">3. Execute approved job</button><button class="secondary" id="refreshGenerationJobs" type="button">Refresh job status</button></div>
+    <div id="generationJobStatus" class="notice">No generation job selected. Preparation does not start inference.</div>
+    <div id="generationJobList"></div>
+   </div>
+   <div style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px">
     <h4>Model-specific video workflow builder</h4>
     <p class="note">Export your working ComfyUI graph in API format, inspect its node inputs, map Studio variables, then save a reusable template. This builder never invents model nodes.</p>
     <div class="grid">
@@ -349,6 +369,40 @@ el("recommendWorkflowSettings").onclick=recommendWorkflowSettings;
   finally{button.disabled=false}
  }
  el("preGenerationReadiness").onclick=runPreGenerationReadiness;
+
+let activeGenerationJobId="";
+async function prepareGenerationJobUi(){
+ const out=el("generationJobStatus"),engine=el("genEngine").value;
+ const payload={engine,job_id:el("genJobId").value.trim(),model_path:el("genModelPath").value.trim(),
+  workflow_template_path:el("genWorkflowPath").value.trim()||el("comfyVideoTemplate").value.trim(),
+  server:el("comfyServer").value,prompt:el("genPrompt").value,
+  width:Number(el("genWidth").value),height:Number(el("genHeight").value),
+  fps:Number(el("genFps").value),duration_seconds:Number(el("genDuration").value)};
+ try{const d=await api("/api/generation/prepare",payload);activeGenerationJobId=d.job.job_id;out.textContent="Prepared "+d.job.job_id+" · "+d.job.engine+" · "+d.job.status+". "+d.message;await refreshGenerationJobsUi()}catch(e){out.textContent="Could not prepare job: "+e.message}
+}
+async function approveGenerationJobUi(){
+ const out=el("generationJobStatus"),job=activeGenerationJobId||el("genJobId").value.trim();
+ try{const d=await api("/api/generation/approve",{job_id:job,reviewer:el("genReviewer").value.trim(),approval_id:el("genApprovalId").value.trim()});activeGenerationJobId=job;out.textContent="Human approval recorded for "+job+" by "+d.approval.reviewer+". Generation has not started.";await refreshGenerationJobsUi()}catch(e){out.textContent="Approval failed: "+e.message}
+}
+async function executeGenerationJobUi(){
+ const out=el("generationJobStatus"),job=activeGenerationJobId||el("genJobId").value.trim();
+ if(!confirm("Start local ComfyUI generation for approved job "+job+"? The one-use approval will be consumed."))return;
+ try{const d=await api("/api/generation/execute",{job_id:job});activeGenerationJobId=job;out.textContent=d.message;await refreshGenerationJobsUi()}catch(e){out.textContent="Execution could not start: "+e.message}
+}
+async function refreshGenerationJobsUi(){
+ const host=el("generationJobList");try{const d=await api("/api/generation/jobs");host.replaceChildren();const jobs=d.jobs||[];if(!jobs.length){host.textContent="No generation jobs have been queued.";return}
+ for(const job of jobs){const row=document.createElement("div");row.className="notice";row.style.marginTop="8px";const title=document.createElement("strong");title.textContent=job.job_id+" · "+job.engine+" · "+job.status;const detail=document.createElement("div");detail.className="note";detail.textContent=(job.progress?.message||"")+" · Updated "+(job.updated_at||"");row.append(title,detail);if(job.error){const err=document.createElement("div");err.className="note";err.style.color="#ff8585";err.textContent="Error: "+job.error;row.append(err)}if(job.result?.local_output){const result=document.createElement("div");result.className="note";result.textContent="Saved output: "+job.result.local_output;row.append(result)}const select=document.createElement("button");select.type="button";select.className="secondary";select.textContent="Select job";select.onclick=()=>{activeGenerationJobId=job.job_id;el("genJobId").value=job.job_id;el("generationJobStatus").textContent="Selected "+job.job_id+" · "+job.status};row.append(select);host.append(row)}
+ if(activeGenerationJobId){const current=await api("/api/generation/jobs?job_id="+encodeURIComponent(activeGenerationJobId));const status=current.status;el("generationJobStatus").textContent="Job "+activeGenerationJobId+" · "+status+" · "+(current.progress?.message||"");}
+ }catch(e){host.textContent="Could not refresh generation jobs: "+e.message}
+}
+el("prepareGenerationJob").onclick=prepareGenerationJobUi;
+el("approveGenerationJob").onclick=approveGenerationJobUi;
+el("executeGenerationJob").onclick=executeGenerationJobUi;
+el("refreshGenerationJobs").onclick=refreshGenerationJobsUi;
+el("genEngine").onchange=()=>{const video=el("genEngine").value==="video";el("genWidth").value=video?512:1024;el("genHeight").value=video?288:1024;el("genWorkflowPath").disabled=!video;el("genFps").disabled=!video;el("genDuration").disabled=!video};
+el("genWorkflowPath").value=el("comfyVideoTemplate").value;
+el("genEngine").dispatchEvent(new Event("change"));
+
 
 let inspectedComfyWorkflow=null;
 const workflowVariableLabels={prompt:"Positive prompt (required)",negative_prompt:"Negative prompt (optional)",seed:"Seed (optional)",width:"Width (required)",height:"Height (required)",fps:"FPS (required if no frames)",duration_seconds:"Duration seconds (required if no frames)",frames:"Frame count (required if no duration/FPS)",reference_image_filename:"Reference image filename (optional)"};
