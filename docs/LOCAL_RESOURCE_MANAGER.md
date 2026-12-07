@@ -67,3 +67,22 @@ Before running a video smoke test, use **Validate video workflow** in the resour
 A clean result means the workflow's node classes and declared inputs match the current server metadata. A review result means at least one literal model-selector value was not found in the installed choices. A failed result means missing node classes, malformed nodes, required-input problems or invalid bindings were found. Model selector detection is heuristic, so inspect warnings manually.
 
 Validation is read-only and does not submit a generation job, load a model, download media, or install custom nodes. It cannot confirm custom-node package versions, model architecture compatibility, GPU fit, node execution behavior, or final visual quality. The ComfyUI server remains restricted to HTTP loopback/localhost. API: `POST /api/comfyui/validate-workflow`.
+
+
+## Model-family ComfyUI video workflow builder
+
+The dashboard's **Model-specific video workflow builder** starts from a ComfyUI API-format workflow exported by the operator. Enter its project-relative JSON path and choose a family label (Wan, LTX-Video, HunyuanVideo or Generic). Inspect the node graph, then map Studio variables to exact node input paths. Required mappings are positive prompt, width, height, and either frame count or both duration and FPS. Negative prompt, seed and reference image filename are optional.
+
+The builder copies the source node graph unchanged and writes a Studio template containing the explicit bindings, model-family label, optional exact model name, and editable smoke-test settings. It will not invent or silently add model-specific ComfyUI nodes. The family defaults are low-cost starting suggestions only, not authoritative model requirements. Check the exact model variant, custom-node documentation, frame limits, aspect ratio, VRAM and workflow semantics.
+
+After building:
+1. Run **Validate video workflow** against the local ComfyUI server.
+2. Resolve missing nodes, inputs or model-choice warnings.
+3. Run the short local video smoke test from the model inventory.
+4. Review the generated clip before using the workflow for production.
+
+The source workflow is never overwritten. Existing output templates are protected unless replacement is explicitly requested through the API. Project path traversal and oversized workflow files are rejected.
+
+Dashboard APIs: `GET /api/comfyui/workflow-nodes?path=...`, `POST /api/comfyui/build-workflow-template`, and `POST /api/comfyui/validate-workflow`.
+
+This is a workflow-template builder, not a model installer or automatic node-graph author. It does not install custom nodes, download weights, submit generation jobs, or prove model/hardware compatibility.
