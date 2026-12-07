@@ -107,7 +107,7 @@ def verify_final_film_correction_jobs(root, project_id, ffprobe="ffprobe", obser
    continuity_result={"status":"passed" if continuity.get("status")=="pass" else "review_required","issues":continuity.get("issues",[])}
    if continuity.get("status")!="pass": issues.append("continuity_observation_requires_review")
   verified.append({**base,"generation_status":"succeeded","verification_status":"failed" if any(x in issues for x in ("image_decode_failed","video_probe_failed","video_stream_missing","duration_below_minimum","output_width_mismatch","output_height_mismatch","output_frame_rate_mismatch","output_empty","output_missing_or_outside_project")) else "review_required",
-   "output_file":str(output.relative_to(root)),"output_sha256":_hash(output),"output_size_bytes":output.stat().st_size,
+   "output_file":str(output.relative_to(root)),"output_sha256":_hash(output),"output_size_bytes":output.stat().st_size,"generation_job_sha256":_hash(job_path),
    "technical_qc":technical,"continuity":continuity_result,"issues":issues,
    "replacement_accepted":False,"next_step":"Human must compare the candidate against approved character/environment references and the original shot, then explicitly accept or reject it."})
  summary={"candidate_count":len(verified),"ready_for_human_review":sum(x["verification_status"]=="review_required" for x in verified),
@@ -154,8 +154,10 @@ def record_final_film_correction_decisions(root, project_id, reviewer, decisions
   if not candidate or candidate.get("verification_status")!="review_required":
    raise ValueError("only technically valid candidates awaiting human review can be decided")
   candidate_path=_safe(root,candidate["output_file"])
-  if not candidate_path.is_file() or _hash(candidate_path)!=candidate.get("output_sha256"):
-   raise ValueError("candidate output changed after verification; rerun verification")
+  job_record_path=_safe(root,"build/generation-jobs/"+job_id+".json")
+  if (not candidate_path.is_file() or _hash(candidate_path)!=candidate.get("output_sha256")
+      or not job_record_path.is_file() or _hash(job_record_path)!=candidate.get("generation_job_sha256")):
+   raise ValueError("candidate output or generation record changed after verification; rerun verification")
   notes=item.get("notes","")
   if not isinstance(notes,str) or len(notes)>4000: raise ValueError("decision notes must be text up to 4000 characters")
   normalized.append({"job_id":job_id,"shot_id":candidate["shot_id"],"decision":decision,
