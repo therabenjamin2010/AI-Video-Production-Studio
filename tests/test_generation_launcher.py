@@ -111,6 +111,26 @@ class GenerationLauncherTests(unittest.TestCase):
         self.assertEqual(status["result"]["local_output"]["path"], "build/generated_images/img-2.png")
         approval = json.loads((self.root / "approvals/generation/approval-2.json").read_text())
         self.assertEqual(approval["execution_status"], "consumed")
+        with self.assertRaisesRegex(ValueError, "requires an approved job"):
+            execute_approved_generation_job(self.root, "img-2")
+
+    @patch("production.generation_launcher.ComfyUIImageAdapter")
+    @patch("production.generation_launcher._inventory_model")
+    def test_failed_attempt_consumes_approval(self, inventory, adapter_cls):
+        inventory.return_value = self.model
+        adapter_cls.return_value.generate.side_effect = RuntimeError("GPU out of memory")
+        prepare_generation_job(self.root, self.image_payload("img-fail"))
+        approve_generation_job(self.root, "img-fail", "Director", "approval-fail")
+        execute_approved_generation_job(self.root, "img-fail")
+        for _ in range(100):
+            status = get_generation_job(self.root, "img-fail")
+            if status["status"] in {"succeeded", "failed"}:
+                break
+            time.sleep(0.01)
+        self.assertEqual(status["status"], "failed")
+        self.assertIn("GPU out of memory", status["error"])
+        approval = json.loads((self.root / "approvals/generation/approval-fail.json").read_text())
+        self.assertEqual(approval["execution_status"], "attempt_failed_consumed")
 
     @patch("production.generation_launcher._inventory_model")
     def test_execution_requires_approval(self, inventory):
