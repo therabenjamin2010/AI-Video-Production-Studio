@@ -12,3 +12,7 @@ An approval JSON names the shots document, video manifest, corrected shots outpu
 Run: `python -m quality.media_correction approvals/correction.json --root .`. The approval must have `approved: true`, a named `reviewer`, and an action of `audio_correction` or `editing_timeline_correction`. The executor marks approval consumed before calling FFmpeg. Failed attempts remain consumed; create a fresh reviewed approval after investigating. Paths must be relative to the studio root and cannot escape it.
 
 The executor does not decide what correction to apply. A human authors and approves exact operations. FFmpeg rendering is real when run where FFmpeg and referenced local media exist. Unit tests mock renderers and do not render media.
+
+## Correction-router handoff
+
+For an asset in the correction review queue, the **Bind operations to selected review route** action sends the explicit JSON operations to `POST /api/routed-media-correction/approve`. The server verifies that the asset's advisory route matches the requested lane (`audio_correction` or `editing_timeline_correction`), checks that automatic generation is disabled, and records the asset ID and route in the one-use approval file. The operation list remains human-authored; diagnostics never invent audio gains, timings, shot durations or shot order. Execution is still a separate, explicit FFmpeg action.
