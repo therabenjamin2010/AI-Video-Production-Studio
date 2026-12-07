@@ -36,7 +36,15 @@ class FinalFilmReviewTests(unittest.TestCase):
   data["shots"]=data["shots"][:1]
   report.write_text(json.dumps(data))
   self.assertEqual(validate_final_film_review(self.root,"film")["blocker"],"final_film_review_incomplete")
- def test_path_traversal_project_id_rejected(self):
+
+ def test_correction_finding_is_saved_with_needs_correction(self):
+  reviews=[{"shot_id":"s1","decision":"needs_correction","finding_code":"face_appearance_mismatch"},{"shot_id":"s2","decision":"approved"}]
+  save_final_film_review(self.root,"film","Director",reviews)
+  data=json.loads((self.folder/"final-film-review.json").read_text())
+  self.assertEqual(data["shots"][0]["finding_code"],"face_appearance_mismatch")
+  with self.assertRaisesRegex(ValueError,"requires needs_correction"):
+   save_final_film_review(self.root,"film","Director",[{"shot_id":"s1","decision":"approved","finding_code":"voice_mismatch"},{"shot_id":"s2","decision":"approved"}])
+\n def test_path_traversal_project_id_rejected(self):
   with self.assertRaises(ValueError): build_review_workspace(self.root,"../secret")
 
 if __name__=="__main__": unittest.main()
