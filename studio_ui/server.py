@@ -822,7 +822,7 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/scene-to-shot/review/save":
                     from quality.final_film_review import save_final_film_review
                     result = save_final_film_review(root, str(body.get("project_id", "")),
-                        str(body.get("reviewer", "")), body.get("reviews", []))
+                        str(body.get("reviewer", "")), body.get("reviews", []), str(body.get("notes", "")))
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
