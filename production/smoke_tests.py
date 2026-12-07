@@ -300,6 +300,13 @@ def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_tem
     model = _inventory_model(project, model_path, {"video_model"})
     template = json.loads(template_file.read_text(encoding="utf-8"))
     serialized = json.dumps(template.get("workflow", {}), ensure_ascii=False)
+    bindings = template.get("bindings", {})
+    if not isinstance(bindings, dict) or "prompt" not in bindings:
+        raise ValueError("Video workflow template must bind the prompt input.")
+    if not ("frames" in bindings or ("duration_seconds" in bindings and "fps" in bindings)):
+        raise ValueError("Video smoke-test workflow must bind frames, or both duration_seconds and fps, to keep the test short.")
+    if "width" not in bindings or "height" not in bindings:
+        raise ValueError("Video smoke-test workflow must bind width and height so the test stays at 512x512.")
     if model["name"] not in serialized:
         raise ValueError("The supplied workflow does not visibly reference the selected inventoried video model filename.")
     request = VideoGenerationRequest(
@@ -343,5 +350,5 @@ def run_comfyui_video_smoke_test(root: str | Path, model_path: str, workflow_tem
                         "It does not assess visual quality, temporal consistency, audio, identity consistency or performance at production resolution."],
     }
     report_path = project / OUTPUT_DIR / f"comfyui-video-{digest}.json"
-    report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
