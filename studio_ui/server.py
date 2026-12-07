@@ -522,6 +522,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/technical-image-repair/execute":
                     from quality.technical_file_repair import execute_technical_image_repair
                     result = execute_technical_image_repair(root, str(body.get("approval_file", "")))
+                elif route == "/api/manual-review/record":
+                    from quality.manual_review import record_manual_review
+                    result = record_manual_review(root, str(body.get("plan_file", "build/shot_correction_plan.json")),
+                        str(body.get("asset_id", "")), str(body.get("reviewer", "")),
+                        str(body.get("decision", "")), str(body.get("notes", "")))
                 elif route == "/api/diagnostics/run":
                     diagnostics = run_available_diagnostics(root)
                     corrections = build_shot_corrections(root) if (root / "build/visual_review_package.json").is_file() or (root / "visual_review_package.json").is_file() or (root / "video_review_package.json").is_file() else None
