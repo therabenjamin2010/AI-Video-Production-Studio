@@ -149,6 +149,11 @@ def run_delivery_controller(config_file: str | Path = "examples/delivery-control
             provenance_sources.append(("studio_project", project_file))
         if workflow_file.is_file():
             provenance_sources.append(("studio_workflow", workflow_file))
+        provenance_sources.append(("reviewed_master_film", master))
+        if timeline_value:
+            provenance_sources.append(("audio_timeline", _safe(root, str(timeline_value))))
+        if subtitle_source_value:
+            provenance_sources.append(("subtitle_source", _safe(root, str(subtitle_source_value))))
         provenance = {
             "schema_version": "1.0.0", "engine": "local_delivery_provenance",
             "created_at": datetime.now(timezone.utc).isoformat(),
