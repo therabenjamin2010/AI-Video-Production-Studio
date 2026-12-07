@@ -229,7 +229,7 @@ def save_delivery_config(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def delivery_controller_snapshot(root: Path, run: bool = False,
-                                 config_file: str = "examples/delivery-controller.json",
+                                 config_file: str = "build/delivery-controller.json",
                                  ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe",
                                  plan_only: bool = False) -> dict[str, Any]:
     """Read the latest delivery controller report or execute the configured packaging pipeline."""
@@ -698,7 +698,7 @@ def make_handler(root: Path, token: str):
                     result = save_delivery_config(root, body)
                 elif route == "/api/delivery/run":
                     result = delivery_controller_snapshot(root, run=True,
-                        config_file=str(body.get("config_file", "examples/delivery-controller.json")),
+                        config_file=str(body.get("config_file", "build/delivery-controller.json")),
                         ffmpeg=str(body.get("ffmpeg", "ffmpeg")),
                         ffprobe=str(body.get("ffprobe", "ffprobe")),
                         plan_only=bool(body.get("plan_only", False)))
