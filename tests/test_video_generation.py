@@ -81,6 +81,19 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertIn("clip.mp4", result.output_uri)
         self.assertEqual(result.model_name, "test-video-model")
 
+    def test_comfyui_adapter_never_accepts_still_image_as_video(self):
+        template = {"workflow": {"1": {"inputs": {"text": ""}}},
+                    "bindings": {"prompt": "1.inputs.text"}}
+        adapter = ComfyUIWorkflowVideoAdapter(template, timeout=0.02, poll_interval=0.001)
+        adapter._request = Mock(side_effect=[
+            {"prompt_id": "image-only"},
+            {"image-only": {"outputs": {"7": {"images": [
+                {"filename": "keyframe.png", "type": "output"}]}}}},
+        ] + [{"image-only": {"outputs": {"7": {"images": [
+            {"filename": "keyframe.png", "type": "output"}]}}}}] * 100)
+        with self.assertRaisesRegex(VideoGenerationError, "Timed out"):
+            adapter.generate(VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
+
     def test_comfyui_adapter_fails_without_prompt_id(self):
         template = {"workflow": {"1": {"inputs": {"text": ""}}}, "bindings": {"prompt": "1.inputs.text"}}
         adapter = ComfyUIWorkflowVideoAdapter(template)
