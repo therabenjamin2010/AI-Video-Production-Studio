@@ -143,6 +143,23 @@ class FinalReleaseGateTests(unittest.TestCase):
         self.write_manifest()
         self.assertFalse(evaluate_release_readiness(self.root)["ready"])
 
+    def test_final_film_review_is_hash_bound_to_release_approval(self):
+        film_dir = self.root / "build/scene-to-shot/film"
+        film_dir.mkdir(parents=True)
+        (film_dir / "final_film.mp4").write_bytes(b"assembled")
+        (film_dir / "assembly-quality-report.json").write_text(json.dumps({"status": "passed"}))
+        (film_dir / "assembly-plan.json").write_text(json.dumps({"segments": [{"shot_id": "shot-1", "duration_seconds": 4}]}))
+        from quality.final_film_review import save_final_film_review
+        save_final_film_review(self.root, "film", "Director",
+            [{"shot_id": "shot-1", "decision": "approved"}])
+        prepared = prepare_release_approval(self.root, "Director", "review-hash-tamper")
+        review = film_dir / "final-film-review.json"
+        data = json.loads(review.read_text())
+        data["reviewer"] = "Changed"
+        review.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "changed after approval"):
+            confirm_release(self.root, prepared["approval_file"], "Director")
+
 
 if __name__ == "__main__":
     unittest.main()
