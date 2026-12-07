@@ -97,6 +97,23 @@ def build_workspace(root: Path) -> dict[str, Any]:
             "status": "pending_human_review" if item.get("human_review_status") == "pending" else qc.get("status", "localized"),
             "path": local, "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream",
             "technical_qc": qc, "review_required": True})
+    # Approved video clip retries remain a separate review asset; they are never
+    # silently inserted into the timeline or treated as approved keyframes.
+    video_retries = _read(root, "build/video_regeneration_results.json")
+    for item in video_retries.get("results", []):
+        if not isinstance(item, dict):
+            continue
+        local = _local_media(root, item.get("local_path"))
+        if not local or any(a["path"] == local for a in assets):
+            continue
+        qc = item.get("technical_qc") or {}
+        assets.append({"asset_id": str(item.get("approval_id") or item.get("job_id") or local),
+            "job_id": item.get("job_id"), "kind": "video",
+            "category": "regenerated_shot", "subject_id": item.get("shot_id"),
+            "label": str(item.get("shot_id") or Path(local).name) + " · video retry",
+            "status": "pending_human_review" if item.get("human_review_status") == "pending" else item.get("execution_status", "localized"),
+            "path": local, "media_type": mimetypes.guess_type(local)[0] or "video/mp4",
+            "technical_qc": qc, "review_required": True})
     voices = _read(root, "approved_voice_cast.json") or _read(root, "voice_cast_recommendations.json")
     voice_assignments = []
     for item in voices.get("assignments", []):
