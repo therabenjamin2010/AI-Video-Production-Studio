@@ -163,6 +163,9 @@ def save_delivery_config(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
         raise ValueError("project_id must be 1-64 safe letters, numbers, underscores or hyphens")
     title = str(project.get("title", "")).strip()
+    assembly_revision_id = project.get("assembly_revision_id")
+    if assembly_revision_id not in (None, "") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", str(assembly_revision_id)):
+        raise ValueError("assembly_revision_id must be a safe revision identifier")
     if not title:
         raise ValueError("film title is required")
     roles = project.get("required_roles", [])
@@ -221,7 +224,8 @@ def save_delivery_config(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     normalized = {
         "project": {"project_id": project_id, "title": title,
                     "version": str(project.get("version", "1.0.0")),
-                    "required_roles": roles},
+                    "required_roles": roles,
+                    **({"assembly_revision_id": str(assembly_revision_id)} if assembly_revision_id else {})},
         "master_file": path_values["master_file"],
         "exports": {"profiles": profiles, "output_dir": path_values["exports.output_dir"], "fit": fit},
         "audio": {"timeline_file": audio.get("timeline_file") or None,
