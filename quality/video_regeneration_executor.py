@@ -163,3 +163,22 @@ def execute_approved_video_regeneration(
             "local_path": str(local_path), "technical_qc": qc,
             "result_path": "build/video_regeneration_results.json",
             "message": "Video retry generated and localized. Technical QC is recorded; human visual review is still required."}
+
+
+def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description="Execute one human-approved ComfyUI video clip retry.")
+    parser.add_argument("approval_file", type=Path)
+    parser.add_argument("--root", type=Path, default=Path("."))
+    parser.add_argument("--server", default="http://127.0.0.1:8188")
+    parser.add_argument("--ffprobe", default="ffprobe")
+    parser.add_argument("--timeout", type=float, default=1800)
+    parser.add_argument("--poll-interval", type=float, default=2)
+    args = parser.parse_args()
+    result = execute_approved_video_regeneration(args.root, str(args.approval_file),
+        args.server, args.ffprobe, args.timeout, args.poll_interval)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
