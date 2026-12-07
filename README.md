@@ -492,3 +492,8 @@ The local resource manager also validates operator-supplied ComfyUI API video wo
 
 
 A model-family ComfyUI workflow builder now wraps an operator-exported API graph with explicit prompt, dimension, frame/duration, seed and reference bindings. It supports Wan, LTX-Video, HunyuanVideo and generic family labels without fabricating node graphs. Validate the result against the installed ComfyUI server before running a local video smoke test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
+
+
+### Automatic ComfyUI workflow-to-model matching
+
+The resource manager can compare an API-format video workflow's exact model-selector values with both the saved local model inventory and the active ComfyUI node choice lists. It reports confirmed selector availability, missing models/nodes and cases needing review. Matching never guesses model architecture or edits the workflow; even a confirmed match must pass an explicit local inference smoke test. See [Local Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
