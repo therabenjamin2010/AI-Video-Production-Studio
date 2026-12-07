@@ -116,3 +116,25 @@ The recommendation is intentionally heuristic:
 The advisor never modifies an existing template or starts generation. Treat the result as a starting point, run the local video smoke test, and monitor actual RAM/VRAM. Increase resolution, FPS or duration gradually only after successful tests.
 
 API: `POST /api/comfyui/recommend-workflow-settings` with `workflow_template_path`. The response includes hardware evidence, current and recommended profiles, notes, limitations, and explicit `runtime_verified: false` / `workflow_modified: false` markers.
+
+
+## Integrated pre-generation readiness assessment
+
+Use **Run pre-generation readiness check** after selecting a model-specific video workflow template. The assessment combines four evidence sources without submitting a generation job:
+
+1. Workflow validation against the local ComfyUI node metadata, required inputs and explicit bindings.
+2. Exact workflow model-selector matching against the saved model inventory and installed node choices.
+3. Hardware-aware starting settings from the latest resource scan.
+4. The latest video inference smoke-test report for the exact workflow-template revision.
+
+The assessment reports:
+- `blocked` when workflow validation fails, required model/node evidence is missing, the hardware advisor detects high memory risk, or the latest matching smoke test failed.
+- `review_required` when evidence is incomplete, a selector needs review, or GPU capability is unknown.
+- `ready_for_smoke_test` when workflow validation, exact selector matching and measured-GPU heuristic checks pass, but no successful smoke test exists for this exact template revision.
+- `smoke_test_passed` only when those checks pass and a successful video smoke test is recorded for the exact current template SHA-256.
+
+Video smoke-test reports now record the workflow template SHA-256 and completion timestamp. Reports from older runs without that identity, or runs against an earlier edited template, are not counted as current evidence. This avoids accidentally treating a prior successful run as proof for a changed workflow.
+
+The assessment is read-only: it does not edit workflow JSON, start generation, install dependencies, download models or approve production use. A passing result confirms only that a short local inference completed and returned a video stream; manually inspect the clip and monitor sustained hardware use before production.
+
+API: `POST /api/comfyui/pre-generation-readiness` with `workflow_template_path` and optional loopback `server`.
