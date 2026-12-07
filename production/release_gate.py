@@ -97,6 +97,27 @@ def evaluate_release_readiness(root: str | Path = ".",
         except (OSError, json.JSONDecodeError, ValueError):
             qc = None
             blockers.append("release_qc_report_invalid")
+    assembly_quality_path = None
+    assembly_quality_hash = None
+    if manifest is not None:
+        project_id = manifest.get("project", {}).get("project_id")
+        if isinstance(project_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+            candidate = _inside(base, f"build/scene-to-shot/{project_id}/assembly-quality-report.json")
+            assembled_film = _inside(base, f"build/scene-to-shot/{project_id}/final_film.mp4")
+            if candidate.exists() or assembled_film.exists():
+                assembly_quality_path = candidate
+                if not candidate.is_file():
+                    blockers.append("assembly_quality_report_missing")
+                else:
+                    try:
+                        assembly_quality = json.loads(candidate.read_text(encoding="utf-8"))
+                        if not isinstance(assembly_quality, dict):
+                            raise ValueError("assembly quality report must be an object")
+                        if assembly_quality.get("status") != "passed":
+                            blockers.append("assembly_quality_not_passed")
+                        assembly_quality_hash = _hash(candidate)
+                    except (OSError, json.JSONDecodeError, ValueError):
+                        blockers.append("assembly_quality_report_invalid")
     if qc is not None and qc.get("release_qc_status") != "passed":
         blockers.append("release_qc_not_passed")
     return {
@@ -105,6 +126,8 @@ def evaluate_release_readiness(root: str | Path = ".",
         "blockers": list(dict.fromkeys(blockers)),
         "manifest_sha256": _hash(manifest_path) if manifest_path.is_file() else None,
         "qc_report_sha256": _hash(qc_path) if qc_path.is_file() else None,
+        "assembly_quality_file": str(assembly_quality_path.relative_to(base)) if assembly_quality_path else None,
+        "assembly_quality_sha256": assembly_quality_hash,
         "manifest_file": str(manifest_path.relative_to(base)) if manifest_path.is_relative_to(base) else None,
         "qc_report_file": str(qc_path.relative_to(base)) if qc_path.is_relative_to(base) else None,
     }
@@ -134,6 +157,8 @@ def prepare_release_approval(root: str | Path, reviewer: str, approval_id: str,
         "manifest_file": readiness["manifest_file"], "qc_report_file": readiness["qc_report_file"],
         "manifest_sha256": readiness["manifest_sha256"],
         "qc_report_sha256": readiness["qc_report_sha256"],
+        "assembly_quality_file": readiness["assembly_quality_file"],
+        "assembly_quality_sha256": readiness["assembly_quality_sha256"],
         "note": "Approval authorizes recording release readiness only; it does not publish or distribute media.",
     }
     approval_path.parent.mkdir(parents=True, exist_ok=True)
@@ -163,7 +188,8 @@ def confirm_release(root: str | Path, approval_file: str, reviewer: str) -> dict
     if not readiness["ready"]:
         raise ValueError("release readiness changed: " + ", ".join(readiness["blockers"]))
     if (readiness["manifest_sha256"] != record.get("manifest_sha256") or
-            readiness["qc_report_sha256"] != record.get("qc_report_sha256")):
+            readiness["qc_report_sha256"] != record.get("qc_report_sha256") or
+            readiness["assembly_quality_sha256"] != record.get("assembly_quality_sha256")):
         raise ValueError("delivery manifest or QC report changed after approval; prepare a fresh approval")
     consumed_dir = _inside(base, "approvals/releases/consumed")
     consumed_dir.mkdir(parents=True, exist_ok=True)
