@@ -20,7 +20,7 @@ The visual review queue also exposes routed correction actions: image/video retr
 python -m pip install -r requirements-technical-repair.txt
 ```
 
-See [Technical Repair and Manual Review](docs/TECHNICAL_REPAIR_AND_MANUAL_REVIEW.md), [Correction Routing](docs/CORRECTION_ROUTING.md), and [Media Correction Execution](docs/MEDIA_CORRECTION_EXECUTION.md).
+See [Technical Repair and Manual Review](docs/TECHNICAL_REPAIR_AND_MANUAL_REVIEW.md), [Correction Routing](docs/CORRECTION_ROUTING.md), and [Media Correction Execution](docs/MEDIA_CORRECTION_EXECUTION.md). Production stage paths and approval gates are hardened; see [Orchestration Safety](docs/PRODUCTION_ORCHESTRATION_SAFETY.md).
 
 ## Initial data foundation
 
