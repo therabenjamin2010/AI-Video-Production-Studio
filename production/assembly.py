@@ -3,9 +3,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
+
+
+def _shot_slug(value: str) -> str:
+    """Match generation.video_runner._slug exactly for stable manifest job IDs."""
+    return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "shot"
 
 
 def _srt_time(seconds: float) -> str:
@@ -63,7 +69,7 @@ def build_assembly_command(
         if not shot_id or shot_id in seen:
             raise ValueError(f"missing or duplicate shot_id: {shot_id}")
         seen.add(shot_id)
-        job_id = f"video-{''.join(c.lower() if c.isalnum() else '-' for c in shot_id).strip('-')}"
+        job_id = f"video-{_shot_slug(shot_id)}"
         request, result = requests.get(job_id), results.get(job_id)
         if request is None or request.get("shot_id") != shot_id:
             raise ValueError(f"video manifest has no matching request for shot {shot_id}")
