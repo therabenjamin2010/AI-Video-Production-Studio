@@ -41,7 +41,20 @@ class FinalFilmCorrectionTests(unittest.TestCase):
   self.assertEqual(result["items"][0]["status"],"awaiting_approval")
   self.assertFalse(prepare.call_args.args[1].get("auto_approve",False))
   self.assertFalse(json.loads((self.folder/"final-film-correction-jobs.json").read_text())["automatic_execution_performed"])
- def test_unknown_project_and_issue_rejected(self):
+
+ def test_only_explicitly_approved_revised_prompt_is_used(self):
+  data=json.loads((self.folder/"final-film-review.json").read_text())
+  data["shots"][0]["revised_prompt"]="Correct the face while preserving approved wardrobe."
+  data["shots"][0]["prompt_approved"]=True
+  (self.folder/"final-film-review.json").write_text(json.dumps(data))
+  build_final_film_correction_handoff(self.root,"film")
+  captured={}
+  def prepare(root,body):
+   captured.update(body); return {"message":"Prepared only"}
+  with patch("production.generation_launcher.prepare_generation_job",side_effect=prepare):
+   prepare_final_film_correction_jobs(self.root,"film",{"reviewer":"Director","shot_ids":["s1"],"image_model_path":"models/test.safetensors"})
+  self.assertEqual(captured["prompt"],"Correct the face while preserving approved wardrobe.")
+\n def test_unknown_project_and_issue_rejected(self):
   with self.assertRaises(ValueError): build_final_film_correction_handoff(self.root,"../bad")
   data=json.loads((self.folder/"final-film-review.json").read_text()); data["shots"][0]["finding_code"]="run_shell"
   (self.folder/"final-film-review.json").write_text(json.dumps(data))
