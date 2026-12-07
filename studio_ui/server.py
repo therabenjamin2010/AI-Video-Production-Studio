@@ -687,9 +687,11 @@ def make_handler(root: Path, token: str):
             elif route == "/api/scene-to-shot/review":
                 from urllib.parse import parse_qs
                 from quality.final_film_review import build_review_workspace
-                project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
+                query = parse_qs(urlparse(self.path).query)
+                project_id = query.get("project_id", [""])[0]
+                revision_id = query.get("revision_id", [None])[0]
                 try:
-                    self._send(200, build_review_workspace(root, project_id))
+                    self._send(200, build_review_workspace(root, project_id, revision_id))
                 except (ValueError, OSError, json.JSONDecodeError) as exc:
                     self._send(400, {"error": str(exc)})
             elif route == "/api/scene-to-shot/assembly":
@@ -833,7 +835,8 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/scene-to-shot/review/save":
                     from quality.final_film_review import save_final_film_review
                     result = save_final_film_review(root, str(body.get("project_id", "")),
-                        str(body.get("reviewer", "")), body.get("reviews", []), str(body.get("notes", "")))
+                        str(body.get("reviewer", "")), body.get("reviews", []), str(body.get("notes", "")),
+                        str(body.get("revision_id")) if body.get("revision_id") else None)
                 elif route == "/api/scene-to-shot/corrections/build":
                     from quality.final_film_corrections import build_final_film_correction_handoff
                     result = build_final_film_correction_handoff(root, str(body.get("project_id", "")))
