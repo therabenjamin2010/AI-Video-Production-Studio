@@ -212,7 +212,8 @@ def build_shot_correction_plan(review_package: dict[str, Any],
                            "revised_prompt": None, "notes": None},
             "execution_status": "draft_only_not_executable"
         })
-    return {"schema_version": "1.0.0", "project_id": review_package.get("project_id"),
+    from quality.correction_router import route_correction_plan
+    plan = {"schema_version": "1.0.0", "project_id": review_package.get("project_id"),
             "decision_policy": "human_review_and_prompt_approval_required",
             "automatic_prompt_rewrite_performed": False,
             "automatic_generation_performed": False,
@@ -223,6 +224,7 @@ def build_shot_correction_plan(review_package: dict[str, Any],
                 "Original prompts and generation settings are preserved; no prompt is rewritten.",
                 "Only a human-approved revised prompt may be used in a later regeneration request.",
                 "A missing frame sample is an analysis-input problem, not proof that a shot needs regeneration."]}
+    return route_correction_plan(plan)
 
 
 def main() -> None:
