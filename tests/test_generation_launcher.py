@@ -61,7 +61,10 @@ class GenerationLauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must be smoke_test_passed"):
             prepare_generation_job(self.root, self.video_payload())
         readiness.return_value = {"status": "smoke_test_passed",
-                                  "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest()}
+            "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest(),
+            "stages": {"model_matching": {"selectors": [{"workflow_value": "wan.safetensors",
+                "inventory_matches": [{"path": "models/wan.safetensors"}]}]},
+                "video_smoke_test": {"model_path": "models/wan.safetensors"}}}
         result = prepare_generation_job(self.root, self.video_payload())
         self.assertEqual(result["job"]["status"], "awaiting_approval")
 
