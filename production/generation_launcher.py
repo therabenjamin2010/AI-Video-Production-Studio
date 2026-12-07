@@ -53,6 +53,12 @@ def _read_job(root: Path, job_id: str) -> tuple[Path, dict[str, Any]]:
     return path, record
 
 
+def _job_fingerprint(record: dict[str, Any]) -> str:
+    immutable = {key: record.get(key) for key in ("job_id", "engine", "server", "model_path", "prompt",
+        "project_id", "scene_id", "shot_id", "workflow_template_path", "workflow_template_sha256", "request")}
+    return hashlib.sha256(json.dumps(immutable, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def _write(path: Path, value: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -172,7 +178,7 @@ def approve_generation_job(root: str | Path, job_id: str, reviewer: str,
         raise ValueError("approval_id already exists")
     approval = {"approval_id": approval_id, "job_id": job_id, "reviewer": reviewer.strip(),
                 "approved": True, "approved_at": _now(), "execution_status": "approved_not_executed",
-                "job_sha256": hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()}
+                "job_sha256": _job_fingerprint(record)}
     _write(approval_path, approval)
     record["approval"] = {"approval_id": approval_id, "reviewer": reviewer.strip(),
                           "approval_file": str(approval_path.relative_to(project))}
@@ -258,13 +264,12 @@ def execute_approved_generation_job(root: str | Path, job_id: str) -> dict[str, 
             raise ValueError("generation requires an approved job")
         approval_path = _safe_path(project, record["approval"]["approval_file"], "approval file")
         approval = json.loads(approval_path.read_text(encoding="utf-8"))
-        expected = hashlib.sha256(json.dumps({k: v for k, v in record.items()
-            if k not in {"approval", "status", "updated_at", "progress", "history"}}, sort_keys=True).encode()).hexdigest()
-        # The immutable job request hash is stored separately at approval time.
         if approval.get("approved") is not True or approval.get("execution_status") != "approved_not_executed":
             raise ValueError("approval is missing, invalid or already consumed")
         if approval.get("job_id") != job_id:
             raise ValueError("approval does not belong to this job")
+        if approval.get("job_sha256") != _job_fingerprint(record):
+            raise ValueError("job request changed after approval; prepare and approve a new job")
         if record["engine"] == "video":
             template = _safe_path(project, record["workflow_template_path"], "workflow template")
             if hashlib.sha256(template.read_bytes()).hexdigest() != record["workflow_template_sha256"]:
