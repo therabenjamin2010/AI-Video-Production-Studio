@@ -795,14 +795,13 @@ def make_handler(root: Path, token: str):
                     result = prepare_scene_generation_jobs(root, body)
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
-                elif route == "/api/scene-to-shot/assembly/render":
                 elif route == "/api/scene-to-shot/assembly/approve":
                     result = prepare_assembly_approval(root, str(body.get("project_id", "")),
                         str(body.get("reviewer", "")), str(body.get("approval_id", "")))
                 elif route == "/api/scene-to-shot/assembly/render":
                     result = render_approved_assembly(root, str(body.get("project_id", "")),
                         str(body.get("approval_file", "")), str(body.get("reviewer", "")),
-                        str(body.get("ffmpeg", "ffmpeg")))
+                        str(body.get("ffmpeg", "ffmpeg")), str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/generation/prepare":
                     result = prepare_generation_job(root, body)
                 elif route == "/api/generation/approve":
