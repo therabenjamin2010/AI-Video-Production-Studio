@@ -88,8 +88,7 @@ class ShotReplacementTests(unittest.TestCase):
         self.assertEqual(rendered["quality_report_file"], result["plan_file"].replace("assembly-plan.json","assembly-quality-report.json"))
 
 
-    @patch("quality.assembly_quality.audit_assembled_film", return_value={"status":"passed","summary":{},"issues":[]})
-    def test_end_to_end_revision_review_and_release_gate(self, audit):
+    def test_end_to_end_revision_review_and_release_gate(self):
         from quality.final_film_review import save_final_film_review
         from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
         result = prepare_shot_replacement_revision(self.root,"film","rev-e2e","Director",["retry-1"])
@@ -99,7 +98,12 @@ class ShotReplacementTests(unittest.TestCase):
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_bytes(b"completed-revision-film")
             return Mock(returncode=0, stderr="")
-        with patch("subprocess.run", side_effect=fake_run):
+        def fake_audit(root, project_id, plan, output_file, ffprobe, ffmpeg, continuity_observations_file, report_file):
+            report_path = Path(root) / report_file
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(json.dumps({"status":"passed","issues":[],"summary":{}}))
+            return {"status":"passed","summary":{},"issues":[],"report_file":report_file}
+        with patch("subprocess.run", side_effect=fake_run), patch("quality.assembly_quality.audit_assembled_film", side_effect=fake_audit):
             rendered = render_approved_revision(self.root,"film","rev-e2e",approval["approval_file"],"Director")
         self.assertEqual(rendered["quality_status"],"passed")
         save_final_film_review(self.root,"film","Director",[{"shot_id":"shot-1","decision":"approved"}],revision_id="rev-e2e")
