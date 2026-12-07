@@ -106,6 +106,49 @@ def build_shot_corrections(root: Path) -> dict[str, Any]:
             "message": f"Built {plan['summary']['correction_count']} evidence-linked correction brief(s). No prompts or media were changed."}
 
 
+
+def create_media_correction_approval(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """Persist a specific human-approved correction request; never execute it here."""
+    action = payload.get("action")
+    if action not in {"audio_correction", "editing_timeline_correction"}:
+        raise ValueError("action must be audio_correction or editing_timeline_correction")
+    reviewer = str(payload.get("reviewer", "")).strip()
+    approval_id = str(payload.get("approval_id", "")).strip()
+    if not reviewer or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", approval_id):
+        raise ValueError("a reviewer name and safe approval_id are required")
+    operations = payload.get("operations")
+    if not isinstance(operations, list) or not operations:
+        raise ValueError("one or more explicit correction operations are required")
+    record = {k: payload[k] for k in (
+        "action", "operations", "timeline_file", "corrected_timeline_file",
+        "shots_file", "video_manifest_file", "corrected_shots_file",
+        "output_file", "audio_file", "subtitles_file") if k in payload}
+    required = ({"timeline_file", "corrected_timeline_file", "output_file"}
+                if action == "audio_correction" else
+                {"shots_file", "video_manifest_file", "corrected_shots_file", "output_file"})
+    missing = required - set(record)
+    if missing:
+        raise ValueError("missing correction paths: " + ", ".join(sorted(missing)))
+    for key, value in record.items():
+        if key.endswith("_file") and value:
+            _safe_relative(root, str(value))
+    record.update({"approved": True, "reviewer": reviewer,
+                   "execution_status": "approved_not_executed",
+                   "approval_kind": "explicit_media_correction"})
+    path = _safe_relative(root, f"approvals/media-corrections/{approval_id}.json")
+    if path.exists():
+        raise ValueError("approval_id already exists; use a new ID for a fresh reviewed approval")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=2) + "\\n", encoding="utf-8")
+    return {"approval_file": f"approvals/media-corrections/{approval_id}.json",
+            "message": "Correction operations saved as a human-approved, one-use request. Nothing has rendered yet."}
+
+
+def execute_media_correction(root: Path, approval_file: str, ffmpeg: str = "ffmpeg") -> dict[str, Any]:
+    from quality.media_correction import execute_approved_correction
+    return execute_approved_correction(root, approval_file, ffmpeg)
+
+
 def project_status(root: Path) -> dict[str, Any]:
     config_path = root / "studio-project.json"
     workflow_path = root / "build" / "studio-workflow.json"
@@ -250,6 +293,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/regeneration/approve":
                     result = prepare_regeneration(root, str(body.get("asset_id", "")),
                         str(body.get("reviewer", "Project owner")), str(body.get("notes", "")))
+                elif route == "/api/media-correction/approve":
+                    result = create_media_correction_approval(root, body)
+                elif route == "/api/media-correction/execute":
+                    result = execute_media_correction(root, str(body.get("approval_file", "")),
+                                                       str(body.get("ffmpeg", "ffmpeg")))
                 elif route == "/api/diagnostics/run":
                     diagnostics = run_available_diagnostics(root)
                     corrections = build_shot_corrections(root) if (root / "build/visual_review_package.json").is_file() or (root / "visual_review_package.json").is_file() or (root / "video_review_package.json").is_file() else None
