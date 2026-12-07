@@ -117,8 +117,8 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
               for status in ("awaiting_approval", "failed")}
     report["summary"] = {"prepared": counts["awaiting_approval"], "failed": counts["failed"],
                          "selected_shots": len(selected), "engines": engines}
-    report["status"] = "prepared_review_required" if counts["prepared"] and not counts["failed"] else (
-        "partially_prepared_review_required" if counts["prepared"] else "preparation_failed")
+    report["status"] = "prepared_review_required" if counts["awaiting_approval"] and not counts["failed"] else (
+        "partially_prepared_review_required" if counts["awaiting_approval"] else "preparation_failed")
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     # Reflect queue outcomes in the saved production package for later review.
