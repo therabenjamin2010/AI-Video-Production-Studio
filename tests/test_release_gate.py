@@ -137,6 +137,42 @@ class FinalReleaseGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed after approval"):
             confirm_release(self.root, prepared["approval_file"], "Director")
 
+
+    def test_selected_revision_must_be_reviewed_and_manifest_must_point_to_it(self):
+        import hashlib
+        revision = self.root / "build/scene-to-shot/film/assembly-revisions/rev-2"
+        revision.mkdir(parents=True)
+        film = revision / "final_film.mp4"
+        film.write_bytes(b"revised master")
+        (revision / "assembly-quality-report.json").write_text(json.dumps({"status":"passed"}))
+        (revision / "assembly-plan.json").write_text(json.dumps({"segments":[{"shot_id":"shot-1","duration_seconds":2}]}))
+        self.manifest["project"]["assembly_revision_id"] = "rev-2"
+        self.manifest["assets"][0].update({"path":"build/scene-to-shot/film/assembly-revisions/rev-2/final_film.mp4",
+            "sha256":hashlib.sha256(film.read_bytes()).hexdigest()})
+        self.write_manifest()
+        result = evaluate_release_readiness(self.root)
+        self.assertIn("final_film_review_missing", result["blockers"])
+        from quality.final_film_review import save_final_film_review
+        save_final_film_review(self.root,"film","Director",[{"shot_id":"shot-1","decision":"approved"}],revision_id="rev-2")
+        self.assertTrue(evaluate_release_readiness(self.root)["ready"])
+        approval = prepare_release_approval(self.root,"Director","revision-release")
+        record = json.loads((self.root/approval["approval_file"]).read_text())
+        self.assertEqual(record["assembly_revision_id"],"rev-2")
+        (revision/"assembly-quality-report.json").write_text(json.dumps({"status":"passed","tampered":True}))
+        with self.assertRaisesRegex(ValueError,"changed after approval"):
+            confirm_release(self.root,approval["approval_file"],"Director")
+
+    def test_selected_revision_requires_manifest_master_to_match(self):
+        revision = self.root / "build/scene-to-shot/film/assembly-revisions/rev-3"
+        revision.mkdir(parents=True)
+        (revision/"final_film.mp4").write_bytes(b"revision")
+        (revision/"assembly-quality-report.json").write_text(json.dumps({"status":"passed"}))
+        (revision/"assembly-plan.json").write_text(json.dumps({"segments":[{"shot_id":"shot-1","duration_seconds":2}]}))
+        self.manifest["project"]["assembly_revision_id"]="rev-3"
+        self.write_manifest()
+        result=evaluate_release_readiness(self.root)
+        self.assertIn("delivery_manifest_not_pointing_to_selected_revision",result["blockers"])
+
     def test_manifest_review_status_blocks_warnings(self):
         self.manifest["release_status"] = "review"
         self.manifest["issues"] = [{"severity": "warning", "code": "license_metadata_missing"}]
