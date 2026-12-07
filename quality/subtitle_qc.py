@@ -43,8 +43,12 @@ def inspect_srt(path: str | Path, encoding: str = "utf-8-sig") -> dict[str, Any]
         if "-->" not in timing:
             issues.append({"code": "subtitle_timing_missing", "severity": "error", "cue": index})
             continue
-        left, right = [part.strip().split()[0] for part in timing.split("-->", 1)]
-        start, end = _milliseconds(left), _milliseconds(right)
+        left_part, right_part = timing.split("-->", 1)
+        left_tokens, right_tokens = left_part.strip().split(), right_part.strip().split()
+        if not left_tokens or not right_tokens:
+            issues.append({"code": "subtitle_timestamp_invalid", "severity": "error", "cue": index})
+            continue
+        start, end = _milliseconds(left_tokens[0]), _milliseconds(right_tokens[0])
         if start is None or end is None:
             issues.append({"code": "subtitle_timestamp_invalid", "severity": "error", "cue": index})
             continue
