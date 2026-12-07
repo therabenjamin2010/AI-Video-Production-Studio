@@ -147,7 +147,7 @@ The final release gate is also linked to this assembly audit: when a scene-to-sh
 
 ## Unified final-film review workspace
 
-After rendering, open **Unified final-film review workspace** in the browser dashboard and load the project ID. The panel plays the rendered master, lists each ordered shot with its start/end time and source media, and displays the available dialogue, music, ambience and SFX timeline events. The reviewer can approve each shot or mark it as needing correction and attach notes. Every shot must receive a decision before the report can be saved.
+After rendering, open **Unified final-film review workspace** in the browser dashboard and load the project ID. The panel plays the rendered master, lists each ordered shot with its start/end time and source media, and displays the available dialogue, music, ambience and SFX timeline events, parsed SRT subtitle cues, and continuity/QC findings. Shot cards include one-tap playback navigation to the shot's start time. The reviewer can approve each shot or mark it as needing correction and attach notes. Every shot must receive a decision before the report can be saved.
 
 The review report is bound by SHA-256 to the rendered film, assembly plan and post-render quality report. Any changed source invalidates the sign-off. A film assembled by the scene-to-shot pipeline cannot pass the final release gate without a complete, approved final-film review. The named reviewer and review record are also bound into the one-use release approval.
 
