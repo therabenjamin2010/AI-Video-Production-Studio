@@ -53,6 +53,20 @@ class FinalFilmReviewTests(unittest.TestCase):
   data=json.loads((self.folder/"final-film-review.json").read_text())
   self.assertTrue(data["shots"][0]["prompt_approved"])
   self.assertEqual(data["shots"][0]["revised_prompt"],"Fix face, preserve wardrobe")
+
+ def test_revision_has_independent_review_and_hash_binding(self):
+  revision=self.folder/"assembly-revisions"/"rev-1"; revision.mkdir(parents=True)
+  (revision/"assembly-plan.json").write_text(json.dumps({"duration_seconds":2,"canvas":{"width":1280,"height":720,"fps":24},"segments":[{"shot_id":"s1","scene_id":"sc1","order":1,"kind":"video","media_file":"build/clip.mp4","duration_seconds":2}]}))
+  (revision/"final_film.mp4").write_bytes(b"revised-film")
+  (revision/"assembly-quality-report.json").write_text(json.dumps({"status":"passed"}))
+  reviews=[{"shot_id":"s1","decision":"approved"}]
+  saved=save_final_film_review(self.root,"film","Director",reviews,revision_id="rev-1")
+  self.assertEqual(saved["status"],"approved")
+  self.assertTrue(validate_final_film_review(self.root,"film","rev-1")["ready"])
+  self.assertEqual(validate_final_film_review(self.root,"film")["blocker"],"final_film_review_missing")
+  (revision/"final_film.mp4").write_bytes(b"tampered")
+  self.assertEqual(validate_final_film_review(self.root,"film","rev-1")["blocker"],"final_film_review_source_changed")
+
  def test_path_traversal_project_id_rejected(self):
   with self.assertRaises(ValueError): build_review_workspace(self.root,"../secret")
 
