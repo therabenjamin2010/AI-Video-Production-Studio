@@ -99,6 +99,7 @@ def evaluate_release_readiness(root: str | Path = ".",
             blockers.append("release_qc_report_invalid")
     assembly_quality_path = None
     assembly_quality_hash = None
+    final_film_review = None
     if manifest is not None:
         project_id = manifest.get("project", {}).get("project_id")
         if isinstance(project_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
@@ -118,6 +119,10 @@ def evaluate_release_readiness(root: str | Path = ".",
                         assembly_quality_hash = _hash(candidate)
                     except (OSError, json.JSONDecodeError, ValueError):
                         blockers.append("assembly_quality_report_invalid")
+                from quality.final_film_review import validate_final_film_review
+                final_film_review = validate_final_film_review(base, project_id)
+                if not final_film_review.get("ready"):
+                    blockers.append(final_film_review.get("blocker", "final_film_review_not_approved"))
     if qc is not None and qc.get("release_qc_status") != "passed":
         blockers.append("release_qc_not_passed")
     return {
@@ -128,6 +133,8 @@ def evaluate_release_readiness(root: str | Path = ".",
         "qc_report_sha256": _hash(qc_path) if qc_path.is_file() else None,
         "assembly_quality_file": str(assembly_quality_path.relative_to(base)) if assembly_quality_path else None,
         "assembly_quality_sha256": assembly_quality_hash,
+        "final_film_review_file": final_film_review.get("report_file") if final_film_review and final_film_review.get("ready") else None,
+        "final_film_review_sha256": final_film_review.get("report_sha256") if final_film_review and final_film_review.get("ready") else None,
         "manifest_file": str(manifest_path.relative_to(base)) if manifest_path.is_relative_to(base) else None,
         "qc_report_file": str(qc_path.relative_to(base)) if qc_path.is_relative_to(base) else None,
     }
@@ -159,6 +166,8 @@ def prepare_release_approval(root: str | Path, reviewer: str, approval_id: str,
         "qc_report_sha256": readiness["qc_report_sha256"],
         "assembly_quality_file": readiness["assembly_quality_file"],
         "assembly_quality_sha256": readiness["assembly_quality_sha256"],
+        "final_film_review_file": readiness["final_film_review_file"],
+        "final_film_review_sha256": readiness["final_film_review_sha256"],
         "note": "Approval authorizes recording release readiness only; it does not publish or distribute media.",
     }
     approval_path.parent.mkdir(parents=True, exist_ok=True)
@@ -189,8 +198,9 @@ def confirm_release(root: str | Path, approval_file: str, reviewer: str) -> dict
         raise ValueError("release readiness changed: " + ", ".join(readiness["blockers"]))
     if (readiness["manifest_sha256"] != record.get("manifest_sha256") or
             readiness["qc_report_sha256"] != record.get("qc_report_sha256") or
-            readiness["assembly_quality_sha256"] != record.get("assembly_quality_sha256")):
-        raise ValueError("delivery manifest or QC report changed after approval; prepare a fresh approval")
+            readiness["assembly_quality_sha256"] != record.get("assembly_quality_sha256") or
+            readiness["final_film_review_sha256"] != record.get("final_film_review_sha256")):
+        raise ValueError("delivery, QC, assembly or final-film review changed after approval; prepare a fresh approval")
     consumed_dir = _inside(base, "approvals/releases/consumed")
     consumed_dir.mkdir(parents=True, exist_ok=True)
     consumed_path = consumed_dir / (approval_path.stem + ".json")
