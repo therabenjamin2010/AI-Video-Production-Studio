@@ -103,3 +103,7 @@ already present in the project's `build/` folder, then writes
 `build/shot_correction_plan.json`. This removes the need to run the correction
 planner CLI manually. It does not run missing QC engines, alter prompts or
 approve a retry.
+
+
+## Approved audio and edit corrections
+The browser workspace now includes a correction request editor. It accepts an explicit JSON operation list, requires a named reviewer and unique approval ID, then saves a one-use approval record. The user must separately confirm execution. Audio supports event timing and gain changes; editing supports shot duration and complete shot reordering. The executor writes corrected manifests separately and uses the existing FFmpeg audio mixer or film assembler. It does not regenerate media. See `docs/MEDIA_CORRECTION_EXECUTION.md` for the exact request fields and safety rules.
