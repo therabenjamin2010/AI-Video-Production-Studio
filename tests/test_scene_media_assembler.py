@@ -121,7 +121,8 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         self.assertEqual(rendered["status"], "rendered")
         self.assertTrue((self.root / "build/scene-to-shot/assembly-film/final_film.srt").is_file())
 
-    def test_plan_only_does_not_call_ffmpeg(self):
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_plan_only_does_not_call_ffmpeg(self, probe):
         with patch("production.scene_media_assembler.subprocess.run") as run:
             result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
         run.assert_not_called()
