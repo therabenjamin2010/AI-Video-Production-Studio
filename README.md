@@ -507,3 +507,8 @@ The local resource manager can recommend conservative video dimensions, FPS, dur
 ## Integrated pre-generation readiness gate
 
 The local resource manager now combines ComfyUI workflow validation, exact model-selector matching, hardware recommendations and video smoke-test evidence in one inspection-only readiness assessment. It distinguishes blocked, review-required, ready-for-smoke-test and smoke-test-passed states. Smoke-test evidence is tied to the exact workflow-template SHA-256 so edits invalidate prior success. The assessment never starts generation or changes a workflow. See [Local Model and Hardware Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
+
+
+## Unified human-approved generation launcher
+
+The dashboard can prepare local ComfyUI image and video jobs, require a named one-use human approval, execute approved jobs in a background worker, localize outputs and persist status/progress/failure records. Video jobs are gated by current workflow readiness and the exact smoke-tested model. See [Local Model and Hardware Resource Manager](docs/LOCAL_RESOURCE_MANAGER.md).
