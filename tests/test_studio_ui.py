@@ -124,6 +124,48 @@ class StudioUiServiceTests(unittest.TestCase):
             approve_stage(self.root, "unknown-stage", "Reviewer", "")
 
 
+    def test_routed_image_correction_prepares_retry_only_after_human_approval(self):
+        from studio_ui.server import prepare_image_correction_approval
+        (self.root / "build").mkdir()
+        original = {"job_id": "image-1", "project_id": "film", "asset_id": "asset-img",
+            "subject_type": "shot", "subject_id": "shot-1", "prompt": "original frame",
+            "negative_prompt": "blur", "width": 1024, "height": 576, "seed": 19}
+        (self.root / "build/visual_review_package.json").write_text(json.dumps({
+            "automatic_regeneration_performed": False,
+            "regeneration_queue": [{"asset_id": "asset-img", "status": "queued_for_human_approval",
+                "attempts_remaining": 2, "attempts_used": 0, "regeneration_request": original}]}))
+        (self.root / "build/shot_correction_plan.json").write_text(json.dumps({
+            "automatic_generation_performed": False, "automatic_prompt_rewrite_performed": False,
+            "corrections": [{"asset_id": "asset-img", "original_prompt": "original frame",
+                "corrections": [{"issue": "expected_entity_not_detected"}],
+                "correction_route": {"action": "image_keyframe_regeneration_candidate"}}]}))
+        with self.assertRaisesRegex(ValueError, "human-approved"):
+            prepare_image_correction_approval(self.root, "asset-img", "Director")
+        (self.root / "build/approved_shot_corrections.json").write_text(json.dumps({
+            "automatic_generation_performed": False,
+            "approved_corrections": [{"approval": {"asset_id": "asset-img", "approved": True,
+                "reviewer": "Director"}, "execution_status": "approved_not_executed",
+                "original_request": original, "revised_prompt": "approved corrected frame"}]}))
+        result = prepare_image_correction_approval(self.root, "asset-img", "Director")
+        self.assertEqual(result["route"], "image_keyframe_regeneration_candidate")
+        self.assertEqual(result["output_path"], "build/approved_regeneration_requests.json")
+        approval = json.loads((self.root / result["output_path"]).read_text())
+        item = approval["approved_requests"][0]
+        self.assertEqual(item["execution_status"], "approved_not_executed")
+        self.assertEqual(item["original_request"]["seed"], 19)
+        self.assertFalse(approval["automatic_generation_performed"])
+
+    def test_routed_image_correction_rejects_wrong_route(self):
+        from studio_ui.server import prepare_image_correction_approval
+        (self.root / "build").mkdir()
+        (self.root / "build/visual_review_package.json").write_text(json.dumps({}))
+        (self.root / "build/shot_correction_plan.json").write_text(json.dumps({
+            "automatic_generation_performed": False, "automatic_prompt_rewrite_performed": False,
+            "corrections": [{"asset_id": "asset-img",
+                "correction_route": {"action": "audio_correction"}}]}))
+        with self.assertRaisesRegex(ValueError, "not routed to image"):
+            prepare_image_correction_approval(self.root, "asset-img", "Director")
+
     def test_video_regeneration_approval_locks_keyframe_and_validates_inputs(self):
         from studio_ui.server import create_video_regeneration_approval
         (self.root / "build").mkdir()
