@@ -37,7 +37,7 @@ class PreGenerationReadinessTests(unittest.TestCase):
                   "workflow_template_path": path, "workflow_template_sha256": digest or self.digest,
                   "model_path": "models/wan.safetensors", "runtime_verified": status == "smoke_test_passed",
                   "completed_at": "2026-12-07T10:00:00+00:00", "output_path": "build/smoke-tests/clip.mp4"}
-        (self.root / "build/smoke-tests/report.json").write_text(json.dumps(report))
+        (self.root / "build/smoke-tests/comfyui-video-test.json").write_text(json.dumps(report))
 
     def test_clean_checks_without_smoke_test_are_ready_for_smoke_test(self):
         result = self.assess()
