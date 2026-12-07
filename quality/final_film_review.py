@@ -63,6 +63,9 @@ def build_review_workspace(root, project_id):
             "source_media":segment.get("media_file"),"media_url":"/api/media?path="+
                 __import__("urllib.parse",fromlist=["quote"]).quote(segment.get("media_file",""),safe=""),
             "probe":segment.get("probe",{})})
+    subtitle_relative=plan.get("subtitle_file") or f"build/scene-to-shot/{project_id}/final_film.srt"
+    subtitle_path=_inside(root,subtitle_relative)
+    subtitles=_subtitle_cues(subtitle_path)
     timeline=plan.get("audio_timeline") or {}
     events=[{"event_id":e.get("event_id"),"kind":e.get("kind"),"character_id":e.get("character_id"),
         "text":e.get("text"),"start_seconds":e.get("start_seconds"),"end_seconds":e.get("end_seconds"),
