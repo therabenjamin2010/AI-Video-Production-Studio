@@ -158,3 +158,102 @@ def prepare_revision_render_approval(root, project_id, revision_id, reviewer, ap
         "plan_sha256": _hash(plan_path), "approved": True, "execution_status": "unused"})
     return {"status": "approved_for_revision_render", "approval_file": str(approval_path.relative_to(root)),
         "reviewer": reviewer, "message": "One-use approval prepared; render is a separate action."}
+
+def render_approved_revision(root, project_id, revision_id, approval_file, reviewer,
+                             ffmpeg="ffmpeg", ffprobe="ffprobe"):
+    """Render a replacement revision to its own file and QC report; never overwrite the original."""
+    import subprocess
+    from audio.mixer import render_timeline
+    from production.assembly import build_srt
+    from quality.assembly_quality import audit_assembled_film
+    root = Path(root).resolve()
+    project_id = _safe_id(project_id, "project_id")
+    revision_id = _safe_id(revision_id, "revision_id")
+    approval_path = _path(root, approval_file)
+    plan_path = _path(root, f"build/scene-to-shot/{project_id}/assembly-revisions/{revision_id}/assembly-plan.json")
+    if not approval_path.is_file() or not plan_path.is_file():
+        raise ValueError("revision approval or plan does not exist")
+    approval = json.loads(approval_path.read_text())
+    if approval.get("execution_status") != "unused" or approval.get("approved") is not True:
+        raise ValueError("revision approval is unavailable or already consumed")
+    if approval.get("project_id") != project_id or approval.get("revision_id") != revision_id or approval.get("reviewer") != str(reviewer).strip():
+        raise ValueError("revision, project or reviewer does not match approval")
+    if _hash(plan_path) != approval.get("plan_sha256"):
+        raise ValueError("revision plan changed after approval")
+    plan = json.loads(plan_path.read_text())
+    for relative, expected in plan.get("asset_fingerprints", {}).items():
+        asset = _path(root, relative)
+        if not asset.is_file() or _hash(asset) != expected:
+            raise ValueError("revision media changed after approval; rebuild and approve again")
+    approval["execution_status"] = "attempt_started"
+    _write(approval_path, approval)
+    output = plan_path.parent / "final_film.mp4"
+    quality_path = plan_path.parent / "quality-report.json"
+    generated_audio = None
+    generated_subtitles = None
+    try:
+        timeline = plan.get("audio_timeline")
+        if timeline:
+            runtime = json.loads(json.dumps(timeline))
+            for event in runtime.get("events", []):
+                if event.get("audio_file"):
+                    event["audio_file"] = str(_path(root, event["audio_file"]))
+            if any(e.get("audio_file") and e.get("status") != "unmatched" for e in runtime.get("events", [])):
+                generated_audio = plan_path.parent / "final_audio.wav"
+                render_timeline(runtime, generated_audio, strict_assets=True)
+            if plan.get("generate_subtitles"):
+                subtitle_text = build_srt(runtime)
+                if subtitle_text.strip():
+                    generated_subtitles = plan_path.parent / "final_film.srt"
+                    generated_subtitles.write_text(subtitle_text, encoding="utf-8")
+        inputs, filters, labels = [], [], []
+        for index, segment in enumerate(plan["segments"]):
+            media = _path(root, segment["media_file"])
+            if not media.is_file():
+                raise ValueError("revision segment media is missing")
+            if segment["kind"] == "still":
+                inputs.extend(["-loop", "1", "-t", str(segment["duration_seconds"]), "-i", str(media)])
+            else:
+                inputs.extend(["-i", str(media)])
+            duration = float(segment["duration_seconds"])
+            label = f"v{index}"
+            filters.append(f"[{index}:v]trim=duration={duration:.3f},setpts=PTS-STARTPTS,scale={plan['canvas']['width']}:{plan['canvas']['height']}:force_original_aspect_ratio=decrease,pad={plan['canvas']['width']}:{plan['canvas']['height']}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={plan['canvas']['fps']},format=yuv420p[{label}]")
+            labels.append(f"[{label}]")
+        filters.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[vout]")
+        command = [ffmpeg, "-y", *inputs]
+        next_input = len(plan["segments"])
+        audio = plan.get("audio_file") or (str(generated_audio) if generated_audio else None)
+        subtitles = plan.get("subtitle_file") or (str(generated_subtitles) if generated_subtitles else None)
+        if audio:
+            command.extend(["-i", str(_path(root, audio))])
+        if subtitles:
+            command.extend(["-i", str(_path(root, subtitles))])
+        command.extend(["-filter_complex", ";".join(filters), "-map", "[vout]"])
+        if audio:
+            command.extend(["-map", f"{next_input}:a:0", "-af", "apad", "-c:a", "aac", "-b:a", "192k"])
+        else:
+            command.append("-an")
+        if subtitles:
+            command.extend(["-map", f"{next_input + (1 if audio else 0)}:s:0", "-c:s", "mov_text"])
+        command.extend(["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-r",
+                        str(plan["canvas"]["fps"]), "-t", f"{plan['duration_seconds']:.3f}",
+                        "-movflags", "+faststart", str(output)])
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        if result.returncode or not output.is_file() or output.stat().st_size == 0:
+            raise RuntimeError(f"revision FFmpeg assembly failed: {result.stderr[-1500:]}")
+        audit_plan = dict(plan)
+        audit_plan["audio_file"] = str(generated_audio.relative_to(root)) if generated_audio else plan.get("audio_file")
+        audit_plan["subtitle_file"] = str(generated_subtitles.relative_to(root)) if generated_subtitles else plan.get("subtitle_file")
+        quality = audit_assembled_film(root, project_id, audit_plan, output, ffprobe, ffmpeg,
+            plan.get("continuity_observations_file"), str(quality_path.relative_to(root)))
+        approval["execution_status"] = "consumed"
+        _write(approval_path, approval)
+        return {"status": "rendered", "output_file": str(output.relative_to(root)),
+            "quality_report_file": str(quality_path.relative_to(root)), "quality_status": quality["status"],
+            "quality_summary": quality["summary"], "quality_issues": quality["issues"],
+            "original_film_preserved": True, "segment_count": len(plan["segments"])}
+    except Exception as exc:
+        approval["execution_status"] = "attempt_failed_consumed"
+        approval["error"] = str(exc)[:2000]
+        _write(approval_path, approval)
+        raise
