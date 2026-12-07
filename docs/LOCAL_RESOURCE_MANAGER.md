@@ -58,3 +58,12 @@ The ComfyUI endpoint is restricted to plain HTTP loopback/localhost to avoid sen
 A successful test verifies basic execution and output-file structure only. It does not approve visual quality, motion, prompt adherence, identity continuity, audio, production resolution, or resource headroom. Review the media before using the model in a film. No model downloads, package installations or workflow creation are performed automatically.
 
 Dashboard API: `GET /api/comfyui/inspect`, `POST /api/comfyui/image-smoke-test`, and `POST /api/comfyui/video-smoke-test`.
+
+
+## ComfyUI video workflow dependency validation
+
+Before running a video smoke test, use **Validate video workflow** in the resource manager. The validator reads the local ComfyUI `/object_info` metadata and checks every API-workflow `class_type`, required inputs, declared input names, explicit binding paths, and advertised choices for likely model-selector inputs. Missing custom-node classes are listed by node ID and class name; missing required inputs and invalid bindings are reported separately.
+
+A clean result means the workflow's node classes and declared inputs match the current server metadata. A review result means at least one literal model-selector value was not found in the installed choices. A failed result means missing node classes, malformed nodes, required-input problems or invalid bindings were found. Model selector detection is heuristic, so inspect warnings manually.
+
+Validation is read-only and does not submit a generation job, load a model, download media, or install custom nodes. It cannot confirm custom-node package versions, model architecture compatibility, GPU fit, node execution behavior, or final visual quality. The ComfyUI server remains restricted to HTTP loopback/localhost. API: `POST /api/comfyui/validate-workflow`.
