@@ -48,6 +48,9 @@ class ComfyUIWorkflowValidatorTests(unittest.TestCase):
         info = self.object_info()
         del info["SaveVideo"]
         del info["VideoSampler"]["input"]["required"]["frames"]
+        data = json.loads(self.template.read_text())
+        del data["workflow"]["1"]["inputs"]["frames"]
+        self.template.write_text(json.dumps(data))
         with patch("production.comfyui_validator._comfy_get", return_value=(info, "application/json")):
             report = validate_comfyui_workflow(self.root, "build/video-workflow.json")
         self.assertEqual(report["status"], "failed")
