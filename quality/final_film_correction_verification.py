@@ -106,7 +106,7 @@ def verify_final_film_correction_jobs(root, project_id, ffprobe="ffprobe", obser
   else:
    continuity_result={"status":"passed" if continuity.get("status")=="pass" else "review_required","issues":continuity.get("issues",[])}
    if continuity.get("status")!="pass": issues.append("continuity_observation_requires_review")
-  verified.append({**base,"generation_status":"succeeded","verification_status":"failed" if any(x in issues for x in ("image_decode_failed","video_probe_failed","video_stream_missing","duration_below_minimum","output_width_mismatch","output_height_mismatch","output_frame_rate_mismatch","output_empty","output_missing_or_outside_project")) else "review_required",
+  verified.append({**base,"generation_status":"succeeded","verification_status":"failed" if technical.get("status")!="passed" or any(x in issues for x in ("image_decode_failed","video_probe_failed","video_stream_missing","duration_below_minimum","output_width_mismatch","output_height_mismatch","output_frame_rate_mismatch","output_empty","output_missing_or_outside_project")) else "review_required",
    "output_file":str(output.relative_to(root)),"output_sha256":_hash(output),"output_size_bytes":output.stat().st_size,"generation_job_sha256":_hash(job_path),
    "technical_qc":technical,"continuity":continuity_result,"issues":issues,
    "replacement_accepted":False,"next_step":"Human must compare the candidate against approved character/environment references and the original shot, then explicitly accept or reject it."})
