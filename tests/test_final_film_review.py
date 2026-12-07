@@ -36,7 +36,7 @@ class FinalFilmReviewTests(unittest.TestCase):
   data["shots"]=data["shots"][:1]
   report.write_text(json.dumps(data))
   self.assertEqual(validate_final_film_review(self.root,"film")["blocker"],"final_film_review_incomplete")
-\n def test_path_traversal_project_id_rejected(self):
+ def test_path_traversal_project_id_rejected(self):
   with self.assertRaises(ValueError): build_review_workspace(self.root,"../secret")
 
 if __name__=="__main__": unittest.main()
