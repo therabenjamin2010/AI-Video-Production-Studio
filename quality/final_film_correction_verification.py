@@ -114,7 +114,7 @@ def verify_final_film_correction_jobs(root, project_id, ffprobe="ffprobe", obser
   "technical_failures":sum(x["verification_status"]=="failed" for x in verified),"not_ready":sum(x["verification_status"]=="not_ready" for x in verified)}
  report={"schema_version":"1.0.0","project_id":project_id,"created_at":datetime.now(timezone.utc).isoformat(),
   "source_handoff_sha256":_hash(handoff_file),"source_jobs_sha256":_hash(jobs_file),
-  "observations_file":observations_file or None,"summary":summary,"results":verified,
+  "observations_file":observations_file or None,"observations_sha256":_hash(_safe(root,observations_file)) if observations_file else None,"summary":summary,"results":verified,
   "safety":{"replacement_accepted":False,"original_media_modified":False,"timeline_modified":False,"release_approval_performed":False},
   "limitations":["Technical inspection checks decoding, streams and planned dimensions/frame rate only.",
    "Continuity observations are structured labels from a configured adapter or human reviewer, not independent pixel understanding.",
@@ -122,3 +122,49 @@ def verify_final_film_correction_jobs(root, project_id, ffprobe="ffprobe", obser
  out=_safe(root,folder+"/correction-verification-report.json")
  out.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
  return {"status":"verification_complete","report_file":str(out.relative_to(root)),"summary":summary,"results":verified}
+
+
+def record_final_film_correction_decisions(root, project_id, reviewer, decisions):
+ """Record one-time human accept/reject decisions bound to the verified candidate bytes."""
+ root=Path(root).resolve()
+ if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}",str(project_id)): raise ValueError("invalid project_id")
+ reviewer=str(reviewer).strip()
+ if not reviewer: raise ValueError("named reviewer is required")
+ folder=f"build/scene-to-shot/{project_id}"
+ report_path=_safe(root,folder+"/correction-verification-report.json")
+ handoff_path=_safe(root,folder+"/final-film-correction-handoff.json")
+ jobs_path=_safe(root,folder+"/final-film-correction-jobs.json")
+ out=_safe(root,folder+"/correction-human-decisions.json")
+ if out.exists(): raise ValueError("human correction decisions already recorded; create a new correction cycle")
+ if not all(x.is_file() for x in (report_path,handoff_path,jobs_path)): raise ValueError("verification report, handoff and jobs are required")
+ report=json.loads(report_path.read_text())
+ if report.get("project_id")!=project_id or report.get("source_handoff_sha256")!=_hash(handoff_path) or report.get("source_jobs_sha256")!=_hash(jobs_path):
+  raise ValueError("verification report is stale; rerun verification")
+ if report.get("observations_file"):
+  obs=_safe(root,report["observations_file"])
+  if not obs.is_file() or _hash(obs)!=report.get("observations_sha256"): raise ValueError("continuity observations changed; rerun verification")
+ if not isinstance(decisions,list) or not decisions: raise ValueError("one or more candidate decisions are required")
+ by_job={x.get("job_id"):x for x in report.get("results",[]) if isinstance(x,dict)}
+ normalized=[]
+ for item in decisions:
+  if not isinstance(item,dict): raise ValueError("each decision must be an object")
+  job_id=str(item.get("job_id","")); decision=item.get("decision")
+  if decision not in {"accept","reject"}: raise ValueError("decision must be accept or reject")
+  candidate=by_job.get(job_id)
+  if not candidate or candidate.get("verification_status")!="review_required":
+   raise ValueError("only technically valid candidates awaiting human review can be decided")
+  notes=item.get("notes","")
+  if not isinstance(notes,str) or len(notes)>4000: raise ValueError("decision notes must be text up to 4000 characters")
+  normalized.append({"job_id":job_id,"shot_id":candidate["shot_id"],"decision":decision,
+   "output_file":candidate["output_file"],"output_sha256":candidate["output_sha256"],
+   "notes":notes.strip(),"decided_at":datetime.now(timezone.utc).isoformat()})
+ if len({x["job_id"] for x in normalized})!=len(normalized): raise ValueError("duplicate candidate decisions")
+ data={"schema_version":"1.0.0","project_id":project_id,"reviewer":reviewer,
+  "created_at":datetime.now(timezone.utc).isoformat(),"verification_report_sha256":_hash(report_path),
+  "decisions":normalized,"accepted_count":sum(x["decision"]=="accept" for x in normalized),
+  "rejected_count":sum(x["decision"]=="reject" for x in normalized),
+  "safety":{"original_media_replaced":False,"timeline_modified":False,"release_approved":False}}
+ out.write_text(json.dumps(data,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+ return {"status":"human_decisions_recorded","report_file":str(out.relative_to(root)),
+  "accepted_count":data["accepted_count"],"rejected_count":data["rejected_count"],
+  "message":"Decisions recorded. Accepted files remain separate candidate assets; no original media or timeline was replaced."}
