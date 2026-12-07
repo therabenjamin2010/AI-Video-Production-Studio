@@ -23,9 +23,17 @@ class GenerationLauncherTests(unittest.TestCase):
             "workflow": {"1": {"class_type": "SaveVideo", "inputs": {"text": "x", "w": 512, "h": 288, "frames": 8}}},
             "bindings": {"prompt": "1.inputs.text", "width": "1.inputs.w", "height": "1.inputs.h", "frames": "1.inputs.frames"},
         }))
-        self.model = {"path": "models/checkpoint.safetensors"}
+        checkpoint = self.root / "ComfyUI/models/checkpoints/checkpoint.safetensors"
+        checkpoint.parent.mkdir(parents=True)
+        checkpoint.write_bytes(b"test")
+        self.model = {"path": "ComfyUI/models/checkpoints/checkpoint.safetensors", "_resolved_path": checkpoint}
+        self.inspect_patcher = patch("production.generation_launcher.inspect_comfyui",
+            return_value={"checkpoint_loader_available": True,
+                          "installed_checkpoints": ["checkpoint.safetensors"]})
+        self.inspect_patcher.start()
 
     def tearDown(self):
+        self.inspect_patcher.stop()
         self.temp.cleanup()
 
     def image_payload(self, job_id="img-1"):
