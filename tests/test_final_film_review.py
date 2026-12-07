@@ -44,7 +44,16 @@ class FinalFilmReviewTests(unittest.TestCase):
   self.assertEqual(data["shots"][0]["finding_code"],"face_appearance_mismatch")
   with self.assertRaisesRegex(ValueError,"requires needs_correction"):
    save_final_film_review(self.root,"film","Director",[{"shot_id":"s1","decision":"approved","finding_code":"voice_mismatch"},{"shot_id":"s2","decision":"approved"}])
- def test_path_traversal_project_id_rejected(self):
+
+ def test_revised_prompt_requires_explicit_approval_and_correction(self):
+  with self.assertRaisesRegex(ValueError,"requires a correction finding"):
+   save_final_film_review(self.root,"film","Director",[{"shot_id":"s1","decision":"needs_correction","revised_prompt":"fix face","prompt_approved":True},{"shot_id":"s2","decision":"approved"}])
+  reviews=[{"shot_id":"s1","decision":"needs_correction","finding_code":"face_appearance_mismatch","revised_prompt":"Fix face, preserve wardrobe","prompt_approved":True},{"shot_id":"s2","decision":"approved"}]
+  result=save_final_film_review(self.root,"film","Director",reviews)
+  data=json.loads((self.folder/"final-film-review.json").read_text())
+  self.assertTrue(data["shots"][0]["prompt_approved"])
+  self.assertEqual(data["shots"][0]["revised_prompt"],"Fix face, preserve wardrobe")
+\n def test_path_traversal_project_id_rejected(self):
   with self.assertRaises(ValueError): build_review_workspace(self.root,"../secret")
 
 if __name__=="__main__": unittest.main()
