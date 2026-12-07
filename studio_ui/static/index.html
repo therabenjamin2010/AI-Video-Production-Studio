@@ -89,6 +89,7 @@ voices</textarea>
    <label for="comfySmokePrompt">Short image / video test prompt (max 500 characters)</label>
    <input id="comfySmokePrompt" value="A cinematic close-up of a red apple on a wooden table, natural studio lighting." maxlength="500">
    <div class="actions"><button class="secondary" id="inspectComfyUI" type="button">Inspect local ComfyUI</button><button class="secondary" id="validateComfyWorkflow" type="button">Validate video workflow</button></div><div id="comfyWorkflowValidation" class="notice">Select a workflow template, then validate its installed nodes, inputs, model choices and bindings before running a video test.</div><div class="actions"><button class="secondary" id="matchWorkflowModels" type="button">Find compatible models</button></div><div id="workflowModelMatch" class="notice">After scanning local model folders, compare this workflow’s exact model selectors with the inventory and installed ComfyUI choices.</div><div class="actions"><button class="secondary" id="recommendWorkflowSettings" type="button">Recommend settings for my hardware</button></div><div id="hardwareWorkflowAdvice" class="notice">Uses the latest local hardware scan and selected workflow profile. Recommendations are conservative and never alter the workflow automatically.</div>
+   <div class="actions"><button id="preGenerationReadiness" type="button">Run pre-generation readiness check</button></div><div id="preGenerationReadinessReport" class="notice">Combines workflow validation, exact model matching, hardware advice and the latest smoke test for this exact workflow revision. This check never starts generation.</div>
    <div style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px">
     <h4>Model-specific video workflow builder</h4>
     <p class="note">Export your working ComfyUI graph in API format, inspect its node inputs, map Studio variables, then save a reusable template. This builder never invents model nodes.</p>
@@ -327,6 +328,28 @@ async function matchWorkflowModels(){const out=el("workflowModelMatch");const pa
 el("matchWorkflowModels").onclick=matchWorkflowModels;
 async function recommendWorkflowSettings(){const out=el("hardwareWorkflowAdvice");const path=el("comfyVideoTemplate").value.trim();if(!path){out.textContent="Enter or build a workflow template first.";return}const button=el("recommendWorkflowSettings");button.disabled=true;out.textContent="Reading the latest hardware inventory and assessing a conservative profile…";try{const d=await api("/api/comfyui/recommend-workflow-settings",{workflow_template_path:path});const p=d.recommended_profile;out.replaceChildren();const headline=document.createElement("strong");headline.textContent="Recommendation: "+d.status.replaceAll("_"," ").toUpperCase()+" · "+p.width+"×"+p.height+" · "+p.fps+" FPS · "+p.duration_seconds+" seconds · "+p.frames+" frames.";out.append(headline);const hardware=document.createElement("div");hardware.className="note";hardware.textContent="Hardware: "+(d.hardware.gpu_devices||[]).map(g=>g.name+" ("+(g.vram_gb??"?")+" GB VRAM)").join(", ")+" · RAM: "+(d.hardware.system_memory_gb??"unknown")+" GB · Model family: "+d.model_family;out.append(hardware);const tier=document.createElement("div");tier.className="note";tier.textContent="Heuristic tier: "+p.hardware_tier+" · Pixel/frame workload index: "+p.workload_index_megapixel_frames+" · Existing profile: "+JSON.stringify(d.current_profile);out.append(tier);for(const noteText of [...(d.notes||[]),...(d.limitations||[])]){const note=document.createElement("div");note.className="note";note.textContent=noteText;out.append(note)}const apply=document.createElement("button");apply.type="button";apply.textContent="Apply recommendation to workflow builder fields";apply.style.marginTop="10px";apply.onclick=()=>{el("workflowWidth").value=p.width;el("workflowHeight").value=p.height;el("workflowFps").value=p.fps;el("workflowDuration").value=p.duration_seconds;out.append(document.createTextNode(" Settings copied into the builder fields only. Rebuild a new template path to save them; the existing template was not changed."))};out.append(apply)}catch(e){out.textContent="Hardware recommendation failed: "+e.message}finally{button.disabled=false}}
 el("recommendWorkflowSettings").onclick=recommendWorkflowSettings;
+
+ async function runPreGenerationReadiness(){
+  const out=el("preGenerationReadinessReport"),path=el("comfyVideoTemplate").value.trim();
+  if(!path){out.textContent="Enter or build a project-relative workflow template first.";return}
+  const button=el("preGenerationReadiness");button.disabled=true;out.textContent="Checking workflow dependencies, exact model selectors, hardware evidence and matching smoke-test history…";
+  try{
+   const d=await api("/api/comfyui/pre-generation-readiness",{workflow_template_path:path,server:el("comfyServer").value});
+   out.replaceChildren();
+   const headline=document.createElement("strong");headline.textContent="Overall readiness: "+d.status.replaceAll("_"," ").toUpperCase();out.append(headline);
+   const summary=d.summary||{};
+   for(const [key,label] of [["workflow_validation","Workflow validation"],["model_matching","Exact model matching"],["hardware_advice","Hardware assessment"],["video_smoke_test","Video inference smoke test"]]){
+    const row=document.createElement("div");row.className="note";row.style.marginTop="8px";row.textContent=label+": "+String(summary[key]||"unavailable").replaceAll("_"," ");out.append(row);
+   }
+   for(const item of d.blockers||[]){const row=document.createElement("div");row.className="note";row.style.color="#ff8585";row.textContent="BLOCKER: "+item;out.append(row)}
+   for(const item of d.next_actions||[]){const row=document.createElement("div");row.className="note";row.textContent="Next: "+item;out.append(row)}
+   const hash=document.createElement("div");hash.className="note";hash.textContent="Template SHA-256: "+d.workflow_template_sha256;out.append(hash);
+   const caveat=document.createElement("div");caveat.className="note";caveat.style.marginTop="8px";caveat.textContent="Inspection only: no generation started and no workflow changed. A passed smoke test is not creative/production approval; review the clip manually.";out.append(caveat);
+  }catch(e){out.textContent="Readiness assessment failed: "+e.message}
+  finally{button.disabled=false}
+ }
+ el("preGenerationReadiness").onclick=runPreGenerationReadiness;
+
 let inspectedComfyWorkflow=null;
 const workflowVariableLabels={prompt:"Positive prompt (required)",negative_prompt:"Negative prompt (optional)",seed:"Seed (optional)",width:"Width (required)",height:"Height (required)",fps:"FPS (required if no frames)",duration_seconds:"Duration seconds (required if no frames)",frames:"Frame count (required if no duration/FPS)",reference_image_filename:"Reference image filename (optional)"};
 const familyDefaults={wan:[832,480,16,2],ltx_video:[768,512,24,2],hunyuanvideo:[640,360,24,2],generic:[512,512,8,1]};
