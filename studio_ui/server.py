@@ -26,7 +26,7 @@ from quality.video_regeneration_executor import execute_approved_video_regenerat
 from production.release_gate import evaluate_release_readiness, prepare_release_approval, confirm_release
 from production.delivery_controller import run_delivery_controller
 from production.resources import load_resource_config, save_resource_config, run_resource_scan
-from production.smoke_tests import run_piper_smoke_test
+from production.smoke_tests import (run_piper_smoke_test, inspect_comfyui,\n    run_comfyui_image_smoke_test, run_comfyui_video_smoke_test)
 
 MAX_BODY = 2 * 1024 * 1024
 
@@ -626,6 +626,10 @@ def make_handler(root: Path, token: str):
                 self._send(200, load_delivery_config(root))
             elif route == "/api/resources/config":
                 self._send(200, load_resource_config(root))
+            elif route == "/api/comfyui/inspect":
+                from urllib.parse import parse_qs
+                server = parse_qs(urlparse(self.path).query).get("server", ["http://127.0.0.1:8188"])[0]
+                self._send(200, inspect_comfyui(server))
             elif route == "/api/resources":
                 report_path = _safe_relative(root, "build/resource-inventory.json")
                 report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
@@ -711,6 +715,14 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/comfyui/image-smoke-test":
+                    result = run_comfyui_image_smoke_test(root, str(body.get("model_path", "")),
+                        str(body.get("prompt", "")), str(body.get("server", "http://127.0.0.1:8188")),
+                        int(body.get("width", 512)), int(body.get("height", 512)))
+                elif route == "/api/comfyui/video-smoke-test":
+                    result = run_comfyui_video_smoke_test(root, str(body.get("model_path", "")),
+                        str(body.get("workflow_template_path", "")), str(body.get("prompt", "")),
+                        str(body.get("server", "http://127.0.0.1:8188")))
                 elif route == "/api/delivery/run":
                     result = delivery_controller_snapshot(root, run=True,
                         config_file=str(body.get("config_file", "build/delivery-controller.json")),
