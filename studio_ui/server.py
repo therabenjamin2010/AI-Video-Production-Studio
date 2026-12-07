@@ -823,6 +823,12 @@ def make_handler(root: Path, token: str):
                     from quality.final_film_review import save_final_film_review
                     result = save_final_film_review(root, str(body.get("project_id", "")),
                         str(body.get("reviewer", "")), body.get("reviews", []), str(body.get("notes", "")))
+                elif route == "/api/scene-to-shot/corrections/build":
+                    from quality.final_film_corrections import build_final_film_correction_handoff
+                    result = build_final_film_correction_handoff(root, str(body.get("project_id", "")))
+                elif route == "/api/scene-to-shot/corrections/prepare":
+                    from quality.final_film_corrections import prepare_final_film_correction_jobs
+                    result = prepare_final_film_correction_jobs(root, str(body.get("project_id", "")), body)
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
