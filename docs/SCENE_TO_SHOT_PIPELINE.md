@@ -41,3 +41,40 @@ GET /api/scene-to-shot/latest?project_id=my-film
 - Character/environment visual consistency is represented through reference IDs, prompt conditioning and continuity metadata. It is not a guarantee of identical generated faces or sets; local visual QC and human review remain necessary.
 - The screenplay parser is convention-based and deterministic. Review scene boundaries, character cues, dialogue and shot prompts before generation.
 - Aspect-ratio selection sets a consistent canvas and model-friendly image/video dimensions. A particular model workflow may impose its own supported sizes; validate the workflow and run its smoke test before video generation.
+
+
+## Preparing jobs in the unified generation launcher
+
+After creating a package, use the **Prepare this package for the generation launcher** section in the same dashboard panel.
+
+1. Set a unique job ID prefix for this preparation batch.
+2. Enter the exact image checkpoint path from the resource inventory. For image-only preparation, leave video fields blank.
+3. For video jobs, enter the exact inventoried video model path and the validated API workflow template. The selected workflow must already have a successful smoke test for that exact model and workflow revision.
+4. Choose image, video or both, then prepare the jobs.
+5. Inspect the per-job result. Successful jobs have been persisted through the existing launcher with \`awaiting_approval\` status.
+6. Open **Unified generation launcher**, load/select each job, inspect the exact prompt and settings, and approve it individually with a named reviewer. Execution remains a separate explicit action.
+
+API:
+
+\`\`\`http
+POST /api/scene-to-shot/prepare-jobs
+Content-Type: application/json
+\`\`\`
+
+Example body:
+
+\`\`\`json
+{
+  "project_id": "my-film",
+  "job_id_prefix": "my-film-batch-01",
+  "server": "http://127.0.0.1:8188",
+  "engines": ["image", "video"],
+  "image_model_path": "ComfyUI/models/checkpoints/my-checkpoint.safetensors",
+  "video_model_path": "ComfyUI/models/diffusion_models/my-video-model.safetensors",
+  "workflow_template_path": "workflows/video-api-template.json"
+}
+\`\`\`
+
+The response is partial-success aware: each shot/engine pair reports \`awaiting_approval\` or a specific validation failure. The full queue is saved to \`build/scene-to-shot/<project_id>/generation-queue.json\` and can be retrieved with \`GET /api/scene-to-shot/queue?project_id=<project_id>\`. The production package is updated with each planned job's queue status and actual launcher job ID.
+
+The bridge never approves, executes, or retries a job. Duplicate IDs are rejected by the underlying launcher. Choose a fresh batch prefix for each new preparation attempt. Video jobs independently re-check pre-generation readiness; only an exact workflow revision with a successful matching smoke test can be prepared.
