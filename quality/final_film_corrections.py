@@ -54,6 +54,7 @@ def build_final_film_correction_handoff(root, project_id):
   items.append({"shot_id":shot_id,"scene_id":shot.get("scene_id"),"issue":code,
    "reviewer_notes":shot_review.get("notes",""),"route":route,
    "generation_candidate":({"engine":engine,"original_prompt":planned_job.get("prompt"),
+      "revised_prompt":shot_review.get("revised_prompt",""),"prompt_approved":shot_review.get("prompt_approved") is True,
       "negative_prompt":planned_job.get("negative_prompt",""),"width":planned_job.get("width"),
       "height":planned_job.get("height"),"fps":planned_job.get("fps"),
       "duration_seconds":planned_job.get("duration_seconds"),"reference_asset_ids":planned_job.get("reference_asset_ids",[])}
@@ -97,7 +98,7 @@ def prepare_final_film_correction_jobs(root, project_id, payload):
   job_id=prefix+"-"+re.sub(r"[^A-Za-z0-9_-]","-",item["shot_id"])+"-"+engine
   body={"engine":engine,"job_id":job_id,"server":payload.get("server","http://127.0.0.1:8188"),
    "model_path":model,"workflow_template_path":payload.get("workflow_template_path","") if engine=="video" else "",
-   "prompt":candidate["original_prompt"],"negative_prompt":candidate["negative_prompt"],
+   "prompt":candidate["revised_prompt"].strip() if candidate.get("prompt_approved") else candidate["original_prompt"],"negative_prompt":candidate["negative_prompt"],
    "width":candidate["width"],"height":candidate["height"],"fps":candidate.get("fps"),
    "duration_seconds":candidate.get("duration_seconds"),"project_id":project_id,"scene_id":item.get("scene_id"),
    "shot_id":item["shot_id"]}
