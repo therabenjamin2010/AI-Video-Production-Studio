@@ -188,7 +188,7 @@ def render_approved_revision(root, project_id, revision_id, approval_file, revie
     approval["execution_status"] = "attempt_started"
     _write(approval_path, approval)
     output = plan_path.parent / "final_film.mp4"
-    quality_path = plan_path.parent / "quality-report.json"
+    quality_path = plan_path.parent / "assembly-quality-report.json"
     generated_audio = None
     generated_subtitles = None
     try:
