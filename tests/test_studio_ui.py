@@ -124,6 +124,35 @@ class StudioUiServiceTests(unittest.TestCase):
             approve_stage(self.root, "unknown-stage", "Reviewer", "")
 
 
+    def test_routed_audio_media_approval_requires_matching_lane_and_explicit_operations(self):
+        from studio_ui.server import prepare_routed_media_correction_approval
+        (self.root / "build").mkdir()
+        (self.root / "build/shot_correction_plan.json").write_text(json.dumps({
+            "automatic_generation_performed": False, "corrections": [{
+                "asset_id": "audio-asset", "corrections": [{"issue": "audio_clipping"}],
+                "correction_route": {"action": "audio_correction"}}]}))
+        payload = {"action": "audio_correction", "reviewer": "Director",
+            "approval_id": "audio-route-1", "timeline_file": "build/audio.json",
+            "corrected_timeline_file": "build/audio-fixed.json", "output_file": "build/mix.wav",
+            "operations": [{"event_id": "dialogue-1", "operation": "set_gain", "gain_multiplier": 0.7}]}
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            prepare_routed_media_correction_approval(self.root, "audio-asset",
+                dict(approval=payload, action="editing_timeline_correction"))
+        result = prepare_routed_media_correction_approval(self.root, "audio-asset", payload)
+        record = json.loads((self.root / result["approval_file"]).read_text())
+        self.assertEqual(record["asset_id"], "audio-asset")
+        self.assertEqual(record["correction_route"], "audio_correction")
+        self.assertEqual(record["execution_status"], "approved_not_executed")
+        self.assertEqual(record["operations"][0]["gain_multiplier"], 0.7)
+
+    def test_routed_media_approval_rejects_missing_asset_or_automatic_plan(self):
+        from studio_ui.server import prepare_routed_media_correction_approval
+        (self.root / "build").mkdir()
+        (self.root / "build/shot_correction_plan.json").write_text(json.dumps({
+            "automatic_generation_performed": True, "corrections": []}))
+        with self.assertRaisesRegex(ValueError, "no-automatic-generation"):
+            prepare_routed_media_correction_approval(self.root, "missing", {})
+
     def test_routed_image_correction_prepares_retry_only_after_human_approval(self):
         from studio_ui.server import prepare_image_correction_approval
         (self.root / "build").mkdir()
