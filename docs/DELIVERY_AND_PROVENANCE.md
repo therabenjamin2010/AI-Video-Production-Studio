@@ -63,3 +63,18 @@ This remains technical QC, not a substitute for watching the film: it does not e
 The browser workspace exposes the same release check at **Final delivery media quality**. The dashboard reads the saved `build/delivery_manifest.json`, runs local FFprobe/FFmpeg inspections on request, writes `build/qc_report.json`, and displays per-role status, dimensions, frame rate, duration, audio-stream presence, subtitle cue counts and issues. Refresh loads the latest saved report without rerunning analysis.
 
 The QC report asset is deliberately excluded from inspecting itself. After the first QC run, rebuild the delivery manifest so it records the QC report's final size and SHA-256 hash. The dashboard does not publish or modify the film media.
+
+
+## Final release gate and explicit human approval
+
+The final gate is deliberately separate from media generation and technical QC. Once the final delivery manifest has been rebuilt (so it contains current file hashes) and the latest QC report says `passed`, evaluate readiness:
+
+```bash
+python -m production.release_gate --base-dir .
+```
+
+The gate blocks if the manifest is absent or not clean, required roles or files are missing, any in-project asset has changed since its manifest hash was recorded, a path escapes the project root, or the QC report is absent, invalid, failed or marked for review. A warning-bearing manifest is not considered ready; resolve the warning and rebuild it.
+
+The studio dashboard's **Final release approval gate** exposes the same checks. A named reviewer first prepares a uniquely identified approval, then separately confirms it. The approval is bound to SHA-256 hashes of both the delivery manifest and QC report. Confirmation rechecks readiness and both hashes, requires the same reviewer, and consumes the approval by moving it into `approvals/releases/consumed/` before writing `build/release_record.json`. A consumed approval cannot be replayed. Any manifest/QC change requires a fresh review and approval.
+
+A successful record means only **human_approved_ready**. It is an auditable local decision, not an upload, distribution, platform publish, legal clearance or guarantee of creative quality. The studio does not publish the film through this gate.
