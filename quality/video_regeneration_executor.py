@@ -43,15 +43,15 @@ def _upload_approved_keyframe(path: Path, filename: str, server: str, timeout: f
     boundary = "----AIStudioVideoKeyframeBoundary"
     payload = path.read_bytes()
     chunks = [
-        f"--{boundary}\\r\\n".encode(),
-        (f'Content-Disposition: form-data; name="image"; filename="{filename}"\\r\\n'
-         "Content-Type: application/octet-stream\\r\\n\\r\\n").encode(),
-        payload, b"\\r\\n",
-        f"--{boundary}\\r\\n".encode(),
-        b'Content-Disposition: form-data; name="type"\\r\\n\\r\\ninput\\r\\n',
-        f"--{boundary}\\r\\n".encode(),
-        b'Content-Disposition: form-data; name="overwrite"\\r\\n\\r\\ntrue\\r\\n',
-        f"--{boundary}--\\r\\n".encode(),
+        f"--{boundary}\r\n".encode(),
+        (f'Content-Disposition: form-data; name="image"; filename="{filename}"\r\n'
+         "Content-Type: application/octet-stream\r\n\r\n").encode(),
+        payload, b"\r\n",
+        f"--{boundary}\r\n".encode(),
+        b'Content-Disposition: form-data; name="type"\r\n\r\ninput\r\n',
+        f"--{boundary}\r\n".encode(),
+        b'Content-Disposition: form-data; name="overwrite"\r\n\r\ntrue\r\n',
+        f"--{boundary}--\r\n".encode(),
     ]
     request = urllib.request.Request(server.rstrip("/") + "/upload/image",
         data=b"".join(chunks), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
