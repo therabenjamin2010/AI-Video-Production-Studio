@@ -53,7 +53,7 @@ class FinalFilmReviewTests(unittest.TestCase):
   data=json.loads((self.folder/"final-film-review.json").read_text())
   self.assertTrue(data["shots"][0]["prompt_approved"])
   self.assertEqual(data["shots"][0]["revised_prompt"],"Fix face, preserve wardrobe")
-\n def test_path_traversal_project_id_rejected(self):
+ def test_path_traversal_project_id_rejected(self):
   with self.assertRaises(ValueError): build_review_workspace(self.root,"../secret")
 
 if __name__=="__main__": unittest.main()
