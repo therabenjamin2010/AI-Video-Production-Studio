@@ -133,6 +133,20 @@ class GenerationLauncherTests(unittest.TestCase):
         self.assertEqual(approval["execution_status"], "attempt_failed_consumed")
 
     @patch("production.generation_launcher._inventory_model")
+    def test_orphaned_running_job_is_marked_interrupted(self, inventory):
+        from production.generation_launcher import _ACTIVE, _write
+        inventory.return_value = self.model
+        prepared = prepare_generation_job(self.root, self.image_payload("img-interrupted"))
+        job_path = _job_path(self.root, "img-interrupted")
+        record = prepared["job"]
+        record["status"] = "running"
+        _write(job_path, record)
+        _ACTIVE.pop("img-interrupted", None)
+        status = get_generation_job(self.root, "img-interrupted")
+        self.assertEqual(status["status"], "interrupted")
+        self.assertIn("Do not replay", status["progress"]["message"])
+
+    @patch("production.generation_launcher._inventory_model")
     def test_execution_requires_approval(self, inventory):
         inventory.return_value = self.model
         prepare_generation_job(self.root, self.image_payload())
