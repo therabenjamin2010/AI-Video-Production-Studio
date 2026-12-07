@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,35 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+
+def _upload_approved_keyframe(path: Path, filename: str, server: str, timeout: float) -> str:
+    """Upload the immutable approved still to ComfyUI's input folder."""
+    boundary = "----AIStudioVideoKeyframeBoundary"
+    payload = path.read_bytes()
+    chunks = [
+        f"--{boundary}\\r\\n".encode(),
+        (f'Content-Disposition: form-data; name="image"; filename="{filename}"\\r\\n'
+         "Content-Type: application/octet-stream\\r\\n\\r\\n").encode(),
+        payload, b"\\r\\n",
+        f"--{boundary}\\r\\n".encode(),
+        b'Content-Disposition: form-data; name="type"\\r\\n\\r\\ninput\\r\\n',
+        f"--{boundary}\\r\\n".encode(),
+        b'Content-Disposition: form-data; name="overwrite"\\r\\n\\r\\ntrue\\r\\n',
+        f"--{boundary}--\\r\\n".encode(),
+    ]
+    request = urllib.request.Request(server.rstrip("/") + "/upload/image",
+        data=b"".join(chunks), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"could not upload the approved keyframe to ComfyUI input: {exc}") from exc
+    if result.get("name") != filename or result.get("subfolder"):
+        raise RuntimeError("ComfyUI did not preserve the approved keyframe filename in its input root")
+    return filename
+
+
+
 def execute_approved_video_regeneration(
     root: Path,
     approval_file: str,
@@ -45,6 +75,7 @@ def execute_approved_video_regeneration(
     adapter: Any | None = None,
     localizer: Any | None = None,
     inspector: Any | None = None,
+    uploader: Any | None = None,
 ) -> dict[str, Any]:
     """Execute one approved clip retry, localize it, run technical QC and queue review."""
     root = root.resolve()
@@ -104,8 +135,17 @@ def execute_approved_video_regeneration(
     doc["execution_status"] = "attempt_started"
     doc["execution_job_id"] = request.job_id
     doc["approved_keyframe_sha256_at_execution"] = actual_hash
+    doc["keyframe_upload_status"] = "pending"
     approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     try:
+        uploaded_name = (uploader or _upload_approved_keyframe)(
+            keyframe, str(original["reference_image_filename"]), server, min(timeout, 120))
+        request = VideoGenerationRequest(**{**request.to_dict(),
+            "reference_asset_ids": tuple(request.reference_asset_ids),
+            "reference_image_filename": uploaded_name})
+        request.validate()
+        doc["keyframe_upload_status"] = "uploaded_to_comfyui_input"
+        approval_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
         result = engine.generate(request).to_dict()
     except Exception as exc:
         result = {"job_id": request.job_id, "backend": "comfyui-workflow",
