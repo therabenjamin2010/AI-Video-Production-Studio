@@ -65,3 +65,13 @@ When binding to a non-loopback address, the server automatically generates and p
 - The UI can initiate configured local inference commands, which may consume substantial CPU, GPU, RAM and disk.
 - Dashboard readiness is based on workflow files and stage state. It does not prove that an AI model produced high-quality media.
 - Real image/video/audio inference still requires compatible model weights, custom nodes/workflows and local compute. Mock backends only exercise orchestration.
+
+
+## Routed correction review
+
+The review queue displays correction lanes from the current shot correction plan. In addition to image/video regeneration and audio/timeline corrections, it exposes:
+
+- **Technical image repair:** asks for the original image path and a new output path, prepares a fingerprinted one-use approval, then asks separately before executing. The original is never overwritten. Install the optional dependency with `python -m pip install -r requirements-technical-repair.txt`.
+- **Manual review:** records a reviewer, decision (`accept_for_manual_work`, `dismiss`, or `needs_more_evidence`) and notes. It does not authorize generation or editing.
+
+These controls appear only when the current correction plan routes an asset to `technical_file_repair` or `manual_review`. Build or refresh correction briefs after running diagnostics to populate the queue. See [Technical Repair and Manual Review](TECHNICAL_REPAIR_AND_MANUAL_REVIEW.md).
