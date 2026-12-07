@@ -12,6 +12,7 @@ from production.assembly import build_srt
 from audio.timeline import build_audio_timeline
 from audio.mixer import render_timeline
 from quality.assembly_quality import audit_assembled_film
+from quality.film_continuity import audit_film_continuity
 
 
 def _safe_id(value: str) -> str:
@@ -36,6 +37,14 @@ def _media_path(root: Path, value: str, label: str) -> Path:
     if not path.is_relative_to(root.resolve()):
         raise ValueError(f"{label} escapes the project root")
     return path
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _write(path: Path, data: dict[str, Any]) -> None:
@@ -181,13 +190,40 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
         if not subtitle.is_file() or subtitle.stat().st_size == 0:
             raise ValueError("subtitle_file does not exist or is empty")
         subtitle_file = str(subtitle.relative_to(root))
+    continuity_file = payload.get("continuity_observations_file")
+    if continuity_file:
+        continuity_path = _inside(root, continuity_file, "continuity_observations_file")
+        if not continuity_path.is_file():
+            raise ValueError("continuity observations file does not exist")
+        try:
+            audit_film_continuity(json.loads(continuity_path.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise ValueError(f"continuity observations are invalid: {exc}") from exc
+        continuity_file = str(continuity_path.relative_to(root))
+    fingerprint_paths = {s["media_file"] for s in segments}
+    if audio_file:
+        fingerprint_paths.add(audio_file)
+    if subtitle_file:
+        fingerprint_paths.add(subtitle_file)
+    if continuity_file:
+        fingerprint_paths.add(continuity_file)
+    if audio_timeline:
+        fingerprint_paths.update(event["audio_file"] for event in audio_timeline.get("events", [])
+                                 if event.get("audio_file"))
+    asset_fingerprints = {}
+    for relative in sorted(fingerprint_paths):
+        asset_path = _inside(root, relative, "assembly input asset")
+        if not asset_path.is_file():
+            raise ValueError(f"assembly input asset disappeared: {relative}")
+        asset_fingerprints[relative] = _sha256(asset_path)
     total = sum(s["duration_seconds"] for s in segments)
     status = "ready_for_review" if segments and not missing else ("incomplete" if missing else "blocked")
     plan = {"schema_version": "1.0.0", "project_id": project_id, "mode": mode,
         "canvas": {"width": width, "height": height, "fps": fps},
         "segments": segments, "missing_shots": missing, "audio_file": audio_file,
         "subtitle_file": subtitle_file, "audio_timeline": audio_timeline,
-        "continuity_observations_file": payload.get("continuity_observations_file"),
+        "continuity_observations_file": continuity_file,
+        "asset_fingerprints": asset_fingerprints,
         "generate_subtitles": bool(payload.get("generate_subtitles", True)),
         "duration_seconds": round(total, 3),
         "summary": {"planned_shots": len(shots), "included_segments": len(segments),
@@ -244,6 +280,10 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
     plan = json.loads(plan_bytes)
     if plan.get("status") != "ready_for_review" or plan.get("missing_shots"):
         raise ValueError("assembly plan is not complete")
+    for relative, expected_hash in plan.get("asset_fingerprints", {}).items():
+        source = _inside(root, relative, "approved assembly input")
+        if not source.is_file() or _sha256(source) != expected_hash:
+            raise ValueError(f"assembly input changed after review: {relative}; rebuild the plan and approve again")
     approval["execution_status"] = "attempt_started"
     _write(approval_path, approval)
     segments = plan["segments"]
