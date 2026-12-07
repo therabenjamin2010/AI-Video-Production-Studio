@@ -26,7 +26,7 @@ def _fps(value: Any) -> float | None:
 def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any],
                          output_file: str | Path, ffprobe: str = "ffprobe",
                          ffmpeg: str = "ffmpeg",
-                         continuity_observations_file: str | None = None) -> dict[str, Any]:
+                         continuity_observations_file: str | None = None,\n                         report_file: str | Path | None = None) -> dict[str, Any]:
     root = Path(root).resolve()
     output = Path(output_file).resolve()
     if not output.is_relative_to(root) or not output.is_file():
@@ -106,7 +106,7 @@ def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any]
             "Human creative review remains required before release."
         ]
     }
-    report_path = root / "build" / "scene-to-shot" / project_id / "assembly-quality-report.json"
+    report_path = (root / report_file).resolve() if report_file else root / "build" / "scene-to-shot" / project_id / "assembly-quality-report.json"\n    if not report_path.is_relative_to(root):\n        raise ValueError("quality report path escapes project root")
     report_path.parent.mkdir(parents=True, exist_ok=True)
     temp = report_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
