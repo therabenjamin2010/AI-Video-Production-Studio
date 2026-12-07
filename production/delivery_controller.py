@@ -170,7 +170,21 @@ def run_delivery_controller(config_file: str | Path = "examples/delivery-control
         path_overrides = config.get("path_overrides", {})
         if not isinstance(path_overrides, dict):
             raise ValueError("path_overrides must be an object keyed by delivery role")
-        inventory = standard_delivery_assets(root, path_overrides)
+        required_roles = project.get("required_roles", [])
+        if not isinstance(required_roles, list):
+            raise ValueError("project.required_roles must be a list")
+        selected_roles = set(required_roles) | {"film_master", "provenance_record", "qc_report"}
+        if profiles:
+            selected_roles.update({"landscape_export": "landscape_1080p",
+                                   "vertical_export": "vertical_1080p",
+                                   "square_export": "square_1080p"}[profile]
+                                  for profile in profiles)
+        if timeline_value:
+            selected_roles.add("final_audio_mix")
+        if subtitle_source_value:
+            selected_roles.add("subtitle_file")
+        inventory = [asset for asset in standard_delivery_assets(root, path_overrides)
+                     if asset["role"] in selected_roles]
         for asset in inventory:
             details = metadata.get(asset["role"], {})
             if details:
