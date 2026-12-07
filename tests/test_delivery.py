@@ -25,8 +25,6 @@ class DeliveryManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as outside:
             external = Path(outside) / "private.txt"
             external.write_text("not a project deliverable", encoding="utf-8")
-            relative = Path(outside).relative_to(Path(outside).anchor)
-            traversal = "../" * (len(Path(tmp).resolve().parts) - 1) + str(external).lstrip("/")
             report = build_delivery_manifest({}, [
                 {"asset_id": "external", "path": str(external)}], tmp)
         self.assertFalse(report["assets"][0]["path_valid"])
