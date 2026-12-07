@@ -101,3 +101,18 @@ For each detected selector it reports:
 The matcher intentionally uses exact names only. It does not guess that similarly named Wan/LTX/Hunyuan checkpoints are interchangeable, infer architecture from file extensions, or automatically rewrite the workflow. A `compatible` result is selector-availability evidence only; it is not proof of successful model loading, node execution, memory fit or quality. Resolve all review/missing findings and run the explicit local video smoke test before production.
 
 API: `POST /api/comfyui/match-workflow-models` with `workflow_template_path` and optional loopback `server`.
+
+
+## Hardware-aware video workflow recommendations
+
+After running **Scan models and hardware**, build a model-specific API workflow template and select **Recommend settings for my hardware**. The advisor reads the latest saved inventory's system RAM and NVIDIA VRAM, plus the template's existing profile. It returns a conservative starting width, height, frame rate, duration and frame count, and preserves the template's aspect ratio when scaling down. The dashboard can copy the suggested values into the workflow builder fields; this is an explicit UI action, and a new template must be built to save the changed profile.
+
+The recommendation is intentionally heuristic:
+- GPU tiers use broad VRAM bands, with a conservative profile when NVIDIA VRAM is unavailable.
+- Low system RAM reduces the suggested workload and can produce a high-memory-risk status.
+- It does not estimate peak VRAM, benchmark hardware, infer model architecture, or know custom-node constraints.
+- Model precision/quantization, attention implementation, offloading, batch size, temporal architecture and workflow-specific minimum dimensions can change requirements substantially.
+
+The advisor never modifies an existing template or starts generation. Treat the result as a starting point, run the local video smoke test, and monitor actual RAM/VRAM. Increase resolution, FPS or duration gradually only after successful tests.
+
+API: `POST /api/comfyui/recommend-workflow-settings` with `workflow_template_path`. The response includes hardware evidence, current and recommended profiles, notes, limitations, and explicit `runtime_verified: false` / `workflow_modified: false` markers.
