@@ -2,9 +2,13 @@
   "project": {
     "project_id": "replace-with-project-id",
     "title": "Film title",
-    "version": "1.0.0"
+    "version": "1.0.0",
+    "required_roles": ["film_master", "landscape_export", "vertical_export", "square_export", "final_audio_mix", "subtitle_file", "provenance_record", "qc_report"]
   },
   "assets": [
+    { "asset_id": "landscape-export", "role": "landscape_export", "path": "build/exports/landscape_1080p.mp4", "media_type": "video/mp4" },
+    { "asset_id": "vertical-export", "role": "vertical_export", "path": "build/exports/vertical_1080p.mp4", "media_type": "video/mp4" },
+    { "asset_id": "square-export", "role": "square_export", "path": "build/exports/square_1080p.mp4", "media_type": "video/mp4" },
     {
       "asset_id": "film-master",
       "role": "film_master",
@@ -16,16 +20,18 @@
     },
     {
       "asset_id": "audio-master",
-      "role": "audio_master",
+      "role": "final_audio_mix",
       "path": "build/final_audio.wav",
       "media_type": "audio/wav",
       "license": "operator-confirmed",
       "source": "local production",
       "model": "Piper / ACE-Step / actual tools used"
     },
+    { "asset_id": "provenance", "role": "provenance_record", "path": "build/provenance.json", "media_type": "application/json" },
+    { "asset_id": "qc-report", "role": "qc_report", "path": "build/qc_report.json", "media_type": "application/json" },
     {
       "asset_id": "subtitles-en",
-      "role": "subtitle",
+      "role": "subtitle_file",
       "path": "build/final_film.srt",
       "media_type": "application/x-subrip",
       "license": "original project text",
