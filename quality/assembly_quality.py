@@ -26,7 +26,8 @@ def _fps(value: Any) -> float | None:
 def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any],
                          output_file: str | Path, ffprobe: str = "ffprobe",
                          ffmpeg: str = "ffmpeg",
-                         continuity_observations_file: str | None = None,\n                         report_file: str | Path | None = None) -> dict[str, Any]:
+                         continuity_observations_file: str | None = None,
+                         report_file: str | Path | None = None) -> dict[str, Any]:
     root = Path(root).resolve()
     output = Path(output_file).resolve()
     if not output.is_relative_to(root) or not output.is_file():
