@@ -151,6 +151,56 @@ def execute_media_correction(root: Path, approval_file: str, ffmpeg: str = "ffmp
 
 
 
+
+def prepare_video_correction_approval(root: Path, asset_id: str, reviewer: str,
+                                      approval_id: str, approved_keyframe_file: str,
+                                      workflow_template_file: str,
+                                      reference_image_filename: str,
+                                      revised_prompt: str = "",
+                                      plan_path: str = "build/shot_correction_plan.json",
+                                      review_path: str = "build/visual_review_package.json") -> dict[str, Any]:
+    """Bridge a routed video correction brief into a one-use video approval record."""
+    from quality.correction_router import route_correction
+    root = root.resolve()
+    def safe(value: str) -> Path:
+        path = (root / value).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError("correction path escapes the studio directory")
+        return path
+    plan_file, review_file = safe(plan_path), safe(review_path)
+    if not plan_file.is_file() or not review_file.is_file():
+        raise ValueError("build a shot correction plan from the current visual review first")
+    plan, review = json.loads(plan_file.read_text(encoding="utf-8")), json.loads(review_file.read_text(encoding="utf-8"))
+    if plan.get("automatic_generation_performed") is not False:
+        raise ValueError("correction plan failed the no-automatic-generation safety check")
+    draft = next((x for x in plan.get("corrections", []) if x.get("asset_id") == asset_id), None)
+    if not draft:
+        raise ValueError("no correction brief exists for this asset")
+    route = draft.get("correction_route") or route_correction(draft.get("corrections", []), draft.get("diagnostic_evidence", []))
+    if route.get("action") != "video_regeneration_candidate":
+        raise ValueError("this asset is not routed to video regeneration")
+    if draft.get("human_edit", {}).get("approved") is not True:
+        raise ValueError("review and approve the shot correction prompt before preparing video regeneration")
+    queued = next((x for x in review.get("regeneration_queue", []) if x.get("asset_id") == asset_id), None)
+    if not queued or not isinstance(queued.get("regeneration_request"), dict):
+        raise ValueError("original video generation request is unavailable")
+    original = dict(queued["regeneration_request"])
+    if original.get("prompt") != draft.get("original_prompt"):
+        raise ValueError("original request changed; rebuild the correction plan")
+    original.update({"approved_keyframe_file": approved_keyframe_file,
+                     "workflow_template_file": workflow_template_file,
+                     "reference_image_filename": reference_image_filename})
+    payload = {"reviewer": reviewer, "approval_id": approval_id,
+               "original_request": original, "revised_prompt": revised_prompt or draft["human_edit"].get("revised_prompt"),
+               "notes": draft["human_edit"].get("notes", "")}
+    result = create_video_regeneration_approval(root, payload)
+    result["asset_id"] = asset_id
+    result["route"] = route["action"]
+    result["message"] = "Routed video correction converted to a one-use approval. Approved keyframe and original settings are locked; execution remains a separate action."
+    return result
+
+
+
 def create_video_regeneration_approval(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """Save a one-use approval for a specific video request and immutable keyframe."""
     reviewer = str(payload.get("reviewer", "")).strip()
@@ -348,6 +398,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/media-correction/execute":
                     result = execute_media_correction(root, str(body.get("approval_file", "")),
                                                        str(body.get("ffmpeg", "ffmpeg")))
+                elif route == "/api/video-correction/prepare":
+                    result = prepare_video_correction_approval(root, str(body.get("asset_id", "")),
+                        str(body.get("reviewer", "")), str(body.get("approval_id", "")),
+                        str(body.get("approved_keyframe_file", "")), str(body.get("workflow_template_file", "")),
+                        str(body.get("reference_image_filename", "")), str(body.get("revised_prompt", "")))
                 elif route == "/api/video-regeneration/approve":
                     result = create_video_regeneration_approval(root, body)
                 elif route == "/api/video-regeneration/execute":
