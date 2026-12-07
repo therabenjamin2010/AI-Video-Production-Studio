@@ -20,6 +20,10 @@ def build_delivery_manifest(project: dict[str, Any], assets: list[dict[str, Any]
     if not isinstance(assets, list) or not assets:
         raise ValueError("assets must be a non-empty list")
     root = Path(base_dir).resolve()
+    required_roles = project.get("required_roles", [])
+    if not isinstance(required_roles, list) or any(not isinstance(role, str) or not role.strip() for role in required_roles):
+        raise ValueError("project.required_roles must be a list of non-empty role strings")
+    required_roles = list(dict.fromkeys(role.strip() for role in required_roles))
     seen = set()
     records, issues = [], []
     for item in assets:
@@ -56,7 +60,12 @@ def build_delivery_manifest(project: dict[str, Any], assets: list[dict[str, Any]
         elif path_is_safe:
             issues.append({"asset_id": asset_id, "code": "asset_file_missing", "severity": "error"})
         records.append(record)
-    return {"schema_version": "1.0.0", "engine": "reproducible_delivery_manifest",
+    present_roles = {record["role"] for record in records if record["exists"]}
+    missing_required_roles = sorted(set(required_roles) - present_roles)
+    for role in missing_required_roles:
+        issues.append({"asset_id": None, "role": role,
+                       "code": "required_delivery_role_missing", "severity": "error"})
+    return {"schema_version": "1.1.0", "engine": "reproducible_delivery_manifest",
             "project": {"project_id": project.get("project_id"),
                         "title": project.get("title"),
                         "version": project.get("version"),
@@ -64,7 +73,9 @@ def build_delivery_manifest(project: dict[str, Any], assets: list[dict[str, Any]
             "summary": {"asset_count": len(records),
                         "present_count": sum(x["exists"] for x in records),
                         "missing_count": sum(not x["exists"] for x in records),
-                        "issue_count": len(issues)},
+                        "issue_count": len(issues),
+                        "required_role_count": len(required_roles),
+                        "missing_required_roles": missing_required_roles},
             "assets": records, "issues": issues,
             "release_status": "blocked" if any(x["severity"] == "error" for x in issues)
                               else ("review" if issues else "ready_for_human_release_approval"),
