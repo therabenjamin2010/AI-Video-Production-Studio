@@ -166,3 +166,20 @@ The final-film review cards allow a reviewer to select a structured finding (for
 For image/video candidates, **Prepare selected image/video retries** creates new generation-launcher jobs using the original planned prompt by default, or a revised prompt only when the reviewer explicitly checks its approval box; dimensions, duration and frame rate remain tied to the original shot plan. The selected model/workflow comes from the scene-to-shot configuration. The current source hashes are rechecked before preparation. The jobs remain `awaiting_approval`; no generation runs and no prompt is rewritten automatically. A revised prompt is accepted only when it is saved in the signed review with explicit reviewer approval. Each retry must still pass the launcher's model/workflow checks and be separately approved and executed through the unified generation launcher.
 
 Audio and editing findings are deliberately handed off as recommendations rather than guessed into arbitrary timeline operations. The reviewer must specify a concrete, safe edit in the existing audio or media correction workspace. If the film, plan, quality report, package or review changes, rebuild the correction handoff. Retry preparation is not an approval, render, or release action.
+
+
+## Automated correction verification
+
+After a correction generation job finishes successfully, use **Verify completed correction jobs** in the final-film review workspace. The verifier reads the saved generation job record and localized output; it does not regenerate or modify media.
+
+- Image candidates are inspected with FFprobe for a decodable image stream and actual dimensions.
+- Video candidates are inspected with the existing video QC probe for a readable video stream, dimensions, duration and frame rate.
+- Actual dimensions and frame rate are compared with the original shot's production-package settings.
+- Output paths must resolve inside the project root. Candidate SHA-256 and generation-job record hashes are saved.
+- Optional structured continuity observations JSON is passed through the existing film continuity audit. It must describe expected and observed entities for each shot, including character/prop IDs and state fields such as wardrobe, hairstyle, props, appearance state and environment context.
+
+A candidate becomes eligible for human review only when technical QC passes. Missing FFprobe, failed decoding, missing streams or mismatched planned dimensions/frame rate block acceptance. When structured continuity observations are absent, the candidate remains **review required**; no pixel-level identity claim is made.
+
+A named reviewer can explicitly accept or reject each technically valid candidate after comparing it with the approved character/environment references and original shot. The decision record is one-time and bound to the exact verification report, source handoff, retry queue, candidate output hash and generation-job record hash. If any of these change, verification must be rerun. Accepted candidates remain separate files: this workflow does not replace the original shot, edit the timeline, reassemble the film, or approve release. Replacement and reassembly remain separate controlled steps.
+
+The verifier checks technical integrity and structured metadata only. It does not independently prove face identity, wardrobe similarity, lip-sync, acting, natural motion or artistic quality. Those require configured local visual adapters and/or human inspection.
