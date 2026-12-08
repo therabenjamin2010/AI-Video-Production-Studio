@@ -110,6 +110,19 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
     shots = sorted(package.get("shots", []), key=lambda s: (
         next((i for i, sc in enumerate(package.get("scenes", [])) if sc.get("scene_id") == s.get("scene_id")), 999999),
         s.get("order", 0)))
+    qc_report_file = payload.get("video_qc_report_file")
+    qc_by_job = {}
+    if qc_report_file:
+        qc_path = _inside(root, qc_report_file, "video_qc_report_file")
+        if not qc_path.is_file():
+            raise ValueError("video_qc_report_file does not exist")
+        qc_report = json.loads(qc_path.read_text(encoding="utf-8"))
+        if qc_report.get("project_id") not in (None, project_id):
+            raise ValueError("video QC report belongs to a different project")
+        for asset in qc_report.get("assets", []):
+            if asset.get("asset_id"):
+                qc_by_job[asset["asset_id"]] = asset
+
     segments, missing = [], []
     for shot in shots:
         shot_id = shot.get("shot_id")
@@ -117,11 +130,20 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
         chosen = None
         video = available.get("video")
         if video and video.get("status") == "succeeded":
-            local = (video.get("result") or {}).get("local_output")
-            if isinstance(local, dict):
-                local = local.get("path")
-            if local:
-                chosen = ("video", local)
+            job_id = video.get("job_id")
+            qc = qc_by_job.get(job_id) if qc_report_file else None
+            if qc_report_file and (not qc or qc.get("status") != "inspected" or
+                    any(issue.get("severity") == "error" for issue in qc.get("issues", []))):
+                missing.append({"shot_id": shot_id, "scene_id": shot.get("scene_id"),
+                    "video_status": "succeeded", "error": "video did not pass the supplied FFprobe QC report",
+                    "qc_status": (qc or {}).get("status", "not_in_report")})
+                video = None
+            else:
+                local = (video.get("result") or {}).get("local_output")
+                if isinstance(local, dict):
+                    local = local.get("path")
+                if local:
+                    chosen = ("video", local)
         if chosen is None and mode == "video_with_stills":
             image = available.get("image")
             if image and image.get("status") == "succeeded":
@@ -143,15 +165,32 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
         duration = float(shot.get("duration_seconds", 0))
         if duration <= 0:
             raise ValueError(f"shot {shot_id} has invalid planned duration")
-        if kind == "video" and details["duration_seconds"] + 0.05 < duration:
-            missing.append({"shot_id": shot_id, "scene_id": shot.get("scene_id"),
-                            "error": "generated clip is shorter than planned shot duration",
-                            "available_seconds": details["duration_seconds"], "planned_seconds": duration})
-            continue
+        if kind == "video":
+            qc_issues = []
+            if int(details.get("width") or 0) < int(payload.get("min_width", 640)):
+                qc_issues.append("resolution_width_below_minimum")
+            if int(details.get("height") or 0) < int(payload.get("min_height", 360)):
+                qc_issues.append("resolution_height_below_minimum")
+            rate = str(details.get("fps") or "0/0")
+            try:
+                numerator, denominator = rate.split("/", 1)
+                fps_value = float(numerator) / float(denominator)
+            except (ValueError, ZeroDivisionError):
+                fps_value = 0.0
+            if fps_value <= 0:
+                qc_issues.append("invalid_frame_rate")
+            if details["duration_seconds"] + 0.05 < duration:
+                qc_issues.append("clip_shorter_than_planned_duration")
+            if qc_issues:
+                missing.append({"shot_id": shot_id, "scene_id": shot.get("scene_id"),
+                    "error": "video failed assembly technical QC", "qc_issues": qc_issues,
+                    "available_seconds": details["duration_seconds"], "planned_seconds": duration})
+                continue
         segments.append({"shot_id": shot_id, "scene_id": shot.get("scene_id"),
             "order": shot.get("order", 0), "kind": kind, "media_file": str(media.relative_to(root)),
             "duration_seconds": duration, "source_duration_seconds": details["duration_seconds"],
-            "probe": details})
+            "probe": details, "technical_qc": {"status": "passed" if kind == "video" else "not_applicable",
+                "checks": ["video_stream", "minimum_resolution", "frame_rate", "planned_duration"] if kind == "video" else []}})
     audio_manifest_file = payload.get("audio_manifest_file")
     sound_design_plan_file = payload.get("sound_design_plan_file")
     audio_timeline = None
@@ -220,14 +259,14 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
     status = "ready_for_review" if segments and not missing else ("incomplete" if missing else "blocked")
     plan = {"schema_version": "1.0.0", "project_id": project_id, "mode": mode,
         "canvas": {"width": width, "height": height, "fps": fps},
-        "segments": segments, "missing_shots": missing, "audio_file": audio_file,
+        "segments": segments, "missing_shots": missing, "video_qc_report_file": qc_report_file, "audio_file": audio_file,
         "subtitle_file": subtitle_file, "audio_timeline": audio_timeline,
         "continuity_observations_file": continuity_file,
         "asset_fingerprints": asset_fingerprints,
         "generate_subtitles": bool(payload.get("generate_subtitles", True)),
         "duration_seconds": round(total, 3),
         "summary": {"planned_shots": len(shots), "included_segments": len(segments),
-                    "missing_shots": len(missing), "still_placeholders": sum(s["kind"] == "still" for s in segments)},
+                    "missing_shots": len(missing), "technical_qc_passed": sum(s.get("technical_qc", {}).get("status") == "passed" for s in segments), "still_placeholders": sum(s["kind"] == "still" for s in segments)},
         "status": status, "rendered": False, "human_approval_required": True}
     out = _inside(root, f"build/scene-to-shot/{project_id}/assembly-plan.json", "assembly plan")
     _write(out, plan)
