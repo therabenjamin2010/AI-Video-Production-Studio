@@ -1,5 +1,5 @@
 import unittest
-from voice.casting import match_character_voices, score_voice_match
+from voice.casting import match_character_voices, normalize_voice_catalog, score_voice_match
 
 class VoiceCastingTests(unittest.TestCase):
     def setUp(self):
@@ -40,6 +40,14 @@ class VoiceCastingTests(unittest.TestCase):
     def test_rejects_duplicate_catalog_voice_ids(self):
         with self.assertRaises(ValueError):
             match_character_voices(self.briefs[:1], [self.catalog[0], self.catalog[0]])
+
+    def test_normalizes_downloader_catalog_object(self):
+        wrapped = {"schema_version": "1.0.0", "voices": self.catalog}
+        self.assertEqual(normalize_voice_catalog(wrapped), self.catalog)
+
+    def test_rejects_invalid_catalog_shape(self):
+        with self.assertRaises(ValueError):
+            normalize_voice_catalog({"items": self.catalog})
 
     def test_match_score_is_bounded(self):
         score = score_voice_match(self.briefs[0], self.catalog[0])
