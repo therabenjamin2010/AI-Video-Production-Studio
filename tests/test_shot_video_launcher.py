@@ -13,6 +13,8 @@ class ShotVideoLauncherTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / 'storyboard').mkdir()
         (self.root / 'build').mkdir()
+        (self.root / 'workflows').mkdir()
+        (self.root / 'workflows/wan-api.json').write_text(json.dumps({'workflow': {'1': {'inputs': {'image': ''}}}, 'bindings': {'reference_image_filename': '1.inputs.image'}}))
         (self.root / 'storyboard/shots.json').write_text(json.dumps({'shots': [
             {'shot_id': 'shot-01', 'project_id': 'film', 'scene_id': 'scene-01',
              'duration_seconds': 4, 'visual_action': 'A woman walks through rain',
