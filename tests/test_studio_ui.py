@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project, release_qc_snapshot, load_sample_project
+from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project, release_qc_snapshot, load_sample_project, load_offline_demo_storyboard
 
 
 class StudioUiServiceTests(unittest.TestCase):
@@ -13,6 +13,18 @@ class StudioUiServiceTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+
+    def test_offline_demo_storyboard_preview_is_served_only_from_expected_project_path(self):
+        from pathlib import Path
+        with self.assertRaisesRegex(FileNotFoundError, "Run the offline demo first"):
+            load_offline_demo_storyboard(self.root)
+        preview = self.root / "build/offline-demo/storyboard"
+        preview.mkdir(parents=True)
+        (preview / "storyboard_preview.html").write_text("<h1>SIMULATION ONLY</h1>", encoding="utf-8")
+        result = load_offline_demo_storyboard(self.root)
+        self.assertIn("SIMULATION ONLY", result["html"])
+        self.assertEqual(result["path"], "build/offline-demo/storyboard/storyboard_preview.html")
 
     def payload(self):
         return {
