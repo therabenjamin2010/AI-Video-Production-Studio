@@ -13,6 +13,30 @@ def _safe(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "-", value).strip("-").lower() or "reference"
 
 
+def _validated_image_extension(payload: bytes) -> str:
+    """Reject empty/non-image responses before they enter the asset library."""
+    if not payload:
+        raise RuntimeError("ComfyUI returned an empty image response")
+    if payload.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        extension = ".png"
+    elif payload.startswith(b"\\xff\\xd8\\xff"):
+        extension = ".jpg"
+    elif len(payload) >= 12 and payload[:4] == b"RIFF" and payload[8:12] == b"WEBP":
+        extension = ".webp"
+    else:
+        raise RuntimeError("ComfyUI response is not a recognized PNG, JPEG or WebP image")
+    try:
+        from PIL import Image
+        import io
+        with Image.open(io.BytesIO(payload)) as image:
+            image.verify()
+    except ImportError:
+        pass
+    except Exception as exc:
+        raise RuntimeError("ComfyUI returned an image file that failed decoding") from exc
+    return extension
+
+
 def build_reference_records(manifest: dict[str, Any]) -> list[dict[str, str]]:
     requests = {item.get("job_id"): item for item in manifest.get("requests", [])}
     records = []
@@ -43,29 +67,30 @@ def transfer_references(manifest: dict[str, Any], server: str, output_dir: Path,
             raise ValueError("image output URL must use the configured ComfyUI server origin")
         with urllib.request.urlopen(item["output_uri"], timeout=timeout) as response:
             payload = response.read()
-        if not payload:
-            raise RuntimeError(f"empty image response for {item['subject_id']}")
-        filename = _safe(item["subject_id"]) + ".png"
+        extension = _validated_image_extension(payload)
+        filename = _safe(item["subject_id"]) + extension
         local_path = output_dir / filename
         local_path.write_bytes(payload)
         boundary = "----AIStudioBoundary7MA4YWxkTrZu0gW"
         fields = [
-            ("image", filename, "image/png", payload),
+            ("image", filename, "image/" + extension.lstrip("."), payload),
             ("type", None, None, b"input"),
             ("subfolder", None, None, subfolder.encode("utf-8")),
             ("overwrite", None, None, b"true"),
         ]
+        if extension == ".jpg":
+            fields[0] = ("image", filename, "image/jpeg", payload)
         chunks = []
         for name, field_filename, content_type, value in fields:
-            chunks.append(f"--{boundary}\r\n".encode())
+            chunks.append(f"--{boundary}\\r\\n".encode())
             disposition = f'Content-Disposition: form-data; name="{name}"'
             if field_filename:
                 disposition += f'; filename="{field_filename}"'
-            chunks.append((disposition + "\r\n").encode())
+            chunks.append((disposition + "\\r\\n").encode())
             if content_type:
-                chunks.append((f"Content-Type: {content_type}\r\n").encode())
-            chunks.append(b"\r\n" + value + b"\r\n")
-        chunks.append(f"--{boundary}--\r\n".encode())
+                chunks.append((f"Content-Type: {content_type}\\r\\n").encode())
+            chunks.append(b"\\r\\n" + value + b"\\r\\n")
+        chunks.append(f"--{boundary}--\\r\\n".encode())
         request = urllib.request.Request(server + "/upload/image", data=b"".join(chunks),
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -77,13 +102,15 @@ def transfer_references(manifest: dict[str, Any], server: str, output_dir: Path,
             raise ValueError(f"duplicate subject reference: {item['subject_id']}")
         mapping[item["subject_id"]] = comfy_filename
         transferred.append({"subject_id": item["subject_id"], "local_path": str(local_path),
-                            "comfyui_filename": comfy_filename, "job_id": item["job_id"]})
+                            "comfyui_filename": comfy_filename, "job_id": item["job_id"],
+                            "format": extension.lstrip(".")})
     return {"schema_version": "1.0.0", "project_id": manifest.get("project_id"), "server": server,
             "reference_map": mapping, "transferred_count": len(transferred),
             "assets": transferred,
             "results": [{"asset_id": item["subject_id"], "job_id": item["job_id"],
                          "status": "success", "output_uri": item["local_path"]} for item in transferred],
             "notes": ["Only successful generated images are transferred.",
+                      "Image signatures and decoding are checked before local storage or upload.",
                       "Images are uploaded to the configured ComfyUI input folder.",
                       "Human review is required before treating a reference as an approved identity baseline."]}
 
@@ -100,7 +127,7 @@ def main() -> None:
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     result = transfer_references(manifest, args.server, args.output_dir, args.timeout, args.subfolder)
     args.output_map.parent.mkdir(parents=True, exist_ok=True)
-    args.output_map.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    args.output_map.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
     print(f"Transferred {result['transferred_count']} reusable reference image(s).")
 
 
