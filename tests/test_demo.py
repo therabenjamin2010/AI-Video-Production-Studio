@@ -23,6 +23,11 @@ class OfflineDemoTests(unittest.TestCase):
                                  report["video"]["request_count"])
                 self.assertEqual(report["video"]["succeeded_count"], 0)
                 self.assertTrue((output / "offline_demo_report.md").is_file())
+                self.assertEqual(report["storyboard"]["scene_count"], 2)
+                self.assertFalse(report["storyboard"]["real_images_generated"])
+                self.assertEqual(report["storyboard"]["audio_cue_count"], 6)
+                self.assertTrue((output / "storyboard" / "storyboard_preview.html").is_file())
+                self.assertIn("SIMULATED PLACEHOLDER", (output / "storyboard" / "scene-01-placeholder.svg").read_text(encoding="utf-8"))
                 self.assertIn("video_approval", report["awaiting_approval"])
             finally:
                 import shutil
