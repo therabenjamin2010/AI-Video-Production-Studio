@@ -43,6 +43,10 @@ def prepare_shot_video_jobs(root: str | Path, payload: dict[str, Any]) -> dict[s
     )
     if not requests:
         raise ValueError("storyboard contains no shots to prepare")
+    missing_references = [item.shot_id for item in requests if not item.reference_image_filename]
+    if missing_references:
+        raise ValueError("video jobs require a transferred keyframe for every shot; missing: " +
+                         ", ".join(missing_references[:20]))
     model_path = str(payload.get("model_path", "")).strip()
     workflow_template_path = str(payload.get("workflow_template_path", "")).strip()
     server = str(payload.get("server", "http://127.0.0.1:8188"))
