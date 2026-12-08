@@ -919,6 +919,13 @@ def make_handler(root: Path, token: str):
                         str(body.get("revision_id", "")), str(body.get("approval_file", "")),
                         str(body.get("reviewer", "")), str(body.get("ffmpeg", "ffmpeg")),
                         str(body.get("ffprobe", "ffprobe")))
+                elif route == "/api/audio/readiness":
+                    from production.audio_readiness import assess_audio_readiness
+                    result = assess_audio_readiness(root,
+                        str(body.get("piper_executable", "piper")),
+                        str(body.get("voice_catalog_file", "")),
+                        str(body.get("moss_python", "")),
+                        str(body.get("acestep_server", "http://127.0.0.1:8001")))
                 elif route == "/api/scene-to-shot/audio/prepare":
                     from production.audio_package import prepare_audio_package
                     result = prepare_audio_package(root, str(body.get("project_id", "")),
