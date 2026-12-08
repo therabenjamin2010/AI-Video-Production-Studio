@@ -30,6 +30,6 @@ jobs:
           node --check /tmp/studio-ui.js
       - name: Check audio launcher shell syntax
         run: |
-          bash -n scripts/setup_piper.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh
+          bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
