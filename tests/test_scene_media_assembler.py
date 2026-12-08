@@ -82,6 +82,25 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         self.assertEqual(result["plan"]["segments"][0]["kind"], "still")
         self.assertEqual(result["plan"]["summary"]["still_placeholders"], 1)
 
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_supplied_qc_report_must_show_inspected_clip(self, probe):
+        report = self.root / "build/video_qc_report.json"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(json.dumps({"project_id": "assembly-film", "assets": [
+            {"asset_id": "video-job", "status": "failed", "issues": [{"severity": "error"}]}
+        ]}))
+        result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film",
+            "video_qc_report_file": "build/video_qc_report.json"})
+        self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["plan"]["summary"]["included_segments"], 0)
+        self.assertEqual(result["plan"]["missing_shots"][0]["qc_status"], "failed")
+
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 320, "height": 240, "fps": "24/1", "has_audio": False})
+    def test_low_resolution_video_fails_assembly_technical_qc(self, probe):
+        result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
+        self.assertEqual(result["status"], "incomplete")
+        self.assertIn("resolution_width_below_minimum", result["plan"]["missing_shots"][0]["qc_issues"])
+
     def test_rejects_unsafe_local_output_path(self):
         record = json.loads((self.jobdir / "video-job.json").read_text())
         record["result"]["local_output"] = "../../outside.mp4"
