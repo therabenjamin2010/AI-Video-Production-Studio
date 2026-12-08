@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import time
 from urllib.error import HTTPError, URLError
@@ -39,7 +40,7 @@ class MossSoundEffectGenerator:
     SAMPLE_RATE = 48000
 
     def __init__(self, model_id: str = MODEL_ID, device: str = "cuda",
-                 dtype_name: str = "bfloat16", steps: int = 100,
+                 dtype_name: str = "float16", steps: int = 100,
                  cfg_scale: float = 4.0, sigma_shift: float = 5.0):
         self.model_id = model_id
         self.device = device
@@ -291,12 +292,12 @@ def main() -> None:
     parser.add_argument("--backend", choices=("moss", "mock"), default="moss")
     parser.add_argument("--model-id", default=MossSoundEffectGenerator.MODEL_ID)
     parser.add_argument("--device", default="cuda")
-    parser.add_argument("--dtype", default="bfloat16")
+    parser.add_argument("--dtype", default="float16")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--music-backend", choices=("none", "acestep", "mock"), default="none")
     parser.add_argument("--acestep-server", default="http://127.0.0.1:8001")
     parser.add_argument("--acestep-model", default=AceStepMusicGenerator.MODEL_ID)
-    parser.add_argument("--acestep-api-key")
+    parser.add_argument("--acestep-api-key", default=os.environ.get("ACE_STEP_API_KEY"))
     parser.add_argument("--timeout", type=float, default=1800)
     args = parser.parse_args()
     plan = json.loads(args.sound_design_plan.read_text(encoding="utf-8"))
