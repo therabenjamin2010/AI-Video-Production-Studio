@@ -80,7 +80,7 @@ class GenerationLauncherTests(unittest.TestCase):
                 "inventory_matches": [{"path": "models/wan.safetensors"}]}]},
                 "video_smoke_test": {"model_path": "models/wan.safetensors"}}}
         adapter = adapter_cls.return_value
-        adapter.generate.return_value = {"job_id": "vid-ref", "backend": "comfyui-workflow",
+        adapter.generate.return_value.to_dict.return_value = {"job_id": "vid-ref", "backend": "comfyui-workflow",
             "status": "succeeded", "output_uri": "http://127.0.0.1:8188/view?filename=clip.mp4"}
         localize.return_value = {"results": [{"job_id": "vid-ref", "downloaded_locally": True,
             "output_uri": "build/generated_video/vid-ref.mp4"}]}
