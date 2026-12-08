@@ -247,7 +247,9 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 job_id=job_id, project_id=record["project_id"], asset_id=job_id,
                 subject_type="shot", subject_id=record["shot_id"], prompt=record["prompt"],
                 negative_prompt=request_data["negative_prompt"], width=request_data["width"],
-                height=request_data["height"], seed=request_data["seed"])
+                height=request_data["height"], seed=request_data["seed"],
+                reference_asset_ids=tuple(record.get("shot_metadata", {}).get("reference_asset_ids", [])),
+                reference_image_filename=record.get("shot_metadata", {}).get("reference_image_filename"))
             adapter = ComfyUIImageAdapter(server=record["server"], checkpoint=request_data["checkpoint_name"],
                 steps=request_data["steps"], timeout=1800, poll_interval=2,
                 progress_callback=lambda event: _record_progress(project, job_id, event))
