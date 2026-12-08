@@ -16,7 +16,7 @@ jobs:
   kaggle-pilot:
     if: ${{ inputs.run_image_generation }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out Studio
         uses: actions/checkout@v4
@@ -61,23 +61,56 @@ jobs:
           }
           EOF
 
-      - name: Push and start private Kaggle notebook
+      - name: Push private Kaggle notebook
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
         run: kaggle kernels push -p /tmp/kaggle-image-pilot
 
-      - name: Show Kaggle run status
+      - name: Wait for Kaggle execution and download output
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
         run: |
-          set +e
-          for attempt in $(seq 1 12); do
-            kaggle kernels status "${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
-            status_code=$?
-            if [ "$status_code" -eq 0 ]; then
-              exit 0
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
+          mkdir -p kaggle-output
+          completed=false
+          for attempt in $(seq 1 80); do
+            status_output="$(kaggle kernels status "$kernel" 2>&1)" || {
+              echo "$status_output"
+              echo "Status check failed; retrying."
+              sleep 30
+              continue
+            }
+            echo "$status_output"
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+              completed=true
+              break
             fi
-            sleep 20
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              echo "::error::Kaggle notebook ended unsuccessfully."
+              exit 1
+            fi
+            echo "Kaggle is still queued or running (check $attempt/80)."
+            sleep 30
           done
-          echo "Kaggle accepted the notebook submission, but status polling did not confirm completion."
+          if [ "$completed" != true ]; then
+            echo "::error::Kaggle did not report COMPLETE within the polling window. Check the private Kaggle notebook run page."
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p kaggle-output
+          if ! find kaggle-output -type f -print -quit | grep -q .; then
+            echo "::error::Kaggle completed but no output files were downloaded."
+            exit 1
+          fi
+          echo "Downloaded Kaggle output:"
+          find kaggle-output -maxdepth 2 -type f -printf '%p (%s bytes)\n'
+
+      - name: Upload generated image and notebook outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-image-pilot-output
+          path: kaggle-output/
+          if-no-files-found: ignore
+          retention-days: 7
