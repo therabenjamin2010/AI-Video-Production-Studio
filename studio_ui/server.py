@@ -936,7 +936,7 @@ def make_handler(root: Path, token: str):
                     result = transfer_references(manifest, server, root / "build/shot_reference_images")
                     map_path = root / "build/shot_reference_map.json"
                     map_path.parent.mkdir(parents=True, exist_ok=True)
-                    map_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    map_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                     result["output_map"] = "build/shot_reference_map.json"
                 elif route == "/api/generation/prepare-shot-video-manifest":
                     result = prepare_shot_video_jobs(root, body)
