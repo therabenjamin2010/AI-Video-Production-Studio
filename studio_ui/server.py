@@ -799,6 +799,12 @@ def make_handler(root: Path, token: str):
                 body = self._body()
                 if route == "/api/project":
                     result = save_project(root, body)
+                elif route == "/api/offline-demo":
+                    from production.demo import run_demo
+                    report = run_demo(root, root / "build" / "offline-demo")
+                    result = {"message": "Offline simulation completed.", "report": report,
+                              "report_file": "build/offline-demo/offline_demo_report.md",
+                              "json_report_file": "build/offline-demo/offline_demo_report.json"}
                 elif route == "/api/approve":
                     result = approve_stage(root, str(body.get("stage_id", "")),
                                            str(body.get("reviewer", "Project owner")),
