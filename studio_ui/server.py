@@ -51,6 +51,22 @@ def _safe_relative(root: Path, value: str) -> Path:
     return resolved
 
 
+def load_sample_project(root: Path) -> dict[str, Any]:
+    """Return the bundled starter project without writing or changing project files."""
+    template_path = _safe_relative(root, "examples/integrated-project.template.json")
+    screenplay_path = _safe_relative(root, "examples/sample-screenplay.fountain")
+    if not template_path.is_file() or not screenplay_path.is_file():
+        raise FileNotFoundError("The bundled sample project files are missing.")
+    config = json.loads(template_path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError("The bundled sample project configuration is malformed.")
+    return {
+        "config": config,
+        "screenplay_text": screenplay_path.read_text(encoding="utf-8"),
+        "message": "Sample project loaded. Review the settings, then save it to your workspace."
+    }
+
+
 def save_project(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     config = payload.get("config")
     if not isinstance(config, dict):
@@ -628,6 +644,11 @@ def make_handler(root: Path, token: str):
                 return
             if route == "/api/health":
                 self._send(200, {"ok": True, "service": "AI Video Production Studio"})
+            elif route == "/api/sample-project":
+                try:
+                    self._send(200, load_sample_project(root))
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/status":
                 self._send(200, project_status(root))
             elif route == "/api/workspace":
