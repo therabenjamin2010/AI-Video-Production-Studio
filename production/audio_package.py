@@ -89,8 +89,8 @@ def prepare_audio_package(root: str | Path, project_id: str,
     timeline_out = output_dir / "audio_timeline.json"
     sound_out.write_text(json.dumps(sound_plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     timeline_out.write_text(json.dumps(timeline, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    matched_dialogue = sum(e.get("kind") == "dialogue" and e.get("audio_file") for e in timeline["events"])
-    missing_dialogue = sum(e.get("kind") == "dialogue" and not e.get("audio_file") for e in timeline["events"])
+    matched_dialogue = sum(1 for e in timeline["events"] if e.get("kind") == "dialogue" and e.get("audio_file"))
+    missing_dialogue = sum(1 for e in timeline["events"] if e.get("kind") == "dialogue" and not e.get("audio_file"))
     return {
         "status": "ready_for_audio_review",
         "project_id": project_id,
