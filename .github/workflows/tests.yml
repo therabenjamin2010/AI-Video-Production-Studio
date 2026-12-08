@@ -28,5 +28,8 @@ jobs:
           Path("/tmp/studio-ui.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/studio-ui.js
+      - name: Check audio launcher shell syntax
+        run: |
+          bash -n scripts/setup_piper.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
