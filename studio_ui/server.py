@@ -38,6 +38,7 @@ from production.generation_launcher import (prepare_generation_job, approve_gene
 from production.shot_manifest_launcher import prepare_shot_manifest_jobs
 from production.shot_job_manifest import export_shot_job_manifest
 from production.shot_video_launcher import prepare_shot_video_jobs
+from production.video_job_manifest import export_video_job_manifest
 from generation.asset_bridge import transfer_references
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
 from production.scene_generation_bridge import prepare_scene_generation_jobs
@@ -940,6 +941,8 @@ def make_handler(root: Path, token: str):
                     result["output_map"] = "build/shot_reference_map.json"
                 elif route == "/api/generation/prepare-shot-video-manifest":
                     result = prepare_shot_video_jobs(root, body)
+                elif route == "/api/generation/export-video-manifest":
+                    result = export_video_job_manifest(root, str(body.get("output_path", "build/video_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/export-shot-manifest":
                     result = export_shot_job_manifest(root, str(body.get("output_path", "build/shot_keyframe_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/prepare-shot-manifest":
