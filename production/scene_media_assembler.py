@@ -398,6 +398,8 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
             "size_bytes": output.stat().st_size, "duration_seconds": plan["duration_seconds"],
             "segment_count": len(segments), "audio_mix_file": str(generated_audio.relative_to(root)) if generated_audio else audio,
             "subtitle_file": str(generated_subtitles.relative_to(root)) if generated_subtitles else subtitles,
+            "audio_status": "mixed" if generated_audio or audio else "silent_picture_only",
+            "audio_note": None if generated_audio or audio else "No rendered dialogue, effects or music were attached; this is a picture-only film.",
             "command": command}
     except Exception as exc:
         approval["execution_status"] = "attempt_failed_consumed"
