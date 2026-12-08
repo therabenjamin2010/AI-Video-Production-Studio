@@ -10,7 +10,7 @@ def build_offline_storyboard(screenplay_text: str, output_dir: Path, project_tit
     for raw in screenplay_text.splitlines():
         line = raw.strip()
         if not line: continue
-        if re.match(r"^(INT\\.|EXT\\.|INT/EXT\\.|I/E\\.)", line, re.IGNORECASE):
+        if re.match(r"^(INT\.|EXT\.|INT/EXT\.|I/E\.)", line, re.IGNORECASE):
             if current: scenes.append(current)
             current = {"scene_number": len(scenes)+1, "heading": line, "action": []}
         elif current:
@@ -34,8 +34,8 @@ def build_offline_storyboard(screenplay_text: str, output_dir: Path, project_tit
             events.append({"event_id": f"scene-{n:02d}-{kind}", "scene_number": n, "kind": kind,
                            "cue": cue, "audio_file": None, "generated": False})
     timeline = {"schema_version":"1.0.0","project_title":project_title,"mode":"offline_cue_plan_only","real_audio_generated":False,"events":events}
-    (output_dir / "audio_cue_timeline.json").write_text(json.dumps(timeline,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
-    body = "\\n".join(f'<article><h2>Scene {c["scene_number"]:02d}: {html.escape(c["heading"])}</h2><img src="{c["image_file"]}" alt="Simulated placeholder"/><p>{html.escape(c["action_summary"])}</p></article>' for c in cards)
+    (output_dir / "audio_cue_timeline.json").write_text(json.dumps(timeline,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    body = "\n".join(f'<article><h2>Scene {c["scene_number"]:02d}: {html.escape(c["heading"])}</h2><img src="{c["image_file"]}" alt="Simulated placeholder"/><p>{html.escape(c["action_summary"])}</p></article>' for c in cards)
     page = f'<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Storyboard preview</title><style>body{{background:#0b1120;color:#eee;font:16px Arial;max-width:1100px;margin:auto;padding:24px}}img{{width:100%}}article{{background:#1f2937;padding:18px;margin:24px 0}}.note{{background:#7f1d1d;padding:14px}}</style><h1>{html.escape(project_title)} — Storyboard Preview</h1><p class="note">SIMULATION ONLY: planning placeholders, not AI-generated images or video.</p>{body}</html>'
     (output_dir / "storyboard_preview.html").write_text(page,encoding="utf-8")
     return {"scene_count":len(cards),"placeholder_count":len(cards),"audio_cue_count":len(events),"real_images_generated":False,"real_audio_generated":False,"cards":cards,"files":["storyboard_preview.html","audio_cue_timeline.json"]}
