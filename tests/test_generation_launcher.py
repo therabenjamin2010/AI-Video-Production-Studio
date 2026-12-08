@@ -68,6 +68,38 @@ class GenerationLauncherTests(unittest.TestCase):
         result = prepare_generation_job(self.root, self.video_payload())
         self.assertEqual(result["job"]["status"], "awaiting_approval")
 
+    @patch("production.generation_launcher.localize_video_manifest")
+    @patch("production.generation_launcher.ComfyUIWorkflowVideoAdapter")
+    @patch("production.generation_launcher.assess_pre_generation_readiness")
+    @patch("production.generation_launcher._inventory_model")
+    def test_video_worker_passes_approved_shot_reference(self, inventory, readiness, adapter_cls, localize):
+        inventory.return_value = self.model
+        readiness.return_value = {"status": "smoke_test_passed",
+            "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest(),
+            "stages": {"model_matching": {"selectors": [{"workflow_value": "wan.safetensors",
+                "inventory_matches": [{"path": "models/wan.safetensors"}]}]},
+                "video_smoke_test": {"model_path": "models/wan.safetensors"}}}
+        adapter = adapter_cls.return_value
+        adapter.generate.return_value = {"job_id": "vid-ref", "backend": "comfyui-workflow",
+            "status": "succeeded", "output_uri": "http://127.0.0.1:8188/view?filename=clip.mp4"}
+        localize.return_value = {"results": [{"job_id": "vid-ref", "downloaded_locally": True,
+            "output_uri": "build/generated_video/vid-ref.mp4"}]}
+        payload = self.video_payload("vid-ref")
+        payload["shot_metadata"] = {"reference_image_filename": "shot-01.png",
+                                    "reference_asset_ids": ["shot-ref-01"]}
+        prepare_generation_job(self.root, payload)
+        approve_generation_job(self.root, "vid-ref", "Director", "approval-vid-ref")
+        execute_approved_generation_job(self.root, "vid-ref")
+        for _ in range(100):
+            status = get_generation_job(self.root, "vid-ref")
+            if status["status"] in {"succeeded", "failed"}:
+                break
+            time.sleep(0.01)
+        self.assertEqual(status["status"], "succeeded")
+        video_request = adapter.generate.call_args.args[0]
+        self.assertEqual(video_request.reference_image_filename, "shot-01.png")
+        self.assertEqual(video_request.reference_asset_ids, ("shot-ref-01",))
+
     @patch("production.generation_launcher._inventory_model")
     def test_duplicate_job_id_is_rejected(self, inventory):
         inventory.return_value = self.model
