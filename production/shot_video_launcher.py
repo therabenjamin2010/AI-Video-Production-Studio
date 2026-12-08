@@ -49,6 +49,19 @@ def prepare_shot_video_jobs(root: str | Path, payload: dict[str, Any]) -> dict[s
                          ", ".join(missing_references[:20]))
     model_path = str(payload.get("model_path", "")).strip()
     workflow_template_path = str(payload.get("workflow_template_path", "")).strip()
+    if not workflow_template_path:
+        raise ValueError("workflow_template_path is required")
+    template_rel = Path(workflow_template_path)
+    if template_rel.is_absolute() or ".." in template_rel.parts:
+        raise ValueError("workflow template path must remain inside the project")
+    template_file = project / template_rel
+    if not template_file.is_file():
+        raise FileNotFoundError("video workflow template does not exist inside the project")
+    import json
+    template = json.loads(template_file.read_text(encoding="utf-8"))
+    bindings = template.get("bindings", {}) if isinstance(template, dict) else {}
+    if not isinstance(bindings, dict) or "reference_image_filename" not in bindings:
+        raise ValueError("video workflow template must bind reference_image_filename to a ComfyUI image-loader input")
     server = str(payload.get("server", "http://127.0.0.1:8188"))
     prepared = []
     for request in requests:
