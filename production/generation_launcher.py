@@ -55,7 +55,7 @@ def _read_job(root: Path, job_id: str) -> tuple[Path, dict[str, Any]]:
 
 def _job_fingerprint(record: dict[str, Any]) -> str:
     immutable = {key: record.get(key) for key in ("job_id", "engine", "server", "model_path", "prompt",
-        "project_id", "scene_id", "shot_id", "workflow_template_path", "workflow_template_sha256", "request")}
+        "project_id", "scene_id", "shot_id", "workflow_template_path", "workflow_template_sha256", "request", "shot_metadata")}
     return hashlib.sha256(json.dumps(immutable, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -187,7 +187,7 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
         "prompt": prompt.strip(), "project_id": str(payload.get("project_id", "studio-project")),
         "scene_id": str(payload.get("scene_id", "scene-1")), "shot_id": str(payload.get("shot_id", job_id)),
         "workflow_template_path": template_path, "workflow_template_sha256": template_sha256,
-        "request": request, "approval": None, "attempts": 0, "result": None,
+        "request": request, "shot_metadata": payload.get("shot_metadata") if isinstance(payload.get("shot_metadata"), dict) else {}, "approval": None, "attempts": 0, "result": None,
         "progress": {"stage": "awaiting_human_approval", "message": "No generation has started."},
         "history": [{"at": _now(), "status": "awaiting_approval"}],
     }
