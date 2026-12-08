@@ -919,6 +919,11 @@ def make_handler(root: Path, token: str):
                         str(body.get("revision_id", "")), str(body.get("approval_file", "")),
                         str(body.get("reviewer", "")), str(body.get("ffmpeg", "ffmpeg")),
                         str(body.get("ffprobe", "ffprobe")))
+                elif route == "/api/scene-to-shot/audio/prepare":
+                    from production.audio_package import prepare_audio_package
+                    result = prepare_audio_package(root, str(body.get("project_id", "")),
+                        str(body.get("catalog_file", "audio/audio_catalog.json")),
+                        str(body.get("dialogue_manifest_file", "")) or None)
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
