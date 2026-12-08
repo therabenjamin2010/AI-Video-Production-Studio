@@ -259,10 +259,11 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     audio_generation = project.get("generate_missing_audio", False)
     if audio_generation:
         generated_plan = p("generated_sound_design_plan.json")
-        gen_cmd = [python, "-m", "audio.generative", sound_plan,
+        gen_cmd = [project.get("moss_python", python), "-m", "audio.generative", sound_plan,
                    "--output-dir", p("generated_audio"), "--output-plan", generated_plan,
                    "--backend", project.get("sfx_backend", "moss"),
                    "--device", project.get("sfx_device", "cuda"),
+                   "--dtype", project.get("sfx_dtype", "float16"),
                    "--music-backend", project.get("music_backend", "acestep"),
                    "--acestep-server", project.get("acestep_server", "http://127.0.0.1:8001")]
         add("sound_generation", "Generate unmatched sound effects, ambience and instrumental score",
