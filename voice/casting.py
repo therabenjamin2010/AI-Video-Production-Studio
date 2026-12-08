@@ -95,6 +95,17 @@ def match_character_voices(voice_briefs: list[dict[str, Any]],
             "status": "audition_recommendations",
             "warning": "Metadata ranking is a shortlist aid, not an audio audition or proof of perceived voice quality."}
 
+def normalize_voice_catalog(data: Any) -> list[dict[str, Any]]:
+    """Accept either the legacy list or the downloader-generated catalog object."""
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict) and isinstance(data.get("voices"), list):
+        return data["voices"]
+    if isinstance(data, dict) and isinstance(data.get("models"), list):
+        return data["models"]
+    raise ValueError("voice catalog must be a list or contain a voices/models list")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Match screenplay character voice briefs to a local TTS voice catalog.")
     parser.add_argument("voice_briefs", type=Path)
@@ -102,7 +113,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("build/voice_cast.json"))
     args = parser.parse_args()
     briefs = json.loads(args.voice_briefs.read_text(encoding="utf-8"))
-    catalog = json.loads(args.voice_catalog.read_text(encoding="utf-8"))
+    catalog_data = json.loads(args.voice_catalog.read_text(encoding="utf-8"))
+    catalog = normalize_voice_catalog(catalog_data)
     result = match_character_voices(briefs, catalog)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
