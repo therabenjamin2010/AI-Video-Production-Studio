@@ -37,6 +37,8 @@ from production.generation_launcher import (prepare_generation_job, approve_gene
     execute_approved_generation_job, get_generation_job, list_generation_jobs)
 from production.shot_manifest_launcher import prepare_shot_manifest_jobs
 from production.shot_job_manifest import export_shot_job_manifest
+from production.shot_video_launcher import prepare_shot_video_jobs
+from generation.asset_bridge import transfer_references
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
 from production.scene_generation_bridge import prepare_scene_generation_jobs
 from production.scene_media_assembler import (build_scene_assembly_plan, prepare_assembly_approval, render_approved_assembly)
@@ -924,6 +926,20 @@ def make_handler(root: Path, token: str):
                     result = render_approved_assembly(root, str(body.get("project_id", "")),
                         str(body.get("approval_file", "")), str(body.get("reviewer", "")),
                         str(body.get("ffmpeg", "ffmpeg")), str(body.get("ffprobe", "ffprobe")))
+                elif route == "/api/generation/transfer-shot-references":
+                    exported = export_shot_job_manifest(root, "build/shot_keyframe_manifest.json",
+                        str(body.get("project_id", "")) or None)
+                    manifest = exported["manifest"]
+                    if not manifest.get("verified_image_count"):
+                        raise ValueError("No locally verified shot images are available to transfer")
+                    server = str(body.get("server", "http://127.0.0.1:8188"))
+                    result = transfer_references(manifest, server, root / "build/shot_reference_images")
+                    map_path = root / "build/shot_reference_map.json"
+                    map_path.parent.mkdir(parents=True, exist_ok=True)
+                    map_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    result["output_map"] = "build/shot_reference_map.json"
+                elif route == "/api/generation/prepare-shot-video-manifest":
+                    result = prepare_shot_video_jobs(root, body)
                 elif route == "/api/generation/export-shot-manifest":
                     result = export_shot_job_manifest(root, str(body.get("output_path", "build/shot_keyframe_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/prepare-shot-manifest":
