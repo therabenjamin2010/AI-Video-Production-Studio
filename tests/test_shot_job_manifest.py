@@ -44,6 +44,14 @@ class ShotJobManifestTests(unittest.TestCase):
         self.assertEqual(result["manifest"]["results"][0]["status"], "failed")
         self.assertIsNone(result["manifest"]["results"][0]["output_uri"])
 
+    def test_requires_project_selection_when_jobs_span_multiple_projects(self):
+        other = json.loads((self.root / "build/generation-jobs/film-shot-01.json").read_text())
+        other["job_id"] = "other-shot-01"
+        other["project_id"] = "another-film"
+        (self.root / "build/generation-jobs/other-shot-01.json").write_text(json.dumps(other))
+        with self.assertRaisesRegex(ValueError, "multiple projects"):
+            export_shot_job_manifest(self.root)
+
     def test_rejects_path_traversal(self):
         with self.assertRaisesRegex(ValueError, "safe project-relative"):
             export_shot_job_manifest(self.root, output_path="../outside.json")
