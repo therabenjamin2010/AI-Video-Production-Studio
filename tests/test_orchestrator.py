@@ -22,6 +22,20 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(state["stages"]["first"]["attempts"], 1)
             self.assertEqual(state["stages"]["second"]["attempts"], 1)
 
+    def test_successful_command_without_declared_outputs_is_failed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = {"stages": [{
+                "id": "no-output",
+                "outputs": ["expected.json"],
+                "command": ["python", "-c", "print('command exited normally')"]
+            }]}
+            state = run_ready_stages(config, create_state(config, root), root)
+            self.assertEqual(state["stages"]["no-output"]["status"], "failed")
+            self.assertEqual(state["stages"]["no-output"]["exit_code"], 0)
+            self.assertIn("did not create expected output", state["stages"]["no-output"]["error"])
+            self.assertEqual(assess_stages(config, root)[0]["status"], "ready")
+
     def test_missing_input_blocks_stage(self):
         config = {"stages": [{"id": "stage", "inputs": ["missing.json"], "command": ["python", "-V"]}]}
         self.assertEqual(assess_stages(config)[0]["status"], "blocked")
