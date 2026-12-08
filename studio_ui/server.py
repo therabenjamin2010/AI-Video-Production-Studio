@@ -67,6 +67,15 @@ def load_sample_project(root: Path) -> dict[str, Any]:
     }
 
 
+def load_offline_demo_storyboard(root: Path) -> dict[str, str]:
+    """Read the generated, self-contained offline storyboard preview safely."""
+    preview = _safe_relative(root, "build/offline-demo/storyboard/storyboard_preview.html")
+    if not preview.is_file():
+        raise FileNotFoundError("Run the offline demo first; no storyboard preview exists yet.")
+    return {"html": preview.read_text(encoding="utf-8"),
+            "path": "build/offline-demo/storyboard/storyboard_preview.html"}
+
+
 def save_project(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     config = payload.get("config")
     if not isinstance(config, dict):
@@ -653,6 +662,11 @@ def make_handler(root: Path, token: str):
                 self._send(200, project_status(root))
             elif route == "/api/workspace":
                 self._send(200, build_workspace(root))
+            elif route == "/api/offline-demo/storyboard":
+                try:
+                    self._send(200, load_offline_demo_storyboard(root))
+                except (ValueError, OSError) as exc:
+                    self._send(404, {"error": str(exc)})
             elif route == "/api/release-qc":
                 self._send(200, release_qc_snapshot(root))
             elif route == "/api/delivery":
