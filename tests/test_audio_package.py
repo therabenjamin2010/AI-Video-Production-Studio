@@ -1,0 +1,94 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from production.scene_to_shot_pipeline import build_scene_to_shot_plan
+from production.audio_package import prepare_audio_package
+
+
+SCRIPT = """Title: Audio Package Test
+
+INT. ROOM - NIGHT
+
+A frightened woman opens a door.
+
+MARA
+What was that?
+"""
+
+
+class AudioPackageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        build_scene_to_shot_plan(self.root, {"project_id": "audio-film",
+            "title": "Audio Film", "screenplay_text": SCRIPT,
+            "visual_style": "cinematic_photoreal", "aspect_ratio": "16:9",
+            "fps": 24, "shots_per_scene": 1})
+        self.base = self.root / "build/scene-to-shot/audio-film"
+        self.catalog_path = self.root / "audio/catalog.json"
+        self.catalog_path.parent.mkdir(parents=True)
+        self.music = self.root / "audio/music/mystery.wav"
+        self.music.parent.mkdir(parents=True)
+        self.music.write_bytes(b"music")
+        self.effect = self.root / "audio/sfx/door.wav"
+        self.effect.parent.mkdir(parents=True)
+        self.effect.write_bytes(b"effect")
+        self.catalog_path.write_text(json.dumps({"assets": [
+            {"asset_id": "mystery-score", "kind": "music", "path": "audio/music/mystery.wav",
+             "tags": ["mysterious", "dark", "suspense"], "moods": ["mysterious"],
+             "license_status": "verified", "license_name": "CC0"},
+            {"asset_id": "door-effect", "kind": "sound_effect", "path": "audio/sfx/door.wav",
+             "tags": ["door", "wood", "opening"], "license_status": "verified", "license_name": "CC0"}
+        ]}))
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_builds_timeline_and_matches_verified_audio_assets(self):
+        result = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
+        self.assertEqual(result["status"], "ready_for_audio_review")
+        self.assertGreaterEqual(result["summary"]["matched_sound_assets"], 1)
+        self.assertTrue((self.base / "audio_timeline.json").is_file())
+        timeline = json.loads((self.base / "audio_timeline.json").read_text())
+        self.assertTrue(any(e["kind"] == "dialogue" for e in timeline["events"]))
+        self.assertFalse(result["real_audio_generated"])
+
+    def test_preserves_character_voice_assignment_and_checks_wav_exists(self):
+        wav = self.root / "audio/voices/mara.wav"
+        wav.parent.mkdir(parents=True)
+        wav.write_bytes(b"voice")
+        manifest = self.root / "audio/dialogue.json"
+        manifest.write_text(json.dumps({"results": [{
+            "dialogue_id": "scene-001-mara-001", "status": "generated",
+            "audio_file": "audio/voices/mara.wav", "voice_id": "piper-mara",
+            "duration_seconds": 1.4
+        }]}))
+        result = prepare_audio_package(self.root, "audio-film", "audio/catalog.json", "audio/dialogue.json")
+        self.assertEqual(result["summary"]["dialogue_audio_files_verified"], 1)
+        self.assertEqual(result["summary"]["voice_assignments"]["mara"], ["piper-mara"])
+
+    def test_rejects_missing_generated_dialogue_file(self):
+        manifest = self.root / "audio/dialogue.json"
+        manifest.write_text(json.dumps({"results": [{
+            "dialogue_id": "scene-001-mara-001", "status": "generated",
+            "audio_file": "audio/voices/missing.wav", "voice_id": "piper-mara"
+        }]}))
+        with self.assertRaisesRegex(ValueError, "missing or empty"):
+            prepare_audio_package(self.root, "audio-film", "audio/catalog.json", "audio/dialogue.json")
+
+    def test_rejects_unverified_or_missing_catalog_asset_path(self):
+        data = json.loads(self.catalog_path.read_text())
+        data["assets"][0]["path"] = "../../outside.wav"
+        self.catalog_path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
+
+    def test_rejects_missing_production_package(self):
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            prepare_audio_package(self.root, "missing-film", "audio/catalog.json")
+
+
+if __name__ == "__main__":
+    unittest.main()
