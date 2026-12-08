@@ -34,6 +34,8 @@ class VideoJobManifestTests(unittest.TestCase):
         self.assertTrue(Path(doc["results"][0]["output_uri"]).is_file())
         self.assertEqual(doc["requests"][0]["reference_image_filename"], "shot-01.png")
         self.assertTrue((self.root / result["output_path"]).is_file())
+        saved = json.loads((self.root / result["output_path"]).read_text())
+        self.assertEqual(saved["succeeded_count"], 1)
 
     def test_missing_video_file_is_not_reported_as_success(self):
         (self.root / "build/generated_video/shot-01.mp4").unlink()
