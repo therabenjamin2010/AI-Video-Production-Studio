@@ -115,11 +115,11 @@ jobs:
               continue
             }
             echo "$status_output"
-            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
               completed=true
               break
             fi
-            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
               echo "::error::Kaggle notebook ended unsuccessfully."
               exit 1
             fi
@@ -136,7 +136,7 @@ jobs:
             exit 1
           fi
           echo "Downloaded Kaggle output:"
-          find kaggle-output -maxdepth 2 -type f -printf '%p (%s bytes)\\n'
+          find kaggle-output -maxdepth 2 -type f -printf '%p (%s bytes)\n'
 
       - name: Upload generated image and notebook outputs
         if: always()
