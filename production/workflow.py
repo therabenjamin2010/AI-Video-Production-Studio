@@ -62,9 +62,14 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         storyboard_cmd,
         [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
         p("storyboard/voice_briefs.json"), p("storyboard/continuity_report.json")])
+    add("shot_prompt_manifest", "Export reviewable image prompts, camera and continuity metadata for every shot",
+        [python, "-m", "generation.shot_prompt_manifest", p("storyboard/shots.json"),
+         "--width", str(aspect["image"]["width"]), "--height", str(aspect["image"]["height"]),
+         "--output", p("shot_prompt_manifest.json")],
+        [p("storyboard/shots.json")], [p("shot_prompt_manifest.json")], ["storyboard"])
     add("creative_approval", "Human approval of character, environment and creative baselines",
-        None, [p("storyboard/continuity_report.json")], [],
-        ["storyboard"], project.get("creative_approval_file", "approvals/creative-baselines.json"))
+        None, [p("storyboard/continuity_report.json"), p("shot_prompt_manifest.json")], [],
+        ["storyboard", "shot_prompt_manifest"], project.get("creative_approval_file", "approvals/creative-baselines.json"))
 
     image_cmd = [python, "-m", "generation.runner", p("storyboard/visual_references.json"),
                  "--backend", image_backend, "--output", p("reference_image_manifest.json")]
