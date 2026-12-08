@@ -8,6 +8,7 @@ from typing import Any
 
 from production.orchestrator import create_state, run_ready_stages
 from production.workflow import build_workflow
+from production.demo_storyboard import build_offline_storyboard
 
 
 def run_demo(repository_root: Path, output_dir: Path) -> dict[str, Any]:
@@ -42,6 +43,8 @@ def run_demo(repository_root: Path, output_dir: Path) -> dict[str, Any]:
         "generate_missing_audio": False,
         "backends": {"image": "mock", "video": "mock", "tts": "mock"},
     })
+    screenplay_text = screenplay_path.read_text(encoding='utf-8')
+    storyboard = build_offline_storyboard(screenplay_text, output / 'storyboard', project['title'])
     workflow = build_workflow(project)
     state = run_ready_stages(
         workflow, create_state(workflow, root), root=root,
@@ -91,6 +94,7 @@ def run_demo(repository_root: Path, output_dir: Path) -> dict[str, Any]:
         "failed_stages": [row for row in stage_rows if row["status"] == "failed"],
         "stages": stage_rows,
         "video": video_summary,
+        "storyboard": storyboard,
         "artifacts": artifacts,
         "limitations": [
             "Mock image and video adapters validate requests; they do not create renderable media.",
