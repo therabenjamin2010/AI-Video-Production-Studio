@@ -152,9 +152,10 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
                 if local:
                     chosen = ("still", local)
         if chosen is None:
-            missing.append({"shot_id": shot_id, "scene_id": shot.get("scene_id"),
-                            "video_status": (video or {}).get("status", "not_prepared"),
-                            "image_status": (available.get("image") or {}).get("status", "not_prepared")})
+            if not any(item.get("shot_id") == shot_id for item in missing):
+                missing.append({"shot_id": shot_id, "scene_id": shot.get("scene_id"),
+                                "video_status": (video or {}).get("status", "not_prepared"),
+                                "image_status": (available.get("image") or {}).get("status", "not_prepared")})
             continue
         kind, relative = chosen
         media = _media_path(root, str(relative), f"{kind} output for {shot_id}")
@@ -246,6 +247,8 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
         fingerprint_paths.add(subtitle_file)
     if continuity_file:
         fingerprint_paths.add(continuity_file)
+    if qc_report_file:
+        fingerprint_paths.add(qc_report_file)
     if audio_timeline:
         fingerprint_paths.update(event["audio_file"] for event in audio_timeline.get("events", [])
                                  if event.get("audio_file"))
