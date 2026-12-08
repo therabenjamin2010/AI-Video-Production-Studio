@@ -108,6 +108,7 @@ voices</textarea>
      <div><label for="genApprovalId">Unique approval ID</label><input id="genApprovalId" placeholder="approve-shot01-v1"></div>
     </div>
     <label for="genPrompt">Generation prompt (up to 5,000 characters)</label><textarea id="genPrompt" rows="3" maxlength="5000" placeholder="Describe the exact image or video shot to generate."></textarea>
+    <div class="actions"><button class="secondary" id="prepareShotManifestJobs" type="button">Prepare all shot prompts as reviewable jobs</button></div><div id="shotManifestJobsStatus" class="notice">This reads build/shot_prompt_manifest.json and prepares one waiting-for-approval job per shot. It does not start image generation.</div>
     <div class="actions"><button id="prepareGenerationJob" type="button">1. Prepare job</button><button class="secondary" id="approveGenerationJob" type="button">2. Approve job</button><button id="executeGenerationJob" type="button">3. Execute approved job</button><button class="secondary" id="refreshGenerationJobs" type="button">Refresh job status</button></div>
     <div id="generationJobStatus" class="notice">No generation job selected. Preparation does not start inference.</div>
     <div id="generationJobList"></div>
@@ -493,6 +494,20 @@ el("recommendWorkflowSettings").onclick=recommendWorkflowSettings;
  el("preGenerationReadiness").onclick=runPreGenerationReadiness;
 
 let activeGenerationJobId="";
+async function prepareShotManifestJobsUi(){
+ const out=el("shotManifestJobsStatus");
+ const model_path=el("genModelPath").value.trim();
+ if(!model_path){out.textContent="Enter the exact image checkpoint path from the resource inventory first.";return}
+ const job_prefix=prompt("Short job prefix for this film (letters, numbers, hyphens):","film");
+ if(!job_prefix)return;
+ try{
+  out.textContent="Reading the shot prompt manifest and preparing reviewable jobs...";
+  const d=await api("/api/generation/prepare-shot-manifest",{model_path,server:el("comfyServer").value,job_prefix});
+  out.textContent=d.message+"\n"+d.jobs.map(x=>x.shot_id+" → "+x.job_id+" · "+x.status).join("\n")+"\nNext: select each job below, approve it, then execute it only when ComfyUI is ready.";
+  await refreshGenerationJobsUi();
+ }catch(e){out.textContent="Could not prepare shot jobs: "+e.message}
+}
+el("prepareShotManifestJobs").onclick=prepareShotManifestJobsUi;
 async function prepareGenerationJobUi(){
  const out=el("generationJobStatus"),engine=el("genEngine").value;
  const payload={engine,job_id:el("genJobId").value.trim(),model_path:el("genModelPath").value.trim(),
