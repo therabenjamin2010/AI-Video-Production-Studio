@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project, release_qc_snapshot
+from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project, release_qc_snapshot, load_sample_project
 
 
 class StudioUiServiceTests(unittest.TestCase):
@@ -27,6 +27,21 @@ class StudioUiServiceTests(unittest.TestCase):
             },
             "screenplay_text": "INT. TEST ROOM - DAY\n\nA person enters.\n",
         }
+
+    def test_load_sample_project_returns_bundled_config_and_screenplay_without_writing(self):
+        examples = self.root / "examples"
+        examples.mkdir()
+        (examples / "integrated-project.template.json").write_text(json.dumps({
+            "project_id": "starter-film", "title": "Starter Film",
+            "screenplay": "examples/sample-screenplay.fountain",
+            "backends": {"image": "mock", "video": "mock", "tts": "mock"}
+        }), encoding="utf-8")
+        (examples / "sample-screenplay.fountain").write_text(
+            "INT. WORKSHOP - NIGHT\\n\\nA mechanic enters.\\n", encoding="utf-8")
+        result = load_sample_project(self.root)
+        self.assertEqual(result["config"]["project_id"], "starter-film")
+        self.assertIn("A mechanic enters", result["screenplay_text"])
+        self.assertFalse((self.root / "studio-project.json").exists())
 
     def test_save_project_writes_screenplay_and_workflow(self):
         result = save_project(self.root, self.payload())
