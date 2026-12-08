@@ -25,6 +25,11 @@ def export_shot_job_manifest(root: str | Path, output_path: str = "build/shot_ke
             if project_id and item.get("project_id") != project_id:
                 continue
             records.append(item)
+    project_ids = {str(item.get("project_id")) for item in records if item.get("project_id")}
+    if project_id is None and len(project_ids) > 1:
+        raise ValueError("multiple projects have image jobs; provide project_id to export one project at a time")
+    if project_id is None and project_ids:
+        project_id = next(iter(project_ids))
     # Keep the latest attempt for each shot so a stale success cannot mask a newer failure.
     latest: dict[str, dict[str, Any]] = {}
     for item in sorted(records, key=lambda x: str(x.get("updated_at", ""))):
