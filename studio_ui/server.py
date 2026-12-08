@@ -39,6 +39,7 @@ from production.shot_manifest_launcher import prepare_shot_manifest_jobs
 from production.shot_job_manifest import export_shot_job_manifest
 from production.shot_video_launcher import prepare_shot_video_jobs
 from production.video_job_manifest import export_video_job_manifest
+from quality.video_qc import build_video_qc_report
 from generation.asset_bridge import transfer_references
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
 from production.scene_generation_bridge import prepare_scene_generation_jobs
@@ -941,6 +942,15 @@ def make_handler(root: Path, token: str):
                     result["output_map"] = "build/shot_reference_map.json"
                 elif route == "/api/generation/prepare-shot-video-manifest":
                     result = prepare_shot_video_jobs(root, body)
+                elif route == "/api/generation/qc-video-jobs":
+                    exported = export_video_job_manifest(root, "build/video_manifest.json", str(body.get("project_id", "")) or None)
+                    manifest = exported["manifest"]
+                    report = build_video_qc_report(manifest, str(body.get("ffprobe", "ffprobe")), root)
+                    report_path = root / "build/video_qc_report.json"
+                    report_path.parent.mkdir(parents=True, exist_ok=True)
+                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    result = {"manifest_path": exported["output_path"], "report_path": "build/video_qc_report.json",
+                              "manifest": manifest, "report": report}
                 elif route == "/api/generation/export-video-manifest":
                     result = export_video_job_manifest(root, str(body.get("output_path", "build/video_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/export-shot-manifest":
