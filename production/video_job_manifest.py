@@ -83,5 +83,5 @@ def export_video_job_manifest(root: str | Path, output_path: str = "build/video_
     }
     destination = project / target
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    destination.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"manifest": document, "output_path": str(target)}
