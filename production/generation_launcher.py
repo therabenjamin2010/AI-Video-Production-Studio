@@ -270,7 +270,9 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 shot_id=record["shot_id"], prompt=record["prompt"],
                 negative_prompt=request_data["negative_prompt"],
                 duration_seconds=request_data["duration_seconds"], width=request_data["width"],
-                height=request_data["height"], fps=request_data["fps"], seed=request_data["seed"])
+                height=request_data["height"], fps=request_data["fps"], seed=request_data["seed"],
+                reference_asset_ids=tuple(record.get("shot_metadata", {}).get("reference_asset_ids", [])),
+                reference_image_filename=record.get("shot_metadata", {}).get("reference_image_filename"))
             adapter = ComfyUIWorkflowVideoAdapter(template, server=record["server"],
                 timeout=1800, poll_interval=2, model_name=record["model_name"],
                 progress_callback=lambda event: _record_progress(project, job_id, event))
