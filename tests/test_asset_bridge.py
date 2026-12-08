@@ -19,7 +19,7 @@ class AssetBridgeTests(unittest.TestCase):
         self.assertEqual(records[0]["subject_id"], "shot-1")
 
     def test_recognizes_png_signature(self):
-        self.assertEqual(_validated_image_extension(b"\\x89PNG\\r\\n\\x1a\\n" + b"test"), ".png")
+        self.assertEqual(_validated_image_extension(b"\x89PNG\r\n\x1a\n" + b"test"), ".png")
 
     def test_rejects_html_or_other_non_image_response(self):
         with self.assertRaisesRegex(RuntimeError, "not a recognized"):
