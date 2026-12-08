@@ -62,6 +62,14 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertEqual(workflow["12"]["inputs"]["frames"], 24)
         self.assertEqual(template["workflow"]["12"]["inputs"]["text"], "old")
 
+    def test_workflow_binding_receives_transferred_shot_reference(self):
+        template = {"workflow": {"7": {"inputs": {"image": ""}}},
+                    "bindings": {"reference_image_filename": "7.inputs.image"}}
+        request = VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+                                         reference_image_filename="shot-01.png")
+        workflow = build_bound_workflow(template, request)
+        self.assertEqual(workflow["7"]["inputs"]["image"], "shot-01.png")
+
     def test_rejects_unknown_binding(self):
         with self.assertRaises(ValueError):
             build_bound_workflow({"workflow": {"1": {"inputs": {"x": 1}}},
