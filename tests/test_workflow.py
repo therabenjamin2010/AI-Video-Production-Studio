@@ -54,6 +54,27 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertEqual(stages["voice_synthesis"]["depends_on"], ["voice_cast_approval"])
         self.assertEqual(stages["voice_cast_approval"]["approval_file"], "approvals/voice-cast.json")
 
+    def test_audio_engines_are_connected_with_isolated_moss_python_and_fp16(self):
+        workflow = build_workflow({
+            "project_id": "audio-real", "screenplay": "script.fountain",
+            "voice_catalog": "audio/piper_voice_catalog.json",
+            "audio_asset_catalog": "audio/audio_catalog.json",
+            "generate_missing_audio": True,
+            "moss_python": ".venvs/moss/bin/python",
+            "sfx_dtype": "float16",
+            "backends": {"tts": "piper"}
+        })
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        self.assertIn("voice_cast_approval", stages)
+        self.assertIn("voice_cast_approval", stages["voice_synthesis"]["depends_on"])
+        self.assertEqual(stages["voice_synthesis"]["command"][stages["voice_synthesis"]["command"].index("--backend") + 1], "piper")
+        sound = stages["sound_generation"]["command"]
+        self.assertEqual(sound[0], ".venvs/moss/bin/python")
+        self.assertEqual(sound[sound.index("--dtype") + 1], "float16")
+        self.assertEqual(stages["audio_timeline"]["depends_on"], ["voice_synthesis", "sound_generation"])
+        self.assertIn("audio_approval", stages)
+        self.assertIn("audio_approval", stages["film_assembly"]["depends_on"])
+
     def test_mock_pipeline_runs_connected_stages_until_human_gate(self):
         repository_root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as tmp:
