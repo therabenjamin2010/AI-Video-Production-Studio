@@ -12,6 +12,9 @@ class ShotManifestLauncherTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / "build").mkdir()
+        (self.root / "build/character_reference_map.json").write_text(json.dumps({
+            "reference_map": {"hero": "hero-reference.png"}
+        }))
         (self.root / "build/shot_prompt_manifest.json").write_text(json.dumps({
             "project_id": "demo-film", "aspect_ratio": "16:9",
             "image_dimensions": {"width": 1280, "height": 720},
@@ -44,6 +47,8 @@ class ShotManifestLauncherTests(unittest.TestCase):
         self.assertEqual(first["seed"], 42)
         self.assertEqual(first["shot_metadata"]["camera"]["angle"], "wide")
         self.assertEqual(first["shot_metadata"]["reference_asset_ids"], ["hero-ref"])
+        self.assertEqual(first["shot_metadata"]["reference_image_filename"], "hero-reference.png")
+        self.assertIn("Camera composition: wide.", first["prompt"])
         self.assertEqual(first["negative_prompt"], "blur")
 
     def test_requires_existing_manifest(self):
