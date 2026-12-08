@@ -3,8 +3,13 @@ name: Kaggle image pilot
 on:
   workflow_dispatch:
     inputs:
+      check_status:
+        description: "Check the existing Kaggle notebook status without submitting a new run"
+        required: true
+        type: boolean
+        default: false
       run_image_generation:
-        description: "Run the first Stable Diffusion image test on Kaggle"
+        description: "Submit and run the Stable Diffusion image test on Kaggle"
         required: true
         type: boolean
         default: true
@@ -13,8 +18,35 @@ permissions:
   contents: read
 
 jobs:
+  check-kaggle-status:
+    if: ${{ inputs.check_status }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Check existing private notebook status
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_USERNAME}" ] || [ -z "${KAGGLE_API_TOKEN}" ]; then
+            echo "::error::Kaggle credentials are missing from GitHub Actions secrets."
+            exit 1
+          fi
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
+          echo "Checking existing Kaggle notebook: ${kernel}"
+          kaggle kernels status "${kernel}"
+
   kaggle-pilot:
-    if: ${{ inputs.run_image_generation }}
+    if: ${{ inputs.run_image_generation && !inputs.check_status }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -36,10 +68,10 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${KAGGLE_USERNAME}" ] || [ -z "${KAGGLE_API_TOKEN}" ]; then
-            echo "::error::Add KAGGLE_USERNAME and KAGGLE_KEY (the new Kaggle API token) as GitHub Actions secrets."
+            echo "::error::Add KAGGLE_USERNAME and KAGGLE_KEY as GitHub Actions secrets."
             exit 1
           fi
-          echo "Kaggle username and new API token are present."
+          echo "Kaggle username and API token are present."
 
       - name: Prepare Kaggle notebook package
         env:
@@ -83,11 +115,11 @@ jobs:
               continue
             }
             echo "$status_output"
-            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
               completed=true
               break
             fi
-            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
               echo "::error::Kaggle notebook ended unsuccessfully."
               exit 1
             fi
@@ -104,7 +136,7 @@ jobs:
             exit 1
           fi
           echo "Downloaded Kaggle output:"
-          find kaggle-output -maxdepth 2 -type f -printf '%p (%s bytes)\n'
+          find kaggle-output -maxdepth 2 -type f -printf '%p (%s bytes)\\n'
 
       - name: Upload generated image and notebook outputs
         if: always()
