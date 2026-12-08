@@ -17,9 +17,9 @@ def _validated_image_extension(payload: bytes) -> str:
     """Reject empty/non-image responses before they enter the asset library."""
     if not payload:
         raise RuntimeError("ComfyUI returned an empty image response")
-    if payload.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if payload.startswith(b"\x89PNG\r\n\x1a\n"):
         extension = ".png"
-    elif payload.startswith(b"\\xff\\xd8\\xff"):
+    elif payload.startswith(b"\xff\xd8\xff"):
         extension = ".jpg"
     elif len(payload) >= 12 and payload[:4] == b"RIFF" and payload[8:12] == b"WEBP":
         extension = ".webp"
@@ -82,15 +82,15 @@ def transfer_references(manifest: dict[str, Any], server: str, output_dir: Path,
             fields[0] = ("image", filename, "image/jpeg", payload)
         chunks = []
         for name, field_filename, content_type, value in fields:
-            chunks.append(f"--{boundary}\\r\\n".encode())
+            chunks.append(f"--{boundary}\r\n".encode())
             disposition = f'Content-Disposition: form-data; name="{name}"'
             if field_filename:
                 disposition += f'; filename="{field_filename}"'
-            chunks.append((disposition + "\\r\\n").encode())
+            chunks.append((disposition + "\r\n").encode())
             if content_type:
-                chunks.append((f"Content-Type: {content_type}\\r\\n").encode())
-            chunks.append(b"\\r\\n" + value + b"\\r\\n")
-        chunks.append(f"--{boundary}--\\r\\n".encode())
+                chunks.append((f"Content-Type: {content_type}\r\n").encode())
+            chunks.append(b"\r\n" + value + b"\r\n")
+        chunks.append(f"--{boundary}--\r\n".encode())
         request = urllib.request.Request(server + "/upload/image", data=b"".join(chunks),
             headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -127,7 +127,7 @@ def main() -> None:
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     result = transfer_references(manifest, args.server, args.output_dir, args.timeout, args.subfolder)
     args.output_map.parent.mkdir(parents=True, exist_ok=True)
-    args.output_map.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
+    args.output_map.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"Transferred {result['transferred_count']} reusable reference image(s).")
 
 
