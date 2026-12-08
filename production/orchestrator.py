@@ -149,10 +149,19 @@ def run_ready_stages(config: dict[str, Any], state: dict[str, Any], root: Path =
         try:
             result = subprocess.run(stage["command"], cwd=root, capture_output=True,
                                     text=True, check=False)
-            record.update(status="completed" if result.returncode == 0 else "failed",
+            missing_outputs = [
+                value for value in stage.get("outputs", [])
+                if not _validated_project_path(root, value, f"{sid}.output", allow_absolute=True).is_file()
+            ] if result.returncode == 0 else []
+            output_error = (
+                "Command exited successfully but did not create expected output(s): "
+                + ", ".join(missing_outputs)
+            ) if missing_outputs else None
+            succeeded = result.returncode == 0 and not missing_outputs
+            record.update(status="completed" if succeeded else "failed",
                           exit_code=result.returncode, last_finished_at=_now(),
                           stdout=result.stdout[-4000:],
-                          error=None if result.returncode == 0 else result.stderr[-4000:])
+                          error=(result.stderr[-4000:] if result.returncode != 0 else output_error))
         except OSError as exc:
             record.update(status="failed", exit_code=None, last_finished_at=_now(), error=str(exc))
         state["updated_at"] = _now()
