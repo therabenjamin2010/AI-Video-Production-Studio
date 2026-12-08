@@ -31,6 +31,7 @@ from production.comfyui_validator import validate_comfyui_workflow
 from production.comfyui_model_matcher import match_workflow_models
 from production.hardware_workflow_advisor import recommend_workflow_settings
 from production.pre_generation_readiness import assess_pre_generation_readiness
+from production.image_readiness import assess_image_readiness
 from production.comfyui_workflow_builder import inspect_api_workflow, build_model_workflow_template
 from production.generation_launcher import (prepare_generation_job, approve_generation_job,
     execute_approved_generation_job, get_generation_job, list_generation_jobs)
@@ -928,6 +929,9 @@ def make_handler(root: Path, token: str):
                         str(body.get("reviewer", "")), str(body.get("approval_id", "")))
                 elif route == "/api/generation/execute":
                     result = execute_approved_generation_job(root, str(body.get("job_id", "")))
+                elif route == "/api/comfyui/image-readiness":
+                    result = assess_image_readiness(root, str(body.get("model_path", "")),
+                        str(body.get("server", "http://127.0.0.1:8188")))
                 elif route == "/api/comfyui/pre-generation-readiness":
                     result = assess_pre_generation_readiness(root, str(body.get("workflow_template_path", "")),
                         str(body.get("server", "http://127.0.0.1:8188")))
