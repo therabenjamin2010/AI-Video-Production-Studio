@@ -98,7 +98,10 @@ class GenerationLauncherTests(unittest.TestCase):
         adapter.generate.return_value = ImageGenerationResult("img-2", "comfyui", "succeeded",
             output_uri="http://127.0.0.1:8188/view?filename=img.png")
         localize.return_value = {"path": "build/generated_images/img-2.png"}
-        prepare_generation_job(self.root, self.image_payload("img-2"))
+        payload = self.image_payload("img-2")
+        payload["shot_metadata"] = {"reference_image_filename": "hero-reference.png",
+                                    "reference_asset_ids": ["hero-ref"]}
+        prepare_generation_job(self.root, payload)
         approve_generation_job(self.root, "img-2", "Director", "approval-2")
         result = execute_approved_generation_job(self.root, "img-2")
         self.assertEqual(result["job"]["status"], "running")
@@ -109,6 +112,9 @@ class GenerationLauncherTests(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual(status["status"], "succeeded")
         self.assertEqual(status["result"]["local_output"]["path"], "build/generated_images/img-2.png")
+        image_request = adapter.generate.call_args.args[0]
+        self.assertEqual(image_request.reference_image_filename, "hero-reference.png")
+        self.assertEqual(image_request.reference_asset_ids, ("hero-ref",))
         approval = json.loads((self.root / "approvals/generation/approval-2.json").read_text())
         self.assertEqual(approval["execution_status"], "consumed")
         with self.assertRaisesRegex(ValueError, "requires an approved job"):
