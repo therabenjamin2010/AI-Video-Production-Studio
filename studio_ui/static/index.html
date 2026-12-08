@@ -108,7 +108,7 @@ voices</textarea>
      <div><label for="genApprovalId">Unique approval ID</label><input id="genApprovalId" placeholder="approve-shot01-v1"></div>
     </div>
     <label for="genPrompt">Generation prompt (up to 5,000 characters)</label><textarea id="genPrompt" rows="3" maxlength="5000" placeholder="Describe the exact image or video shot to generate."></textarea>
-    <div class="actions"><button class="secondary" id="prepareShotManifestJobs" type="button">Prepare all shot prompts as reviewable jobs</button></div><div id="shotManifestJobsStatus" class="notice">This reads build/shot_prompt_manifest.json and prepares one waiting-for-approval job per shot. It does not start image generation.</div><div class="actions"><button class="secondary" id="exportShotJobManifest" type="button">Export completed, verified shot images</button></div><div id="shotJobManifestStatus" class="notice">After image jobs finish, this exports only jobs whose generated image files exist locally. The manifest can then feed the reference-image bridge.</div>
+    <div class="actions"><button class="secondary" id="prepareShotManifestJobs" type="button">Prepare all shot prompts as reviewable jobs</button></div><div id="shotManifestJobsStatus" class="notice">This reads build/shot_prompt_manifest.json and prepares one waiting-for-approval job per shot. It does not start image generation.</div><div class="actions"><button class="secondary" id="exportShotJobManifest" type="button">Export completed, verified shot images</button></div><div id="shotJobManifestStatus" class="notice">After image jobs finish, this exports only jobs whose generated image files exist locally. The manifest can then feed the reference-image bridge.</div><div class="actions"><button class="secondary" id="transferShotReferences" type="button">Transfer verified shot images into ComfyUI</button></div><div id="shotReferenceTransferStatus" class="notice">This uploads only verified keyframe images to the configured ComfyUI input folder and saves a shot-to-image reference map.</div><div class="actions"><button class="secondary" id="prepareShotVideoJobs" type="button">Prepare video jobs using shot references</button></div><div id="shotVideoJobsStatus" class="notice">Requires a transferred keyframe for every storyboard shot, an inventoried video model, and a workflow that passed the exact-revision smoke test. This only prepares jobs for approval.</div>
     <div class="actions"><button id="prepareGenerationJob" type="button">1. Prepare job</button><button class="secondary" id="approveGenerationJob" type="button">2. Approve job</button><button id="executeGenerationJob" type="button">3. Execute approved job</button><button class="secondary" id="refreshGenerationJobs" type="button">Refresh job status</button></div>
     <div id="generationJobStatus" class="notice">No generation job selected. Preparation does not start inference.</div>
     <div id="generationJobList"></div>
@@ -509,6 +509,24 @@ async function prepareShotManifestJobsUi(){
 }
 el("prepareShotManifestJobs").onclick=prepareShotManifestJobsUi;
  el("exportShotJobManifest").onclick=async()=>{const out=el("shotJobManifestStatus");try{const d=await api("/api/generation/export-shot-manifest",{project_id:el("projectId").value.trim()});out.textContent="Exported "+d.manifest.verified_image_count+" verified image(s) to "+d.output_path+". Total tracked shot jobs: "+d.manifest.request_count+". No new generation was started.";}catch(e){out.textContent="Could not export image manifest: "+e.message}};
+el("transferShotReferences").onclick=async()=>{
+ const out=el("shotReferenceTransferStatus"),button=el("transferShotReferences");button.disabled=true;
+ try{out.textContent="Exporting verified images and uploading them to ComfyUI...";
+  const d=await api("/api/generation/transfer-shot-references",{project_id:el("projectId").value.trim(),server:el("comfyServer").value});
+  out.textContent="Transferred "+d.transferred_count+" verified shot reference(s). Map saved to "+d.output_map+". These are now available as ComfyUI input images.";
+ }catch(e){out.textContent="Reference transfer failed: "+e.message}finally{button.disabled=false}
+};
+el("prepareShotVideoJobs").onclick=async()=>{
+ const out=el("shotVideoJobsStatus"),button=el("prepareShotVideoJobs");
+ const model_path=el("genModelPath").value.trim(),workflow_template_path=el("genWorkflowPath").value.trim()||el("comfyVideoTemplate").value.trim();
+ if(!model_path||!workflow_template_path){out.textContent="Enter the exact inventoried video model path and project-relative API workflow template path first.";return}
+ const job_prefix=prompt("Short prefix for these video jobs:","film-video");if(!job_prefix)return;
+ button.disabled=true;try{out.textContent="Preparing reference-conditioned video jobs. No video generation will start...";
+  const d=await api("/api/generation/prepare-shot-video-manifest",{model_path,workflow_template_path,server:el("comfyServer").value,job_prefix,width:Number(el("genWidth").value),height:Number(el("genHeight").value),fps:Number(el("genFps").value)});
+  out.textContent=d.message+"\\n"+d.jobs.map(x=>x.shot_id+" → "+x.job_id+" · reference: "+x.reference_image_filename+" · "+x.status).join("\\n")+"\\nApprove and execute each job separately after reviewing it.";
+  await refreshGenerationJobsUi();
+ }catch(e){out.textContent="Video job preparation failed: "+e.message}finally{button.disabled=false}
+};
 async function prepareGenerationJobUi(){
  const out=el("generationJobStatus"),engine=el("genEngine").value;
  const payload={engine,job_id:el("genJobId").value.trim(),model_path:el("genModelPath").value.trim(),
