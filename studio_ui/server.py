@@ -940,7 +940,8 @@ def make_handler(root: Path, token: str):
                         str(body.get("music_backend", "none")),
                         str(body.get("output_dir", "")) or None,
                         str(body.get("acestep_server", "http://127.0.0.1:8001")),
-                        int(body["seed"]) if body.get("seed") is not None else None)
+                        int(body["seed"]) if body.get("seed") is not None else None,
+                        str(body.get("dialogue_manifest_file", "")) or None)
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
