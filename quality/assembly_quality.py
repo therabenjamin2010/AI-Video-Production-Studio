@@ -53,6 +53,13 @@ def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any]
                        "expected_seconds": target_duration, "actual_seconds": actual_duration})
     audio = None
     audio_path = plan.get("audio_file")
+    embedded_audio = video.get("audio_stream") or {}
+    embedded_audio_duration = embedded_audio.get("duration_seconds")
+    if embedded_audio_duration is not None and target_duration > 0:
+        if abs(float(embedded_audio_duration) - target_duration) > max(0.15, target_duration * 0.02):
+            issues.append({"code": "embedded_audio_duration_mismatch", "severity": "warning",
+                           "expected_seconds": target_duration,
+                           "actual_seconds": float(embedded_audio_duration)})
     if audio_path:
         candidate = (root / audio_path).resolve()
         if not candidate.is_relative_to(root):
