@@ -956,13 +956,19 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/generation/prepare-shot-video-manifest":
                     result = prepare_shot_video_jobs(root, body)
                 elif route == "/api/generation/qc-video-jobs":
-                    exported = export_video_job_manifest(root, "build/video_manifest.json", str(body.get("project_id", "")) or None)
-                    manifest = exported["manifest"]
+                    local_manifest_path = root / "video_manifest_local.json"
+                    if local_manifest_path.is_file():
+                        manifest = json.loads(local_manifest_path.read_text(encoding="utf-8"))
+                        manifest_path_value = "video_manifest_local.json"
+                    else:
+                        exported = export_video_job_manifest(root, "build/video_manifest.json", str(body.get("project_id", "")) or None)
+                        manifest = exported["manifest"]
+                        manifest_path_value = exported["output_path"]
                     report = build_video_qc_report(manifest, str(body.get("ffprobe", "ffprobe")), root)
                     report_path = root / "build/video_qc_report.json"
                     report_path.parent.mkdir(parents=True, exist_ok=True)
-                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-                    result = {"manifest_path": exported["output_path"], "report_path": "build/video_qc_report.json",
+                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    result = {"manifest_path": manifest_path_value, "report_path": "build/video_qc_report.json",
                               "manifest": manifest, "report": report}
                 elif route == "/api/generation/localize-video-manifest":
                     manifest_path = _safe_relative(root, str(body.get("manifest_path", "build/video_manifest.json")))
