@@ -1,0 +1,2 @@
+# Optional JSON Schema validation dependency for CI and local record checks.
+jsonschema>=4.22,<5
