@@ -36,6 +36,18 @@ Only add secrets if you are comfortable authorizing this repository's GitHub Act
 
 The workflow is manually triggered; it does not run on every commit. It uses a stable private Kaggle kernel ID, so later runs update that same private notebook.
 
+## Download an existing result without rerunning the model
+
+If the Kaggle notebook has already completed and its Output/Files panel contains generated media, use this workflow option to retrieve those files without submitting or executing the notebook again:
+
+1. Open **Actions → Kaggle image pilot → Run workflow**.
+2. Set **Export existing Kaggle output without rerunning** to true.
+3. Leave **Check status** and **Run image generation** false.
+4. Start the workflow. It checks that the existing notebook is COMPLETE, downloads its current output with the Kaggle CLI, and uploads a GitHub artifact named `kaggle-existing-image-output`.
+5. Download the artifact from the completed GitHub Actions run.
+
+This export-only job does not push notebook code, start a Kaggle kernel, download model weights, or use a GPU. GitHub artifacts are retained for 7 days.
+
 ## Current limitations
 
 - ChatGPT cannot directly operate the Kaggle browser session through the GitHub connector.
