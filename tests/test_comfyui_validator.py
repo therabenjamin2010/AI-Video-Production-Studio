@@ -43,6 +43,9 @@ class ComfyUIWorkflowValidatorTests(unittest.TestCase):
         self.assertEqual(report["status"], "passed")
         self.assertEqual(report["node_count"], 2)
         self.assertEqual(report["model_checks"][0]["status"], "listed_by_comfyui")
+        self.assertTrue(report["server_node_metadata_verified"])
+        self.assertFalse(report["generation_verified"])
+        self.assertFalse(report["runtime_verified"])
 
     def test_reports_missing_custom_node_and_missing_required_input(self):
         info = self.object_info()
