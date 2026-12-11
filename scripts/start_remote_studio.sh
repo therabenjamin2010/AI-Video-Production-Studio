@@ -46,6 +46,7 @@ python3 -m studio_ui.server --root "$ROOT" --host 0.0.0.0 --port "$PORT" --token
 SERVER_PID=$!
 echo "$SERVER_PID" > "$PID_FILE"
 
+TUNNEL_PID=""
 cleanup() {
   kill "$TUNNEL_PID" "$SERVER_PID" 2>/dev/null || true
   rm -f "$PID_FILE"
