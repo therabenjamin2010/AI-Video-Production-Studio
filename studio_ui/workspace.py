@@ -46,7 +46,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
             if not isinstance(result, dict):
                 continue
             request = requests.get(result.get("job_id"), {})
-            raw = result.get("output_uri") or result.get("path") or result.get("local_path") or result.get("audio_file")
+            raw = result.get("output_path") or result.get("local_path") or result.get("path") or result.get("audio_file") or result.get("output_uri")
             local = _local_media(root, raw)
             if not local:
                 continue
