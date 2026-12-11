@@ -36,7 +36,7 @@ These published sizes are from ComfyUI-Manager's model list and can change; exac
 
 **Do not download the 9.83 GB set yet. Do not install the full ComfyUI stack yet.**
 
-The code inspection reduces the FP8 concern: ComfyUI has generic FP8 weight handling and fallback casting, so the FP8 text encoder remains the preferred candidate over the 11.4 GB FP16 encoder. But only a model-load and inference test on the actual T4 can prove the end-to-end path. Before download, pin a ComfyUI revision, identify the exact native Wan2.1 T2V 1.3B workflow JSON and required nodes, and calculate the full install footprint including packages, caches, temporary files and output.
+The code inspection reduces the FP8 concern: ComfyUI has generic FP8 weight handling and fallback casting, so the FP8 text encoder remains the preferred candidate over the 11.4 GB FP16 encoder. But only a model-load and inference test on the actual T4 can prove the end-to-end path. Before download, pin a ComfyUI revision and validate the new native API workflow against that build's `/object_info`. The official native Wan2.1 T2V 1.3B UI and API graphs are now mirrored in `workflows/wan2.1_t2v_1.3b_native_ui.json` and `workflows/wan2.1_t2v_1.3b_native_api.json`. The API graph uses core nodes only and writes through `CreateVideo` → `SaveVideo`. The remaining pre-download gate is a pinned-runtime dependency and disk-footprint calculation, including packages, caches, temporary files and output.
 
 If no safe precision/runtime path fits the available T4 and disk, change model/runtime strategy rather than repeatedly retrying Kaggle.
 
@@ -48,3 +48,14 @@ If no safe precision/runtime path fits the available T4 and disk, change model/r
 - ComfyUI model-management dtype and casting logic: https://github.com/Comfy-Org/ComfyUI/blob/master/comfy/model_management.py
 - Example Wan2.1 T2V 1.3B workflow (third-party; includes MagCache and VideoHelperSuite): https://github.com/Zehong-Ma/ComfyUI-MagCache/blob/main/examples/wan2.1_t2v.json
 - Official Wan2.1 1.3B model card: https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B
+
+
+## Native workflow discovery (2026-12-11)
+
+The official ComfyUI Wan 2.1 Text-to-Video workflow was located. It uses the three model files listed above and native core nodes, including `CreateVideo` and `SaveVideo`; VideoHelperSuite and MagCache are not required by this graph. The official workflow's standard settings are 832×480, 81 frames and 16 FPS. The Studio API wrapper uses 33 frames and 6 sampling steps for a bounded smoke-test attempt, not a quality benchmark.
+
+The Studio now stores both the official UI graph and a separate API-format graph. The latter was adapted from ComfyUI's published API graph. It has not yet been compared against a running local `/object_info` endpoint, and no model load or video inference has occurred. The next gate is to pin a ComfyUI revision that contains the required native nodes, validate all API inputs, and estimate the full disk footprint. Do not launch a download or Kaggle job until those checks pass.
+
+Additional official sources:
+- Official ComfyUI Wan 2.1 T2V workflow and model files: https://comfy.org/hub/workflows/wan-2-1-text-to-video-105559626c80/
+- Official ComfyUI native workflow template: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/text_to_video_wan.json
