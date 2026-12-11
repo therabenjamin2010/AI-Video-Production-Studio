@@ -309,10 +309,13 @@ def execute_approved_generation_job(root: str | Path, job_id: str) -> dict[str, 
     project = Path(root).resolve()
     path, record = _read_job(project, job_id)
     with _LOCK:
-        if job_id in _ACTIVE and _ACTIVE[job_id].is_alive():
-            raise ValueError("generation job is already running")
+        # Persisted state is authoritative. A worker may have written its
+        # terminal status just before its thread exits; in that brief window
+        # the stale thread entry must not mask the consumed-approval response.
         if record.get("status") != "approved" or not record.get("approval"):
             raise ValueError("generation requires an approved job")
+        if job_id in _ACTIVE and _ACTIVE[job_id].is_alive():
+            raise ValueError("generation job is already running")
         approval_path = _safe_path(project, record["approval"]["approval_file"], "approval file")
         approval = json.loads(approval_path.read_text(encoding="utf-8"))
         if approval.get("approved") is not True or approval.get("execution_status") != "approved_not_executed":
