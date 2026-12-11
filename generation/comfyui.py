@@ -1,11 +1,13 @@
 """ComfyUI HTTP adapter for local/open-source image generation."""
 from __future__ import annotations
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
+from pathlib import Path
 from generation.image import ImageGenerationRequest, ImageGenerationResult
 
 class ComfyUIError(RuntimeError):
@@ -63,10 +65,12 @@ class ComfyUIImageAdapter:
                  scheduler: str = "normal", timeout: float = 600,
                  poll_interval: float = 2.0, client_id: str = "ai-video-production-studio",
                  progress_callback: Any | None = None):
+                 output_dir: str | Path | None = None):
         self.server, self.checkpoint = server.rstrip("/"), checkpoint
         self.steps, self.cfg, self.sampler, self.scheduler = steps, cfg, sampler, scheduler
         self.timeout, self.poll_interval, self.client_id = timeout, poll_interval, client_id
         self.progress_callback = progress_callback
+        self.output_dir = Path(output_dir).expanduser() if output_dir is not None else None
         if timeout <= 0 or poll_interval <= 0:
             raise ValueError("timeout and poll_interval must be positive")
 
@@ -109,10 +113,26 @@ class ComfyUIImageAdapter:
                     if filename:
                         query = urllib.parse.urlencode({"filename": filename, "subfolder": image.get("subfolder", ""),
                                                         "type": image.get("type", "output")})
+                        output_uri = f"{self.server}/view?{query}"
+                        output_path = None
+                        if self.output_dir is not None:
+                            self.output_dir.mkdir(parents=True, exist_ok=True)
+                            safe_asset = re.sub(r"[^a-zA-Z0-9._-]+", "-", request.asset_id).strip(".-") or "image"
+                            suffix = Path(filename).suffix.lower()
+                            if suffix not in {".png", ".jpg", ".jpeg", ".webp"}:
+                                suffix = ".png"
+                            destination = self.output_dir / f"{safe_asset}{suffix}"
+                            try:
+                                with urllib.request.urlopen(output_uri, timeout=min(self.timeout, 30)) as response:
+                                    payload = response.read()
+                            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                                raise ComfyUIError(f"Image download failed after generation: {exc}") from exc
+                            if not payload:
+                                raise ComfyUIError("ComfyUI returned an empty image file.")
+                            destination.write_bytes(payload)
+                            output_path = str(destination.resolve())
                         return ImageGenerationResult(job_id=request.job_id, backend=self.name, status="succeeded",
-                            output_uri=f"{self.server}/view?{query}", model_name=self.checkpoint,
+                            output_uri=output_uri, output_path=output_path, model_name=self.checkpoint,
                             message=f"ComfyUI completed prompt {prompt_id}; image metadata returned.")
-            if record.get("status", {}).get("status_str") == "error":
-                raise ComfyUIError(f"ComfyUI generation failed for prompt {prompt_id}: {record.get('status')}")
             time.sleep(self.poll_interval)
         raise ComfyUIError(f"Timed out waiting for ComfyUI prompt {prompt_id} after {self.timeout:g} seconds")
