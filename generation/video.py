@@ -218,6 +218,13 @@ class ComfyUIWorkflowVideoAdapter:
         while time.monotonic() < deadline:
             history = self._request("/history/" + urllib.parse.quote(str(prompt_id), safe=""))
             record = history.get(str(prompt_id), {})
+            # A failed execution may still expose partial node outputs. Never
+            # report one of those files as a successful completed video.
+            status = record.get("status", {})
+            if isinstance(status, dict) and status.get("status_str") == "error":
+                raise VideoGenerationError(
+                    f"ComfyUI generation failed for {prompt_id}: {status}"
+                )
             if self.progress_callback:
                 status = record.get("status", {})
                 self.progress_callback({"stage": "processing", "prompt_id": str(prompt_id),
@@ -244,7 +251,5 @@ class ComfyUIWorkflowVideoAdapter:
                             output_uri=f"{self.server}/view?{query}", model_name=self.model_name,
                             message=f"ComfyUI completed prompt {prompt_id}; media returned by output node {node_id}.",
                         )
-            if record.get("status", {}).get("status_str") == "error":
-                raise VideoGenerationError(f"ComfyUI generation failed for {prompt_id}: {record.get('status')}")
             time.sleep(self.poll_interval)
         raise VideoGenerationError(f"Timed out waiting for ComfyUI prompt {prompt_id}")
