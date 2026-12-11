@@ -42,7 +42,8 @@ def generate_audio_package(root: str | Path, project_id: str,
                            music_backend_name: str = "none",
                            output_dir: str | None = None,
                            acestep_server: str = "http://127.0.0.1:8001",
-                           seed: int | None = None) -> dict[str, Any]:
+                           seed: int | None = None,
+                           dialogue_manifest_file: str | None = None) -> dict[str, Any]:
     """Generate unmatched audio from a prepared plan and refresh the film timeline.
 
     Real model inference is opt-in. Mock mode never downloads models or creates
@@ -90,8 +91,12 @@ def generate_audio_package(root: str | Path, project_id: str,
 
     package_path = _inside(root, f"build/scene-to-shot/{project_id}/production_package.json", "production package")
     package = _read_json(package_path, "production package")
+    dialogue_manifest: dict[str, Any] = {"results": []}
+    if dialogue_manifest_file:
+        dialogue_path = _inside(root, dialogue_manifest_file, "dialogue manifest")
+        dialogue_manifest = _read_json(dialogue_path, "dialogue manifest")
     timeline = build_audio_timeline(package.get("scenes", []), package.get("shots", []),
-                                    {"results": []}, sound_design_plan=generated)
+                                    dialogue_manifest, sound_design_plan=generated)
     timeline_path = _inside(root, f"build/scene-to-shot/{project_id}/audio_timeline.json", "audio timeline")
     timeline_path.write_text(json.dumps(timeline, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     return {
