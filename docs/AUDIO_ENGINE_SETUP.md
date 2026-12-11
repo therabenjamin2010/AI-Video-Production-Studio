@@ -1,5 +1,13 @@
 # Audio engine setup and activation
 
+## Current setup evidence (2026-12-11)
+
+- Piper's real speech-generation smoke test is still awaiting retrieval of its WAV outputs from Kaggle; do not treat it as passed until the files are inspected.
+- The MOSS package setup has been submitted to a private Kaggle GPU notebook. It intentionally excludes the roughly 10 GB model weights; its package import/CUDA check is still pending.
+- ACE-Step dependency resolution was checked in GitHub Actions without installing packages or downloading model weights. It resolved **176 packages**, of which **142 would be downloaded**, including CUDA 12.8 PyTorch 2.10.0, torchvision, torchaudio and Triton. This confirms the environment is substantial; the dry-run used no model weights and generated no audio. Do not run a full ACE-Step install or initialize its model until a suitable GPU session and disk budget are available.
+
+The ACE-Step preflight is available in [GitHub Actions](../actions/workflows/acestep-dependency-preflight.yml).
+
 GitHub Actions runs tests only. It is not a persistent GPU host. Run installation and generation scripts inside a Linux machine or notebook session with the repository checked out. Kaggle sessions are temporary; downloaded model files may need to be restored or downloaded again after a session reset.
 
 ## Step 1 — Connect the engines to the production workflow
