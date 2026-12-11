@@ -53,11 +53,23 @@ def evaluate_release_readiness(root: str | Path = ".",
         if manifest.get("release_status") != "ready_for_human_release_approval":
             blockers.append("delivery_manifest_not_ready")
         summary = manifest.get("summary", {})
+        if not isinstance(summary, dict):
+            blockers.append("delivery_manifest_summary_invalid")
+            summary = {}
         if summary.get("missing_required_roles") or summary.get("missing_count", 0):
             blockers.append("required_delivery_assets_missing")
-        if any(issue.get("severity") == "error" for issue in manifest.get("issues", [])
+        issues = manifest.get("issues", [])
+        if not isinstance(issues, list):
+            blockers.append("delivery_manifest_issues_invalid")
+            issues = []
+        if any(issue.get("severity") == "error" for issue in issues
                if isinstance(issue, dict)):
             blockers.append("delivery_manifest_has_errors")
+        project_data = manifest.get("project", {})
+        if not isinstance(project_data, dict):
+            blockers.append("delivery_manifest_project_invalid")
+            project_data = {}
+            manifest["project"] = project_data
         assets = manifest.get("assets", [])
         if not isinstance(assets, list):
             blockers.append("delivery_manifest_assets_invalid")
