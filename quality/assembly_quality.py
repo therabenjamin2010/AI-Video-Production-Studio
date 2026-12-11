@@ -63,6 +63,15 @@ def audit_assembled_film(root: str | Path, project_id: str, plan: dict[str, Any]
                            "severity": x.get("severity", "warning")} for x in audio.get("issues", []))
         if not video.get("audio_stream_present"):
             issues.append({"code": "assembled_audio_stream_missing", "severity": "error"})
+        audio_duration = audio.get("duration_seconds")
+        if audio_duration is not None and target_duration > 0:
+            try:
+                audio_duration = float(audio_duration)
+            except (TypeError, ValueError):
+                audio_duration = None
+            if audio_duration is not None and abs(audio_duration - target_duration) > max(0.15, target_duration * 0.02):
+                issues.append({"code": "assembled_audio_duration_mismatch", "severity": "warning",
+                               "expected_seconds": target_duration, "actual_seconds": audio_duration})
     subtitles = None
     subtitle_path = plan.get("subtitle_file")
     if subtitle_path:
