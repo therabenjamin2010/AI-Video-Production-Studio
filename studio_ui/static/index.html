@@ -77,6 +77,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
   <div style="margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px">
    <h3>Local model and hardware resource manager</h3>
    <p class="note">Scan folders on the computer running this studio. Add one folder per line. You can use project-relative paths (for example, ComfyUI/models) or an absolute local folder path. This scans file metadata only; it does not load weights or run inference.</p>
+    <p class="notice" role="note"><strong>Runtime requirement:</strong> This dashboard can generate media only when it is running on the same GPU computer as ComfyUI and the required model files. A GitHub Actions or Kaggle test does not keep a GPU runtime connected to this dashboard. If ComfyUI is not running on this computer, inspection will fail and no generation should be started.</p>
    <label for="resourceDirectories">Model and voice folders</label>
    <textarea id="resourceDirectories" class="small" spellcheck="false">models
 ComfyUI/models
