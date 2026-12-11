@@ -1,9 +1,6 @@
 name: Recover completed Kaggle audio and video outputs
 
 on:
-  push:
-    paths:
-      - '.github/workflows/kaggle-output-recovery.yml'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +9,7 @@ permissions:
 jobs:
   recover:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 12
     steps:
       - name: Set up Python and Kaggle CLI
         uses: actions/setup-python@v5
@@ -32,9 +29,7 @@ jobs:
             exit 1
           fi
           kaggle --version
-      - name: Wait for Kaggle output API rate limit to cool down
-        run: sleep 600
-      - name: Recover MOSS report, Piper WAVs, and Wan MP4
+      - name: Recover available outputs with hard time limits
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -43,23 +38,15 @@ jobs:
           set -uo pipefail
           mkdir -p recovered/moss recovered/piper recovered/wan
           recover_one() {
-            local slug="$1" pattern="$2" dest="$3" attempt output delay
-            for attempt in 1 2 3 4 5; do
-              echo "Retrieval $slug attempt $attempt/5"
-              if output="$(kaggle kernels output "$slug" -p "$dest" --file-pattern "$pattern" 2>&1)"; then
-                echo "$output"
-                return 0
-              fi
+            local slug="$1" pattern="$2" dest="$3" output
+            echo "Attempting one bounded retrieval for $slug"
+            if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$slug" -p "$dest" --file-pattern "$pattern" 2>&1)"; then
               echo "$output"
-              if ! echo "$output" | grep -Eqi '429|rate.?limit|Too Many Requests'; then
-                echo "Non-rate-limit retrieval error for $slug; continuing to next output set."
-                return 1
-              fi
-              delay=$((attempt * 120))
-              echo "Kaggle rate limit; waiting ${delay}s before retry."
-              sleep "$delay"
-            done
-            echo "Could not retrieve $slug after retries."
+              return 0
+            fi
+            local code=$?
+            echo "$output"
+            echo "Retrieval for $slug ended with exit code $code; continuing without another long wait."
             return 1
           }
           recover_one "${KAGGLE_USERNAME}/ai-video-studio-moss-setup" '^moss_setup_report\.txt$' recovered/moss || true
@@ -67,7 +54,7 @@ jobs:
           recover_one "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-smoke" '^(studio_wan21_t4_smoke_report\.json|wan21_t4_smoke\.mp4|wan21_t4_smoke\.log|comfyui_server\.log)$' recovered/wan || true
           find recovered -type f -printf '%p (%s bytes)\n' || true
           test -n "$(find recovered -type f -print -quit)" || {
-            echo "::error::No outputs could be recovered from completed Kaggle kernels."
+            echo "::error::No outputs could be recovered within the bounded retrieval window."
             exit 1
           }
       - name: Upload recovered outputs
