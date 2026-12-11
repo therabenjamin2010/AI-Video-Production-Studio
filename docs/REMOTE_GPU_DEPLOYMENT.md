@@ -64,6 +64,23 @@ If your hosting provider supplies a private authenticated application proxy inst
 
 The dashboard is a development control panel, not a hardened multi-user internet service. A bearer token alone is not a substitute for a private authenticated network or access proxy. The browser page itself is served so you can enter the token; API routes require the token in the `Authorization: Bearer` header. Tokens in query strings are not accepted. Keep terminal logs private because the automatically generated token is printed there.
 
+
+## Temporary authenticated browser access for a smoke test
+
+When a private tailnet is not available, the repository includes a temporary Cloudflare Quick Tunnel launcher for short development sessions. It creates an unpredictable Studio bearer token, binds the dashboard with token authentication, and tunnels only dashboard port 8765. ComfyUI remains on loopback at 127.0.0.1:8188 and is never published.
+
+Requirements: Linux x86-64 or ARM64, Python dependencies already installed for this repository, curl, a running local ComfyUI instance, and outbound internet access. The script downloads the Cloudflare Tunnel client to the user's home directory if it is not already installed.
+
+From the repository root, run:
+
+```bash
+bash scripts/start_remote_studio.sh
+```
+
+The script checks ComfyUI's local `/system_stats` endpoint, starts the dashboard, checks its authenticated health endpoint, starts a temporary HTTPS tunnel, and prints a URL plus a one-time bearer token. Open the URL on Android and enter the token in the dashboard's Connection section. Keep the terminal and token private. Press Ctrl+C to stop the tunnel and dashboard.
+
+**Security and availability limits:** a Quick Tunnel URL is public and temporary; the bearer token protects the Studio API but this is not a hardened public hosting setup. Use it only for a short, low-risk test, never for confidential projects or multi-user production. Prefer Tailscale/private authenticated access for ongoing use. The URL disappears when the process or GPU session stops. This script does not provision a GPU, install ComfyUI, download models, or make a free GPU session persistent.
+
 ## Production stage time limits
 
 Each workflow stage has a default execution limit of 1,800 seconds (30 minutes). To change the limit for a project, add `"stage_timeout_seconds": 1800` to its project configuration. The value must be an integer from 1 to 86,400 seconds. If a stage exceeds its limit, it is marked failed and its downstream stages remain blocked until the failed stage is retried or corrected. Increase the limit only for stages whose model/runtime is expected to need longer; a timeout does not automatically mean the GPU process or remote notebook has been safely stopped.
