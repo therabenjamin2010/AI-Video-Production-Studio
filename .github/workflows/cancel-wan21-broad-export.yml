@@ -1,0 +1,22 @@
+name: Stop redundant broad Wan output download
+
+on:
+  push:
+    paths:
+      - '.github/workflows/cancel-wan21-broad-export.yml'
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  cancel-broad-export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel only the old GitHub polling job; leave Kaggle GPU execution running
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run cancel 48884981505 --repo thermabenjamin2010/AI-Video-Production-Studio
+          gh run view 48884981505 --repo thermabenjamin2010/AI-Video-Production-Studio --json status,conclusion
