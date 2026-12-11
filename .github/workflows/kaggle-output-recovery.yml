@@ -1,6 +1,9 @@
 name: Recover completed Kaggle Wan video evidence
 
 on:
+  push:
+    paths:
+      - 'scripts/start_remote_studio.sh'
   # Kaggle currently rate-limits ListKernelSessionOutput. Retry infrequently
   # instead of hammering the same endpoint from repeated manual workflows.
   schedule:
