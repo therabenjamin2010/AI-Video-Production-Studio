@@ -131,3 +131,21 @@ The existing successful no-download GPU preflight notebook has been extended at 
 The existing workflow `.github/workflows/kaggle-video-gpu-preflight.yml` already submits this notebook to a private Kaggle GPU kernel with internet disabled. Reusing this short preflight is preferable to repeating the cancelled Wan compatibility notebook. The notebook performs no pip install, package download, model download, model load, or generation. Its size measurements may count shared files more than once and are a conservative inventory, not a resolver prediction.
 
 The updated notebook commit is `a9682ad054fb1a40078c929f0d96f694e36c2583`. GitHub Actions tests for this commit are being checked separately. This inventory must still be executed on Kaggle before any installation or model download decision.
+
+
+## Actual Kaggle dependency inventory results (2026-12-11)
+
+The updated inventory was successfully executed on Kaggle in 8.62 seconds (workflow run `48881170114`; artifact `kaggle-video-gpu-preflight`). It confirms the earlier GPU/runtime baseline and now provides package-level measurements:
+
+- Python 3.13.16; PyTorch `2.11.0+cu130`; CUDA 13.0; two Tesla T4 GPUs, each 15,360 MiB.
+- Available system RAM at inspection: approximately 29.8 GiB.
+- Free `/kaggle/working`: 20.94 GB decimal (about 19.5 GiB).
+- Required packages confirmed installed include Torch, TorchVision `0.26.0+cu130`, NumPy, einops, Transformers, tokenizers, SentencePiece, Safetensors, aiohttp, yarl, PyYAML, Pillow, SciPy, tqdm, psutil, Alembic, SQLAlchemy, filelock, requests and blake3.
+- Required distributions not installed: `torchsde`, `av`, `comfy-aimdo`, `comfy-kitchen`, `simpleeval`, `comfyui-frontend-package`, `comfyui-workflow-templates`, and `comfyui-embedded-docs`.
+- Optional packages already present include kornia, pydantic, pydantic-settings and PyOpenGL. Optional spandrel and comfy-angle are not installed.
+
+The measured Torch distribution alone occupies about 1.14 GB of package files in the existing environment. Do not reinstall or replace the working CUDA-enabled Torch/TorchVision pair. The report measures installed distribution files, not the size of future wheels or their dependency closure; shared files may be counted more than once.
+
+### Updated decision
+
+This inventory is a successful, fast diagnostic—not an installation test. Eight required distributions remain absent. The next safe task is to check exact Python 3.13 wheel availability and dependency constraints for those packages, while explicitly excluding Torch and TorchVision from any resolver changes. Then estimate the additional installed footprint and temporary download/cache needs. Keep the 9.83 GB Wan model download blocked until that calculation leaves a substantial scratch/output reserve on the 20.94 GB working volume. No packages or model weights were installed or downloaded by this inventory; no video inference occurred.
