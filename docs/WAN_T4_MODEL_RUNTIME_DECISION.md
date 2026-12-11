@@ -59,3 +59,39 @@ The Studio now stores both the official UI graph and a separate API-format graph
 Additional official sources:
 - Official ComfyUI Wan 2.1 T2V workflow and model files: https://comfy.org/hub/workflows/wan-2-1-text-to-video-105559626c80/
 - Official ComfyUI native workflow template: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/text_to_video_wan.json
+
+
+## Kaggle / ComfyUI source compatibility review (2026-12-11)
+
+### Software compatibility
+
+The successful Kaggle GPU preflight reported Python 3.13.16 and PyTorch 2.11.0+cu130 with CUDA available on both Tesla T4 devices. The ComfyUI installation guide currently states Python 3.13 is well supported and recommends cu130-or-newer PyTorch for NVIDIA 20-series-and-newer GPUs. This is a good documented software-version match; the successful CUDA FP16 matrix smoke test also confirms the preflight's PyTorch CUDA runtime can execute on each T4. It does not test ComfyUI or Wan.
+
+Candidate ComfyUI source pin: `35415aed11de69d5aee991790e29648e3dabfacd`. At this exact commit, source inspection confirms:
+- `UNETLoader` accepts the Wan 1.3B diffusion checkpoint and supports the default weight-dtype option.
+- `CLIPLoader` supports `type="wan"` and `device="default"|"cpu"` for the UMT5 text encoder.
+- The source includes native `CreateVideo` and `SaveVideo` nodes and the Wan extension.
+- `requirements.txt` declares frontend/template packages, `av>=17.1.0`, `comfy-aimdo==0.6.2`, `comfy-kitchen==0.2.43`, and other runtime dependencies.
+
+The Kaggle preflight package list already includes Torch, Diffusers, Transformers 5.20.2, Accelerate and Safetensors. Transformers and Safetensors meet the minimums in this ComfyUI requirements file. However, the preflight did not verify all ComfyUI dependencies; in particular it did not establish that `torchvision`, `av`, `comfy-aimdo`, `comfy-kitchen`, the frontend package, or every other requirement is installed. A targeted package inventory/install plan remains necessary. Avoid reinstalling Torch; retain the known-working CUDA build if the pinned ComfyUI dependencies permit it.
+
+### Storage budget
+
+Observed Kaggle working-disk free space: about 19.5 GiB (about 20.9 GB decimal).
+
+Known large items:
+- Three Wan model files (FP16 diffusion + FP8 UMT5 + VAE): approximately 9.83 GB decimal.
+- ComfyUI repository GitHub-reported size: approximately 110 MB (repository-size metadata, not a measured extracted working-tree size).
+- Remaining nominal space after only these items: approximately 11.0 GB decimal, before Python packages, caches, temporary downloads, output clips and logs.
+
+This is **not yet a guaranteed-safe disk budget** because package and temporary-download sizes have not been measured in the target Kaggle runtime. The FP16 UMT5 alternative (11.4 GB alone) is rejected for this disk plan. Do not fetch the 9.83 GB model set until the remaining package footprint and cache strategy are measured. If the exact package plan cannot preserve a practical scratch margin, stop rather than attempting a partial model download.
+
+### Decision
+
+Software versions look promising and the native node classes are present in the pinned source. This does not prove a complete install, model load, or video inference. The next safe step is a short **dependency-only, no-model** inventory/size check using already available Kaggle environment data or a bounded dry-run. No GPU model execution is needed for that check. The previous long-running Kaggle compatibility run is not to be repeated.
+
+Sources:
+- ComfyUI installation guidance: https://github.com/Comfy-Org/ComfyUI/blob/master/docs/installation.md
+- Pinned ComfyUI requirements: https://raw.githubusercontent.com/Comfy-Org/ComfyUI/35415aed11de69d5aee991790e29648e3dabfacd/requirements.txt
+- Pinned native Wan loader source: https://raw.githubusercontent.com/Comfy-Org/ComfyUI/35415aed11de69d5aee991790e29648e3dabfacd/nodes.py
+- Pinned video nodes: https://raw.githubusercontent.com/Comfy-Org/ComfyUI/35415aed11de69d5aee991790e29648e3dabfacd/comfy_extras/nodes_video.py
