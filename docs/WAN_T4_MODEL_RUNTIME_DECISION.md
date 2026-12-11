@@ -123,3 +123,11 @@ Optional upstream requirements include `kornia`, `spandrel`, `pydantic`, `pydant
 ### Current decision
 
 The official native Wan workflow and its Studio API bindings pass repository CI static validation. The exact ComfyUI requirements are now known, but the Kaggle package inventory is incomplete and dependency disk usage is unmeasured. **Model download and ComfyUI installation remain blocked.** No model files have been downloaded and no video inference has run.
+
+## Targeted GPU dependency inventory notebook (2026-12-11)
+
+The existing successful no-download GPU preflight notebook has been extended at `notebooks/kaggle_video_gpu_preflight.ipynb`. It now inventories every required distribution in the pinned ComfyUI requirements file plus the optional dependencies, records installed versions, and measures installed package file sizes from distribution metadata. It also reports working and temporary disk availability.
+
+The existing workflow `.github/workflows/kaggle-video-gpu-preflight.yml` already submits this notebook to a private Kaggle GPU kernel with internet disabled. Reusing this short preflight is preferable to repeating the cancelled Wan compatibility notebook. The notebook performs no pip install, package download, model download, model load, or generation. Its size measurements may count shared files more than once and are a conservative inventory, not a resolver prediction.
+
+The updated notebook commit is `a9682ad054fb1a40078c929f0d96f694e36c2583`. GitHub Actions tests for this commit are being checked separately. This inventory must still be executed on Kaggle before any installation or model download decision.
