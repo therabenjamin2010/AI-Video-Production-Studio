@@ -1,0 +1,126 @@
+{
+  "model_name": "Wan2.1 T2V 1.3B FP16 (Comfy-Org repackaged)",
+  "workflow_source": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/text_to_video_wan.json",
+  "workflow_format": "comfyui_api",
+  "notes": [
+    "Converted from the official Comfy-Org Wan2.1 Text-to-Video template graph into the flat ComfyUI API prompt format.",
+    "This is a candidate template. It has not been validated against a running ComfyUI /object_info endpoint and has not been executed.",
+    "Requires current ComfyUI core nodes. No custom node pack is intentionally required by this base T2V graph.",
+    "Model files must be installed separately in the ComfyUI model directories."
+  ],
+  "bindings": {
+    "prompt": "6.inputs.text",
+    "negative_prompt": "7.inputs.text",
+    "seed": "3.inputs.seed",
+    "width": "40.inputs.width",
+    "height": "40.inputs.height",
+    "frames": "40.inputs.length",
+    "fps": "49.inputs.fps"
+  },
+  "workflow": {
+    "38": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "type": "wan",
+        "device": "default"
+      },
+      "_meta": { "title": "Wan UMT5 Text Encoder" }
+    },
+    "39": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "wan_2.1_vae.safetensors"
+      },
+      "_meta": { "title": "Wan VAE Loader" }
+    },
+    "37": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "wan2.1_t2v_1.3B_fp16.safetensors",
+        "weight_dtype": "default"
+      },
+      "_meta": { "title": "Wan2.1 T2V 1.3B Diffusion Model" }
+    },
+    "40": {
+      "class_type": "EmptyHunyuanLatentVideo",
+      "inputs": {
+        "width": 832,
+        "height": 480,
+        "length": 17,
+        "batch_size": 1
+      },
+      "_meta": { "title": "Empty Wan Video Latent" }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "A cinematic establishing shot of a quiet coastal village at sunrise, gentle ocean waves, subtle camera movement, realistic natural lighting.",
+        "clip": ["38", 0]
+      },
+      "_meta": { "title": "Positive Prompt" }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "low quality, blurry, flicker, distorted anatomy, duplicate subjects, text, watermark, frozen motion, oversaturated",
+        "clip": ["38", 0]
+      },
+      "_meta": { "title": "Negative Prompt" }
+    },
+    "48": {
+      "class_type": "ModelSamplingSD3",
+      "inputs": {
+        "model": ["37", 0],
+        "shift": 8
+      },
+      "_meta": { "title": "Wan Model Sampling Shift" }
+    },
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 123456789,
+        "steps": 8,
+        "cfg": 6,
+        "sampler_name": "uni_pc",
+        "scheduler": "simple",
+        "denoise": 1,
+        "model": ["48", 0],
+        "positive": ["6", 0],
+        "negative": ["7", 0],
+        "latent_image": ["40", 0]
+      },
+      "_meta": { "title": "Wan T2V Sampler (short smoke-test settings)" }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["3", 0],
+        "vae": ["39", 0]
+      },
+      "_meta": { "title": "Decode Wan Video Frames" }
+    },
+    "49": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "fps": 16,
+        "bit_depth": "auto",
+        "color_space": "sRGB",
+        "chroma_subsampling": "auto",
+        "codec": "none",
+        "images": ["8", 0]
+      },
+      "_meta": { "title": "Create Video" }
+    },
+    "50": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "filename_prefix": "studio/wan21_t2v",
+        "format": "auto",
+        "format.codec": "auto",
+        "video": ["49", 0]
+      },
+      "_meta": { "title": "Save Video" }
+    }
+  }
+}
