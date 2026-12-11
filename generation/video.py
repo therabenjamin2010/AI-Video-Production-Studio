@@ -120,7 +120,7 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         "height": request.height,
         "fps": request.fps,
         "duration_seconds": request.duration_seconds,
-        "frames": request.frame_count,
+        "frames": _constrain_frame_count(request.frame_count, template.get("frame_count_constraint")),
         "reference_image_filename": request.reference_image_filename or "",
     }
     result = json.loads(json.dumps(workflow))
