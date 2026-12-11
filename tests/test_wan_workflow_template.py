@@ -66,6 +66,25 @@ class Wan21ApiWorkflowTemplateTests(unittest.TestCase):
         self.assertEqual((workflow["40"]["inputs"]["length"] - 1) % 4, 0)
         self.assertEqual(workflow["50"]["class_type"], "SaveVideo")
 
+    def test_every_studio_binding_targets_an_existing_node_input(self):
+        workflow = self.template["workflow"]
+        for variable, path in self.template["bindings"].items():
+            parts = path.split(".")
+            self.assertEqual(len(parts), 3, f"invalid binding for {variable}")
+            node_id, section, input_name = parts
+            self.assertEqual(section, "inputs")
+            self.assertIn(node_id, workflow, f"binding node missing for {variable}")
+            self.assertIn(input_name, workflow[node_id]["inputs"],
+                          f"binding input missing for {variable}")
+
+    def test_wan_video_graph_connects_sampler_to_decoder_and_saver(self):
+        workflow = self.template["workflow"]
+        self.assertEqual(workflow["3"]["inputs"]["model"], ["48", 0])
+        self.assertEqual(workflow["3"]["inputs"]["latent_image"], ["40", 0])
+        self.assertEqual(workflow["8"]["inputs"]["samples"], ["3", 0])
+        self.assertEqual(workflow["49"]["inputs"]["images"], ["8", 0])
+        self.assertEqual(workflow["50"]["inputs"]["video"], ["49", 0])
+
     def test_template_has_no_external_custom_node_classes(self):
         custom = {
             "WanVideoModelLoader", "WanVideoSampler", "VHS_VideoCombine",
