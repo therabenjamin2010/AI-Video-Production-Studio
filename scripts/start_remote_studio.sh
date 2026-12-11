@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Start the authenticated Studio dashboard behind a temporary Cloudflare Quick Tunnel.
+# This launcher is intended for a short smoke-test session, not persistent hosting.
 # ComfyUI, FFmpeg, model weights and this repository must already be on this machine.
 set -Eeuo pipefail
 
