@@ -116,3 +116,11 @@ class AudioPackageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_dialogue_package_requires_explicit_confirmation(self):
+        import tempfile
+        from production.audio_package import synthesize_dialogue_package
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "Explicit confirmation"):
+                synthesize_dialogue_package(folder, "film-1", "scenes.json", "cast.json")
