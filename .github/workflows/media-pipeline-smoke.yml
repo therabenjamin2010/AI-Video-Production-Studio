@@ -1,0 +1,97 @@
+name: Lightweight media pipeline smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "production/assembly.py"
+      - "production/exports.py"
+      - ".github/workflows/media-pipeline-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Create tiny synthetic test media and assemble a master
+        run: |
+          set -euo pipefail
+          mkdir -p build/media-smoke
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=navy:s=160x90:r=12:d=0.5" -an -c:v libx264 -pix_fmt yuv420p build/media-smoke/shot-1.mp4
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=orange:s=160x90:r=12:d=0.5" -an -c:v libx264 -pix_fmt yuv420p build/media-smoke/shot-2.mp4
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=1" -c:a pcm_s16le build/media-smoke/test-audio.wav
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from production.assembly import render_film
+
+          root = Path("build/media-smoke")
+          shots = {"shots": [
+              {"shot_id": "shot-001", "duration_seconds": 0.5},
+              {"shot_id": "shot-002", "duration_seconds": 0.5},
+          ]}
+          manifest = {"requests": [
+              {"job_id": "video-shot-001", "shot_id": "shot-001", "duration_seconds": 0.5},
+              {"job_id": "video-shot-002", "shot_id": "shot-002", "duration_seconds": 0.5},
+          ], "results": [
+              {"job_id": "video-shot-001", "status": "succeeded", "output_uri": str((root / "shot-1.mp4").resolve())},
+              {"job_id": "video-shot-002", "status": "succeeded", "output_uri": str((root / "shot-2.mp4").resolve())},
+          ]}
+          report = render_film(shots, manifest, root / "master.mp4",
+              audio_file=str(root / "test-audio.wav"), width=320, height=180, fps=12)
+          assert report["status"] == "rendered"
+          assert report["metadata"]["shot_count"] == 2
+          assert (root / "master.mp4").stat().st_size > 0
+          (root / "assembly-report.json").write_text(json.dumps(report["metadata"], indent=2) + "\\n")
+          print("Synthetic two-shot film assembly passed.")
+          PY
+      - name: Render and probe all delivery aspect ratios
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from production.exports import render_exports
+
+          root = Path("build/media-smoke")
+          report = render_exports(root / "master.mp4", root / "exports", fit="pad")
+          assert report["status"] == "rendered"
+          assert len(report["exports"]) == 3
+          expected = {
+              "landscape_1080p": (1920, 1080, 24),
+              "vertical_1080p": (1080, 1920, 30),
+              "square_1080p": (1080, 1080, 30),
+          }
+          for item in report["exports"]:
+              width, height, fps = expected[item["profile"]]
+              actual = item["verification"]
+              assert (actual["width"], actual["height"]) == (width, height)
+              numerator, denominator = actual["frame_rate"].split("/")
+              assert abs(float(numerator) / float(denominator) - fps) < 0.05
+              assert actual["audio_stream_present"] is True
+          (root / "export-report.json").write_text(json.dumps(report, indent=2) + "\\n")
+          print("Landscape, vertical and square exports rendered and ffprobe-verified.")
+          PY
+      - name: Upload small media smoke reports and previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: lightweight-media-pipeline-smoke
+          path: |
+            build/media-smoke/assembly-report.json
+            build/media-smoke/export-report.json
+            build/media-smoke/master.mp4
+          if-no-files-found: error
+          retention-days: 7
