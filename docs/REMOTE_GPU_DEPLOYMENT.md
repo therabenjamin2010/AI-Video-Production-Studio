@@ -62,7 +62,11 @@ Use a private network or access proxy that authenticates the phone before forwar
 
 If your hosting provider supplies a private authenticated application proxy instead, use it only for dashboard port 8765 and keep ComfyUI port 8188 inaccessible from the public internet. Verify the provider's authentication, TLS, inbound firewall and port-forwarding behavior before use.
 
-The dashboard is a development control panel, not a hardened multi-user internet service. A bearer token alone is not a substitute for a private authenticated network or access proxy.
+The dashboard is a development control panel, not a hardened multi-user internet service. A bearer token alone is not a substitute for a private authenticated network or access proxy. The browser page itself is served so you can enter the token; API routes require the token in the `Authorization: Bearer` header. Tokens in query strings are not accepted. Keep terminal logs private because the automatically generated token is printed there.
+
+## Production stage time limits
+
+Each workflow stage has a default execution limit of 1,800 seconds (30 minutes). To change the limit for a project, add `"stage_timeout_seconds": 1800` to its project configuration. The value must be an integer from 1 to 86,400 seconds. If a stage exceeds its limit, it is marked failed and its downstream stages remain blocked until the failed stage is retried or corrected. Increase the limit only for stages whose model/runtime is expected to need longer; a timeout does not automatically mean the GPU process or remote notebook has been safely stopped.
 
 ## First real generation test
 
