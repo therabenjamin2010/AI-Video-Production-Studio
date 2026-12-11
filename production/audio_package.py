@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +46,8 @@ def generate_audio_package(root: str | Path, project_id: str,
                            output_dir: str | None = None,
                            acestep_server: str = "http://127.0.0.1:8001",
                            seed: int | None = None,
-                           dialogue_manifest_file: str | None = None) -> dict[str, Any]:
+                           dialogue_manifest_file: str | None = None,
+                           moss_python: str = "") -> dict[str, Any]:
     """Generate unmatched audio from a prepared plan and refresh the film timeline.
 
     Real model inference is opt-in. Mock mode never downloads models or creates
@@ -70,24 +74,42 @@ def generate_audio_package(root: str | Path, project_id: str,
         if parsed.scheme != "http" or not loopback or parsed.username or parsed.password:
             raise ValueError("ACE-Step must use a plain HTTP localhost/loopback URL")
 
-    from audio.generative import (
-        AceStepMusicGenerator, MockAudioGenerator, MossSoundEffectGenerator,
-        generate_unmatched_events,
-    )
-    backend = MockAudioGenerator() if backend_name == "mock" else MossSoundEffectGenerator(device="cuda")
-    music_backend = None
-    if music_backend_name == "mock":
-        music_backend = MockAudioGenerator()
-    elif music_backend_name == "acestep":
-        music_backend = AceStepMusicGenerator(base_url=acestep_server)
-
     relative_output = output_dir or f"build/scene-to-shot/{project_id}/generated_audio"
     audio_dir = _inside(root, relative_output, "generated audio output")
-    generated = generate_unmatched_events(plan, audio_dir, backend, seed, music_backend)
-    generated["generation"]["backend"] = backend_name
-    generated["generation"]["music_backend"] = music_backend_name
     plan_out = plan_path.with_name("generated_sound_design_plan.json")
-    plan_out.write_text(json.dumps(generated, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    if backend_name == "moss":
+        executable = moss_python.strip() or sys.executable
+        resolved_executable = shutil.which(executable)
+        if not resolved_executable and Path(executable).is_file():
+            resolved_executable = str(Path(executable).resolve())
+        if not resolved_executable:
+            raise ValueError(f"MOSS Python executable was not found: {executable}")
+        command = [
+            resolved_executable, "-m", "audio.generative", str(plan_path),
+            "--backend", "moss", "--music-backend", music_backend_name,
+            "--output-dir", str(audio_dir), "--output-plan", str(plan_out),
+            "--acestep-server", acestep_server,
+        ]
+        if seed is not None:
+            command.extend(["--seed", str(seed)])
+        completed = subprocess.run(command, cwd=root, capture_output=True, text=True,
+                                   timeout=7200, check=False)
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout or "Audio generator failed").strip()
+            raise RuntimeError(detail[-1800:])
+        generated = _read_json(plan_out, "generated sound-design plan")
+    else:
+        from audio.generative import AceStepMusicGenerator, MockAudioGenerator, generate_unmatched_events
+        backend = MockAudioGenerator()
+        music_backend = None
+        if music_backend_name == "mock":
+            music_backend = MockAudioGenerator()
+        elif music_backend_name == "acestep":
+            music_backend = AceStepMusicGenerator(base_url=acestep_server)
+        generated = generate_unmatched_events(plan, audio_dir, backend, seed, music_backend)
+        generated["generation"]["backend"] = backend_name
+        generated["generation"]["music_backend"] = music_backend_name
+        plan_out.write_text(json.dumps(generated, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
 
     package_path = _inside(root, f"build/scene-to-shot/{project_id}/production_package.json", "production package")
     package = _read_json(package_path, "production package")
