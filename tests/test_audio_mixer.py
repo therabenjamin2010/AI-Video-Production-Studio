@@ -58,6 +58,29 @@ class AudioMixerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "gain_multiplier"):
                 build_ffmpeg_command(timeline, "mix.wav")
 
+    def test_rejects_non_finite_event_timing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            voice.touch()
+            for start, duration in [(float("nan"), 1), (0, float("inf")), (-float("inf"), 1)]:
+                timeline = {"events": [{"event_id": "bad-time", "kind": "dialogue",
+                    "audio_file": str(voice), "start_seconds": start, "duration_seconds": duration}]}
+                with self.subTest(start=start, duration=duration):
+                    with self.assertRaisesRegex(ValueError, "invalid timing"):
+                        build_ffmpeg_command(timeline, "mix.wav")
+
+    def test_rejects_non_finite_event_gain(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            voice.touch()
+            for gain in [float("nan"), float("inf"), -float("inf")]:
+                timeline = {"events": [{"event_id": "bad-gain", "kind": "dialogue",
+                    "audio_file": str(voice), "start_seconds": 0, "duration_seconds": 1,
+                    "gain_multiplier": gain}]}
+                with self.subTest(gain=gain):
+                    with self.assertRaisesRegex(ValueError, "gain_multiplier"):
+                        build_ffmpeg_command(timeline, "mix.wav")
+
     def test_rejects_invalid_gain(self):
         with self.assertRaisesRegex(ValueError, "gain"):
             build_ffmpeg_command({"events": []}, "mix.wav", gains={"music": 8})
