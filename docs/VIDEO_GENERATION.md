@@ -72,7 +72,16 @@ Supported binding variables: `prompt`, `negative_prompt`, `seed`, `width`, `heig
 - A workflow template is specific to the model, ComfyUI version and installed custom nodes. The example node class is illustrative, not a built-in universal video node.
 - The reference map supplies a filename; it does not automatically make every model use that image. Add the correct image-conditioning node and bind `reference_image_filename` to its input.
 - Character/environment IDs and reference asset IDs remain attached to every job. Consistency is only as strong as the selected model/workflow and its conditioning; this is not automated face recognition or a guarantee of identity.
-- A successful ComfyUI response is recorded as an output URI. The adapter does not yet download/relocate media into the project asset library, score visual quality, perform frame interpolation, or assemble clips into a finished film.
+- The video adapter records the ComfyUI output URI. To make clips available for local QC and FFmpeg assembly, run the included localization bridge after generation:
+
+```bash
+python -m generation.video_asset_bridge build/video_manifest.json \
+  --server http://127.0.0.1:8188 \
+  --output-dir build/video_assets \
+  --output-manifest build/video_manifest_local.json
+```
+
+The bridge downloads successful ComfyUI outputs from the configured server origin, records local file paths and byte sizes, and preserves the original source URI. It does not score visual quality, perform frame interpolation, or assemble clips into a finished film.
 - Models and custom nodes are not bundled. Check each model and node package license and run inference on hardware you control. GitHub Actions tests use mocks; they do not download models or claim to have rendered footage.
 
 
