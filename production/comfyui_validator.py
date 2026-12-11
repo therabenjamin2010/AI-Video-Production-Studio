@@ -102,6 +102,32 @@ def validate_comfyui_workflow(root: str | Path, workflow_template_path: str,
                     unknown_model_choices.append({"node_id": str(node_id), "input": input_name,
                                                    "value": value, "status": "not_in_installed_choices"})
 
+    # ComfyUI API links are [source_node_id, output_index] pairs. Check
+    # that every referenced source exists and, when metadata advertises outputs,
+    # that the requested output slot is valid.
+    link_issues: list[dict[str, str]] = []
+    for target_id, target_node in workflow.items():
+        if not isinstance(target_node, dict) or not isinstance(target_node.get("inputs"), dict):
+            continue
+        for input_name, value in target_node["inputs"].items():
+            if not (isinstance(value, list) and len(value) == 2
+                    and isinstance(value[0], str) and isinstance(value[1], int)
+                    and not isinstance(value[1], bool)):
+                continue
+            source_id, output_index = value
+            source_node = workflow.get(source_id)
+            if not isinstance(source_node, dict):
+                link_issues.append({"node_id": str(target_id), "input": str(input_name),
+                                    "issue": f"Link references missing source node: {source_id}"})
+                continue
+            source_class = source_node.get("class_type")
+            source_metadata = object_info.get(source_class, {}) if isinstance(source_class, str) else {}
+            advertised_outputs = source_metadata.get("output") if isinstance(source_metadata, dict) else None
+            if isinstance(advertised_outputs, list) and output_index >= len(advertised_outputs):
+                link_issues.append({"node_id": str(target_id), "input": str(input_name),
+                                    "issue": f"Link requests output {output_index} from {source_id}, "
+                                             f"but installed metadata advertises {len(advertised_outputs)} outputs."})
+
     binding_issues: list[dict[str, str]] = []
     binding_targets: list[dict[str, str]] = []
     for variable, path in bindings.items():
@@ -136,16 +162,16 @@ def validate_comfyui_workflow(root: str | Path, workflow_template_path: str,
         binding_issues.append({"variable": "video_smoke_test",
                                "issue": "Video smoke-test bindings missing: " + ", ".join(missing_smoke)})
 
-    errors = len(missing_nodes) + len(node_issues) + len(binding_issues)
+    errors = len(missing_nodes) + len(node_issues) + len(binding_issues) + len(link_issues)
     status = "failed" if errors else ("review" if unknown_model_choices else "passed")
     return {
         "status": status, "server": server, "workflow_template": workflow_template_path,
         "node_count": len(workflow), "installed_node_count": len(workflow) - len(missing_nodes),
         "missing_nodes": missing_nodes, "node_issues": node_issues,
-        "binding_targets": binding_targets, "binding_issues": binding_issues,
+        "binding_targets": binding_targets, "binding_issues": binding_issues, "link_issues": link_issues,
         "model_checks": model_checks, "model_choice_warnings": unknown_model_choices,
         "summary": {"missing_node_count": len(missing_nodes), "node_issue_count": len(node_issues),
-                    "binding_issue_count": len(binding_issues), "model_choice_warning_count": len(unknown_model_choices)},
+                    "binding_issue_count": len(binding_issues), "link_issue_count": len(link_issues),\n                    "model_choice_warning_count": len(unknown_model_choices)},
         "server_node_metadata_verified": True,
         "generation_verified": False,
         "runtime_verified": False,
