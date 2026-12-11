@@ -128,6 +128,16 @@ A pilot is accepted only after all applicable items below are true:
 
 GitHub Actions runs the automated test suite with synthetic fixtures and mocked external engines. It checks code paths, schemas, validation, hash binding, approval consumption, API behavior and browser JavaScript syntax. It does not download model weights, run ComfyUI/Piper inference, render a real film, evaluate visual identity, listen to audio or certify licensing. Those are local production acceptance tasks.
 
+## Verified lightweight media pipeline check (2026-12-11)
+
+The GitHub Actions workflow [Lightweight media pipeline smoke](../actions/runs/48893499816) passed using synthetic two-shot video and a synthetic audio track. It assembled a one-second master and rendered/verified these delivery profiles with FFprobe:
+
+- Landscape: 1920×1080 at 24 fps, audio stream present.
+- Portrait: 1080×1920 at 30 fps, audio stream present.
+- Square: 1080×1080 at 30 fps, audio stream present.
+
+This confirms the FFmpeg assembly/export path and structural metadata checks on a hosted CPU runner. It does not validate AI-generated source footage, visual quality, identity consistency, real dialogue/music/SFX, or production-scale rendering. The small CI artifact is a test fixture only.
+
 ## Common blockers
 
 | Blocker | What to check |
