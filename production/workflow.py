@@ -30,6 +30,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         raise ValueError("real video generation requires ComfyUI image references; set backends.image to comfyui")
     server = str(project.get("comfyui_server", "http://127.0.0.1:8188"))
     aspect = resolve_aspect_ratio(project)
+    timeout_seconds = project.get("stage_timeout_seconds", 1800)
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 86400:
+        raise ValueError("stage_timeout_seconds must be an integer from 1 to 86400")
     stages: list[dict[str, Any]] = []
 
     def add(stage_id: str, name: str, command: list[str] | None,
@@ -37,7 +40,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             depends: list[str] | None = None, approval_file: str | None = None) -> None:
         row: dict[str, Any] = {"id": stage_id, "name": name,
             "inputs": inputs or [], "outputs": outputs or [],
-            "depends_on": depends or [], "command": command}
+            "depends_on": depends or [], "command": command,
+            "timeout_seconds": timeout_seconds}
         if approval_file:
             row["approval_file"] = approval_file
         stages.append(row)
