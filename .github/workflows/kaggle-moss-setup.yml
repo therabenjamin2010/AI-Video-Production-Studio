@@ -89,7 +89,10 @@ jobs:
               break
             fi
             if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
-              echo "::error::Kaggle MOSS setup notebook failed."
+              echo "::warning::Kaggle reported a failed notebook. Attempting to download its output and traceback."
+              kaggle kernels output "$kernel" -p kaggle-moss-output --force || echo "::warning::Kaggle output download was unavailable."
+              find kaggle-moss-output -maxdepth 2 -type f -printf '%p (%s bytes)\n' || true
+              echo "::error::Kaggle MOSS setup notebook failed; inspect the kaggle-moss-setup-output artifact."
               exit 1
             fi
             echo "Kaggle setup is queued or running (check $attempt/100)."
