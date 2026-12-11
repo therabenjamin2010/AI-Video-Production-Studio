@@ -41,3 +41,10 @@ The model files alone are approximately 9.83 GB decimal using the currently publ
 - Verified by source inspection: official workflow exists; it is native-node-only; its three model filenames and output nodes are explicit.
 - Not verified: ComfyUI installation on Kaggle, exact model files present, model loading on Tesla T4, API workflow conversion, video inference, MP4/WEBM playback or Studio localization.
 - No Kaggle run was started and no model weights were downloaded.
+
+
+## Candidate ComfyUI source pin
+
+A source snapshot at ComfyUI commit `35415aed11de69d5aee991790e29648e3dabfacd` was inspected on 2026-12-11. Its `comfy_extras/nodes_video.py` defines both `CreateVideo` and `SaveVideo`, and its API schemas include the inputs used by the mirrored graph. Treat this as a **candidate reproducible pin**, not as a runtime-validated installation. Before installing, confirm the pinned checkout's dependency compatibility with Kaggle Python 3.13 / CUDA PyTorch 2.11 and validate the workflow against its live `/object_info` response.
+
+The inspected native `SaveVideo` implementation returns a `PreviewVideo` UI record. ComfyUI serializes `PreviewVideo` history metadata under the `images` key, even though the file is an MP4/WebM video. The Studio adapter was updated to recognize video extensions under that history key while rejecting still-image extensions. GitHub Actions Python tests passed for the resulting change.
