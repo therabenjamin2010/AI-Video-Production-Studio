@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -35,9 +36,12 @@ def build_ffmpeg_command(
         if kind not in {"dialogue", "music", "ambience", "sound_effect"}:
             warnings.append(f"{event.get('event_id')}: unsupported audio kind '{kind}'")
             continue
-        duration = float(event.get("duration_seconds", 0))
-        start = float(event.get("start_seconds", 0))
-        if duration <= 0 or start < 0:
+        try:
+            duration = float(event.get("duration_seconds", 0))
+            start = float(event.get("start_seconds", 0))
+        except (TypeError, ValueError):
+            raise ValueError(f"{event.get('event_id')}: invalid timing") from None
+        if not math.isfinite(duration) or not math.isfinite(start) or duration <= 0 or start < 0:
             raise ValueError(f"{event.get('event_id')}: invalid timing")
         index = len(inputs)
         if kind in {"music", "ambience"}:
@@ -46,8 +50,11 @@ def build_ffmpeg_command(
             inputs.extend(["-i", str(path)])
         label = f"ev{index}"
         delay = round(start * 1000)
-        event_gain = float(event.get("gain_multiplier", 1.0))
-        if not 0 <= event_gain <= 4:
+        try:
+            event_gain = float(event.get("gain_multiplier", 1.0))
+        except (TypeError, ValueError):
+            raise ValueError(f"{event.get('event_id')}: gain_multiplier must be between 0 and 4") from None
+        if not math.isfinite(event_gain) or not 0 <= event_gain <= 4:
             raise ValueError(f"{event.get('event_id')}: gain_multiplier must be between 0 and 4")
         gain = levels[kind] * event_gain
         filters.append(
