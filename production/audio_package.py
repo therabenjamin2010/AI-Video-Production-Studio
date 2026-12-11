@@ -35,6 +35,78 @@ def _read_json(path: Path, label: str) -> dict[str, Any]:
     return data
 
 
+
+def generate_audio_package(root: str | Path, project_id: str,
+                           sound_design_plan_file: str,
+                           backend_name: str = "mock",
+                           music_backend_name: str = "none",
+                           output_dir: str | None = None,
+                           acestep_server: str = "http://127.0.0.1:8001",
+                           seed: int | None = None) -> dict[str, Any]:
+    """Generate unmatched audio from a prepared plan and refresh the film timeline.
+
+    Real model inference is opt-in. Mock mode never downloads models or creates
+    audio files. All input/output paths remain inside the Studio root.
+    """
+    root = Path(root).resolve()
+    project_id = _project_id(project_id)
+    plan_path = _inside(root, sound_design_plan_file, "sound-design plan")
+    plan = _read_json(plan_path, "sound-design plan")
+    if backend_name not in {"mock", "moss"}:
+        raise ValueError("backend_name must be 'mock' or 'moss'")
+    if music_backend_name not in {"none", "mock", "acestep"}:
+        raise ValueError("music_backend_name must be 'none', 'mock' or 'acestep'")
+    if music_backend_name == "acestep":
+        from urllib.parse import urlsplit
+        import ipaddress
+        parsed = urlsplit(acestep_server)
+        try:
+            loopback = parsed.hostname == "localhost" or (
+                parsed.hostname is not None and ipaddress.ip_address(parsed.hostname).is_loopback
+            )
+        except ValueError:
+            loopback = False
+        if parsed.scheme != "http" or not loopback or parsed.username or parsed.password:
+            raise ValueError("ACE-Step must use a plain HTTP localhost/loopback URL")
+
+    from audio.generative import (
+        AceStepMusicGenerator, MockAudioGenerator, MossSoundEffectGenerator,
+        generate_unmatched_events,
+    )
+    backend = MockAudioGenerator() if backend_name == "mock" else MossSoundEffectGenerator(device="cuda")
+    music_backend = None
+    if music_backend_name == "mock":
+        music_backend = MockAudioGenerator()
+    elif music_backend_name == "acestep":
+        music_backend = AceStepMusicGenerator(base_url=acestep_server)
+
+    relative_output = output_dir or f"build/scene-to-shot/{project_id}/generated_audio"
+    audio_dir = _inside(root, relative_output, "generated audio output")
+    generated = generate_unmatched_events(plan, audio_dir, backend, seed, music_backend)
+    generated["generation"]["backend"] = backend_name
+    generated["generation"]["music_backend"] = music_backend_name
+    plan_out = plan_path.with_name("generated_sound_design_plan.json")
+    plan_out.write_text(json.dumps(generated, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+
+    package_path = _inside(root, f"build/scene-to-shot/{project_id}/production_package.json", "production package")
+    package = _read_json(package_path, "production package")
+    timeline = build_audio_timeline(package.get("scenes", []), package.get("shots", []),
+                                    {"results": []}, sound_design_plan=generated)
+    timeline_path = _inside(root, f"build/scene-to-shot/{project_id}/audio_timeline.json", "audio timeline")
+    timeline_path.write_text(json.dumps(timeline, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return {
+        "status": "generated" if generated["generation"]["generated_count"] else
+                  ("simulated" if generated["generation"]["simulated_count"] else "incomplete"),
+        "project_id": project_id,
+        "sound_design_plan_file": str(plan_out.relative_to(root)),
+        "audio_timeline_file": str(timeline_path.relative_to(root)),
+        "generation": generated["generation"],
+        "real_audio_generated": generated["generation"]["generated_count"] > 0,
+        "notes": ["Generated clips are candidates and require listening approval.",
+                  "Mock mode is a wiring test; it does not create audio files."],
+    }
+
+
 def prepare_audio_package(root: str | Path, project_id: str,
                           catalog_file: str = "audio/audio_catalog.json",
                           dialogue_manifest_file: str | None = None) -> dict[str, Any]:
