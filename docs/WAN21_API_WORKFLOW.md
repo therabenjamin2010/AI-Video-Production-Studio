@@ -35,3 +35,14 @@ The official workflow uses 832×480 and explains that 81 frames at 16 FPS is app
 ## SaveVideo API input compatibility correction
 
 The API graph now includes both `format.codec` and the optional top-level `codec` input, matching the current official ComfyUI Wan video benchmark API graph. The official benchmark encodes `SaveVideo` with `format: "auto"`, `format.codec: "auto"`, `codec: "auto"`, and a `video` link. This is a source-level schema comparison, not a live `/object_info` test.
+
+
+## Current candidate template added in this iteration
+
+A second, cleanly named candidate was added at `workflows/wan21_t2v_1_3b_api.json`, converted from the official Comfy-Org workflow_templates UI graph into flat API format and wrapped for the Studio adapter. Its default profile is 832×480, 17 frames, 16 FPS and 8 sampler steps. This shorter 17-frame profile is intended to reduce the first test's runtime; the existing 33-frame profile remains documented above and is not silently replaced.
+
+Static unit coverage was added in `tests/test_wan_workflow_template.py` for the new file. The tests check model filenames, graph-link references, Studio bindings and use of core node classes. They do not prove compatibility with a live ComfyUI build.
+
+The source UI graph is here: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/text_to_video_wan.json. ComfyUI's API format is documented here: https://docs.comfy.org/development/api-development/workflow-api-format.
+
+**Current status:** authored and statically testable; not yet live-schema validated, model-loaded, or executed. No model downloads or Kaggle GPU runs have been started.
