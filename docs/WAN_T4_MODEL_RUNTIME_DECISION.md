@@ -175,3 +175,17 @@ Public package metadata reviewed:
 - https://pypi.org/project/comfyui-frontend-package/1.61.17/
 - https://pypi.org/project/torchsde/0.2.6/
 - https://pypi.org/project/simpleeval/1.0.8/
+
+
+## Protected dependency-resolution dry run (2026-12-11)
+
+A separate Kaggle notebook and manual workflow have been added:
+- Notebook: `notebooks/kaggle_comfyui_dependency_dryrun.ipynb`
+- Workflow: `.github/workflows/kaggle-comfyui-dependency-dryrun.yml`
+- Kaggle kernel: `ai-video-studio-comfyui-dependency-dryrun`
+
+The notebook fetches the pinned ComfyUI requirements file and runs pip's `--dry-run --report` resolver with `--only-binary=:all:` and `--no-cache-dir`. It freezes the versions observed in the preceding Kaggle inventory, including `torch==2.11.0+cu130` and `torchvision==0.26.0+cu130`. It does not install packages or model files and does not load or generate media. It allows internet access only for package metadata/wheel resolution and checks candidate wheel sizes with HTTP HEAD requests. The resolver is capped at 300 seconds; the workflow polls Kaggle for up to six minutes.
+
+The report lists every planned package/version and available wheel byte size, flags any protected package appearing in the install plan, records resolver errors, and applies a conservative peak-space planning allowance of three times the candidate wheel-download size plus the 9.83 GB model set, 150 MB source allowance, and a 3 GB scratch/output reserve. This is a planning estimate, not a measured installed footprint. If the resolver cannot complete with binary wheels while preserving the pinned environment, do not install anything.
+
+**Current status:** code and workflow are committed, but the Kaggle dry run has not yet been executed. No packages or Wan model weights have been installed or downloaded. The next step is to run the new workflow manually from GitHub Actions, then retrieve and inspect its artifact.
