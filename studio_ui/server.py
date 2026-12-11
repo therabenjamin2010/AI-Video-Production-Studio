@@ -41,6 +41,7 @@ from production.shot_video_launcher import prepare_shot_video_jobs
 from production.video_job_manifest import export_video_job_manifest
 from quality.video_qc import build_video_qc_report
 from generation.asset_bridge import transfer_references
+from generation.video_asset_bridge import localize_video_manifest
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
 from production.scene_generation_bridge import prepare_scene_generation_jobs
 from production.scene_media_assembler import (build_scene_assembly_plan, prepare_assembly_approval, render_approved_assembly)
@@ -963,6 +964,18 @@ def make_handler(root: Path, token: str):
                     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                     result = {"manifest_path": exported["output_path"], "report_path": "build/video_qc_report.json",
                               "manifest": manifest, "report": report}
+                elif route == "/api/generation/localize-video-manifest":
+                    manifest_path = _safe_relative(root, str(body.get("manifest_path", "build/video_manifest.json")))
+                    if not manifest_path.is_file():
+                        raise FileNotFoundError("Video manifest not found; export completed video clips first")
+                    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    output_dir = _safe_relative(root, str(body.get("output_dir", "build/video_assets")))
+                    output_manifest = _safe_relative(root, str(body.get("output_manifest", "build/video_manifest_local.json")))
+                    result = localize_video_manifest(manifest, str(body.get("server", "http://127.0.0.1:8188")), output_dir, float(body.get("timeout", 300)))
+                    output_manifest.parent.mkdir(parents=True, exist_ok=True)
+                    output_manifest.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+                    result["output_manifest"] = output_manifest.relative_to(root).as_posix()
+                    result["asset_localization"]["output_dir"] = output_dir.relative_to(root).as_posix()
                 elif route == "/api/generation/export-video-manifest":
                     result = export_video_job_manifest(root, str(body.get("output_path", "build/video_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/export-shot-manifest":
