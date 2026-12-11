@@ -62,8 +62,12 @@ def inspect_video(path: str | Path, ffprobe: str = "ffprobe", timeout: float = 3
             else ("review" if issues else "inspected"),
             "path": source, "duration_seconds": duration, "width": width, "height": height,
             "frame_rate": frame_rate, "video_codec": video.get("codec_name") if video else None,
-            "audio_stream_present": audio is not None, "format": fmt.get("format_name"),
-            "issues": issues}
+            "audio_stream_present": audio is not None,
+            "audio_stream": ({"codec": audio.get("codec_name"),
+                "duration_seconds": (float(audio["duration"]) if audio.get("duration") not in (None, "") else None),
+                "sample_rate": int(audio["sample_rate"]) if audio.get("sample_rate") else None,
+                "channels": int(audio["channels"]) if audio.get("channels") else None} if audio else None),
+            "format": fmt.get("format_name"), "issues": issues}
 
 def build_video_qc_report(manifest: dict[str, Any], ffprobe: str = "ffprobe",
                           base_dir: str | Path = ".", timeout: float = 30.0,
