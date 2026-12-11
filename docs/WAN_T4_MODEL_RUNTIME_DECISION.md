@@ -149,3 +149,29 @@ The measured Torch distribution alone occupies about 1.14 GB of package files in
 ### Updated decision
 
 This inventory is a successful, fast diagnostic—not an installation test. Eight required distributions remain absent. The next safe task is to check exact Python 3.13 wheel availability and dependency constraints for those packages, while explicitly excluding Torch and TorchVision from any resolver changes. Then estimate the additional installed footprint and temporary download/cache needs. Keep the 9.83 GB Wan model download blocked until that calculation leaves a substantial scratch/output reserve on the 20.94 GB working volume. No packages or model weights were installed or downloaded by this inventory; no video inference occurred.
+
+
+## Preliminary Python 3.13 wheel availability review (2026-12-11)
+
+A public PyPI metadata review was performed for the missing dependency set. It is encouraging but is **not** a substitute for resolving the exact pinned requirements against this Kaggle environment:
+
+- `comfy-aimdo 0.6.2` publishes a Linux x86-64 manylinux CPython stable-ABI wheel and a universal wheel.
+- `comfy-kitchen 0.2.43` publishes a universal wheel and a Linux x86-64 manylinux stable-ABI wheel. The native wheel is materially larger (about 90 MB); the universal wheel is about 380 kB. Do not force the smaller wheel until its backend behavior is checked.
+- `av 17.1.0` publishes a Linux x86-64 manylinux CPython stable-ABI wheel (about 35 MB), compatible in principle with newer CPython versions using the stable ABI.
+- The pinned frontend package `comfyui-frontend-package 1.61.17` publishes a universal wheel (about 34.2 MB).
+- `torchsde` and `simpleeval` publish universal Python wheels.
+- The workflow-template and embedded-docs packages also publish universal wheels in the inspected releases; exact versions must match the pinned ComfyUI requirements.
+
+These results indicate that several missing packages need not trigger source builds. They do not yet prove that the complete dependency closure resolves without changing Torch/TorchVision. The native Comfy Kitchen wheel, the exact pinned versions, and any transitive requirements still need to be accounted for.
+
+### Next safe action
+
+Use a bounded package-resolution dry run against the exact pinned ComfyUI revision, with Torch and TorchVision explicitly protected and no package installation. Capture the resolver report and wheel sizes, then calculate the total with a scratch/cache reserve. Do not download model weights or run inference during this step. The 9.83 GB Wan download remains blocked pending that result.
+
+Public package metadata reviewed:
+- https://pypi.org/project/comfy-aimdo/0.6.2/
+- https://pypi.org/project/comfy-kitchen/0.2.43/
+- https://pypi.org/project/av/17.1.0/
+- https://pypi.org/project/comfyui-frontend-package/1.61.17/
+- https://pypi.org/project/torchsde/0.2.6/
+- https://pypi.org/project/simpleeval/1.0.8/
