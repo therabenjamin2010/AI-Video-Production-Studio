@@ -2,6 +2,10 @@ name: Kaggle ComfyUI dependency dry run
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/kaggle-comfyui-dependency-dryrun.yml'
+      - 'notebooks/kaggle_comfyui_dependency_dryrun.ipynb'
 
 permissions:
   contents: read
@@ -62,7 +66,7 @@ jobs:
           kernel="${KAGGLE_USERNAME}/ai-video-studio-comfyui-dependency-dryrun"
           mkdir -p kaggle-comfyui-dependency-output
           complete=false
-          for attempt in $(seq 1 18); do
+          for attempt in $(seq 1 30); do
             status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
             echo "$status"
             if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
@@ -73,7 +77,7 @@ jobs:
             sleep 20
           done
           if [ "$complete" != true ]; then
-            echo "::error::Dependency dry run did not finish within the six-minute polling window."
+            echo "::error::Dependency dry run did not finish within the ten-minute polling window."
             exit 1
           fi
           kaggle kernels output "$kernel" -p kaggle-comfyui-dependency-output
