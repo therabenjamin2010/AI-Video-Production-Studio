@@ -1,0 +1,88 @@
+name: Kaggle ComfyUI dependency dry run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out Studio repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - name: Package bounded dependency audit
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME}"
+          test -f notebooks/kaggle_comfyui_dependency_dryrun.ipynb
+          mkdir -p /tmp/kaggle-comfyui-dependency-dryrun
+          cp notebooks/kaggle_comfyui_dependency_dryrun.ipynb /tmp/kaggle-comfyui-dependency-dryrun/
+          cat > /tmp/kaggle-comfyui-dependency-dryrun/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-comfyui-dependency-dryrun",
+            "title": "AI Video Studio ComfyUI Dependency Dry Run",
+            "code_file": "kaggle_comfyui_dependency_dryrun.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+      - name: Submit dependency dry run
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          kaggle kernels push -p /tmp/kaggle-comfyui-dependency-dryrun
+      - name: Wait for Kaggle and export dependency report
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-comfyui-dependency-dryrun"
+          mkdir -p kaggle-comfyui-dependency-output
+          complete=false
+          for attempt in $(seq 1 18); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              kaggle kernels output "$kernel" -p kaggle-comfyui-dependency-output || true
+              exit 1
+            fi
+            sleep 20
+          done
+          if [ "$complete" != true ]; then
+            echo "::error::Dependency dry run did not finish within the six-minute polling window."
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p kaggle-comfyui-dependency-output
+          test -f kaggle-comfyui-dependency-output/studio_comfyui_dependency_dryrun.json
+      - name: Upload dependency dry-run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-comfyui-dependency-dryrun
+          path: kaggle-comfyui-dependency-output/
+          if-no-files-found: ignore
+          retention-days: 7
