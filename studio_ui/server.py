@@ -933,6 +933,15 @@ def make_handler(root: Path, token: str):
                         str(body.get("catalog_file", "audio/audio_catalog.json")),
                         str(body.get("dialogue_manifest_file", "")) or None,
                         str(body.get("moss_python", "")))
+                elif route == "/api/scene-to-shot/audio/synthesize-dialogue":
+                    from production.audio_package import synthesize_dialogue_package
+                    result = synthesize_dialogue_package(root, str(body.get("project_id", "")),
+                        str(body.get("scenes_file", "build/scenes.json")),
+                        str(body.get("voice_cast_file", "build/approved_voice_cast.json")),
+                        str(body.get("piper_executable", ".venvs/piper/bin/piper")),
+                        str(body.get("output_dir", "")) or None,
+                        str(body.get("manifest_file", "")) or None,
+                        str(body.get("reviewer", "")), body.get("confirmed") is True)
                 elif route == "/api/scene-to-shot/audio/generate":
                     from production.audio_package import generate_audio_package
                     result = generate_audio_package(root, str(body.get("project_id", "")),
