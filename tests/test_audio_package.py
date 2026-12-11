@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
-from production.audio_package import prepare_audio_package
+from production.audio_package import prepare_audio_package, generate_audio_package
 
 
 SCRIPT = """Title: Audio Package Test
@@ -88,6 +88,29 @@ class AudioPackageTests(unittest.TestCase):
     def test_rejects_missing_production_package(self):
         with self.assertRaisesRegex(ValueError, "does not exist"):
             prepare_audio_package(self.root, "missing-film", "audio/catalog.json")
+
+    def test_mock_generation_updates_plan_and_timeline_without_real_audio(self):
+        prepared = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
+        plan_path = self.root / prepared["sound_design_plan_file"]
+        plan = json.loads(plan_path.read_text())
+        plan["events"] = [{
+            "event_id": "test-wind", "kind": "ambience", "status": "unmatched",
+            "description": "soft wind outside the room", "duration_seconds": 4
+        }]
+        plan_path.write_text(json.dumps(plan))
+        result = generate_audio_package(self.root, "audio-film",
+            prepared["sound_design_plan_file"], backend_name="mock", music_backend_name="mock")
+        self.assertEqual(result["status"], "simulated")
+        self.assertFalse(result["real_audio_generated"])
+        self.assertEqual(result["generation"]["simulated_count"], 1)
+        self.assertTrue((self.root / result["sound_design_plan_file"]).is_file())
+        self.assertTrue((self.root / result["audio_timeline_file"]).is_file())
+
+    def test_generation_rejects_output_path_escape(self):
+        prepared = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            generate_audio_package(self.root, "audio-film",
+                prepared["sound_design_plan_file"], output_dir="../outside")
 
 
 if __name__ == "__main__":
