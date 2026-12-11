@@ -6,6 +6,8 @@ This page separates repository/CI validation from real model inference. A passin
 
 ## Verified
 
+- **ACE-Step API artifact inspected:** the uploaded evidence from [run 48892259326](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48892259326) contains a valid health response and OpenAPI document with both `/release_task` and `/query_result`. The log also confirms this GitHub-hosted runner had no GPU (`torch.cuda.is_available() == False`), as expected for this startup-only check; it cannot establish GPU inference readiness or generated music quality.
+
 - **Real FFmpeg assembly/export smoke:** completed successfully in [run 48893499816](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48893499816). The workflow generated two tiny synthetic clips plus a WAV, assembled a master MP4, rendered landscape (1920×1080 at 24 fps), portrait (1080×1920 at 30 fps), and square (1080×1080 at 30 fps) exports, then used FFprobe to verify dimensions, frame rates, duration and audio streams. The report and preview artifact were uploaded. This validates assembly/transcoding—not AI scene generation.
 - **Dashboard API smoke:** passed in [run 48893221198](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48893221198). The mobile dashboard health endpoint and sample-project endpoint returned the expected structures.
 - **Python tests:** [run 48893499709](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48893499709) completed successfully after the media-pipeline workflow was added.
