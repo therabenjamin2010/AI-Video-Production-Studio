@@ -30,3 +30,8 @@ The JSON structure and binding paths are authored from the official API graph. T
 Official ComfyUI Wan 2.1 workflow and API graph: https://comfy.org/hub/workflows/wan-2-1-text-to-video-105559626c80/
 
 The official workflow uses 832×480 and explains that 81 frames at 16 FPS is approximately five seconds. This Studio smoke profile uses 33 frames (about two seconds) to bound the first inference.
+
+
+## SaveVideo API input compatibility correction
+
+The API graph now includes both `format.codec` and the optional top-level `codec` input, matching the current official ComfyUI Wan video benchmark API graph. The official benchmark encodes `SaveVideo` with `format: "auto"`, `format.codec: "auto"`, `codec: "auto"`, and a `video` link. This is a source-level schema comparison, not a live `/object_info` test.
