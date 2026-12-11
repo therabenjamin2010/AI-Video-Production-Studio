@@ -40,13 +40,13 @@ Your earlier Kaggle check detected two Tesla T4 GPUs and CUDA access. Recheck in
 bash scripts/check_cuda.sh
 ```
 
-Install MOSS in a separate Python 3.12 Conda environment:
+Install MOSS in the isolated Python 3.12 environment at `.venvs/moss`:
 
 ```bash
 bash scripts/setup_moss.sh
 ```
 
-The script installs the upstream inference package with CUDA 12.8 PyTorch wheels and verifies that the isolated environment can import MOSS and access CUDA. On Tesla T4, use FP16 for the MOSS adapter. Do not assume both T4 GPUs combine their VRAM; one model process uses a device unless explicitly configured for distributed inference.
+The script uses `uv` (available in the Kaggle runtime), reuses an existing working environment without reinstalling its packages, and verifies that MOSS can import and access CUDA. It does not download the 10 GB model weights; those are fetched only when inference is explicitly started. On Tesla T4, use FP16 for the MOSS adapter. Do not assume both T4 GPUs combine their VRAM; one model process uses a device unless explicitly configured for distributed inference.
 
 ## Step 4 — Install and start ACE-Step 1.5
 
