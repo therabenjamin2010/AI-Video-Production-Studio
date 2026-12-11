@@ -64,7 +64,7 @@ class ComfyUIImageAdapter:
                  steps: int = 24, cfg: float = 7.0, sampler: str = "euler",
                  scheduler: str = "normal", timeout: float = 600,
                  poll_interval: float = 2.0, client_id: str = "ai-video-production-studio",
-                 progress_callback: Any | None = None):
+                 progress_callback: Any | None = None,
                  output_dir: str | Path | None = None):
         self.server, self.checkpoint = server.rstrip("/"), checkpoint
         self.steps, self.cfg, self.sampler, self.scheduler = steps, cfg, sampler, scheduler
