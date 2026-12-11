@@ -1,0 +1,32 @@
+# Wan2.1 T2V API workflow
+
+The Studio now has a separate ComfyUI API-format wrapper at:
+
+`workflows/wan2.1_t2v_1.3b_native_api.json`
+
+It was adapted from the official Comfy workflow's API graph and uses only native node classes:
+`CLIPLoader`, `VAELoader`, `UNETLoader`, `CLIPTextEncode`, `EmptyHunyuanLatentVideo`, `ModelSamplingSD3`, `KSampler`, `VAEDecode`, `CreateVideo`, and `SaveVideo`.
+
+## Explicit Studio bindings
+
+| Studio variable | API node input |
+|---|---|
+| prompt | `6.inputs.text` |
+| negative_prompt | `7.inputs.text` |
+| seed | `3.inputs.seed` |
+| width | `40.inputs.width` |
+| height | `40.inputs.height` |
+| frames | `40.inputs.length` |
+| fps | `49.inputs.fps` |
+
+The initial bounded smoke-test profile is 832×480, 33 frames, 16 FPS, and 6 KSampler steps. Six steps are for testing that the graph can execute and return a video container, not for judging final visual quality. The workflow runner binds the job prompt, negative prompt, seed, dimensions, frame count and FPS.
+
+## Validation status
+
+The JSON structure and binding paths are authored from the official API graph. The local ComfyUI `/object_info` validator still needs to compare the graph against the exact pinned ComfyUI build. Model loading and video inference have not been tested. Do not download models or launch Kaggle yet.
+
+## Source
+
+Official ComfyUI Wan 2.1 workflow and API graph: https://comfy.org/hub/workflows/wan-2-1-text-to-video-105559626c80/
+
+The official workflow uses 832×480 and explains that 81 frames at 16 FPS is approximately five seconds. This Studio smoke profile uses 33 frames (about two seconds) to bound the first inference.
