@@ -35,7 +35,7 @@ MOSS_PY="$VENV_DIR/bin/python"
 if "$MOSS_PY" -c "import torch; from moss_soundeffect_v2 import MossSoundEffectPipeline" >/dev/null 2>&1; then
   echo "Existing MOSS Python environment detected; reusing it without reinstalling packages."
 else
-  uv pip install --python "$MOSS_PY" --extra-index-url "$PYTORCH_INDEX" -e "$REPO_DIR/moss_soundeffect_v2[torch-cu128]"
+  uv pip install --python "$MOSS_PY" --index-strategy unsafe-best-match --extra-index-url "$PYTORCH_INDEX" -e "$REPO_DIR/moss_soundeffect_v2[torch-cu128]"
 fi
 
 "$MOSS_PY" - <<'PY'
