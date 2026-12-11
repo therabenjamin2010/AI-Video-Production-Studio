@@ -61,8 +61,9 @@ class Wan21ApiWorkflowTemplateTests(unittest.TestCase):
         self.assertEqual(workflow["3"]["inputs"]["seed"], 42)
         self.assertEqual(workflow["40"]["inputs"]["width"], 832)
         self.assertEqual(workflow["40"]["inputs"]["height"], 480)
-        self.assertEqual(workflow["40"]["inputs"]["length"], 16)
+        self.assertEqual(workflow["40"]["inputs"]["length"], 17)
         self.assertEqual(workflow["49"]["inputs"]["fps"], 16)
+        self.assertEqual((workflow["40"]["inputs"]["length"] - 1) % 4, 0)
         self.assertEqual(workflow["50"]["class_type"], "SaveVideo")
 
     def test_template_has_no_external_custom_node_classes(self):
