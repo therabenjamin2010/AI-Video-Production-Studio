@@ -2,7 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Visual Review Package",
   "type": "object",
-  "required": ["schema_version", "decision_policy", "automatic_regeneration_performed", "assets", "regeneration_queue"],
+  "required": [
+    "schema_version",
+    "decision_policy",
+    "automatic_regeneration_performed",
+    "assets",
+    "regeneration_queue"
+  ],
   "properties": {
     "schema_version": {"const": "1.0.0"},
     "project_id": {"type": ["string", "null"]},
@@ -10,8 +16,58 @@
     "automatic_regeneration_performed": {"const": false},
     "semantic_check_enabled": {"type": "boolean"},
     "summary": {"type": "object"},
-    "assets": {"type": "array", "items": {"type": "object", "required": ["asset_id", "status", "technical_qc_status", "semantic_status", "reasons"], "properties": {"asset_id": {"type": "string"}, "status": {"enum": ["pass", "technical_pass", "review", "failed", "blocked"]}, "technical_qc_status": {"type": "string"}, "semantic_status": {"type": "string"}, "reasons": {"type": "array", "items": {"type": "string"}}}},
-    "regeneration_queue": {"type": "array", "items": {"type": "object", "required": ["asset_id", "status", "attempts_used", "max_attempts", "attempts_remaining", "reason_codes"], "properties": {"asset_id": {"type": "string"}, "status": {"enum": ["queued_for_human_approval", "retry_limit_reached", "cannot_regenerate_missing_original_request", "generation_failure_requires_operator_review"]}, "attempts_used": {"type": "integer", "minimum": 0}, "max_attempts": {"type": "integer", "minimum": 0}, "attempts_remaining": {"type": "integer", "minimum": 0}, "reason_codes": {"type": "array", "items": {"type": "string"}}, "regeneration_request": {"type": ["object", "null"]}}}}
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "status",
+          "technical_qc_status",
+          "semantic_status",
+          "reasons"
+        ],
+        "properties": {
+          "asset_id": {"type": "string"},
+          "status": {
+            "enum": ["pass", "technical_pass", "review", "failed", "blocked"]
+          },
+          "technical_qc_status": {"type": "string"},
+          "semantic_status": {"type": "string"},
+          "reasons": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "regeneration_queue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "status",
+          "attempts_used",
+          "max_attempts",
+          "attempts_remaining",
+          "reason_codes"
+        ],
+        "properties": {
+          "asset_id": {"type": "string"},
+          "status": {
+            "enum": [
+              "queued_for_human_approval",
+              "retry_limit_reached",
+              "cannot_regenerate_missing_original_request",
+              "generation_failure_requires_operator_review"
+            ]
+          },
+          "attempts_used": {"type": "integer", "minimum": 0},
+          "max_attempts": {"type": "integer", "minimum": 0},
+          "attempts_remaining": {"type": "integer", "minimum": 0},
+          "reason_codes": {"type": "array", "items": {"type": "string"}},
+          "regeneration_request": {"type": ["object", "null"]}
+        }
+      }
+    }
   },
   "additionalProperties": true
 }
