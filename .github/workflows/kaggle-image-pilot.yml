@@ -31,15 +31,22 @@ jobs:
       - name: Install Kaggle CLI
         run: python -m pip install --upgrade kaggle
 
-      - name: Check existing private notebook status
+      - name: Verify Kaggle connection and inspect notebooks
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${KAGGLE_USERNAME}" ] || [ -z "${KAGGLE_API_TOKEN}" ]; then
-            echo "::error::Kaggle credentials are missing from GitHub Actions secrets."
+          if [ -z "${KAGGLE_API_TOKEN}" ] && { [ -z "${KAGGLE_USERNAME}" ] || [ -z "${KAGGLE_KEY}" ]; }; then
+            echo "::error::Add KAGGLE_API_TOKEN, or the legacy pair KAGGLE_USERNAME and KAGGLE_KEY, as GitHub Actions secrets."
             exit 1
+          fi
+          echo "Kaggle credentials are present. Listing your notebooks:"
+          kaggle kernels list --mine --page-size 20
+          if [ -z "${KAGGLE_USERNAME}" ]; then
+            echo "::notice::KAGGLE_USERNAME is not set. Listing works, but pushing the Studio notebook requires KAGGLE_USERNAME."
+            exit 0
           fi
           kernel="${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
           echo "Checking existing Kaggle notebook: ${kernel}"
@@ -64,14 +71,19 @@ jobs:
       - name: Validate Kaggle credentials
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${KAGGLE_USERNAME}" ] || [ -z "${KAGGLE_API_TOKEN}" ]; then
-            echo "::error::Add KAGGLE_USERNAME and KAGGLE_KEY as GitHub Actions secrets."
+          if [ -z "${KAGGLE_USERNAME}" ]; then
+            echo "::error::Add KAGGLE_USERNAME as a GitHub Actions secret; it is required to identify your Kaggle notebook."
             exit 1
           fi
-          echo "Kaggle username and API token are present."
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Add KAGGLE_API_TOKEN, or the legacy KAGGLE_KEY, as a GitHub Actions secret."
+            exit 1
+          fi
+          echo "Kaggle credentials are present."
 
       - name: Prepare Kaggle notebook package
         env:
@@ -95,13 +107,16 @@ jobs:
 
       - name: Push private Kaggle notebook
         env:
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: kaggle kernels push -p /tmp/kaggle-image-pilot
 
       - name: Wait for Kaggle execution and download output
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
           kernel="${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
