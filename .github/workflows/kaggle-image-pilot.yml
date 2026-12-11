@@ -36,21 +36,45 @@ jobs:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          trap 'code=$?; echo "::error::Connection check stopped at line ${LINENO} (exit ${code})."; exit "$code"' ERR
+
+          echo "Step 1/4: Checking Python dependencies..."
+          python - <<'PY'
+          import sys
+          print("Python:", sys.version)
+          import six
+          print("six:", six.__version__)
+          import kaggle
+          print("Kaggle CLI Python package: import OK")
+          PY
+
+          echo "Step 2/4: Checking whether Kaggle credentials are configured..."
           if [ -z "${KAGGLE_API_TOKEN}" ] && { [ -z "${KAGGLE_USERNAME}" ] || [ -z "${KAGGLE_KEY}" ]; }; then
-            echo "::error::Add KAGGLE_API_TOKEN, or the legacy pair KAGGLE_USERNAME and KAGGLE_KEY, as GitHub Actions secrets."
+            echo "::error::Missing credentials. Add KAGGLE_API_TOKEN, or both KAGGLE_USERNAME and KAGGLE_KEY, in GitHub Actions secrets."
             exit 1
           fi
-          echo "Kaggle credentials are present. Listing your notebooks:"
-          kaggle kernels list --mine --page-size 20
+          echo "Credential variables are present (values hidden)."
+
+          echo "Step 3/4: Authenticating and listing Kaggle notebooks..."
+          if ! kaggle kernels list --mine --page-size 20; then
+            echo "::error::Kaggle authentication or notebook listing failed. Check the Kaggle API token and account permissions."
+            exit 1
+          fi
+
+          echo "Step 4/4: Checking the Studio notebook..."
           if [ -z "${KAGGLE_USERNAME}" ]; then
-            echo "::notice::KAGGLE_USERNAME is not set. Listing works, but pushing the Studio notebook requires KAGGLE_USERNAME."
+            echo "::warning::KAGGLE_USERNAME is missing. Authentication worked, but the Studio notebook status cannot be checked. Add KAGGLE_USERNAME to enable this check."
             exit 0
           fi
           kernel="${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
-          echo "Checking existing Kaggle notebook: ${kernel}"
-          kaggle kernels status "${kernel}"
+          if ! kaggle kernels status "${kernel}"; then
+            echo "::error::Could not read notebook status for ${kernel}. Check that this notebook exists under your Kaggle username, and that the username is correct."
+            exit 1
+          fi
+          echo "Kaggle connection and notebook inspection completed successfully."
 
   kaggle-pilot:
     if: ${{ inputs.run_image_generation && !inputs.check_status }}
