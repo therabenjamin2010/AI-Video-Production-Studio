@@ -1,0 +1,104 @@
+name: Kaggle Wan2.1 T4 live video smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/kaggle-wan21-t4-video-smoke.yml'
+      - 'notebooks/kaggle_wan21_t4_video_smoke.ipynb'
+      - 'workflows/wan21_t2v_1_3b_api.json'
+
+permissions:
+  contents: read
+
+jobs:
+  wan21-t4-video-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Check out Studio repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+
+      - name: Package private Kaggle GPU notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME}"
+          test -f notebooks/kaggle_wan21_t4_video_smoke.ipynb
+          mkdir -p /tmp/kaggle-wan21-t4-smoke
+          cp notebooks/kaggle_wan21_t4_video_smoke.ipynb /tmp/kaggle-wan21-t4-smoke/
+          cat > /tmp/kaggle-wan21-t4-smoke/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-smoke",
+            "title": "AI Video Studio Wan21 T4 Smoke",
+            "code_file": "kaggle_wan21_t4_video_smoke.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+
+      - name: Submit Wan2.1 smoke notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          kaggle kernels push -p /tmp/kaggle-wan21-t4-smoke
+
+      - name: Wait for Kaggle, export video and reports
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-smoke"
+          mkdir -p kaggle-wan21-t4-output
+          complete=false
+          for attempt in $(seq 1 270); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+              complete=true
+              break
+            fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              kaggle kernels output "$kernel" -p kaggle-wan21-t4-output || true
+              exit 1
+            fi
+            sleep 20
+          done
+          if [ "$complete" != true ]; then
+            echo "::error::Wan2.1 GPU smoke test did not finish within the 90-minute polling window."
+            kaggle kernels output "$kernel" -p kaggle-wan21-t4-output || true
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p kaggle-wan21-t4-output
+          test -f kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json
+          test -f kaggle-wan21-t4-output/wan21_t4_smoke.mp4
+
+      - name: Upload Wan2.1 video smoke outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-wan21-t4-video-smoke
+          path: kaggle-wan21-t4-output/
+          if-no-files-found: ignore
+          retention-days: 7
