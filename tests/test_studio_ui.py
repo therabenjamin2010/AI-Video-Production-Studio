@@ -400,3 +400,42 @@ class StudioUiServiceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StudioUiHttpSecurityTests(unittest.TestCase):
+    def test_remote_api_requires_bearer_token_but_serves_login_page(self):
+        import threading
+        import urllib.error
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        from studio_ui.server import make_handler
+
+        token = "test-token-that-must-not-appear-in-url"
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Path.cwd(), token))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with urllib.request.urlopen(base + "/", timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertIn("Studio access token", response.read().decode("utf-8"))
+
+            with self.assertRaises(urllib.error.HTTPError) as denied:
+                urllib.request.urlopen(base + "/api/health", timeout=3)
+            self.assertEqual(denied.exception.code, 401)
+
+            request = urllib.request.Request(base + "/api/health",
+                headers={"Authorization": "Bearer " + token})
+            with urllib.request.urlopen(request, timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertTrue(json.loads(response.read())["ok"])
+
+            request = urllib.request.Request(base + "/api/health?token=" + token)
+            with self.assertRaises(urllib.error.HTTPError) as query_denied:
+                urllib.request.urlopen(request, timeout=3)
+            self.assertEqual(query_denied.exception.code, 401)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
