@@ -44,5 +44,32 @@ class GeneratedAssetWorkspaceTests(unittest.TestCase):
             self.assertEqual(asset["path"], "build/generated_images/mara.png")
 
 
+    def test_browser_generation_job_output_appears_in_asset_workspace(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            image = root / "build" / "generated_images" / "job-01.png"
+            image.parent.mkdir(parents=True)
+            image.write_bytes(b"test-image")
+            job_dir = root / "build" / "generation-jobs"
+            job_dir.mkdir(parents=True)
+            job = {
+                "job_id": "job-01",
+                "engine": "image",
+                "shot_id": "scene-01-shot-02",
+                "status": "succeeded",
+                "result": {"local_output": {"path": "build/generated_images/job-01.png"}}
+            }
+            (job_dir / "job-01.json").write_text(json.dumps(job), encoding="utf-8")
+
+            workspace = build_workspace(root)
+
+            self.assertEqual(workspace["asset_count"], 1)
+            asset = workspace["assets"][0]
+            self.assertEqual(asset["asset_id"], "job-01")
+            self.assertEqual(asset["kind"], "keyframe")
+            self.assertEqual(asset["label"], "scene-01-shot-02")
+            self.assertEqual(asset["path"], "build/generated_images/job-01.png")
+
+
 if __name__ == "__main__":
     unittest.main()
