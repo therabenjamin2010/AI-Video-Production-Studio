@@ -90,7 +90,30 @@ jobs:
             fi
             if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
               echo "::warning::Kaggle reported a failed notebook. Attempting to download its output and traceback."
-              kaggle kernels output "$kernel" -p kaggle-moss-output --force || echo "::warning::Kaggle output download was unavailable."
+              kaggle kernels output "$kernel" -p kaggle-moss-output --file-pattern '^moss_setup_report\\.txt --force || echo "::warning::Kaggle output download was unavailable."
+              find kaggle-moss-output -maxdepth 2 -type f -printf '%p (%s bytes)\n' || true
+              echo "::error::Kaggle MOSS setup notebook failed; inspect the kaggle-moss-setup-output artifact."
+              exit 1
+            fi
+            echo "Kaggle setup is queued or running (check $attempt/100)."
+            sleep 30
+          done
+          if [ "$completed" != true ]; then
+            echo "::error::Kaggle setup did not complete within the polling window."
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p kaggle-moss-output
+          find kaggle-moss-output -maxdepth 2 -type f -printf '%p (%s bytes)\n' || true
+
+      - name: Upload setup output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-moss-setup-output
+          path: kaggle-moss-output/
+          if-no-files-found: ignore
+          retention-days: 7
+ --force || echo "::warning::Kaggle output download was unavailable."
               find kaggle-moss-output -maxdepth 2 -type f -printf '%p (%s bytes)\n' || true
               echo "::error::Kaggle MOSS setup notebook failed; inspect the kaggle-moss-setup-output artifact."
               exit 1
