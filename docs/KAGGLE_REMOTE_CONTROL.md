@@ -26,6 +26,16 @@ The connection check installs the Kaggle CLI on a GitHub-hosted runner, authenti
 
 The existing image-pilot workflow can submit `notebooks/kaggle_image_generation_pilot.ipynb` to Kaggle. This starts a Kaggle run and consumes Kaggle GPU quota; do not select it just to test credentials.
 
+## Run the MOSS setup remotely
+
+The **Kaggle MOSS setup** workflow submits `notebooks/kaggle_moss_setup.ipynb` to a private Kaggle GPU notebook. It clones the repository, checks CUDA, and runs `scripts/setup_moss.sh` using an isolated Python 3.12 `uv` environment. The setup script reuses a working environment and does not download the 10 GB MOSS model weights or generate audio.
+
+1. Open the repository's **Actions** tab.
+2. Select **Kaggle MOSS setup**.
+3. Select **Run workflow**.
+
+The workflow waits for Kaggle to finish and stores `moss_setup_report.txt` in the `kaggle-moss-setup-output` artifact when successful. The Kaggle runtime remains temporary; the workflow automates setup but does not make model files or virtual environments persistent across Kaggle session resets.
+
 ## Outputs and limitations
 
 - GitHub Actions stores downloaded notebook output as an artifact named `kaggle-image-pilot-output` for seven days.
