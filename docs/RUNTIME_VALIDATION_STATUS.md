@@ -6,10 +6,11 @@ This page separates repository/CI validation from real model inference. A passin
 
 ## Verified
 
-- GitHub Actions Python test workflow completed successfully on commit `e6f8e8556047bbccb917989a33836a4cebb0580d` (run [48889877251](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48889877251)). Browser JavaScript syntax and audio launcher shell syntax passed; the unit-test suite ran **572 tests successfully (3 skipped)**. This run includes the Piper notebook newline fix.
+- GitHub Actions Python test workflow completed successfully on commit `4d7903e8c933f9c592c875032d3842684dd728b7` (run [48890764791](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48890764791)). Browser JavaScript syntax and audio launcher shell syntax passed; all **23 JSON Schema documents** passed Draft 2020-12 checks, the sample project validated, and the unit-test suite ran **578 tests successfully (3 skipped)**.
 - ComfyUI dependency resolver dry-run completed successfully. It downloaded resolver wheels for measurement only; it did not install the packages or download model weights.
 - Kaggle disk-capacity estimate passed for the planned Wan2.1 T2V 1.3B smoke-test set, with a reserved scratch/output allowance. This is a capacity estimate, not proof that model loading or inference succeeds.
-- The Piper setup script was changed to create its isolated environment without `ensurepip`, then bootstrap it using the host pip's `--python` option. The code change is committed, but the revised Kaggle execution has not yet been confirmed.
+- The Piper setup script was changed to create its isolated environment without `ensurepip`, then bootstrap it using the host pip's `--python` option. Runtime audio synthesis remains pending output retrieval.
+- Schema validation is now available through `schema_validation.py` and `scripts/validate_record.py`; CI checks every `schemas/*.schema.json` contract. Four previously malformed schema files were repaired and the full 23-schema check passed.
 
 ## Awaiting runtime evidence
 
