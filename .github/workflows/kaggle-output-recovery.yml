@@ -54,6 +54,48 @@ jobs:
           fi
           find recovered/wan -type f -printf '%p (%s bytes)\n'
           test -n "$(find recovered/wan -type f -print -quit)"
+      - name: Verify recovered Wan bundle, report and MP4 integrity
+        if: success()
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path
+
+          root = Path("recovered/wan")
+          bundle = root / "studio_wan21_t4_smoke_bundle.zip"
+          if not bundle.is_file() or bundle.stat().st_size < 1000:
+              raise SystemExit("The expected Wan evidence ZIP is missing or too small.")
+          verified = root / "verified"
+          verified.mkdir(exist_ok=True)
+          with zipfile.ZipFile(bundle) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              names = set(archive.namelist())
+              required = {"studio_wan21_t4_smoke_report.json", "wan21_t4_smoke.mp4", "SHA256SUMS.txt"}
+              if not required.issubset(names):
+                  raise SystemExit(f"Evidence bundle missing: {sorted(required - names)}")
+              for name in required:
+                  target = verified / name
+                  target.write_bytes(archive.read(name))
+          report = json.loads((verified / "studio_wan21_t4_smoke_report.json").read_text())
+          if report.get("video_generation_status") != "passed":
+              raise SystemExit(f"Wan inference was not reported as passed: {report.get('video_generation_status')!r}")
+          sums = {}
+          for line in (verified / "SHA256SUMS.txt").read_text().splitlines():
+              digest, name = line.split("  ", 1)
+              sums[name] = digest
+          for name in ("studio_wan21_t4_smoke_report.json", "wan21_t4_smoke.mp4"):
+              actual = hashlib.sha256((verified / name).read_bytes()).hexdigest()
+              if sums.get(name) != actual:
+                  raise SystemExit(f"SHA-256 mismatch: {name}")
+          video = verified / "wan21_t4_smoke.mp4"
+          if video.stat().st_size < 1000:
+              raise SystemExit("Recovered MP4 is unexpectedly small.")
+          print("Wan report confirms successful inference; ZIP and SHA-256 checks passed.")
+          print(f"Recovered MP4: {video.stat().st_size} bytes")
+          PY
       - uses: actions/upload-artifact@v4
         if: success()
         with:
