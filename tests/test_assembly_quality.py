@@ -79,6 +79,23 @@ class AssemblyQualityTests(unittest.TestCase):
         self.assertEqual(issue["expected_seconds"], 10)
         self.assertEqual(issue["actual_seconds"], 8.0)
 
+    @patch("quality.assembly_quality.inspect_video", return_value={"status": "inspected",
+        "width": 1920, "height": 1080, "frame_rate": "24/1", "duration_seconds": 10,
+        "audio_stream_present": True, "audio_stream": {"duration_seconds": 9.0}, "issues": []})
+    def test_embedded_audio_duration_mismatch_requires_review(self, video):
+        observations = {"observation_source": "human_review", "shots": [
+            {"shot_id": "s1", "sequence": 1,
+             "expected_entities": [{"entity_id": "hero", "wardrobe": "blue"}],
+             "observed_entities": [{"entity_id": "hero", "wardrobe": "blue"}]}]}
+        path = self.root / "observations.json"
+        path.write_text(json.dumps(observations))
+        report = audit_assembled_film(self.root, "demo", self.plan, self.film,
+            continuity_observations_file="observations.json")
+        self.assertEqual(report["status"], "review_required")
+        issue = next(x for x in report["issues"] if x["code"] == "embedded_audio_duration_mismatch")
+        self.assertEqual(issue["expected_seconds"], 10)
+        self.assertEqual(issue["actual_seconds"], 9.0)
+
     def test_rejects_output_outside_project_root(self):
         with tempfile.TemporaryDirectory() as outside:
             path = Path(outside) / "film.mp4"
