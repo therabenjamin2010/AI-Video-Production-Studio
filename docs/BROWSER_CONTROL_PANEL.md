@@ -12,22 +12,20 @@ python -m studio_ui.server
 
 Open `http://127.0.0.1:8765` in a browser. The dashboard uses only the Python standard library; the existing production engines and their optional local dependencies are installed separately.
 
-## Launch from GitHub Codespaces
+## Launch from GitHub Codespaces (Android-friendly)
 
-The repository includes a private-port Codespaces configuration for browser use from another device:
+Use this when you want to open the Studio dashboard in your phone browser without installing Python or copying source code onto the phone.
 
-1. Open the repository on GitHub and create a Codespace from the `main` branch.
-2. Wait for the development container to finish building. The dashboard starts automatically and forwards port `8765` privately.
-3. In the Codespaces terminal, run:
+1. Open the [Studio repository](https://github.com/therabenjamin2010/AI-Video-Production-Studio) while signed in to GitHub.
+2. Open the green **Code** menu, choose **Codespaces**, then **Create codespace on main**. You can also open the [Codespaces creation page](https://github.com/codespaces/new?repo=1485286265&ref=main).
+3. Wait for the container to build. The dashboard auto-starts and the launcher now waits for its health endpoint before reporting it ready.
+4. Open the **Ports** tab in the Codespaces panel. Find port `8765`, labelled **AI Video Production Studio**, and open its forwarded address. The port is configured as **Private**; keep it that way.
+5. If the dashboard asks for a token, return to the Codespaces terminal and run `grep -i token /tmp/ai-video-studio-ui.log`. Copy the token value and paste it into the dashboard's **Studio access token** field.
+6. Tap **Refresh project status**. You can now create a project, load the sample project or run the offline demo.
 
-   ```bash
-   cat /tmp/ai-video-studio-ui.log
-   ```
+If the dashboard does not appear, run `bash .devcontainer/start-studio.sh` in the terminal, then refresh the forwarded port. To inspect startup errors, run `tail -n 60 /tmp/ai-video-studio-ui.log`.
 
-4. Copy the generated access token from the terminal log.
-5. Open the forwarded **AI Video Production Studio** port from the Ports panel and paste the token into the dashboard's Connection section.
-
-The Codespaces port is configured as private. Do not change it to public or share the token. Codespaces compute and usage are subject to GitHub account limits and billing settings.
+**Important limits:** check your GitHub Codespaces allowance and billing settings before creating a Codespace; stop or delete it when finished. Codespaces is suitable for the dashboard and offline planning demo, not the Studio's real video inference. The current Wan/ComfyUI generation path needs the dashboard, ComfyUI, model files and FFmpeg on the same GPU machine. A Codespace does not provide that GPU setup automatically.
 
 ## Create a project
 
