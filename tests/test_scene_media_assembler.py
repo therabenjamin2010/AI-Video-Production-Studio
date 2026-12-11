@@ -68,6 +68,20 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
         self.assertEqual(result["plan"]["segments"][0]["media_file"], "build/generated_video/clip.mp4")
 
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_uses_localized_video_manifest_when_job_has_no_local_output(self, probe):
+        localized = self.root / "build/video_assets/clip.mp4"
+        localized.parent.mkdir(parents=True)
+        localized.write_bytes(b"localized video")
+        record = json.loads((self.jobdir / "video-job.json").read_text())
+        record["result"] = {}
+        (self.jobdir / "video-job.json").write_text(json.dumps(record))
+        (self.root / "video_manifest_local.json").write_text(json.dumps({"project_id": "assembly-film",
+            "results": [{"job_id": "video-job", "status": "succeeded",
+                        "output_uri": "build/video_assets/clip.mp4", "downloaded_locally": True}]}))
+        result = build_scene_assembly_plan(self.root, {"project_id": "assembly-film"})
+        self.assertEqual(result["status"], "ready_for_review")
+        self.assertEqual(result["plan"]["segments"][0]["media_file"], "build/video_assets/clip.mp4")
     @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 0, "width": 512, "height": 512, "fps": None, "has_audio": False})
     def test_uses_completed_image_as_still_placeholder(self, probe):
         image = self.root / "build/generated_images/keyframe.png"
