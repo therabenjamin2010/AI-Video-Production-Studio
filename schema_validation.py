@@ -13,13 +13,10 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parent
 SCHEMA_DIR = ROOT / "schemas"
+# Discover every versioned schema so new contracts are automatically covered by CI.
 SCHEMA_FILES = {
-    "project": "project.schema.json",
-    "script": "script.schema.json",
-    "scene": "scene.schema.json",
-    "shot": "shot.schema.json",
-    "asset": "asset.schema.json",
-    "generation-job": "generation-job.schema.json",
+    path.name.removesuffix(".schema.json"): path.name
+    for path in sorted(SCHEMA_DIR.glob("*.schema.json"))
 }
 
 
