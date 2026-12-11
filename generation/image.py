@@ -55,6 +55,7 @@ class ImageGenerationResult:
     backend: str
     status: str
     output_uri: str | None = None
+    output_path: str | None = None
     model_name: str | None = None
     message: str = ""
 
