@@ -88,10 +88,11 @@ def main() -> None:
                         help="Optional directory where real ComfyUI images are downloaded")
     args = parser.parse_args()
     plan = json.loads(args.reference_plan.read_text(encoding="utf-8"))
+    image_output_dir = args.image_output_dir or Path("build/generated_images")
     adapter: ImageGenerationAdapter = MockImageAdapter() if args.backend == "mock" else ComfyUIImageAdapter(
         server=args.server, checkpoint=args.checkpoint, steps=args.steps, cfg=args.cfg,
         timeout=args.timeout, poll_interval=args.poll_interval,
-        output_dir=args.image_output_dir)
+        output_dir=image_output_dir)
     manifest = run_image_generation(plan, adapter, args.width, args.height)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
