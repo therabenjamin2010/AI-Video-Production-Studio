@@ -30,6 +30,23 @@ Before spending on hosted compute, read the [No-Cost GPU Pilot Plan](docs/NO_COS
 
 The supported remote-compute layout runs the Studio dashboard, ComfyUI, model files and FFmpeg together on the GPU computer; Android connects to the dashboard over a private authenticated network. A Codespace is not currently a remote-ComfyUI bridge. Read the [Remote GPU Deployment Guide](docs/REMOTE_GPU_DEPLOYMENT.md) before provisioning compute; it includes security guidance and a no-spend-first checklist.
 
+## Zero-cost offline demonstration
+
+You can exercise the integrated planner and dashboard without a GPU, model downloads, paid APIs or Kaggle:
+
+1. Start the dashboard with `python -m studio_ui.server`.
+2. Open `http://127.0.0.1:8765` (or your private forwarded dashboard URL).
+3. Open the project section and tap **Run offline demo**.
+4. Review the storyboard cards, stage results and audio cue placeholders. The report is saved at `build/offline-demo/offline_demo_report.md`.
+
+The same demonstration can be run from a terminal:
+
+```bash
+python -m production.demo --output-dir build/offline-demo
+```
+
+This is a simulation of the planning/orchestration path. It creates labelled storyboard placeholders and an audio cue plan; it does **not** generate real AI images, video, speech, music or sound effects. It is useful for checking the workflow and mobile dashboard before any GPU is available.
+
 ## Browser control panel
 
 A mobile-friendly browser dashboard is available for project creation, visual-style selection, workflow readiness, human approval gates and stage execution.
