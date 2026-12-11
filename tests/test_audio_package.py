@@ -95,7 +95,8 @@ class AudioPackageTests(unittest.TestCase):
         plan = json.loads(plan_path.read_text())
         plan["events"] = [{
             "event_id": "test-wind", "kind": "ambience", "status": "unmatched",
-            "description": "soft wind outside the room", "duration_seconds": 4
+            "description": "soft wind outside the room", "start_seconds": 0,
+            "duration_seconds": 4, "end_seconds": 4
         }]
         plan_path.write_text(json.dumps(plan))
         result = generate_audio_package(self.root, "audio-film",
