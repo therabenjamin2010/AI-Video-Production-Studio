@@ -11,6 +11,20 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+def _optional_float(value: Any) -> float | None:
+    try:
+        return float(value) if value not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _optional_int(value: Any) -> int | None:
+    try:
+        return int(value) if value not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
 def inspect_video(path: str | Path, ffprobe: str = "ffprobe", timeout: float = 30.0,
                   min_width: int = 640, min_height: int = 360,
                   min_duration: float = 0.5) -> dict[str, Any]:
@@ -64,9 +78,9 @@ def inspect_video(path: str | Path, ffprobe: str = "ffprobe", timeout: float = 3
             "frame_rate": frame_rate, "video_codec": video.get("codec_name") if video else None,
             "audio_stream_present": audio is not None,
             "audio_stream": ({"codec": audio.get("codec_name"),
-                "duration_seconds": (float(audio["duration"]) if audio.get("duration") not in (None, "") else None),
-                "sample_rate": int(audio["sample_rate"]) if audio.get("sample_rate") else None,
-                "channels": int(audio["channels"]) if audio.get("channels") else None} if audio else None),
+                "duration_seconds": _optional_float(audio.get("duration")),
+                "sample_rate": _optional_int(audio.get("sample_rate")),
+                "channels": _optional_int(audio.get("channels"))} if audio else None),
             "format": fmt.get("format_name"), "issues": issues}
 
 def build_video_qc_report(manifest: dict[str, Any], ffprobe: str = "ffprobe",
