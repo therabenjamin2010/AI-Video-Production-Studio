@@ -225,31 +225,39 @@ class ComfyUIWorkflowVideoAdapter:
                 raise VideoGenerationError(
                     f"ComfyUI generation failed for {prompt_id}: {status}"
                 )
+            # Intermediate outputs can appear before the queue item completes.
+            # Only accept final media after ComfyUI reports explicit success.
+            status_is_final_success = (
+                not isinstance(status, dict)
+                or not status
+                or (status.get("status_str") == "success" and status.get("completed") is True)
+            )
             if self.progress_callback:
                 status = record.get("status", {})
                 self.progress_callback({"stage": "processing", "prompt_id": str(prompt_id),
                     "comfyui_status": status.get("status_str", "running"),
                     "message": "ComfyUI is processing the video job."})
-            for node_id, node_output in record.get("outputs", {}).items():
-                # ComfyUI's native SaveVideo node emits PreviewVideo metadata under
-                # the history "images" key (with animated=true), not "videos".
-                # Only accept video file extensions from that key so still images
-                # can never be mistaken for completed video output.
-                for media_kind in ("videos", "gifs", "images"):
-                    for media in node_output.get(media_kind, []):
-                        filename = media.get("filename")
-                        if not filename:
-                            continue
-                        if not _is_video_output(media_kind, filename):
-                            continue
-                        query = urllib.parse.urlencode({
-                            "filename": filename, "subfolder": media.get("subfolder", ""),
-                            "type": media.get("type", "output"),
-                        })
-                        return VideoGenerationResult(
-                            job_id=request.job_id, backend=self.name, status="succeeded",
-                            output_uri=f"{self.server}/view?{query}", model_name=self.model_name,
-                            message=f"ComfyUI completed prompt {prompt_id}; media returned by output node {node_id}.",
-                        )
-            time.sleep(self.poll_interval)
+            if status_is_final_success:
+                for node_id, node_output in record.get("outputs", {}).items():
+                    # ComfyUI's native SaveVideo node emits PreviewVideo metadata under
+                    # the history "images" key (with animated=true), not "videos".
+                    # Only accept video file extensions from that key so still images
+                    # can never be mistaken for completed video output.
+                    for media_kind in ("videos", "gifs", "images"):
+                        for media in node_output.get(media_kind, []):
+                            filename = media.get("filename")
+                            if not filename:
+                                continue
+                            if not _is_video_output(media_kind, filename):
+                                continue
+                            query = urllib.parse.urlencode({
+                                "filename": filename, "subfolder": media.get("subfolder", ""),
+                                "type": media.get("type", "output"),
+                            })
+                            return VideoGenerationResult(
+                                job_id=request.job_id, backend=self.name, status="succeeded",
+                                output_uri=f"{self.server}/view?{query}", model_name=self.model_name,
+                                message=f"ComfyUI completed prompt {prompt_id}; media returned by output node {node_id}.",
+                            )
+                time.sleep(self.poll_interval)
         raise VideoGenerationError(f"Timed out waiting for ComfyUI prompt {prompt_id}")
