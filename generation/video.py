@@ -102,6 +102,21 @@ def _set_path(document: dict[str, Any], dotted_path: str, value: Any) -> None:
     current[last] = value
 
 
+def _constrain_frame_count(frame_count: int, constraint: dict[str, Any] | None) -> int:
+    """Round up to a model's required temporal frame pattern when declared."""
+    if constraint is None:
+        return frame_count
+    if not isinstance(constraint, dict):
+        raise ValueError("frame_count_constraint must be an object")
+    multiple = constraint.get("multiple")
+    offset = constraint.get("offset", 0)
+    if (not isinstance(multiple, int) or multiple < 1
+            or not isinstance(offset, int) or offset < 0 or offset >= multiple):
+        raise ValueError("frame_count_constraint requires valid positive multiple and offset")
+    remainder = (frame_count - offset) % multiple
+    return frame_count if remainder == 0 else frame_count + (multiple - remainder)
+
+
 def build_bound_workflow(template: dict[str, Any], request: VideoGenerationRequest) -> dict[str, Any]:
     """Copy an API workflow and set values using explicit dotted-path bindings."""
     request.validate()
