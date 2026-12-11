@@ -107,6 +107,21 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
                         jobs.setdefault(record["shot_id"], {})[record.get("engine")] = record
             except (OSError, json.JSONDecodeError):
                 continue
+    # Merge localized manifest paths with job records for final-film assembly.
+    localized_video_by_job = {}
+    local_manifest_path = root / "video_manifest_local.json"
+    if local_manifest_path.is_file():
+        try:
+            local_manifest = json.loads(local_manifest_path.read_text(encoding="utf-8"))
+            for item in local_manifest.get("results", []):
+                if not isinstance(item, dict) or not item.get("job_id"):
+                    continue
+                uri = item.get("output_uri")
+                if item.get("downloaded_locally") and isinstance(uri, str) and not uri.startswith(("http://", "https://")):
+                    localized_video_by_job[item["job_id"]] = uri
+        except (OSError, json.JSONDecodeError):
+            localized_video_by_job = {}
+
     shots = sorted(package.get("shots", []), key=lambda s: (
         next((i for i, sc in enumerate(package.get("scenes", [])) if sc.get("scene_id") == s.get("scene_id")), 999999),
         s.get("order", 0)))
@@ -142,6 +157,8 @@ def build_scene_assembly_plan(root: str | Path, payload: dict[str, Any],
                 local = (video.get("result") or {}).get("local_output")
                 if isinstance(local, dict):
                     local = local.get("path")
+                if not local:
+                    local = localized_video_by_job.get(job_id)
                 if local:
                     chosen = ("video", local)
         if chosen is None and mode == "video_with_stills":
