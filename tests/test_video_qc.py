@@ -18,6 +18,19 @@ class VideoQualityTests(unittest.TestCase):
 
     @patch("quality.video_qc.shutil.which", return_value="/usr/bin/ffprobe")
     @patch("quality.video_qc.subprocess.run")
+    def test_embedded_audio_metadata_is_reported(self, run, which):
+        run.return_value.returncode = 0
+        run.return_value.stdout = json.dumps({"format":{"duration":"10"},
+            "streams":[{"codec_type":"video","codec_name":"h264","width":1920,"height":1080,"avg_frame_rate":"24/1"},
+                       {"codec_type":"audio","codec_name":"aac","duration":"9.5","sample_rate":"48000","channels":2}]})
+        report = inspect_video("film.mp4")
+        self.assertEqual(report["audio_stream"]["codec"], "aac")
+        self.assertEqual(report["audio_stream"]["duration_seconds"], 9.5)
+        self.assertEqual(report["audio_stream"]["sample_rate"], 48000)
+        self.assertEqual(report["audio_stream"]["channels"], 2)
+
+    @patch("quality.video_qc.shutil.which", return_value="/usr/bin/ffprobe")
+    @patch("quality.video_qc.subprocess.run")
     def test_missing_video_stream_fails(self, run, which):
         run.return_value.returncode = 0
         run.return_value.stdout = json.dumps({"format":{"duration":"5"},"streams":[]})
