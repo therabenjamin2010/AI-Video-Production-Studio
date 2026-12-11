@@ -180,9 +180,9 @@ def run_delivery_controller(config_file: str | Path = "examples/delivery-control
             raise ValueError("project.required_roles must be a list")
         selected_roles = set(required_roles) | {"film_master", "provenance_record", "qc_report"}
         if profiles:
-            selected_roles.update({"landscape_export": "landscape_1080p",
-                                   "vertical_export": "vertical_1080p",
-                                   "square_export": "square_1080p"}[profile]
+            selected_roles.update({"landscape_1080p": "landscape_export",
+                                   "vertical_1080p": "vertical_export",
+                                   "square_1080p": "square_export"}[profile]
                                   for profile in profiles)
         if timeline_value:
             selected_roles.add("final_audio_mix")
