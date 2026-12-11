@@ -1,0 +1,59 @@
+name: ACE-Step API startup smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/acestep-api-smoke.yml'
+      - 'scripts/smoke_acestep_api.sh'
+      - 'scripts/setup_acestep.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  api-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install --upgrade uv
+
+      - name: Clone ACE-Step source
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ACE-Music/ACE-Step-1.5.git .external/ACE-Step-1.5
+          test -f .external/ACE-Step-1.5/pyproject.toml
+
+      - name: Install ACE-Step runtime dependencies
+        run: |
+          set -euo pipefail
+          cd .external/ACE-Step-1.5
+          uv sync --python 3.12 --no-dev
+          uv run acestep-api --help >/dev/null
+
+      - name: Start API and verify health plus route schema
+        run: |
+          set -euo pipefail
+          bash scripts/smoke_acestep_api.sh
+
+      - name: Upload API smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acestep-api-startup-smoke
+          path: |
+            acestep-api-smoke-report.txt
+            acestep-api-smoke.log
+            acestep-health-response.json
+            acestep-openapi.json
+          if-no-files-found: warn
+          retention-days: 7
