@@ -6,14 +6,14 @@ This page separates repository/CI validation from real model inference. A passin
 
 ## Verified
 
-- GitHub Actions Python test workflow completed successfully on commit `80d767cd489cbf17cabdbb03d2d98b2f8762ca15` (run [48888582930](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48888582930)). Browser JavaScript syntax and audio launcher shell syntax passed; the unit-test suite ran **572 tests successfully (3 skipped)**.
+- GitHub Actions Python test workflow completed successfully on commit `e6f8e8556047bbccb917989a33836a4cebb0580d` (run [48889877251](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48889877251)). Browser JavaScript syntax and audio launcher shell syntax passed; the unit-test suite ran **572 tests successfully (3 skipped)**. This run includes the Piper notebook newline fix.
 - ComfyUI dependency resolver dry-run completed successfully. It downloaded resolver wheels for measurement only; it did not install the packages or download model weights.
 - Kaggle disk-capacity estimate passed for the planned Wan2.1 T2V 1.3B smoke-test set, with a reserved scratch/output allowance. This is a capacity estimate, not proof that model loading or inference succeeds.
 - The Piper setup script was changed to create its isolated environment without `ensurepip`, then bootstrap it using the host pip's `--python` option. The code change is committed, but the revised Kaggle execution has not yet been confirmed.
 
 ## Awaiting runtime evidence
 
-- **Piper voice smoke test:** Kaggle submission succeeded in GitHub Actions run [48888582860](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48888582860). Its retrieval step is still running. No WAV output has yet been inspected, so real speech synthesis is not marked passed.
+- **Piper voice smoke test:** the first revised Kaggle submission is still awaiting filtered output retrieval in [run 48888582860](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48888582860). A second submission with corrected report/log newline handling was submitted in [run 48889877292](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48889877292); its Kaggle submission succeeded and its retrieval step is still running. No WAV output has yet been inspected, so real speech synthesis is not marked passed.
 - **Wan2.1 T4 video smoke test:** the Kaggle execution was submitted and a separate filtered-output export is pending in [run 48887441953](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48887441953). The export is configured to retrieve only the MP4, JSON report and logs—not the model weights. The MP4 has not yet been inspected, so real video generation is not marked passed.
 
 ## Safe acceptance criteria
