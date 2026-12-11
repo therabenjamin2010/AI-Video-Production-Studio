@@ -1,5 +1,7 @@
 import unittest
-from unittest.mock import Mock
+import tempfile
+from pathlib import Path
+from unittest.mock import Mock, patch
 from generation.comfyui import ComfyUIImageAdapter, ComfyUIError, build_comfyui_workflow
 from generation.image import ImageGenerationRequest
 
@@ -53,6 +55,38 @@ class ComfyUITests(unittest.TestCase):
         self.assertIn("/view?", result.output_uri)
         self.assertIn("mara.png", result.output_uri)
         self.assertEqual(adapter._request.call_count, 2)
+
+
+    def test_downloads_generated_image_when_output_dir_is_configured(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b"fake-png-data"
+
+        with tempfile.TemporaryDirectory() as folder:
+            adapter = ComfyUIImageAdapter(checkpoint="test-model.safetensors", timeout=2,
+                poll_interval=0.01, output_dir=folder)
+            adapter._request = Mock(side_effect=[{"prompt_id": "prompt-abc"},
+                {"prompt-abc": {"outputs": {"7": {"images": [{"filename": "mara.png",
+                    "subfolder": "ai_video_studio", "type": "output"}]}}}}])
+            with patch("generation.comfyui.urllib.request.urlopen", return_value=Response()) as download:
+                result = adapter.generate(self.request)
+            expected = Path(folder) / "ref-character-mara.png"
+            self.assertEqual(Path(result.output_path), expected.resolve())
+            self.assertEqual(expected.read_bytes(), b"fake-png-data")
+            download.assert_called_once()
+
+    def test_download_failure_is_reported_as_comfyui_error(self):
+        import urllib.error
+        with tempfile.TemporaryDirectory() as folder:
+            adapter = ComfyUIImageAdapter(checkpoint="test-model.safetensors",
+                timeout=2, poll_interval=0.01, output_dir=folder)
+            adapter._request = Mock(side_effect=[{"prompt_id": "prompt-abc"},
+                {"prompt-abc": {"outputs": {"7": {"images": [{"filename": "mara.png"}]}}}}])
+            with patch("generation.comfyui.urllib.request.urlopen",
+                       side_effect=urllib.error.URLError("offline")):
+                with self.assertRaisesRegex(ComfyUIError, "Image download failed"):
+                    adapter.generate(self.request)
 
     def test_rejects_submission_without_prompt_id(self):
         adapter = ComfyUIImageAdapter(checkpoint="test-model.safetensors")
