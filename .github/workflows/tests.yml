@@ -28,6 +28,47 @@ jobs:
           Path("/tmp/studio-ui.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/studio-ui.js
+      - name: Smoke-test browser dashboard API
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+
+          process = subprocess.Popen(
+              [sys.executable, "-m", "studio_ui.server", "--host", "127.0.0.1", "--port", "8765"],
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL,
+          )
+          try:
+              for attempt in range(30):
+                  try:
+                      with urllib.request.urlopen("http://127.0.0.1:8765/api/health", timeout=2) as response:
+                          health = json.load(response)
+                      break
+                  except (urllib.error.URLError, TimeoutError):
+                      if process.poll() is not None:
+                          raise SystemExit("Studio dashboard exited before becoming ready.")
+                      time.sleep(1)
+              else:
+                  raise SystemExit("Studio dashboard did not become ready within 30 seconds.")
+              assert health.get("ok") is True
+              assert health.get("service") == "AI Video Production Studio"
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/sample-project", timeout=5) as response:
+                  sample = json.load(response)
+              assert isinstance(sample.get("config"), dict)
+              assert sample.get("screenplay_text", "").strip()
+              print("Dashboard health and sample-project API checks passed.")
+          finally:
+              process.terminate()
+              try:
+                  process.wait(timeout=5)
+              except subprocess.TimeoutExpired:
+                  process.kill()
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh
