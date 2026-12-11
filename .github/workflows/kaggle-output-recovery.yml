@@ -36,11 +36,11 @@ jobs:
           mkdir -p recovered/wan
           status="$(kaggle kernels status "$kernel" 2>&1)"
           echo "$status"
-          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
             echo "Wan kernel is not complete; this run will make no output request."
             exit 0
           fi
-          pattern='^(studio_wan21_t4_smoke_bundle\\.zip|studio_wan21_t4_smoke_report\\.json|wan21_t4_smoke\\.mp4|wan21_t4_smoke\\.log)$'
+          pattern='^(studio_wan21_t4_smoke_bundle\.zip|studio_wan21_t4_smoke_report\.json|wan21_t4_smoke\.mp4|wan21_t4_smoke\.log)$'
           if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/wan --file-pattern "$pattern" 2>&1)"; then
             echo "$output"
           else
@@ -52,7 +52,7 @@ jobs:
             fi
             exit "$code"
           fi
-          find recovered/wan -type f -printf '%p (%s bytes)\\n'
+          find recovered/wan -type f -printf '%p (%s bytes)\n'
           test -n "$(find recovered/wan -type f -print -quit)"
       - uses: actions/upload-artifact@v4
         if: success()
@@ -85,11 +85,11 @@ jobs:
           mkdir -p recovered/piper
           status="$(kaggle kernels status "$kernel" 2>&1)"
           echo "$status"
-          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
             echo "Piper kernel is not complete; this run will make no output request."
             exit 0
           fi
-          pattern='^(piper_smoke_report\\.json|piper_smoke\\.log|piper_smoke_audio/.*\\.wav)$'
+          pattern='^(piper_smoke_report\.json|piper_smoke\.log|piper_smoke_audio/.*\.wav)$'
           if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/piper --file-pattern "$pattern" 2>&1)"; then
             echo "$output"
           else
@@ -101,7 +101,7 @@ jobs:
             fi
             exit "$code"
           fi
-          find recovered/piper -type f -printf '%p (%s bytes)\\n'
+          find recovered/piper -type f -printf '%p (%s bytes)\n'
           test -s recovered/piper/piper_smoke_report.json
       - uses: actions/upload-artifact@v4
         if: success()
@@ -134,11 +134,11 @@ jobs:
           mkdir -p recovered/moss
           status="$(kaggle kernels status "$kernel" 2>&1)"
           echo "$status"
-          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
             echo "MOSS kernel is not complete; this run will make no output request."
             exit 0
           fi
-          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss --file-pattern '^moss_setup_report\\.txt$' 2>&1)"; then
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss --file-pattern '^moss_setup_report\.txt$' 2>&1)"; then
             echo "$output"
           else
             code=$?
@@ -150,7 +150,7 @@ jobs:
             exit "$code"
           fi
           test -s recovered/moss/moss_setup_report.txt
-          find recovered/moss -type f -printf '%p (%s bytes)\\n'
+          find recovered/moss -type f -printf '%p (%s bytes)\n'
       - uses: actions/upload-artifact@v4
         if: success()
         with:
