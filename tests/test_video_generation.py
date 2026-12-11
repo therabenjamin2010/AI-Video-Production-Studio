@@ -102,6 +102,27 @@ class VideoGenerationTests(unittest.TestCase):
         with self.assertRaisesRegex(VideoGenerationError, "Timed out"):
             adapter.generate(VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
 
+    def test_comfyui_adapter_waits_for_completion_before_accepting_video_output(self):
+        template = {"workflow": {"1": {"inputs": {"text": ""}}},
+                    "bindings": {"prompt": "1.inputs.text"}}
+        adapter = ComfyUIWorkflowVideoAdapter(template, timeout=2, poll_interval=0.001)
+        adapter._request = Mock(side_effect=[
+            {"prompt_id": "still-running"},
+            {"still-running": {
+                "status": {"status_str": "running", "completed": False},
+                "outputs": {"50": {"videos": [{"filename": "partial.mp4", "type": "output"}]}}
+            }},
+            {"still-running": {
+                "status": {"status_str": "success", "completed": True},
+                "outputs": {"50": {"videos": [{"filename": "final.mp4", "type": "output"}]}}
+            }},
+        ])
+        result = adapter.generate(VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
+        self.assertEqual(result.status, "succeeded")
+        self.assertIn("final.mp4", result.output_uri)
+        self.assertNotIn("partial.mp4", result.output_uri)
+        self.assertEqual(adapter._request.call_count, 3)
+
     def test_comfyui_adapter_rejects_partial_video_output_when_execution_failed(self):
         template = {"workflow": {"1": {"inputs": {"text": ""}}},
                     "bindings": {"prompt": "1.inputs.text"}}
