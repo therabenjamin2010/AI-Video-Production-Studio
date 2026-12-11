@@ -57,7 +57,7 @@ jobs:
           fi
           kaggle kernels push -p /tmp/kaggle-wan21-t4-smoke
 
-      - name: Wait for Kaggle, export video and reports
+      - name: Wait for Kaggle and export only small smoke outputs
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -67,6 +67,7 @@ jobs:
           kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-smoke"
           mkdir -p kaggle-wan21-t4-output
           complete=false
+          pattern='^(studio_wan21_t4_smoke_report\.json|wan21_t4_smoke\.mp4|wan21_t4_smoke\.log|comfyui_server\.log)$'
           for attempt in $(seq 1 270); do
             status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
             echo "$status"
@@ -75,72 +76,17 @@ jobs:
               break
             fi
             if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
-              kaggle kernels output "$kernel" -p kaggle-wan21-t4-output --file-pattern '^(studio_wan21_t4_smoke_report\.json|wan21_t4_smoke\.mp4|wan21_t4_smoke\.log|comfyui_server\.log)
+              kaggle kernels output "$kernel" -p kaggle-wan21-t4-output --file-pattern "$pattern" || true
               exit 1
             fi
             sleep 20
           done
           if [ "$complete" != true ]; then
             echo "::error::Wan2.1 GPU smoke test did not finish within the 90-minute polling window."
-            kaggle kernels output "$kernel" -p kaggle-wan21-t4-output || true
+            kaggle kernels output "$kernel" -p kaggle-wan21-t4-output --file-pattern "$pattern" || true
             exit 1
           fi
-          kaggle kernels output "$kernel" -p kaggle-wan21-t4-output --file-pattern '^(studio_wan21_t4_smoke_report\.json|wan21_t4_smoke\.mp4|wan21_t4_smoke\.log|comfyui_server\.log)          test -f kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json
-          test -f kaggle-wan21-t4-output/wan21_t4_smoke.mp4
-
-      - name: Upload Wan2.1 video smoke outputs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kaggle-wan21-t4-video-smoke
-          path: kaggle-wan21-t4-output/
-          if-no-files-found: ignore
-          retention-days: 7
- || true
-              exit 1
-            fi
-            sleep 20
-          done
-          if [ "$complete" != true ]; then
-            echo "::error::Wan2.1 GPU smoke test did not finish within the 90-minute polling window."
-            kaggle kernels output "$kernel" -p kaggle-wan21-t4-output || true
-            exit 1
-          fi
-          kaggle kernels output "$kernel" -p kaggle-wan21-t4-output
-          test -f kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json
-          test -f kaggle-wan21-t4-output/wan21_t4_smoke.mp4
-
-      - name: Upload Wan2.1 video smoke outputs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kaggle-wan21-t4-video-smoke
-          path: kaggle-wan21-t4-output/
-          if-no-files-found: ignore
-          retention-days: 7
-
-          test -f kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json
-          test -f kaggle-wan21-t4-output/wan21_t4_smoke.mp4
-
-      - name: Upload Wan2.1 video smoke outputs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kaggle-wan21-t4-video-smoke
-          path: kaggle-wan21-t4-output/
-          if-no-files-found: ignore
-          retention-days: 7
- || true
-              exit 1
-            fi
-            sleep 20
-          done
-          if [ "$complete" != true ]; then
-            echo "::error::Wan2.1 GPU smoke test did not finish within the 90-minute polling window."
-            kaggle kernels output "$kernel" -p kaggle-wan21-t4-output || true
-            exit 1
-          fi
-          kaggle kernels output "$kernel" -p kaggle-wan21-t4-output
+          kaggle kernels output "$kernel" -p kaggle-wan21-t4-output --file-pattern "$pattern"
           test -f kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json
           test -f kaggle-wan21-t4-output/wan21_t4_smoke.mp4
 
