@@ -28,4 +28,5 @@ jobs:
           set -euo pipefail
           kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-smoke"
           kaggle kernels status "$kernel"
-          kaggle kernels files "$kernel" --page-size 100
+          kaggle kernels logs "$kernel" || true
+          kaggle kernels files "$kernel" --page-size 100 || true
