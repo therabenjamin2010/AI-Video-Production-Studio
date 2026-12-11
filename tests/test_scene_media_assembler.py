@@ -196,5 +196,24 @@ class SceneMediaAssemblerTests(unittest.TestCase):
         self.assertFalse(result["plan"]["rendered"])
 
 
+    @patch("production.scene_media_assembler.audit_assembled_film", return_value={"status": "review_required", "report_file": "build/qc.json", "summary": {}, "issues": []})
+    @patch("production.scene_media_assembler._probe", return_value={"duration_seconds": 30, "width": 640, "height": 360, "fps": "24/1", "has_audio": False})
+    def test_final_audio_is_padded_or_trimmed_to_film_duration(self, probe, audit):
+        audio = self.root / "build/test-audio.wav"
+        audio.parent.mkdir(parents=True, exist_ok=True)
+        audio.write_bytes(b"audio")
+        build_scene_assembly_plan(self.root, {"project_id": "assembly-film", "audio_file": "build/test-audio.wav"})
+        approval = prepare_assembly_approval(self.root, "assembly-film", "Reviewer", "approval-sync")
+        output = self.root / "build/scene-to-shot/assembly-film/final_film.mp4"
+        def fake_ffmpeg(command, **kwargs):
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(b"mp4")
+            return Mock(returncode=0, stderr="")
+        with patch("production.scene_media_assembler.subprocess.run", side_effect=fake_ffmpeg) as run:
+            render_approved_assembly(self.root, "assembly-film", approval["approval_file"], "Reviewer")
+        command = " ".join(run.call_args.args[0])
+        self.assertIn("apad,atrim=duration=", command)
+        self.assertIn("asetpts=PTS-STARTPTS", command)
+
 if __name__ == "__main__":
     unittest.main()
