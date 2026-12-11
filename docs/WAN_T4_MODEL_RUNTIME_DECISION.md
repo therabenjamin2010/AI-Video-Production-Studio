@@ -95,3 +95,31 @@ Sources:
 - Pinned ComfyUI requirements: https://raw.githubusercontent.com/Comfy-Org/ComfyUI/35415aed11de69d5aee991790e29648e3dabfacd/requirements.txt
 - Pinned native Wan loader source: https://raw.githubusercontent.com/Comfy-Org/ComfyUI/35415aed11de69d5aee991790e29648e3dabfacd/nodes.py
 - Pinned video nodes: https://raw.githubusercontent.com/Comfy-Org/ComfyUI/35415aed11de69d5aee991790e29648e3dabfacd/comfy_extras/nodes_video.py
+
+## Dependency footprint gate (2026-12-11)
+
+The pinned ComfyUI `requirements.txt` was fetched and reviewed. It declares the following runtime packages (plus optional packages shown separately upstream):
+
+| Dependency group | Requirements | Kaggle GPU preflight evidence |
+|---|---|---|
+| Core CUDA runtime | `torch`, `torchvision`, `torchsde` | `torch 2.11.0+cu130` confirmed; torchvision and torchsde were not reported |
+| Model / numerical stack | `numpy`, `einops`, `transformers>=4.50.3`, `tokenizers`, `sentencepiece`, `safetensors>=0.4.2`, `scipy`, `Pillow>=10.1.0` | Transformers 5.20.2 and Safetensors 0.8.0 confirmed; remaining packages not reported |
+| Web / configuration | `aiohttp>=3.11.8`, `yarl>=1.18.0`, `pyyaml`, `requests`, `simpleeval>=1.0.0` | Not reported |
+| ComfyUI-specific | `comfyui-frontend-package==1.61.17`, `comfyui-workflow-templates==0.11.134`, `comfyui-embedded-docs==0.5.19`, `comfy-aimdo==0.6.2`, `comfy-kitchen==0.2.43` | Not reported |
+| Video / database / utilities | `av>=17.1.0`, `alembic`, `SQLAlchemy>=2.0.0`, `filelock`, `tqdm`, `psutil`, `blake3` | psutil 5.9.5 confirmed; remaining packages not reported |
+
+Optional upstream requirements include `kornia`, `spandrel`, `pydantic`, `pydantic-settings`, `PyOpenGL`, and `comfy-angle`. The native Wan graph does not declare a custom-node dependency, but ComfyUI's own core runtime dependencies still apply.
+
+**Important:** “not reported” means unknown, not absent. The earlier GPU preflight deliberately queried only a short package list. Therefore it cannot support a reliable missing-package count or install-size estimate.
+
+### Safe installation constraints
+
+1. Do not run an unrestricted `pip install -r requirements.txt` until the current CUDA Torch and matching TorchVision versions have been inventoried. The pinned requirements list includes unpinned `torch` and `torchvision`; we must preserve the known-working CUDA build rather than accidentally replacing it with a CPU or incompatible wheel.
+2. Before any install, inventory installed distributions and their metadata sizes, check the exact Python 3.13 wheel availability for ComfyUI-specific packages, and measure free space. This inventory must not download packages or model weights.
+3. If any required dependency lacks a compatible prebuilt wheel, stop and reassess; do not trigger a long source build on Kaggle.
+4. Keep pip's cache outside the model/output working area or disable caching for the eventual bounded install. Avoid retaining duplicate downloaded wheels and unpacked copies.
+5. Only after this audit should we calculate a conservative install allowance and decide whether the 9.83 GB model set fits with a scratch/output reserve.
+
+### Current decision
+
+The official native Wan workflow and its Studio API bindings pass repository CI static validation. The exact ComfyUI requirements are now known, but the Kaggle package inventory is incomplete and dependency disk usage is unmeasured. **Model download and ComfyUI installation remain blocked.** No model files have been downloaded and no video inference has run.
