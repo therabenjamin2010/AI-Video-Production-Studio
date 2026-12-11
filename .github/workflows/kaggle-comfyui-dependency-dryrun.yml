@@ -35,7 +35,7 @@ jobs:
           cat > /tmp/kaggle-comfyui-dependency-dryrun/kernel-metadata.json <<EOF
           {
             "id": "${KAGGLE_USERNAME}/ai-video-studio-comfyui-dependency-dryrun",
-            "title": "AI Video Studio ComfyUI Dependency Dry Run",
+            "title": "AI Video Studio ComfyUI Dependency Dryrun",
             "code_file": "kaggle_comfyui_dependency_dryrun.ipynb",
             "language": "python",
             "kernel_type": "notebook",
