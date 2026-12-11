@@ -74,6 +74,68 @@ class DeliveryControllerTests(unittest.TestCase):
         self.assertTrue(qc_asset["sha256"])
         self.assertEqual(manifest["release_status"], "ready_for_human_release_approval")
 
+    @patch("production.delivery_controller.inspect_srt", return_value={"status": "inspected", "cue_count": 2, "issues": []})
+    @patch("production.delivery_controller.render_timeline")
+    @patch("production.delivery_controller.render_exports")
+    @patch("production.delivery_controller.build_release_qc_report")
+    def test_full_delivery_to_named_human_release_approval(self, qc_builder, exports, audio, subtitles):
+        from production.release_gate import prepare_release_approval, confirm_release
+
+        # Small deterministic files stand in for media-tool outputs; orchestration,
+        # manifests, SHA-256 checks, QC gate and human approval run for real.
+        (self.root / "build/audio-timeline.json").write_text(json.dumps({"events": []}), encoding="utf-8")
+        (self.root / "build/source.srt").write_text(
+            "1\\n00:00:00,000 --> 00:00:01,000\\nTest caption\\n\\n"
+            "2\\n00:00:01,000 --> 00:00:02,000\\nSecond caption\\n", encoding="utf-8")
+        self.config["exports"] = {"profiles": ["landscape_1080p", "vertical_1080p", "square_1080p"]}
+        self.config["audio"] = {"timeline_file": "build/audio-timeline.json"}
+        self.config["subtitles"] = {"source_file": "build/source.srt"}
+        roles = ["film_master", "landscape_export", "vertical_export", "square_export",
+                 "final_audio_mix", "subtitle_file", "provenance_record", "qc_report"]
+        self.config["project"]["required_roles"] = roles
+        self.config["asset_metadata"] = {
+            role: {"license": "test-fixture", "source": "automated integration test"}
+            for role in roles
+        }
+        self.write_config()
+
+        def fake_exports(master, output_dir, profiles, ffmpeg, fit, ffprobe):
+            output_dir.mkdir(parents=True, exist_ok=True)
+            items = []
+            for profile in profiles:
+                output = output_dir / f"{profile}.mp4"
+                output.write_bytes(("fixture-" + profile).encode())
+                items.append({"profile": profile, "output": str(output),
+                              "verification": {"width": 1, "height": 1}})
+            return {"status": "rendered", "exports": items}
+
+        def fake_audio(timeline, output, ffmpeg, duck_music=True, strict_assets=True):
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(b"fixture-audio")
+            return {"size_bytes": output.stat().st_size, "warnings": []}
+
+        exports.side_effect = fake_exports
+        audio.side_effect = fake_audio
+        qc_builder.return_value = {
+            "release_qc_status": "passed",
+            "summary": {"asset_count": 8, "inspected_count": 8, "failed_count": 0, "warning_count": 0},
+            "assets": [],
+        }
+
+        result = run_delivery_controller(self.config_path, self.root)
+        self.assertEqual(result["status"], "ready_for_human_approval")
+        self.assertEqual(result["technical_qc_summary"]["failed_count"], 0)
+        self.assertEqual(len(result["outputs"]["exports"]), 3)
+        self.assertIn("final_audio_mix", result["outputs"])
+        self.assertIn("subtitle_file", result["outputs"])
+
+        approval = prepare_release_approval(self.root, "Integration Reviewer", "integration-release")
+        confirmed = confirm_release(self.root, approval["approval_file"], "Integration Reviewer")
+        self.assertEqual(confirmed["status"], "human_approved_ready")
+        release = json.loads((self.root / "build/release_record.json").read_text())
+        self.assertFalse(release["publishing_performed"])
+        self.assertTrue((self.root / "approvals/releases/consumed/integration-release.json").is_file())
+
     def test_unsafe_config_path_is_rejected(self):
         with tempfile.TemporaryDirectory() as outside:
             external_config = Path(outside) / "delivery.json"
