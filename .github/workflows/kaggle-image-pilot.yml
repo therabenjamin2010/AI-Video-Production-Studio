@@ -18,6 +18,11 @@ on:
         required: true
         type: boolean
         default: false
+      run_runtime_inventory:
+        description: "Run a read-only Kaggle runtime inventory (CPU only; no internet, downloads, or generation)"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -242,4 +247,77 @@ jobs:
           name: kaggle-image-pilot-output
           path: kaggle-output/
           if-no-files-found: ignore
+          retention-days: 7
+
+  kaggle-runtime-inventory:
+    if: ${{ inputs.run_runtime_inventory && !inputs.run_image_generation && !inputs.check_status && !inputs.export_existing_output }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - name: Package read-only inventory notebook (CPU, internet disabled)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME}"
+          mkdir -p /tmp/kaggle-runtime-inventory
+          cp notebooks/kaggle_runtime_inventory.ipynb /tmp/kaggle-runtime-inventory/
+          cat > /tmp/kaggle-runtime-inventory/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-runtime-inventory",
+            "title": "AI Video Studio Runtime Inventory",
+            "code_file": "kaggle_runtime_inventory.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": false,
+            "enable_internet": false
+          }
+          EOF
+      - name: Submit inventory notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          kaggle kernels push -p /tmp/kaggle-runtime-inventory
+      - name: Wait and export inventory report
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-runtime-inventory"
+          complete=false
+          for attempt in $(seq 1 24); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then exit 1; fi
+            sleep 20
+          done
+          if [ "$complete" != true ]; then echo "::error::Inventory timed out."; exit 1; fi
+          mkdir -p kaggle-runtime-inventory-output
+          kaggle kernels output "$kernel" -p kaggle-runtime-inventory-output
+          test -s kaggle-runtime-inventory-output/studio_runtime_inventory.json
+      - name: Upload inventory report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-runtime-inventory
+          path: kaggle-runtime-inventory-output/
+          if-no-files-found: error
           retention-days: 7
