@@ -36,6 +36,30 @@ class OrchestratorTests(unittest.TestCase):
             self.assertIn("did not create expected output", state["stages"]["no-output"]["error"])
             self.assertEqual(assess_stages(config, root)[0]["status"], "ready")
 
+
+    def test_stage_timeout_is_bounded_and_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = {"stages": [{
+                "id": "slow", "timeout_seconds": 1, "outputs": ["never.txt"],
+                "command": ["python", "-c", "import time; time.sleep(5)"]
+            }]}
+            state = run_ready_stages(config, create_state(config, root), root)
+            record = state["stages"]["slow"]
+            self.assertEqual(record["status"], "failed")
+            self.assertIsNone(record["exit_code"])
+            self.assertIn("1-second timeout", record["error"])
+            self.assertEqual(record["attempts"], 1)
+
+    def test_invalid_stage_timeout_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "workflow.json"
+            path.write_text(json.dumps({"stages": [
+                {"id": "bad", "timeout_seconds": 0, "command": ["python", "-V"]}
+            ]}))
+            with self.assertRaisesRegex(ValueError, "timeout_seconds"):
+                load_config(path)
+
     def test_missing_input_blocks_stage(self):
         config = {"stages": [{"id": "stage", "inputs": ["missing.json"], "command": ["python", "-V"]}]}
         self.assertEqual(assess_stages(config)[0]["status"], "blocked")
