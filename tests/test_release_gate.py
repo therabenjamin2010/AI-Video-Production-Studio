@@ -43,6 +43,23 @@ class FinalReleaseGateTests(unittest.TestCase):
         self.assertTrue(result["ready"])
         self.assertEqual(result["status"], "ready_for_human_approval")
 
+    def test_malformed_manifest_sections_block_without_crashing(self):
+        for section, value, blocker in (
+            ("summary", [], "delivery_manifest_summary_invalid"),
+            ("issues", {}, "delivery_manifest_issues_invalid"),
+            ("project", None, "delivery_manifest_project_invalid"),
+        ):
+            original = self.manifest.get(section)
+            self.manifest[section] = value
+            self.write_manifest()
+            result = evaluate_release_readiness(self.root)
+            self.assertFalse(result["ready"])
+            self.assertIn(blocker, result["blockers"])
+            if original is None:
+                self.manifest.pop(section, None)
+            else:
+                self.manifest[section] = original
+
     def test_missing_manifest_and_qc_block(self):
         (self.root / "build/delivery_manifest.json").unlink()
         (self.root / "build/qc_report.json").unlink()
