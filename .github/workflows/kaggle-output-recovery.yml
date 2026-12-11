@@ -1,6 +1,9 @@
 name: Recover completed Kaggle audio and video outputs
 
 on:
+  push:
+    paths:
+      - '.github/workflows/kaggle-output-recovery.yml'
   workflow_dispatch:
 
 permissions:
@@ -43,11 +46,12 @@ jobs:
             if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$slug" -p "$dest" --file-pattern "$pattern" 2>&1)"; then
               echo "$output"
               return 0
+            else
+              local code=$?
+              echo "$output"
+              echo "Retrieval for $slug ended with exit code $code; continuing without another long wait."
+              return 1
             fi
-            local code=$?
-            echo "$output"
-            echo "Retrieval for $slug ended with exit code $code; continuing without another long wait."
-            return 1
           }
           recover_one "${KAGGLE_USERNAME}/ai-video-studio-moss-setup" '^moss_setup_report\.txt$' recovered/moss || true
           recover_one "${KAGGLE_USERNAME}/ai-video-studio-piper-voice-smoke" '^(piper_smoke_report\.json|piper_smoke\.log|piper_smoke_audio/.*\.wav)$' recovered/piper || true
