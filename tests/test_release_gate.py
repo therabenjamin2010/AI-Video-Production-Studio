@@ -56,6 +56,22 @@ class FinalReleaseGateTests(unittest.TestCase):
             (self.root / "build/qc_report.json").write_text(json.dumps({"release_qc_status": status}))
             self.assertFalse(evaluate_release_readiness(self.root)["ready"])
 
+    def test_present_asset_without_sha256_is_blocked(self):
+        self.manifest["assets"][0].pop("sha256")
+        self.write_manifest()
+        result = evaluate_release_readiness(self.root)
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("delivery_asset_hash_missing_or_invalid" in x
+                            for x in result["blockers"]))
+
+    def test_malformed_asset_sha256_is_blocked(self):
+        self.manifest["assets"][0]["sha256"] = "not-a-sha256"
+        self.write_manifest()
+        result = evaluate_release_readiness(self.root)
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("delivery_asset_hash_missing_or_invalid" in x
+                            for x in result["blockers"]))
+
     def test_changed_asset_hash_blocks_even_if_manifest_is_unchanged(self):
         (self.root / "build/master.mp4").write_bytes(b"changed video")
         result = evaluate_release_readiness(self.root)
