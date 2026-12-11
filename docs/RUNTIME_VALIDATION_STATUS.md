@@ -6,7 +6,7 @@ This page separates repository/CI validation from real model inference. A passin
 
 ## Verified
 
-- GitHub Actions Python test workflow completed successfully on commit `80d767cd489cbf17cabdbb03d2d98b2f8762ca15` (run [48888582930](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48888582930)). Browser JavaScript syntax, audio launcher shell syntax, and the unit-test suite all passed.
+- GitHub Actions Python test workflow completed successfully on commit `80d767cd489cbf17cabdbb03d2d98b2f8762ca15` (run [48888582930](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48888582930)). Browser JavaScript syntax and audio launcher shell syntax passed; the unit-test suite ran **572 tests successfully (3 skipped)**.
 - ComfyUI dependency resolver dry-run completed successfully. It downloaded resolver wheels for measurement only; it did not install the packages or download model weights.
 - Kaggle disk-capacity estimate passed for the planned Wan2.1 T2V 1.3B smoke-test set, with a reserved scratch/output allowance. This is a capacity estimate, not proof that model loading or inference succeeds.
 - The Piper setup script was changed to create its isolated environment without `ensurepip`, then bootstrap it using the host pip's `--python` option. The code change is committed, but the revised Kaggle execution has not yet been confirmed.
