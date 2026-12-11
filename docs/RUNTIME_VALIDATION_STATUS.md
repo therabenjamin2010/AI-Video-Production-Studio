@@ -1,10 +1,15 @@
 # Runtime validation status
 
-Last checked: 2026-12-11 (UTC)
+Last checked: 2026-12-12 (West Africa Time)
 
 This page separates repository/CI validation from real model inference. A passing unit-test workflow does not mean that a video or voice model has generated usable media.
 
 ## Verified
+
+- **Real FFmpeg assembly/export smoke:** completed successfully in [run 48893499816](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48893499816). The workflow generated two tiny synthetic clips plus a WAV, assembled a master MP4, rendered landscape (1920×1080 at 24 fps), portrait (1080×1920 at 30 fps), and square (1080×1080 at 30 fps) exports, then used FFprobe to verify dimensions, frame rates, duration and audio streams. The report and preview artifact were uploaded. This validates assembly/transcoding—not AI scene generation.
+- **Dashboard API smoke:** passed in [run 48893221198](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48893221198). The mobile dashboard health endpoint and sample-project endpoint returned the expected structures.
+- **Python tests:** [run 48893499709](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48893499709) completed successfully after the media-pipeline workflow was added.
+- **ACE-Step API startup smoke:** passed in [run 48892259326](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48892259326). Health returned HTTP 200 and the expected task/model routes were present. Model initialization was disabled; no weights or music were generated.
 
 - GitHub Actions Python test workflow completed successfully on commit `4d7903e8c933f9c592c875032d3842684dd728b7` (run [48890764791](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48890764791)). Browser JavaScript syntax and audio launcher shell syntax passed; all **23 JSON Schema documents** passed Draft 2020-12 checks, the sample project validated, and the unit-test suite ran **578 tests successfully (3 skipped)**.
 - ComfyUI dependency resolver dry-run completed successfully. It downloaded resolver wheels for measurement only; it did not install the packages or download model weights.
@@ -14,6 +19,8 @@ This page separates repository/CI validation from real model inference. A passin
 - ACE-Step dependency preflight completed successfully in [run 48891116825](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48891116825). The no-install resolver found 176 packages and 142 prospective downloads, including CUDA 12.8 PyTorch 2.10.0, torchvision, torchaudio and Triton. No packages or model weights were installed; no audio was generated.
 
 ## Awaiting runtime evidence
+
+- **Kaggle output recovery:** [run 48892592214](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48892592214) passed credential validation and is still in its configured cooldown before attempting filtered retrieval. At the last check, no recovery artifact had been published. It is intended to retrieve only the MOSS report, Piper report/log/WAVs and Wan report/log/MP4.
 
 - **Piper voice smoke test:** the Kaggle notebook reached `KernelWorkerStatus.COMPLETE` in the earlier attempt, but the GitHub export step then received repeated HTTP 429 (`Too Many Requests`) responses from Kaggle's output-listing API. That run failed at retrieval, not at a confirmed synthesis step. A second submission with corrected report/log newline handling was submitted in [run 48889877292](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48889877292); its Kaggle submission succeeded and its filtered retrieval step remains active. No WAV output has yet been inspected, so real speech synthesis is not marked passed.
 - **Wan2.1 T4 video smoke test:** the Kaggle execution was submitted and a separate filtered-output export is pending in [run 48887441953](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48887441953). The export is configured to retrieve only the MP4, JSON report and logs—not the model weights. The export step has failed after the Kaggle output retrieval window/rate-limit attempts; no MP4 artifact was retrieved or inspected, so real video generation is not marked passed.
