@@ -26,10 +26,10 @@ Planning allowances:
 | Wan2.1 T2V 1.3B three-file model set | 9,830,000,000 bytes |
 | ComfyUI source | 150,000,000 bytes |
 | Conservative package peak | 2,442,996,678 bytes |
-| Temporary/output reserve | 3 GiB |
+| Temporary/output reserve | 3,000,000,000 bytes (about 2.79 GiB) |
 | **Estimated peak** | **15,422,996,678 bytes** |
 
-The conservative estimate leaves approximately 5.1 GiB beyond the 3 GiB scratch/output reserve. The dry-run gate therefore passes. The next notebook still rechecks free space and exact model file sizes immediately before downloading anything.
+The conservative estimate leaves approximately 5.1 GiB beyond the 3,000,000,000-byte scratch/output reserve. The dry-run gate therefore passes. The next notebook still rechecks free space and exact model file sizes immediately before downloading anything.
 
 ## Live schema and inference test
 
