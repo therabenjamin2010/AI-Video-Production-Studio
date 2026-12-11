@@ -255,6 +255,14 @@ def synthesize_dialogue_package(root: str | Path, project_id: str,
             raise ValueError(f"Piper voice model is missing: {model_value}")
         request["model_name"] = str(model_path.resolve())
     result = run_synthesis(requests, backend="piper", executable=str(executable_path.resolve()))
+    # Store portable project-relative WAV paths; assembly rejects absolute paths.
+    for item in result.get("results", []):
+        audio_file = item.get("audio_file")
+        if audio_file:
+            wav_path = Path(audio_file).resolve()
+            if not wav_path.is_relative_to(root):
+                raise ValueError("generated dialogue audio escaped the project root")
+            item["audio_file"] = str(wav_path.relative_to(root))
     result["project_id"] = project_id
     result["reviewer"] = reviewer.strip()
     result["voice_assignments"] = {
