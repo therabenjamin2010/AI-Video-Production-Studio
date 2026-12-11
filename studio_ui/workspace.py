@@ -63,6 +63,28 @@ def build_workspace(root: Path) -> dict[str, Any]:
     collect("keyframe_manifest.json", "keyframe", "shot")
     collect("video_manifest_local.json", "video", "shot")
     collect("dialogue_audio_manifest.json", "audio", "dialogue")
+    # Image/video jobs created through the browser UI persist their localized
+    # output inside individual job records rather than a generation manifest.
+    jobs_dir = root / "build" / "generation-jobs"
+    if jobs_dir.is_dir():
+        for job_file in sorted(jobs_dir.glob("*.json")):
+            job = _read(root, job_file.relative_to(root).as_posix())
+            result = job.get("result") or {}
+            local_output = result.get("local_output")
+            raw = local_output.get("path") if isinstance(local_output, dict) else local_output
+            local = _local_media(root, raw)
+            if not local or any(asset["path"] == local for asset in assets):
+                continue
+            engine = job.get("engine")
+            kind = "video" if engine == "video" else "keyframe"
+            assets.append({
+                "asset_id": str(job.get("job_id") or local),
+                "job_id": job.get("job_id"), "kind": kind,
+                "category": "shot", "subject_id": job.get("shot_id"),
+                "label": str(job.get("shot_id") or job.get("job_id") or Path(local).name),
+                "status": job.get("status", "unknown"), "path": local,
+                "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream"
+            })
     # Bridge manifests carry subject IDs and local file paths for generated references.
     for manifest_path, kind in [("character_reference_map.json", "reference"), ("shot_reference_map.json", "keyframe")]:
         data = _read(root, manifest_path)
