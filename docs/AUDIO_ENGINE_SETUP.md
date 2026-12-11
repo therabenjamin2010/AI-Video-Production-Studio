@@ -2,11 +2,11 @@
 
 ## Current setup evidence (2026-12-11)
 
-- Piper's real speech-generation smoke test is still awaiting retrieval of its WAV outputs from Kaggle; do not treat it as passed until the files are inspected.
-- The MOSS package setup has been submitted to a private Kaggle GPU notebook. It intentionally excludes the roughly 10 GB model weights; its package import/CUDA check is still pending.
-- ACE-Step dependency resolution was checked in GitHub Actions without installing packages or downloading model weights. It resolved **176 packages**, of which **142 would be downloaded**, including CUDA 12.8 PyTorch 2.10.0, torchvision, torchaudio and Triton. This confirms the environment is substantial; the dry-run used no model weights and generated no audio. Do not run a full ACE-Step install or initialize its model until a suitable GPU session and disk budget are available.
+- Piper's CPU-only Kaggle notebook reached `KernelWorkerStatus.COMPLETE`, but its WAV/report export was blocked by Kaggle HTTP 429 rate limiting. Real speech generation is not yet verified; inspect the recovered WAVs and report before marking it passed.
+- The MOSS Kaggle GPU notebook reached `KernelWorkerStatus.COMPLETE`, but report retrieval was blocked by the same Kaggle HTTP 429 rate limit. Package import and CUDA readiness therefore remain unverified from the report; no model weights were intentionally requested.
+- ACE-Step 1.5 was installed on a GitHub cloud runner and its API startup smoke passed: `/health` returned HTTP 200, OpenAPI JSON parsed, and `/release_task`, `/query_result`, and `/v1/models` routes were present. Model initialization was disabled; no model weights were downloaded and no music was generated. The earlier dependency dry-run resolved **176 packages**, of which **142 would be downloaded**, including CUDA 12.8 PyTorch 2.10.0, torchvision, torchaudio and Triton.
 
-The ACE-Step preflight is available in [GitHub Actions](../actions/workflows/acestep-dependency-preflight.yml).
+The ACE-Step preflight is available in [GitHub Actions](../actions/workflows/acestep-dependency-preflight.yml). The API startup smoke evidence is in [run 48892259326](../actions/runs/48892259326). A delayed output-only recovery workflow is available at [kaggle-output-recovery.yml](../actions/workflows/kaggle-output-recovery.yml); it does not rerun the GPU/CPU notebooks or download model folders.
 
 GitHub Actions runs tests only. It is not a persistent GPU host. Run installation and generation scripts inside a Linux machine or notebook session with the repository checked out. Kaggle sessions are temporary; downloaded model files may need to be restored or downloaded again after a session reset.
 
