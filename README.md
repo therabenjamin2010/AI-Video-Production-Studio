@@ -59,7 +59,7 @@ The first versioned JSON Schema contracts are now in `schemas/`:
 - `asset.schema.json` — media metadata and provenance/licensing.
 - `generation-job.schema.json` — resumable jobs and compute estimates.
 
-See [Schema Guide](docs/SCHEMA_GUIDE.md) and [sample project](examples/sample-project.json). These are data contracts; automated validation and production execution are not implemented yet.
+See [Schema Guide](docs/SCHEMA_GUIDE.md) and [sample project](examples/sample-project.json). Draft 2020-12 schema checks, sample-project validation, and validator unit tests now run in GitHub Actions. Use `python scripts/validate_record.py --schema project --file examples/sample-project.json` to validate a project manifest locally after installing `requirements-validation.txt`. Application-wide validation at every production-stage transition remains future work.
 
 
 ## First storyboard planner prototype
