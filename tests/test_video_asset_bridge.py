@@ -23,6 +23,28 @@ class VideoAssetBridgeTests(unittest.TestCase):
         self.assertTrue(result["results"][0]["downloaded_locally"])
         self.assertEqual(result["asset_localization"]["downloaded_count"], 1)
 
+    def test_downloads_comfyui_video_to_project_storage(self):
+        from unittest.mock import patch, Mock
+        from urllib.parse import urlencode
+        with tempfile.TemporaryDirectory() as tmp:
+            uri = "http://127.0.0.1:8188/view?" + urlencode({
+                "filename": "clip.mp4", "subfolder": "clips", "type": "output"
+            })
+            response = Mock()
+            response.__enter__ = Mock(return_value=response)
+            response.__exit__ = Mock(return_value=False)
+            response.read.return_value = b"video-bytes"
+            with patch("generation.video_asset_bridge.urllib.request.urlopen", return_value=response):
+                result = localize_video_manifest({"results": [
+                    {"job_id": "video-1", "status": "succeeded", "output_uri": uri}
+                ]}, "http://127.0.0.1:8188", Path(tmp) / "assets")
+            asset = result["asset_localization"]["assets"][0]
+            saved = Path(asset["path"])
+            self.assertTrue(saved.is_file())
+            self.assertEqual(saved.read_bytes(), b"video-bytes")
+            self.assertEqual(asset["size_bytes"], 11)
+            self.assertEqual(result["results"][0]["source_uri"], uri)
+
     def test_rejects_remote_output_from_another_origin(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "configured ComfyUI"):
