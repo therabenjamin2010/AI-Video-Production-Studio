@@ -1,0 +1,48 @@
+# Wan 1.3B on Kaggle Tesla T4: runtime decision
+
+Date: 2026-12-11
+
+Status: **candidate, not approved for download or generation**.
+
+## Hardware actually observed
+
+The successful Kaggle GPU preflight observed two Tesla T4 devices, each with 15,360 MiB VRAM, and approximately 19.5 GiB free in `/kaggle/working`. The two GPUs do not automatically pool VRAM; the current single-GPU workflow must fit on one T4.
+
+NVIDIA documents T4 support for FP16/FP32 mixed precision, INT8 and INT4. Its published T4 specification does not list FP8 tensor-core support. Therefore an FP8 checkpoint may be storable and may be loadable through software conversion, but it must not be assumed to receive native FP8 acceleration on T4. The exact ComfyUI loader behavior needs a model-load test.
+
+## Exact minimal text-to-video model files
+
+The current Comfy-Org model listing identifies these files for the 1.3B text-to-video path:
+
+| Component | File | Published size |
+|---|---|---:|
+| Diffusion model | `wan2.1_t2v_1.3B_fp16.safetensors` | 2.84 GB |
+| Text encoder (FP8 scaled) | `umt5_xxl_fp8_e4m3fn_scaled.safetensors` | 6.74 GB |
+| VAE | `wan_2.1_vae.safetensors` | 254 MB |
+
+Approximate total: **9.83 GB decimal**, excluding ComfyUI, custom nodes, Python packages, caches, temporary files and generated clips. The FP16 text encoder alternative is listed at 11.4 GB, which would make the model files alone about 14.5 GB.
+
+These published sizes are from ComfyUI-Manager's model list and can change; exact byte counts must be checked immediately before any download.
+
+## Compatibility interpretation
+
+- The 1.3B diffusion checkpoint is FP16, matching a precision T4 hardware supports.
+- The smaller text encoder is FP8 scaled. T4 has no native FP8 tensor-core path in NVIDIA's published precision list. A compatible loader may cast/dequantize it, but that may change memory use, speed and compatibility. This is not yet proven on our runtime.
+- The FP16 text encoder avoids FP8, but its 11.4 GB size makes the disk budget impractical for the current 19.5 GiB Kaggle working volume once the application stack and temporary files are included.
+- The two T4 devices must not be treated as a single 30 GB GPU. Multi-GPU model parallelism is not configured in this Studio workflow.
+- The published 1.3B model card's VRAM claim is not a measured result on our exact Kaggle T4 + ComfyUI stack.
+
+## Decision / next gate
+
+**Do not download the 9.83 GB set yet. Do not install the full ComfyUI stack yet.**
+
+Before any download, verify from the exact ComfyUI version and model loader source whether the FP8-scaled UMT5 encoder is supported on compute capability 7.5, whether it is converted to FP16/FP32, and whether a supported INT8 encoder variant exists with a smaller footprint. Then calculate the complete disk requirement including application, custom nodes, packages, caches, temporary files and output.
+
+If no safe precision/runtime path fits the available T4 and disk, change model/runtime strategy rather than repeatedly retrying Kaggle.
+
+## References
+
+- NVIDIA T4 specifications: https://www.nvidia.com/en-us/data-center/tesla-t4/
+- Comfy-Org Wan2.1 ComfyUI model files and Apache-2.0 repository licence: https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged
+- ComfyUI-Manager model catalogue (published file sizes): https://github.com/Comfy-Org/ComfyUI-Manager/blob/main/model-list.json
+- Official Wan2.1 1.3B model card: https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B
