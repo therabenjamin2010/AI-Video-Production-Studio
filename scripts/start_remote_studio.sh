@@ -48,7 +48,8 @@ echo "$SERVER_PID" > "$PID_FILE"
 
 TUNNEL_PID=""
 cleanup() {
-  kill "$TUNNEL_PID" "$SERVER_PID" 2>/dev/null || true
+  if [ -n "$TUNNEL_PID" ]; then kill "$TUNNEL_PID" 2>/dev/null || true; fi
+  if [ -n "${SERVER_PID:-}" ]; then kill "$SERVER_PID" 2>/dev/null || true; fi
   rm -f "$PID_FILE"
 }
 trap cleanup EXIT INT TERM
