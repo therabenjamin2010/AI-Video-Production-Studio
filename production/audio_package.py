@@ -213,3 +213,76 @@ def prepare_audio_package(root: str | Path, project_id: str,
             "No audio is generated or downloaded by this step.",
         ],
     }
+
+
+
+def synthesize_dialogue_package(root: str | Path, project_id: str,
+                                scenes_file: str, voice_cast_file: str,
+                                piper_executable: str = ".venvs/piper/bin/piper",
+                                output_dir: str | None = None,
+                                manifest_file: str | None = None,
+                                reviewer: str = "", confirmed: bool = False) -> dict[str, Any]:
+    """Run confirmed local Piper synthesis with stable approved character voices."""
+    from voice.synthesis import build_dialogue_requests, run_synthesis
+    root = Path(root).resolve()
+    project_id = _project_id(project_id)
+    if not confirmed:
+        raise ValueError("Explicit confirmation is required before real Piper synthesis")
+    if not reviewer.strip():
+        raise ValueError("A named reviewer is required before real Piper synthesis")
+    scenes_path = _inside(root, scenes_file, "scenes file")
+    cast_path = _inside(root, voice_cast_file, "approved voice cast")
+    scenes = json.loads(scenes_path.read_text(encoding="utf-8"))
+    cast = _read_json(cast_path, "approved voice cast")
+    if not isinstance(scenes, list):
+        raise ValueError("scenes file must contain a JSON array")
+    executable_path = Path(piper_executable)
+    if not executable_path.is_absolute():
+        executable_path = _inside(root, piper_executable, "Piper executable")
+    if not executable_path.is_file():
+        raise ValueError(f"Piper executable is not installed at: {piper_executable}")
+    audio_dir = _inside(root, output_dir or f"build/scene-to-shot/{project_id}/dialogue_audio",
+                        "dialogue output")
+    requests = build_dialogue_requests(scenes, cast, str(audio_dir), require_approved=True)
+    for request in requests:
+        model_value = request.get("model_name")
+        if not model_value:
+            raise ValueError(f"Approved voice {request.get('voice_profile_id')} has no model path")
+        model_path = Path(model_value)
+        if not model_path.is_absolute():
+            model_path = _inside(root, str(model_path), "Piper voice model")
+        if not model_path.is_file():
+            raise ValueError(f"Piper voice model is missing: {model_value}")
+        request["model_name"] = str(model_path.resolve())
+    result = run_synthesis(requests, backend="piper", executable=str(executable_path.resolve()))
+    result["project_id"] = project_id
+    result["reviewer"] = reviewer.strip()
+    result["voice_assignments"] = {
+        item["character_id"]: {"voice_id": item["voice_id"],
+            "voice_profile_id": item.get("voice_profile_id"), "model_name": item["model_name"]}
+        for item in requests
+    }
+    manifest = _inside(root, manifest_file or
+        f"build/scene-to-shot/{project_id}/dialogue_audio_manifest.json", "dialogue manifest")
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    package_path = _inside(root, f"build/scene-to-shot/{project_id}/production_package.json",
+                           "production package")
+    package = _read_json(package_path, "production package")
+    from audio.timeline import build_audio_timeline
+    sound_path = _inside(root, f"build/scene-to-shot/{project_id}/sound_design_plan.json",
+                         "sound-design plan")
+    sound_plan = _read_json(sound_path, "sound-design plan") if sound_path.is_file() else None
+    timeline = build_audio_timeline(package.get("scenes", []), package.get("shots", []),
+                                    result, sound_design_plan=sound_plan)
+    timeline_path = _inside(root, f"build/scene-to-shot/{project_id}/audio_timeline.json",
+                            "audio timeline")
+    timeline_path.parent.mkdir(parents=True, exist_ok=True)
+    timeline_path.write_text(json.dumps(timeline, indent=2, ensure_ascii=False) + "\n",
+                             encoding="utf-8")
+    return {"status": "generated", "project_id": project_id, "reviewer": reviewer.strip(),
+        "dialogue_count": result["dialogue_count"], "generated_count": result["generated_count"],
+        "manifest_file": str(manifest.relative_to(root)),
+        "audio_timeline_file": str(timeline_path.relative_to(root)),
+        "voice_assignments": result["voice_assignments"],
+        "notes": ["No models were downloaded.", "Listen to every line before release."]}
