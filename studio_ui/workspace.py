@@ -58,6 +58,7 @@ def build_workspace(root: Path) -> dict[str, Any]:
                 "status": result.get("status", "unknown"), "path": local,
                 "media_type": mimetypes.guess_type(local)[0] or "application/octet-stream"
             })
+    collect("build/generation_manifest.json", "keyframe", "shot")
     collect("reference_image_manifest.json", "reference", "reference")
     collect("keyframe_manifest.json", "keyframe", "shot")
     collect("video_manifest_local.json", "video", "shot")
