@@ -145,6 +145,15 @@ class MockVideoAdapter:
         )
 
 
+def _is_video_output(media_kind: str, filename: str) -> bool:
+    """Recognize ComfyUI video outputs, including SaveVideo's PreviewVideo history shape."""
+    if media_kind in {"videos", "gifs"}:
+        return True
+    return media_kind == "images" and PurePosixPath(filename).suffix.lower() in {
+        ".mp4", ".webm", ".mov", ".mkv", ".avi"
+    }
+
+
 class ComfyUIWorkflowVideoAdapter:
     """Execute a supplied ComfyUI API workflow template and collect video outputs."""
 
@@ -209,8 +218,7 @@ class ComfyUIWorkflowVideoAdapter:
                         filename = media.get("filename")
                         if not filename:
                             continue
-                        suffix = PurePosixPath(filename).suffix.lower()
-                        if media_kind == "images" and suffix not in {".mp4", ".webm", ".mov", ".mkv", ".avi"}:
+                        if not _is_video_output(media_kind, filename):
                             continue
                         query = urllib.parse.urlencode({
                             "filename": filename, "subfolder": media.get("subfolder", ""),
