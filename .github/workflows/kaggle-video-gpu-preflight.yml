@@ -1,0 +1,82 @@
+name: Kaggle video GPU preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gpu-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - name: Package GPU preflight notebook (internet disabled; no model downloads)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME}"
+          mkdir -p /tmp/kaggle-video-preflight
+          cp notebooks/kaggle_video_gpu_preflight.ipynb /tmp/kaggle-video-preflight/
+          cat > /tmp/kaggle-video-preflight/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-video-gpu-preflight",
+            "title": "AI Video Studio Video GPU Preflight",
+            "code_file": "kaggle_video_gpu_preflight.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": false
+          }
+          EOF
+      - name: Submit preflight notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          kaggle kernels push -p /tmp/kaggle-video-preflight
+      - name: Wait for Kaggle and export preflight report
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-video-gpu-preflight"
+          mkdir -p kaggle-video-preflight-output
+          complete=false
+          for attempt in $(seq 1 24); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then exit 1; fi
+            sleep 20
+          done
+          if [ "$complete" != true ]; then
+            echo "::error::GPU preflight did not finish within the polling window."
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p kaggle-video-preflight-output
+          test -f kaggle-video-preflight-output/studio_gpu_preflight.json
+      - name: Upload GPU preflight report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-video-gpu-preflight
+          path: kaggle-video-preflight-output/
+          if-no-files-found: ignore
+          retention-days: 7
