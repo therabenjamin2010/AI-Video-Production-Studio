@@ -51,6 +51,9 @@ def load_config(path: Path) -> dict[str, Any]:
             raise ValueError(f"{stage['id']}: depends_on must be a list")
         if not isinstance(stage.get("inputs", []), list) or not isinstance(stage.get("outputs", []), list):
             raise ValueError(f"{stage['id']}: inputs and outputs must be lists")
+        timeout_seconds = stage.get("timeout_seconds", 1800)
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 86400:
+            raise ValueError(f"{stage['id']}: timeout_seconds must be an integer from 1 to 86400")
         cmd = stage.get("command")
         if cmd is not None and (not isinstance(cmd, list) or not cmd or not all(isinstance(x, str) for x in cmd)):
             raise ValueError(f"{stage['id']}: command must be a non-empty argv list")
@@ -147,8 +150,9 @@ def run_ready_stages(config: dict[str, Any], state: dict[str, Any], root: Path =
         record.update(status="running", attempts=record.get("attempts", 0) + 1,
                       last_started_at=_now(), last_finished_at=None, error=None, exit_code=None)
         try:
+            timeout_seconds = stage.get("timeout_seconds", 1800)
             result = subprocess.run(stage["command"], cwd=root, capture_output=True,
-                                    text=True, check=False)
+                                    text=True, check=False, timeout=timeout_seconds)
             missing_outputs = [
                 value for value in stage.get("outputs", [])
                 if not _validated_project_path(root, value, f"{sid}.output", allow_absolute=True).is_file()
@@ -162,6 +166,19 @@ def run_ready_stages(config: dict[str, Any], state: dict[str, Any], root: Path =
                           exit_code=result.returncode, last_finished_at=_now(),
                           stdout=result.stdout[-4000:],
                           error=(result.stderr[-4000:] if result.returncode != 0 else output_error))
+        except subprocess.TimeoutExpired as exc:
+            def _tail(value: Any) -> str:
+                if value is None:
+                    return ""
+                if isinstance(value, bytes):
+                    return value.decode("utf-8", errors="replace")[-2000:]
+                return str(value)[-2000:]
+            detail = f"Stage exceeded its {stage.get('timeout_seconds', 1800)}-second timeout."
+            partial = _tail(exc.stderr)
+            if partial:
+                detail += "\\nPartial stderr: " + partial
+            record.update(status="failed", exit_code=None, last_finished_at=_now(), error=detail,
+                          stdout=_tail(exc.stdout))
         except OSError as exc:
             record.update(status="failed", exit_code=None, last_finished_at=_now(), error=str(exc))
         state["updated_at"] = _now()
