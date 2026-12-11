@@ -1,0 +1,109 @@
+name: Kaggle MOSS setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kaggle-moss-setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+
+      - name: Validate Kaggle credentials
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_USERNAME}" ]; then
+            echo "::error::KAGGLE_USERNAME is missing from GitHub Actions secrets."
+            exit 1
+          fi
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Add KAGGLE_API_TOKEN or legacy KAGGLE_KEY to GitHub Actions secrets."
+            exit 1
+          fi
+          echo "Kaggle credentials are present."
+
+      - name: Prepare private Kaggle notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/kaggle-moss-setup
+          cp notebooks/kaggle_moss_setup.ipynb /tmp/kaggle-moss-setup/
+          cat > /tmp/kaggle-moss-setup/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-moss-setup",
+            "title": "AI Video Studio MOSS Setup",
+            "code_file": "kaggle_moss_setup.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+
+      - name: Submit setup notebook to Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: kaggle kernels push -p /tmp/kaggle-moss-setup
+
+      - name: Wait for setup and download report
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-setup"
+          mkdir -p kaggle-moss-output
+          completed=false
+          for attempt in $(seq 1 100); do
+            status_output="$(kaggle kernels status "$kernel" 2>&1)" || {
+              echo "$status_output"
+              echo "Status check failed; retrying."
+              sleep 30
+              continue
+            }
+            echo "$status_output"
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+              completed=true
+              break
+            fi
+            if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              echo "::error::Kaggle MOSS setup notebook failed."
+              exit 1
+            fi
+            echo "Kaggle setup is queued or running (check $attempt/100)."
+            sleep 30
+          done
+          if [ "$completed" != true ]; then
+            echo "::error::Kaggle setup did not complete within the polling window."
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p kaggle-moss-output
+          find kaggle-moss-output -maxdepth 2 -type f -printf '%p (%s bytes)\n' || true
+
+      - name: Upload setup output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-moss-setup-output
+          path: kaggle-moss-output/
+          if-no-files-found: ignore
+          retention-days: 7
