@@ -73,6 +73,26 @@ jobs:
               except subprocess.TimeoutExpired:
                   process.kill()
           PY
+      - name: Validate Wan Kaggle notebook Python source
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("notebooks/kaggle_wan21_t4_video_smoke.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          code_cells = [cell for cell in notebook["cells"] if cell.get("cell_type") == "code"]
+          if not code_cells:
+              raise SystemExit("Wan notebook has no executable code cells")
+          for index, cell in enumerate(code_cells):
+              source = "".join(cell.get("source", []))
+              compile(source, f"{path}:cell-{index}", "exec")
+          source = "".join(code_cells[0].get("source", []))
+          required = ("status_is_final_success", "studio_wan21_t4_smoke_bundle.zip", "SHA256SUMS.txt")
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit(f"Wan notebook is missing required safeguards: {missing}")
+          print("Wan notebook Python syntax and output-bundle safeguards passed.")
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
