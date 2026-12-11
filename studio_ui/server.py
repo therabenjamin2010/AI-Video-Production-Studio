@@ -932,6 +932,15 @@ def make_handler(root: Path, token: str):
                     result = prepare_audio_package(root, str(body.get("project_id", "")),
                         str(body.get("catalog_file", "audio/audio_catalog.json")),
                         str(body.get("dialogue_manifest_file", "")) or None)
+                elif route == "/api/scene-to-shot/audio/generate":
+                    from production.audio_package import generate_audio_package
+                    result = generate_audio_package(root, str(body.get("project_id", "")),
+                        str(body.get("sound_design_plan_file", "")),
+                        str(body.get("backend", "mock")),
+                        str(body.get("music_backend", "none")),
+                        str(body.get("output_dir", "")) or None,
+                        str(body.get("acestep_server", "http://127.0.0.1:8001")),
+                        int(body["seed"]) if body.get("seed") is not None else None)
                 elif route == "/api/scene-to-shot/assembly/plan":
                     result = build_scene_assembly_plan(root, body, str(body.get("ffprobe", "ffprobe")))
                 elif route == "/api/scene-to-shot/assembly/approve":
