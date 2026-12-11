@@ -77,8 +77,12 @@ def evaluate_release_readiness(root: str | Path = ".",
                     asset_path = _inside(base, str(asset.get("path", "")))
                     if not asset_path.is_file():
                         blockers.append(f"delivery_asset_missing:{asset.get('asset_id', 'unknown')}")
-                    elif asset.get("sha256") and _hash(asset_path) != asset["sha256"]:
-                        blockers.append(f"delivery_asset_hash_changed:{asset.get('asset_id', 'unknown')}")
+                    else:
+                        expected_hash = asset.get("sha256")
+                        if not isinstance(expected_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+                            blockers.append(f"delivery_asset_hash_missing_or_invalid:{asset.get('asset_id', 'unknown')}")
+                        elif _hash(asset_path) != expected_hash:
+                            blockers.append(f"delivery_asset_hash_changed:{asset.get('asset_id', 'unknown')}")
                 except (ValueError, OSError):
                     blockers.append(f"delivery_asset_path_invalid:{asset.get('asset_id', 'unknown')}")
             required = manifest.get("project", {}).get("required_roles", [])
