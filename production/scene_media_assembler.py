@@ -391,7 +391,7 @@ def render_approved_assembly(root: str | Path, project_id: str, approval_file: s
         command.extend(["-i", str(_media_path(root, subtitles, "subtitle_file"))])
     command.extend(["-filter_complex", ";".join(filters), "-map", "[vout]"])
     if audio:
-        command.extend(["-map", f"{next_input}:a:0", "-af", "apad", "-c:a", "aac", "-b:a", "192k"])
+        command.extend(["-map", f"{next_input}:a:0", "-af", f"apad,atrim=duration={float(plan.get('duration_seconds', 0)):.3f},asetpts=PTS-STARTPTS", "-c:a", "aac", "-b:a", "192k"])
     else:
         command.append("-an")
     if subtitles:
