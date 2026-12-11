@@ -36,7 +36,7 @@ These published sizes are from ComfyUI-Manager's model list and can change; exac
 
 **Do not download the 9.83 GB set yet. Do not install the full ComfyUI stack yet.**
 
-Before any download, verify from the exact ComfyUI version and model loader source whether the FP8-scaled UMT5 encoder is supported on compute capability 7.5, whether it is converted to FP16/FP32, and whether a supported INT8 encoder variant exists with a smaller footprint. Then calculate the complete disk requirement including application, custom nodes, packages, caches, temporary files and output.
+The code inspection reduces the FP8 concern: ComfyUI has generic FP8 weight handling and fallback casting, so the FP8 text encoder remains the preferred candidate over the 11.4 GB FP16 encoder. But only a model-load and inference test on the actual T4 can prove the end-to-end path. Before download, pin a ComfyUI revision, identify the exact native Wan2.1 T2V 1.3B workflow JSON and required nodes, and calculate the full install footprint including packages, caches, temporary files and output.
 
 If no safe precision/runtime path fits the available T4 and disk, change model/runtime strategy rather than repeatedly retrying Kaggle.
 
@@ -45,4 +45,6 @@ If no safe precision/runtime path fits the available T4 and disk, change model/r
 - NVIDIA T4 specifications: https://www.nvidia.com/en-us/data-center/tesla-t4/
 - Comfy-Org Wan2.1 ComfyUI model files and Apache-2.0 repository licence: https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged
 - ComfyUI-Manager model catalogue (published file sizes): https://github.com/Comfy-Org/ComfyUI-Manager/blob/main/model-list.json
+- ComfyUI model-management dtype and casting logic: https://github.com/Comfy-Org/ComfyUI/blob/master/comfy/model_management.py
+- Example Wan2.1 T2V 1.3B workflow (third-party; includes MagCache and VideoHelperSuite): https://github.com/Zehong-Ma/ComfyUI-MagCache/blob/main/examples/wan2.1_t2v.json
 - Official Wan2.1 1.3B model card: https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B
