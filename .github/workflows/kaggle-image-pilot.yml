@@ -13,6 +13,11 @@ on:
         required: true
         type: boolean
         default: false
+      export_existing_output:
+        description: "Download the latest completed Kaggle notebook output without running the model again"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -75,6 +80,59 @@ jobs:
             exit 1
           fi
           echo "Kaggle connection and notebook inspection completed successfully."
+
+  export-existing-output:
+    if: ${{ inputs.export_existing_output && !inputs.run_image_generation && !inputs.check_status }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+
+      - name: Download existing completed Kaggle output (no GPU run)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_USERNAME}" ]; then
+            echo "::error::KAGGLE_USERNAME is required."
+            exit 1
+          fi
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::KAGGLE_API_TOKEN or KAGGLE_KEY is required."
+            exit 1
+          fi
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
+          status_output="$(kaggle kernels status "$kernel" 2>&1)"
+          echo "$status_output"
+          if ! echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+            echo "::error::The existing Kaggle notebook is not COMPLETE. No new run was started."
+            exit 1
+          fi
+          mkdir -p kaggle-output
+          kaggle kernels output "$kernel" -p kaggle-output
+          if ! find kaggle-output -type f -print -quit | grep -q .; then
+            echo "::error::Kaggle reported completion, but no output files were downloaded."
+            exit 1
+          fi
+          echo "Downloaded existing Kaggle output:"
+          find kaggle-output -maxdepth 3 -type f -printf '%p (%s bytes)\n'
+
+      - name: Upload existing Kaggle output as GitHub artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-existing-image-output
+          path: kaggle-output/
+          if-no-files-found: error
+          retention-days: 7
 
   kaggle-pilot:
     if: ${{ inputs.run_image_generation && !inputs.check_status }}
