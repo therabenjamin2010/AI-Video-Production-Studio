@@ -68,6 +68,26 @@ class ComfyUIWorkflowValidatorTests(unittest.TestCase):
         self.assertEqual(report["status"], "failed")
         self.assertTrue(any(x["variable"] == "prompt" for x in report["binding_issues"]))
 
+    def test_reports_workflow_link_to_missing_source_node(self):
+        data = json.loads(self.template.read_text())
+        data["workflow"]["2"]["inputs"]["video"] = ["missing-node", 0]
+        self.template.write_text(json.dumps(data))
+        with patch("production.comfyui_validator._comfy_get", return_value=(self.object_info(), "application/json")):
+            report = validate_comfyui_workflow(self.root, "build/video-workflow.json")
+        self.assertEqual(report["status"], "failed")
+        self.assertTrue(any("missing source node" in item["issue"] for item in report["link_issues"]))
+
+    def test_reports_workflow_link_to_unadvertised_output_index(self):
+        data = json.loads(self.template.read_text())
+        data["workflow"]["2"]["inputs"]["video"] = ["1", 1]
+        self.template.write_text(json.dumps(data))
+        info = self.object_info()
+        info["VideoSampler"]["output"] = ["VIDEO"]
+        with patch("production.comfyui_validator._comfy_get", return_value=(info, "application/json")):
+            report = validate_comfyui_workflow(self.root, "build/video-workflow.json")
+        self.assertEqual(report["status"], "failed")
+        self.assertTrue(any("advertises 1 outputs" in item["issue"] for item in report["link_issues"]))
+
     def test_reports_model_selector_not_in_installed_choices_as_review(self):
         info = self.object_info()
         info["VideoSampler"]["input"]["required"]["model_name"] = [["other.safetensors"]]
