@@ -18,5 +18,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh run cancel 48884981505 --repo thermabenjamin2010/AI-Video-Production-Studio
-          gh run view 48884981505 --repo thermabenjamin2010/AI-Video-Production-Studio --json status,conclusion
+          gh api --method POST repos/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48884981505/cancel
+          gh api repos/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48884981505 --jq '"status="+.status+" conclusion="+(.conclusion // "null")'
