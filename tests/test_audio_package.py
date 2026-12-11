@@ -114,6 +114,42 @@ class AudioPackageTests(unittest.TestCase):
                 prepared["sound_design_plan_file"], output_dir="../outside")
 
 
+    def test_dialogue_synthesis_writes_project_relative_audio_paths(self):
+        from unittest.mock import patch
+        from production.audio_package import synthesize_dialogue_package
+        scenes = [{"scene_id": "scene-001", "estimated_duration_seconds": 5,
+                   "dialogue_blocks": [{"character_id": "mara", "text": "Hello."}]}]
+        scenes_path = self.base / "scenes.json"
+        scenes_path.write_text(json.dumps(scenes))
+        model = self.root / "models" / "mara.onnx"
+        model.parent.mkdir()
+        model.write_bytes(b"model")
+        executable = self.root / ".venvs/piper/bin/piper"
+        executable.parent.mkdir(parents=True)
+        executable.write_bytes(b"piper")
+        cast = self.root / "build/approved_voice_cast.json"
+        cast.parent.mkdir(parents=True, exist_ok=True)
+        cast.write_text(json.dumps({"assignments": [{
+            "character_id": "mara", "voice_profile": {
+                "status": "approved", "voice_id": "mara-en",
+                "voice_profile_id": "mara-profile", "model_name": "models/mara.onnx"
+            }}]}))
+        generated = self.root / "build/scene-to-shot/audio-film/dialogue_audio/scene-001_mara_001.wav"
+        generated.parent.mkdir(parents=True)
+        generated.write_bytes(b"wav")
+        fake_result = {"dialogue_count": 1, "generated_count": 1, "simulated_count": 0,
+            "results": [{"dialogue_id": "scene-001-mara-001", "status": "generated",
+                         "audio_file": str(generated), "voice_id": "mara-en",
+                         "duration_seconds": 1.0}]}
+        with patch("voice.synthesis.run_synthesis", return_value=fake_result):
+            result = synthesize_dialogue_package(self.root, "audio-film",
+                str(scenes_path.relative_to(self.root)), "build/approved_voice_cast.json",
+                str(executable.relative_to(self.root)), reviewer="Director", confirmed=True)
+        manifest = json.loads((self.root / result["manifest_file"]).read_text())
+        self.assertEqual(manifest["results"][0]["audio_file"],
+                         "build/scene-to-shot/audio-film/dialogue_audio/scene-001_mara_001.wav")
+        self.assertTrue((self.root / result["audio_timeline_file"]).is_file())
+
     def test_dialogue_package_requires_explicit_confirmation(self):
         import tempfile
         from production.audio_package import synthesize_dialogue_package
