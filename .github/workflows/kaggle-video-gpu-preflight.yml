@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Check out Studio repository
+        uses: actions/checkout@v4
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -23,6 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${KAGGLE_USERNAME}"
+          test -f notebooks/kaggle_video_gpu_preflight.ipynb
           mkdir -p /tmp/kaggle-video-preflight
           cp notebooks/kaggle_video_gpu_preflight.ipynb /tmp/kaggle-video-preflight/
           cat > /tmp/kaggle-video-preflight/kernel-metadata.json <<EOF
