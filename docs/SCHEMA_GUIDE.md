@@ -10,6 +10,15 @@ The JSON schemas in this directory define the first version of the project's int
 - `shot.schema.json`: one planned shot, including camera intent, continuity references, dialogue, sound, and generation prompts.
 - `asset.schema.json`: media file metadata and provenance, including source and license status.
 - `generation-job.schema.json`: resumable generation/render/QC job, resource estimate, attempts, and error details.
+- `character.schema.json`, `location.schema.json`: continuity bible entities.
+- `consistency-profile.schema.json`, `continuity-ledger.schema.json`, `continuity-report.schema.json`: continuity settings and reports.
+- `visual-reference.schema.json`, `visual-style.schema.json`, `visual-review-package.schema.json`: visual references, style presets, and review packages.
+- `voice-profile.schema.json`: approved character voice metadata and provenance.
+- `audio-asset-catalog.schema.json`, `audio-qc-manifest.schema.json`: audio asset inventory and quality-control records.
+- `integrated-project.schema.json`, `production-workflow.schema.json`: integrated project and workflow manifests.
+- `delivery-input.schema.json`: delivery preparation input.
+- `face-identity-input.schema.json`, `character-tracking-input.schema.json`: face identity and character tracking inputs.
+- `video-generation-job.schema.json`: video-generation-specific job contract.
 
 ## Conventions
 
@@ -32,4 +41,4 @@ The JSON schemas in this directory define the first version of the project's int
 
 ## Validation
 
-JSON Schema Draft 2020-12 validation is now wired into GitHub Actions and the unit-test suite. The optional dependency is listed in `requirements-validation.txt`; it is not required by the dashboard or media-generation runtime. Validate all schema documents and the sample project with:\n\n```bash\npython -m pip install -r requirements-validation.txt\npython scripts/validate_record.py --check-schemas\npython scripts/validate_record.py --schema project --file examples/sample-project.json\n```\n\nThe reusable `schema_validation.py` module also exposes `validate_record()` and `validate_file()` for application integration. Current CI validates all six schema documents and the sample project; it does not yet automatically validate every project record at every production-stage transition.
+JSON Schema Draft 2020-12 validation is now wired into GitHub Actions and the unit-test suite. The optional dependency is listed in `requirements-validation.txt`; it is not required by the dashboard or media-generation runtime. Validate all schema documents and the sample project with:\n\n```bash\npython -m pip install -r requirements-validation.txt\npython scripts/validate_record.py --check-schemas\npython scripts/validate_record.py --schema project --file examples/sample-project.json\n```\n\nThe reusable `schema_validation.py` module also exposes `validate_record()` and `validate_file()` for application integration. Current CI discovers and validates every `*.schema.json` document and the sample project; it does not yet automatically validate every project record at every production-stage transition.
