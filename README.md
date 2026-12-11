@@ -51,6 +51,8 @@ This is a simulation of the planning/orchestration path. It creates labelled sto
 
 A mobile-friendly browser dashboard is available for project creation, visual-style selection, workflow readiness, human approval gates and stage execution.
 
+**Quick launch from Android:** [Open this repository in GitHub Codespaces](https://github.com/codespaces/new?repo=1485286265&ref=main). Follow the [Android-friendly launch steps](docs/BROWSER_CONTROL_PANEL.md#launch-from-github-codespaces-android-friendly). Check your included Codespaces allowance first; the Codespace runs the dashboard/offline demo, not real GPU video inference.
+
 ```bash
 python -m studio_ui.server
 ```
