@@ -931,8 +931,7 @@ def make_handler(root: Path, token: str):
                     from production.audio_package import prepare_audio_package
                     result = prepare_audio_package(root, str(body.get("project_id", "")),
                         str(body.get("catalog_file", "audio/audio_catalog.json")),
-                        str(body.get("dialogue_manifest_file", "")) or None,
-                        str(body.get("moss_python", "")))
+                        str(body.get("dialogue_manifest_file", "")) or None)
                 elif route == "/api/scene-to-shot/audio/synthesize-dialogue":
                     from production.audio_package import synthesize_dialogue_package
                     result = synthesize_dialogue_package(root, str(body.get("project_id", "")),
