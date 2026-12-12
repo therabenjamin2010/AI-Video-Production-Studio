@@ -216,7 +216,68 @@ jobs:
             echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss --file-pattern '^moss_setup_report\.txt$' 2>&1)"; then
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss --file-pattern '^studio_moss_audio_smoke_bundle\.zip 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            if echo "$output" | grep -Eqi '429|rate limited|Too Many Requests'; then
+              echo "Kaggle rate-limited this single request; backing off until the next scheduled window."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit "$code"
+          fi
+          test -s recovered/moss/studio_moss_audio_smoke_bundle.zip
+          find recovered/moss -type f -printf '%p (%s bytes)\\n'
+          python - <<'PY'
+          import hashlib, json, wave, zipfile
+          from pathlib import Path
+
+          root = Path("recovered/moss")
+          bundle = root / "studio_moss_audio_smoke_bundle.zip"
+          if bundle.stat().st_size < 1000:
+              raise SystemExit("MOSS audio evidence bundle is unexpectedly small.")
+          extracted = root / "verified"
+          extracted.mkdir(exist_ok=True)
+          with zipfile.ZipFile(bundle) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt MOSS ZIP member: {bad}")
+              required = {"moss_audio_smoke_report.json", "moss_audio_smoke.log", "MOSS_SHA256SUMS.txt"}
+              names = set(archive.namelist())
+              if not required.issubset(names):
+                  raise SystemExit(f"MOSS bundle missing: {sorted(required - names)}")
+              for name in names:
+                  if name.endswith(".wav") or name in required:
+                      (extracted / name).write_bytes(archive.read(name))
+          report = json.loads((extracted / "moss_audio_smoke_report.json").read_text(encoding="utf-8"))
+          if report.get("status") != "success" or report.get("audio_generated") is not True:
+              raise SystemExit(f"MOSS inference did not pass: {report.get('status')!r}")
+          wavs = sorted(extracted.glob("*.wav"))
+          if len(wavs) != 1:
+              raise SystemExit(f"Expected exactly one MOSS smoke WAV, found {len(wavs)}.")
+          with wave.open(str(wavs[0]), "rb") as audio:
+              if audio.getframerate() != 48000 or audio.getnframes() <= 0:
+                  raise SystemExit("MOSS WAV failed sample-rate/frame validation.")
+          checksums = {}
+          for line in (extracted / "MOSS_SHA256SUMS.txt").read_text().splitlines():
+              digest, name = line.split("  ", 1)
+              checksums[name] = digest
+          for name in ["moss_audio_smoke_report.json", "moss_audio_smoke.log", wavs[0].name]:
+              if hashlib.sha256((extracted / name).read_bytes()).hexdigest() != checksums.get(name):
+                  raise SystemExit(f"MOSS SHA-256 mismatch: {name}")
+          print("Verified genuine MOSS inference report, 48 kHz WAV, ZIP and SHA-256 checksums.")
+          PY
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.recover.outputs.evidence == 'true'
+        with:
+          name: recovered-moss-audio-generation-evidence
+          path: recovered/moss/
+          if-no-files-found: ignore
+          retention-days: 14
+ 2>&1)"; then
             echo "$output"
           else
             code=$?
