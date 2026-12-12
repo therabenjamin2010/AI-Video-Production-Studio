@@ -71,7 +71,15 @@ class IntegratedWorkflowTests(unittest.TestCase):
         sound = stages["sound_generation"]["command"]
         self.assertEqual(sound[0], ".venvs/moss/bin/python")
         self.assertEqual(sound[sound.index("--dtype") + 1], "float16")
+        self.assertNotIn("--allow-acestep-model-download", sound)
         self.assertEqual(stages["audio_timeline"]["depends_on"], ["voice_synthesis", "sound_generation"])
+        opted_in = build_workflow({
+            "project_id": "audio-real-opt-in", "screenplay": "script.fountain",
+            "generate_missing_audio": True, "allow_acestep_model_download": True,
+            "moss_python": ".venvs/moss/bin/python", "backends": {"tts": "piper"}
+        })
+        opted_in_sound = next(stage for stage in opted_in["stages"] if stage["id"] == "sound_generation")["command"]
+        self.assertIn("--allow-acestep-model-download", opted_in_sound)
         self.assertIn("audio_approval", stages)
         self.assertIn("audio_approval", stages["film_assembly"]["depends_on"])
 
