@@ -20,7 +20,7 @@ jobs:
           python-version: "3.11"
       - name: Install Kaggle CLI
         run: python -m pip install --upgrade kaggle six
-      - name: Read completed Piper v7 summary and latest smoke execution logs (no GPU launch)
+      - name: Read completed model smoke logs and diagnose prior ComfyUI/image pilot runs (no GPU launch)
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -33,7 +33,10 @@ jobs:
           for slug in \
             ai-video-studio-moss-audio-smoke \
             ai-video-studio-wan21-t4-smoke \
-            ai-video-studio-piper-voice-smoke; do
+            ai-video-studio-piper-voice-smoke \
+            ai-video-studio-comfyui-dependency-dry-run \
+            ai-video-studio-comfyui-dependency-dryrun \
+            ai-video-studio-image-pilot; do
             echo "===== ${KAGGLE_USERNAME}/$slug ====="
             if timeout --signal=TERM --kill-after=5s 45s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "recovered-kaggle-logs/$slug.log" 2>&1; then
               echo "Logs retrieved for $slug"
