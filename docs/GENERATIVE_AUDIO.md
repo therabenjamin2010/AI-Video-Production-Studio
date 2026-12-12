@@ -37,7 +37,7 @@ cd MOSS-TTS/moss_soundeffect_v2
 pip install --extra-index-url https://download.pytorch.org/whl/cu128 -e ".[torch-cu128]"
 ```
 
-Do not install this dependency stack into the studio's lightweight base environment. A capable CUDA GPU is strongly recommended; CPU inference may be impractically slow.
+Do not install this dependency stack into the studio's lightweight base environment. A capable CUDA GPU is strongly recommended; CPU inference may be impractically slow. The current upstream MOSS-SoundEffect v2 pipeline uses CUDA bfloat16 autocast during inference. NVIDIA T4 GPUs do not support bfloat16, so the Studio's Kaggle inference smoke notebook checks this before downloading the approximately 11.2 GB checkpoint and exits early on an incompatible GPU. Use a bfloat16-capable GPU for real inference; a successful package import on T4 is not proof that generation will work.
 
 ## Run generation
 
@@ -61,7 +61,7 @@ The generator preserves already matched library assets, generates unmatched SFX/
 
 ## Hardware and limitations
 
-These are substantial models and are not suitable for running inside GitHub Actions. The repository contains adapters, not bundled model weights or free remote compute. Inference must run on a local or otherwise user-controlled machine with compatible hardware. GitHub CI tests the adapters with fakes/mocks; it does not download models or claim real inference has passed.
+These are substantial models and are not suitable for running inside GitHub Actions. The repository contains adapters, not bundled model weights or free remote compute. Inference must run on a local or otherwise user-controlled machine with compatible hardware. GitHub CI validates notebook syntax and recovery checks; it does not download model weights or claim real inference has passed. The manually dispatched Kaggle smoke notebook generates one five-second 48 kHz environmental SFX, packages the WAV/report/log/checksums, and is guarded by a bfloat16 hardware preflight.
 
 ## Licensing and review
 
