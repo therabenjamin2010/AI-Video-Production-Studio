@@ -31,7 +31,7 @@ jobs:
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           mkdir -p kaggle-session-status
           echo "Kaggle session audit UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee kaggle-session-status/status.txt
-          echo "CPU-only status audit; does not create or start GPU sessions." | tee -a kaggle-session-status/status.txt
+          echo "CPU-only status audit; does not create or start GPU sessions, and is safe while MOSS inference is active." | tee -a kaggle-session-status/status.txt
           for slug in \
             ai-video-studio-moss-setup \
             ai-video-studio-moss-audio-smoke \
