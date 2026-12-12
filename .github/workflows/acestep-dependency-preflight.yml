@@ -33,7 +33,7 @@ jobs:
           test -f /tmp/ACE-Step-1.5/pyproject.toml
           echo "ACE-Step source checkout: OK"
 
-      - name: Resolve dependencies without installing packages
+      - name: Resolve dependencies without installing packages or downloading model weights
         run: |
           set -euo pipefail
           cd /tmp/ACE-Step-1.5
@@ -43,7 +43,6 @@ jobs:
             echo "packages_installed=no"
             echo "model_weights_downloaded=no"
             echo "audio_generated=no"
-            echo "model_weights_downloaded=no"
             echo "purpose=dependency_resolution_only"
             echo "python=3.11"
           } > "$GITHUB_WORKSPACE/acestep-preflight-report.txt"
