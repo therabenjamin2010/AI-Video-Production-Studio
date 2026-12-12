@@ -152,6 +152,32 @@ jobs:
           fi
           find recovered/piper -type f -printf '%p (%s bytes)\n'
           test -s recovered/piper/piper_smoke_report.json
+          python - <<'PY'
+          import json, wave
+          from pathlib import Path
+
+          root = Path("recovered/piper")
+          report = json.loads((root / "piper_smoke_report.json").read_text(encoding="utf-8"))
+          if report.get("status") != "success":
+              raise SystemExit(f"Piper report status is not success: {report.get('status')!r}")
+          if report.get("audio_generated") is not True:
+              raise SystemExit("Piper report does not confirm audio_generated=true.")
+          if report.get("generated_count", 0) < 2 or report.get("dialogue_count", 0) < 2:
+              raise SystemExit("Piper report does not confirm two generated dialogue samples.")
+          wavs = sorted(root.rglob("*.wav"))
+          if len(wavs) < 2:
+              raise SystemExit(f"Expected at least two recovered WAV files, found {len(wavs)}.")
+          for path in wavs:
+              if path.stat().st_size <= 44:
+                  raise SystemExit(f"WAV is empty or too small: {path}")
+              try:
+                  with wave.open(str(path), "rb") as audio:
+                      if audio.getnframes() <= 0 or audio.getframerate() <= 0 or audio.getnchannels() <= 0:
+                          raise SystemExit(f"WAV has invalid audio metadata: {path}")
+              except (wave.Error, EOFError) as exc:
+                  raise SystemExit(f"Invalid WAV file {path}: {exc}") from exc
+          print(f"Verified {len(wavs)} non-empty WAV files and successful report.")
+          PY
           echo "evidence=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.recover.outputs.evidence == 'true'
@@ -204,11 +230,14 @@ jobs:
           fi
           test -s recovered/moss/moss_setup_report.txt
           find recovered/moss -type f -printf '%p (%s bytes)\n'
+          grep -Fq 'MOSS setup: SUCCESS' recovered/moss/moss_setup_report.txt
+          grep -Fq 'Audio generated: NO' recovered/moss/moss_setup_report.txt
+          echo "MOSS package setup evidence verified; this is not an audio-generation result."
           echo "evidence=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.recover.outputs.evidence == 'true'
         with:
-          name: recovered-moss-setup-evidence
+          name: recovered-moss-package-setup-evidence
           path: recovered/moss/
           if-no-files-found: ignore
           retention-days: 14
