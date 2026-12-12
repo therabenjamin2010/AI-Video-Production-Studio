@@ -2,6 +2,10 @@ name: Submit MOSS audio inference smoke test
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'notebooks/kaggle_moss_audio_smoke.ipynb'
+      - '.github/workflows/kaggle-moss-audio-smoke.yml'
 
 permissions:
   contents: read
@@ -53,4 +57,4 @@ jobs:
         run: |
           set -euo pipefail
           kaggle kernels push -p /tmp/kaggle-moss-audio
-          echo "Notebook submitted once. GPU execution and output retrieval are monitored separately; this workflow will not poll or repeat Kaggle requests."
+          echo "FP16 MOSS smoke notebook submitted. GPU execution and output retrieval are monitored separately; this workflow will not poll."
