@@ -2,11 +2,8 @@ name: Submit Kaggle MOSS package setup
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/kaggle-moss-setup.yml'
-      - 'notebooks/kaggle_moss_setup.ipynb'
-      - 'scripts/setup_moss.sh'
+  schedule:
+    - cron: "11 0,6,12,18 * * *"
 
 permissions:
   contents: read
@@ -42,7 +39,28 @@ jobs:
             "enable_internet": true
           }
           EOF
+      - name: Skip if this Kaggle kernel is already running or complete
+        id: check
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-setup"
+          if status="$(kaggle kernels status "$kernel" 2>&1)"; then
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|COMPLETE)|has status.*(RUNNING|QUEUED|COMPLETE)'; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            echo "$status"
+            echo "No readable prior MOSS setup kernel; attempting first submission."
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
       - name: Submit package setup without waiting for Kaggle queue
+        if: steps.check.outputs.skip != 'true'
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -53,5 +71,15 @@ jobs:
             echo "::error::Kaggle credentials are missing."
             exit 1
           fi
-          kaggle kernels push -p /tmp/kaggle-moss-setup
-          echo "MOSS package setup submitted. A separate scheduled workflow retrieves its report."
+          if output="$(kaggle kernels push -p /tmp/kaggle-moss-setup 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            exit "$code"
+          fi
+          if echo "$output" | grep -Eqi 'Kernel push error|Maximum batch GPU session count|Permission.*denied'; then
+            echo "::error::Kaggle did not accept the MOSS setup submission."
+            exit 1
+          fi
+          echo "Kaggle accepted the MOSS package setup submission."
