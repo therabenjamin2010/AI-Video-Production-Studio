@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           test -n "${KAGGLE_USERNAME:-}"
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight-v2"
           mkdir -p recovered/wan-t4-preflight
           status="$(kaggle kernels status "$kernel" 2>&1)"
           echo "$status"
