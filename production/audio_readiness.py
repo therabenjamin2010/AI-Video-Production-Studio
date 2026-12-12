@@ -27,7 +27,7 @@ def _voice_catalog(root: Path, catalog_file: str) -> dict[str, Any]:
         return {"status": "blocked", "error": f"Voice catalog does not exist: {catalog_file}"}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         return {"status": "blocked", "error": f"Could not read voice catalog: {exc}"}
     voices = data.get("voices", data.get("models", [])) if isinstance(data, dict) else data
     if not isinstance(voices, list):
