@@ -26,6 +26,7 @@ def build_ffmpeg_command(
             raise ValueError(f"gain for {kind} must be between 0 and 4")
     inputs, filters, grouped = [], [], {name: [] for name in GROUPS}
     warnings = []
+    timeline_duration = 0.0
     events = [e for e in timeline.get("events", []) if e.get("audio_file") and e.get("status") != "unmatched"]
     for event in events:
         path = Path(event["audio_file"])
@@ -43,6 +44,7 @@ def build_ffmpeg_command(
             raise ValueError(f"{event.get('event_id')}: invalid timing") from None
         if not math.isfinite(duration) or not math.isfinite(start) or duration <= 0 or start < 0:
             raise ValueError(f"{event.get('event_id')}: invalid timing")
+        timeline_duration = max(timeline_duration, start + duration)
         # FFmpeg input indexes count each -i option, not every CLI token.
         # Music/ambience add -stream_loop and -1 before -i, so len(inputs)
         # would skip indexes and produce invalid filtergraph references.
@@ -99,6 +101,9 @@ def build_ffmpeg_command(
         command.extend(["-c:a", "pcm_s16le"])
     else:
         command.extend(["-c:a", "libmp3lame", "-b:a", "192k"])
+    # Looped music/ambience inputs are infinite by design; cap the output to
+    # the final timeline event so FFmpeg cannot render silence/music forever.
+    command.extend(["-t", f"{timeline_duration:.3f}"])
     command.append(str(output))
     return command, warnings
 
