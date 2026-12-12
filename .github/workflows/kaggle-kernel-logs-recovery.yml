@@ -31,7 +31,9 @@ jobs:
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           mkdir -p recovered-kaggle-logs
           for slug in \
-            ai-video-studio-moss-audio-smoke; do
+            ai-video-studio-moss-audio-smoke \
+            ai-video-studio-wan21-t4-smoke \
+            ai-video-studio-piper-voice-smoke; do
             echo "===== ${KAGGLE_USERNAME}/$slug ====="
             if timeout --signal=TERM --kill-after=5s 45s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "recovered-kaggle-logs/$slug.log" 2>&1; then
               echo "Logs retrieved for $slug"
