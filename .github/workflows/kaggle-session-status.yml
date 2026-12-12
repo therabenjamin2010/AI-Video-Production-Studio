@@ -1,6 +1,7 @@
 name: Inspect Kaggle model setup session status
 # Triggered by source updates to provide a fresh, CPU-only Kaggle status audit (fresh session check requested 2026-12-12).
 
+# Fresh CPU-only audit requested 2026-12-13; verify whether the prior MOSS queue has cleared.
 on:
   workflow_dispatch:
   schedule:
