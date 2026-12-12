@@ -109,7 +109,7 @@ def generate_audio_package(root: str | Path, project_id: str,
         generated = generate_unmatched_events(plan, audio_dir, backend, seed, music_backend)
         generated["generation"]["backend"] = backend_name
         generated["generation"]["music_backend"] = music_backend_name
-        plan_out.write_text(json.dumps(generated, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        plan_out.write_text(json.dumps(generated, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     package_path = _inside(root, f"build/scene-to-shot/{project_id}/production_package.json", "production package")
     package = _read_json(package_path, "production package")
@@ -120,7 +120,7 @@ def generate_audio_package(root: str | Path, project_id: str,
     timeline = build_audio_timeline(package.get("scenes", []), package.get("shots", []),
                                     dialogue_manifest, sound_design_plan=generated)
     timeline_path = _inside(root, f"build/scene-to-shot/{project_id}/audio_timeline.json", "audio timeline")
-    timeline_path.write_text(json.dumps(timeline, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    timeline_path.write_text(json.dumps(timeline, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {
         "status": "generated" if generated["generation"]["generated_count"] else
                   ("simulated" if generated["generation"]["simulated_count"] else "incomplete"),
