@@ -43,7 +43,10 @@ def build_ffmpeg_command(
             raise ValueError(f"{event.get('event_id')}: invalid timing") from None
         if not math.isfinite(duration) or not math.isfinite(start) or duration <= 0 or start < 0:
             raise ValueError(f"{event.get('event_id')}: invalid timing")
-        index = len(inputs)
+        # FFmpeg input indexes count each -i option, not every CLI token.
+        # Music/ambience add -stream_loop and -1 before -i, so len(inputs)
+        # would skip indexes and produce invalid filtergraph references.
+        index = sum(1 for token in inputs if token == "-i")
         if kind in {"music", "ambience"}:
             inputs.extend(["-stream_loop", "-1", "-i", str(path)])
         else:
