@@ -85,3 +85,9 @@ Until those checks pass, treat the Studio as a substantial implemented productio
 - **Kaggle model evidence:** the Wan T4 log still reports a decoded 17-frame H.264 smoke video, and the Piper log still reports two successfully synthesized dialogue WAVs with a consistent voice. Neither the actual MP4 nor WAV files have yet been recovered from Kaggle, so these remain log-verified generation, not inspected deliverables.
 - **MOSS:** the most recent confirmed state remains queued; no second GPU job was submitted while it was waiting. The current MOSS test also needs a bfloat16-capable GPU; a Tesla T4 is not suitable for the current inference path.
 - **Python tests:** the audio index/duration regression changes are covered by the test suite. The new run triggered by the latest regression-test commit is still in progress at the time of this entry.
+
+
+## Audio render acceptance — 2026-12-12 08:32 UTC
+
+- **Audio integration smoke accepted:** [run 48952749808](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48952749808) passed every step. The recovered artifact contains `final_mix.wav`, the three synthetic source WAVs, a JSON report and FFprobe evidence. The final mix is PCM 16-bit, 48 kHz, stereo, 3.500 seconds, 672,078 bytes. The test confirms bounded looping music, dialogue ducking, effect placement and the final mix/export path. It uses synthetic test tones; it is not a test of AI music or SFX generation.
+- The first integration attempt exposed an unbounded output caused by looped audio; the second exposed FFmpeg's 192 kHz loudnorm output. Both are fixed: the mixer caps output at the last timeline event and explicitly pins delivery to 48 kHz. The regression tests and Python CI passed on the corrected changes.
