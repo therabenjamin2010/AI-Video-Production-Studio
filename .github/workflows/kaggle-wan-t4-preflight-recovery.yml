@@ -7,9 +7,6 @@ on:
   schedule:
     - cron: "37 */6 * * *"
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Inspect Kaggle model setup session status"]
-    types: [completed]
 
 permissions:
   contents: read
