@@ -109,13 +109,47 @@ class AceStepMusicGenerator:
 
     def __init__(self, base_url="http://127.0.0.1:8001", model_id=MODEL_ID,
                  api_key=None, timeout_seconds=1800, poll_interval=3.0,
-                 inference_steps=8):
+                 inference_steps=8, allow_model_download=False):
         self.base_url = base_url.rstrip("/")
         self.model_id = model_id
         self.api_key = api_key
         self.timeout_seconds = timeout_seconds
         self.poll_interval = poll_interval
         self.inference_steps = inference_steps
+        self.allow_model_download = bool(allow_model_download)
+
+    def _ensure_model_ready(self):
+        health = self._request_json("/health")
+        if not isinstance(health, dict):
+            raise RuntimeError("ACE-Step health endpoint returned an unexpected response.")
+        if health.get("models_initialized") is True:
+            loaded = health.get("loaded_model")
+            if loaded and loaded != self.model_id:
+                raise RuntimeError(
+                    f"ACE-Step has model {loaded!r} loaded, not requested model {self.model_id!r}."
+                )
+            return
+        if not self.allow_model_download:
+            raise RuntimeError(
+                "ACE-Step API is running but model weights are not initialized. "
+                "Initialize the model explicitly after checking disk/RAM/VRAM, or enable "
+                "allow_model_download for this generation request."
+            )
+        self._request_json("/v1/init", {
+            "model": self.model_id, "slot": 1, "init_llm": False
+        })
+        deadline = time.monotonic() + min(self.timeout_seconds, 900)
+        while time.monotonic() < deadline:
+            health = self._request_json("/health")
+            if isinstance(health, dict) and health.get("models_initialized") is True:
+                loaded = health.get("loaded_model")
+                if loaded and loaded != self.model_id:
+                    raise RuntimeError(
+                        f"ACE-Step initialized {loaded!r}, not requested model {self.model_id!r}."
+                    )
+                return
+            time.sleep(self.poll_interval)
+        raise TimeoutError("ACE-Step model initialization did not become ready within 15 minutes.")
 
     def _request_json(self, path, payload=None):
         headers = {"Accept": "application/json"}
@@ -139,6 +173,7 @@ class AceStepMusicGenerator:
             raise ValueError("music prompt cannot be empty")
         requested_duration = min(600.0, max(10.0, float(duration_seconds)))
         output_path.parent.mkdir(parents=True, exist_ok=True)
+        self._ensure_model_ready()
         payload = {
             "prompt": prompt, "lyrics": "[inst]", "thinking": False,
             "audio_duration": requested_duration, "audio_format": "wav",
@@ -298,6 +333,8 @@ def main() -> None:
     parser.add_argument("--acestep-server", default="http://127.0.0.1:8001")
     parser.add_argument("--acestep-model", default=AceStepMusicGenerator.MODEL_ID)
     parser.add_argument("--acestep-api-key", default=os.environ.get("ACE_STEP_API_KEY"))
+    parser.add_argument("--allow-acestep-model-download", action="store_true",
+                        help="Explicitly permit ACE-Step to initialize/download model weights.")
     parser.add_argument("--timeout", type=float, default=1800)
     args = parser.parse_args()
     plan = json.loads(args.sound_design_plan.read_text(encoding="utf-8"))
@@ -312,6 +349,7 @@ def main() -> None:
         music_backend = AceStepMusicGenerator(
             args.acestep_server, args.acestep_model, args.acestep_api_key,
             timeout_seconds=args.timeout,
+            allow_model_download=args.allow_acestep_model_download,
         )
     result = generate_unmatched_events(plan, args.output_dir, backend, args.seed, music_backend)
     args.output_plan.parent.mkdir(parents=True, exist_ok=True)
