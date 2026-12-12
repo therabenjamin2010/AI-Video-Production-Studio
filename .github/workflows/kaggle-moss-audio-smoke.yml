@@ -59,12 +59,13 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          # Do not submit another GPU job while the Wan hardware preflight is queued/running.
+          # A queued preflight is not actively consuming GPU time. Block only while it is actually RUNNING.
+          # If Kaggle still enforces its session cap, the push step reports that explicitly.
           blocker="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight"
           if blocker_status="$(kaggle kernels status "$blocker" 2>&1)"; then
             echo "$blocker_status"
-            if echo "$blocker_status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED)|has status.*(RUNNING|QUEUED)'; then
-              echo "Wan GPU preflight still occupies a Kaggle GPU slot; defer MOSS to the next scheduled attempt."
+            if echo "$blocker_status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING)|has status.*RUNNING'; then
+              echo "Wan GPU preflight is actively RUNNING; defer MOSS to avoid competing for GPU capacity."
               echo "skip=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
