@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   recover-wan:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.schedule == '17 */6 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
