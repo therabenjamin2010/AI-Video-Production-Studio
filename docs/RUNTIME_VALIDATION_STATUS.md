@@ -119,3 +119,10 @@ Until those checks pass, treat the Studio as a substantial implemented productio
 
 - **ComfyUI CPU server smoke passed:** Kaggle execution logs for `ai-video-studio-comfyui-server-smoke` show `status=success`, ComfyUI `0.48.0`, `server_http_ready=true`, and `checkpoint_loader_available=true`. The runtime was CPU-only (`torch 2.11.0+cpu`); protected Torch/TorchVision/TorchAudio/NumPy/Transformers/Tokenizers/Safetensors versions were unchanged. Free disk went from 19.50 GiB to 19.41 GiB. The report confirms no checkpoint weights were downloaded, no model was loaded, and no media was generated. This is a successful ComfyUI installation/API-startup test, not image/video inference.
 - **ComfyUI output artifact retrieval:** the completed kernel's single bounded output request returned HTTP 429 from Kaggle `ListKernelSessionOutput`. The execution log contains the complete success report, so server startup is log-verified; the separate report/log files have not been recovered as an artifact. The workflow now backs off and retries only in its next scheduled window.
+
+
+## Latest queue and CI confirmation — 2026-12-12 08:48 UTC
+
+- The fifth CPU-only Kaggle status audit, [run 48954159918](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48954159918), completed successfully at 08:47:49 UTC. It confirms MOSS is still `QUEUED`; Wan, Piper, image pilot and ComfyUI CPU server smoke are `COMPLETE`.
+- The ComfyUI CPU server smoke's API-startup success is verified from Kaggle execution logs. Its separate report/log output request was rate-limited with HTTP 429; the next scheduled recovery window will retry once.
+- The latest status-audit workflow, log-recovery workflow and audio pipeline regression tests pass CI. The production audio pipeline is connected end-to-end with synthetic test sources, while real MOSS/ACE-Step inference and ComfyUI model inference remain outstanding.
