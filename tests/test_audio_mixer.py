@@ -23,6 +23,7 @@ class AudioMixerTests(unittest.TestCase):
             self.assertIn("-stream_loop -1", rendered)
             self.assertIn("sidechaincompress", rendered)
             self.assertIn("loudnorm=I=-16", rendered)
+            self.assertIn("-ar 48000", rendered)
             self.assertFalse(warnings)
 
     def test_looped_music_does_not_shift_later_ffmpeg_input_indexes(self):
