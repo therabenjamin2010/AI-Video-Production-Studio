@@ -49,6 +49,22 @@ class AudioMixerTests(unittest.TestCase):
             self.assertNotIn("[6:a]", graph)
             self.assertFalse(warnings)
 
+    def test_looped_audio_output_is_bounded_to_last_timeline_event(self):
+        with tempfile.TemporaryDirectory() as directory:
+            music = Path(directory) / "music.wav"
+            dialogue = Path(directory) / "dialogue.wav"
+            music.touch()
+            dialogue.touch()
+            timeline = {"events": [
+                {"event_id": "music", "kind": "music", "audio_file": str(music),
+                 "start_seconds": 0, "duration_seconds": 8},
+                {"event_id": "dialogue", "kind": "dialogue", "audio_file": str(dialogue),
+                 "start_seconds": 1.25, "duration_seconds": 2.5},
+            ]}
+            command, warnings = build_ffmpeg_command(timeline, "mix.wav")
+            self.assertEqual(command[command.index("-t") + 1], "8.000")
+            self.assertFalse(warnings)
+
     def test_missing_files_are_reported_and_skipped(self):
         with tempfile.TemporaryDirectory() as directory:
             existing = Path(directory) / "voice.wav"
