@@ -11,9 +11,6 @@ on:
     - cron: "47 */6 * * *"       # Piper voice
     - cron: "17 3,9,15,21 * * *" # MOSS sound setup
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Inspect Kaggle model setup session status"]
-    types: [completed]
 
 permissions:
   contents: read
@@ -194,7 +191,7 @@ jobs:
           retention-days: 14
 
   recover-moss:
-    if: github.event_name == 'push' || github.event_name == 'workflow_run' || (github.event_name == 'schedule' && github.event.schedule == '17 3,9,15,21 * * *')
+    if: github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule == '17 3,9,15,21 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
