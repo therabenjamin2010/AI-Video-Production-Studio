@@ -1,6 +1,6 @@
 # Runtime validation status
 
-Last checked: 2026-12-12 01:09 WAT
+Last checked: 2026-12-12 (WAT)
 
 This page separates repository/CI validation from real model inference. A passing unit-test workflow does not mean that a video or voice model has generated usable media.
 
@@ -44,3 +44,12 @@ A voice smoke test is accepted only after the report and both expected WAV files
 A video smoke test is accepted only after the MP4 and report are retrieved, the report shows successful inference, and the MP4 can be decoded and inspected. A successful file check alone does not establish cinematic quality or character consistency.
 
 Until those checks pass, treat the Studio as a substantial implemented production framework with CI-tested components—not yet as a proven end-to-end, one-click video generator. No paid GPU instance should be provisioned just to clear these tests.
+
+
+## Artifact inspection update — 2026-12-12
+
+- **Latest repository CI:** [run 48903734892](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48903734892) completed successfully; all 11 checks passed. This covers repository code and workflow safeguards, not model inference.
+- **Piper artifact diagnosis:** the older [Piper smoke artifact from run 48888266094](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48888266094) was downloaded and inspected. Its report confirms the failure occurred at the old ensurepip bootstrap step under Kaggle Python 3.13; no model weights were downloaded and no WAV audio was generated. The current scripts/setup_piper.sh avoids ensurepip by creating the venv with --without-pip and targeting it with the host pip --python option. That fix has passed shell syntax and repository CI checks, but has not yet been rerun on Kaggle.
+- **MOSS artifact diagnosis:** the older [MOSS setup artifact from run 48696559776](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48696559776) was downloaded and inspected. Its log confirms a Kaggle Tesla T4 runtime and CUDA availability, then shows dependency resolution failing because tqdm==4.67.3 was not found on the PyTorch CUDA index. The current scripts/setup_moss.sh uses --index-strategy unsafe-best-match with PyPI and the PyTorch index to address cross-index dependency resolution. The old artifact contains the repository snapshot and failure log, not a successful setup report; no MOSS audio was generated. The current fix has passed repository CI checks but has not yet been rerun on Kaggle.
+- **Scheduled recovery:** the recovery workflow is active, but no schedule-event run was present in the latest Actions run listing. Do not interpret the absence of an event as successful recovery. GitHub may delay scheduled workflows. No new GPU kernel or repeated Kaggle output request was launched during this inspection.
+- **Other artifact checks:** the existing FFmpeg media pipeline artifact remains the verified assembly/export test. The older Piper and MOSS artifacts are diagnostic failure evidence, not successful runtime outputs.
