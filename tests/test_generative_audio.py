@@ -85,6 +85,9 @@ class GenerativeAudioTests(unittest.TestCase):
         def fake_urlopen(request, timeout=0):
             url = request.full_url
             calls.append((request, timeout))
+            if url.endswith("/health"):
+                return Response(json.dumps({"data": {"status": "ok", "models_initialized": True,
+                    "loaded_model": "acestep-v15-turbo"}}).encode())
             if url.endswith("/release_task"):
                 return Response(json.dumps({"data": {"task_id": "task-123"}}).encode())
             if url.endswith("/query_result"):
@@ -107,6 +110,54 @@ class GenerativeAudioTests(unittest.TestCase):
             self.assertEqual(submitted["audio_duration"], 45)
             self.assertEqual(submitted["lyrics"], "[inst]")
             self.assertEqual(submitted["seed"], 11)
+
+    def test_ace_step_refuses_generation_when_model_is_not_initialized_by_default(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"data":{"status":"ok","models_initialized":false,"loaded_model":"acestep-v15-turbo"}}'
+        calls = []
+        def fake_urlopen(request, timeout=0):
+            calls.append(request.full_url)
+            return Response()
+        with tempfile.TemporaryDirectory() as tmp:
+            backend = AceStepMusicGenerator(timeout_seconds=1, poll_interval=0)
+            with patch("audio.generative.urlopen", side_effect=fake_urlopen):
+                with self.assertRaisesRegex(RuntimeError, "model weights are not initialized"):
+                    backend.generate("A cinematic score", 20, Path(tmp) / "score.wav")
+        self.assertEqual(calls, ["http://127.0.0.1:8001/health"])
+
+    def test_ace_step_initialization_requires_explicit_opt_in(self):
+        class Response:
+            def __init__(self, payload): self.payload = payload
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return self.payload
+        calls = []
+        def fake_urlopen(request, timeout=0):
+            calls.append(request)
+            if request.full_url.endswith("/health"):
+                payload = {"data": {"status": "ok", "models_initialized": len(calls) > 1,
+                                    "loaded_model": "acestep-v15-turbo"}}
+                return Response(json.dumps(payload).encode())
+            if request.full_url.endswith("/v1/init"):
+                return Response(b'{"data":{"status":"initializing"}}')
+            if request.full_url.endswith("/release_task"):
+                return Response(b'{"data":{"task_id":"task-123"}}')
+            if request.full_url.endswith("/query_result"):
+                return Response(json.dumps({"data":[{"task_id":"task-123","status":2,"error":"stop after init test"}]}).encode())
+            raise AssertionError(request.full_url)
+        with tempfile.TemporaryDirectory() as tmp:
+            backend = AceStepMusicGenerator(timeout_seconds=2, poll_interval=0,
+                                            allow_model_download=True)
+            with patch("audio.generative.urlopen", side_effect=fake_urlopen):
+                with self.assertRaisesRegex(RuntimeError, "generation failed"):
+                    backend.generate("A cinematic score", 20, Path(tmp) / "score.wav")
+        self.assertTrue(any(request.full_url.endswith("/v1/init") for request in calls))
+        init_request = next(request for request in calls if request.full_url.endswith("/v1/init"))
+        self.assertEqual(json.loads(init_request.data), {
+            "model": "acestep-v15-turbo", "slot": 1, "init_llm": False
+        })
 
     def test_empty_plan_is_valid(self):
         with tempfile.TemporaryDirectory() as tmp:
