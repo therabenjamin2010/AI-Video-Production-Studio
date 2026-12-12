@@ -35,7 +35,6 @@ jobs:
           for slug in \
             ai-video-studio-moss-setup \
             ai-video-studio-moss-audio-smoke \
-            ai-video-studio-wan-t4-compatibility-preflight-v2 \
             ai-video-studio-wan-t4-compatibility-preflight \
             ai-video-studio-wan21-t4-smoke \
             ai-video-studio-piper-voice-smoke; do
