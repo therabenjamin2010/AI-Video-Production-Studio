@@ -53,18 +53,20 @@ jobs:
           set -euo pipefail
           test -n "${KAGGLE_USERNAME}"
           test -n "${KAGGLE_KEY}${KAGGLE_API_TOKEN}"
-          comfy="${KAGGLE_USERNAME}/ai-video-studio-comfyui-server-smoke"
-          comfy_status="$(kaggle kernels status "$comfy" 2>&1 || true)"
-          echo "$comfy_status"
-          if echo "$comfy_status" | grep -Eqi 'QUEUED|RUNNING|COMPLETE'; then
-            echo "ComfyUI kernel is already queued, running or complete; no duplicate submission."
-            echo "submit=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! echo "$comfy_status" | grep -Eqi 'not found|404|does not exist'; then
-            echo "::error::Cannot determine whether ComfyUI kernel already exists; failing closed."
+          target="${KAGGLE_USERNAME}/ai-video-studio-comfyui-server-smoke"
+          inventory="$(kaggle kernels list --mine --page-size 100 --csv)"
+          if echo "$inventory" | grep -Fqi "$target"; then
+            status="$(kaggle kernels status "$target" 2>&1 || true)"
+            echo "$status"
+            if echo "$status" | grep -Eqi 'QUEUED|RUNNING|COMPLETE'; then
+              echo "ComfyUI kernel is already queued, running or complete; no duplicate submission."
+              echo "submit=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::ComfyUI kernel exists but its status is not safely recognizable; failing closed."
             exit 1
           fi
+          echo "ComfyUI kernel is absent from the account inventory; safe to submit one CPU-only smoke."
           echo "submit=true" >> "$GITHUB_OUTPUT"
       - name: Submit ComfyUI server smoke
         if: steps.guard.outputs.submit == 'true'
