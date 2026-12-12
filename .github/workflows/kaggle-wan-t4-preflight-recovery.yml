@@ -50,11 +50,11 @@ jobs:
             fi
             exit "$code"
           fi
-          test -s recovered/wan-t4-preflight/studio_wan_t4_compatibility[.]json
+          test -s recovered/wan-t4-preflight/studio_wan_t4_compatibility.json
           python - <<'PY'
           import json
           from pathlib import Path
-          p=Path("recovered/wan-t4-preflight/studio_wan_t4_compatibility[.]json")
+          p=Path("recovered/wan-t4-preflight/studio_wan_t4_compatibility.json")
           report=json.loads(p.read_text(encoding="utf-8"))
           decision=report.get("decision", {})
           print("GPU:", report.get("torch", {}).get("devices", []))
@@ -68,6 +68,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kaggle-wan-t4-compatibility-report
-          path: recovered/wan-t4-preflight/studio_wan_t4_compatibility[.]json
+          path: recovered/wan-t4-preflight/studio_wan_t4_compatibility.json
           if-no-files-found: error
           retention-days: 14
