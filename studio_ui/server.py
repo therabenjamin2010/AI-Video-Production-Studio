@@ -986,7 +986,7 @@ def make_handler(root: Path, token: str):
                     report = build_video_qc_report(manifest, str(body.get("ffprobe", "ffprobe")), root)
                     report_path = root / "build/video_qc_report.json"
                     report_path.parent.mkdir(parents=True, exist_ok=True)
-                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                     result = {"manifest_path": manifest_path_value, "report_path": "build/video_qc_report.json",
                               "manifest": manifest, "report": report}
                 elif route == "/api/generation/localize-video-manifest":
