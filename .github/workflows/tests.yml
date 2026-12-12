@@ -121,6 +121,34 @@ jobs:
               raise SystemExit(f"MOSS smoke notebook is missing safeguards: {missing}")
           print("MOSS notebook syntax and real-inference evidence safeguards passed.")
           PY
+      - name: Validate ComfyUI and image pilot Kaggle notebooks
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          comfy_path = Path("notebooks/kaggle_comfyui_server_smoke.ipynb")
+          comfy = json.loads(comfy_path.read_text(encoding="utf-8"))
+          comfy_cells = [cell for cell in comfy["cells"] if cell.get("cell_type") == "code"]
+          if len(comfy_cells) != 1:
+              raise SystemExit(f"Expected one ComfyUI smoke code cell, found {len(comfy_cells)}")
+          comfy_source = "".join(comfy_cells[0].get("source", []))
+          compile(comfy_source, str(comfy_path), "exec")
+          for required in ("--disable-auto-launch", "/system_stats", "/object_info/CheckpointLoaderSimple",
+                           "model_weights_downloaded", "media_generated"):
+              if required not in comfy_source:
+                  raise SystemExit(f"ComfyUI smoke missing safety check: {required}")
+          image_path = Path("notebooks/kaggle_image_generation_pilot.ipynb")
+          image = json.loads(image_path.read_text(encoding="utf-8"))
+          image_source = "\\n".join("".join(c.get("source", [])) for c in image["cells"] if c.get("cell_type") == "code")
+          compile(image_source.replace("%pip install", "# pip install"), str(image_path), "exec")
+          install_cell = next("".join(c.get("source", [])) for c in image["cells"]
+                              if c.get("cell_type") == "code" and "%pip install" in "".join(c.get("source", [])))
+          for pin in ("huggingface-hub>=0.34,<2", "pillow>=9,<13"):
+              if pin not in install_cell:
+                  raise SystemExit(f"Image pilot dependency pin missing: {pin}")
+          print("ComfyUI server smoke and image pilot notebook checks passed.")
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
