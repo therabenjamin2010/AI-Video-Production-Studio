@@ -37,12 +37,14 @@ jobs:
         run: |
           set -euo pipefail
           cd /tmp/ACE-Step-1.5
-          uv sync --dry-run --python 3.11 2>&1 | tee "$GITHUB_WORKSPACE/acestep-preflight.log"
+          timeout --signal=TERM --kill-after=10s 12m uv sync --dry-run --python 3.11 2>&1 | tee "$GITHUB_WORKSPACE/acestep-preflight.log"
           {
             echo "status=dependency_resolution_success"
             echo "packages_installed=no"
             echo "model_weights_downloaded=no"
             echo "audio_generated=no"
+            echo "model_weights_downloaded=no"
+            echo "purpose=dependency_resolution_only"
             echo "python=3.11"
           } > "$GITHUB_WORKSPACE/acestep-preflight-report.txt"
 
