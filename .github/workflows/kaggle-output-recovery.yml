@@ -304,12 +304,12 @@ jobs:
           mkdir -p recovered/image-pilot
           status="$(kaggle kernels status "$kernel" 2>&1)"
           echo "$status"
-          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
             echo "Image pilot is not complete; no output request will be made."
             echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/image-pilot --file-pattern '^studio_first_image\\.png$' 2>&1)"; then
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/image-pilot --file-pattern '^studio_first_image[.]png$' 2>&1)"; then
             echo "$output"
           else
             code=$?
@@ -326,7 +326,7 @@ jobs:
           from pathlib import Path
           image = Path("recovered/image-pilot/studio_first_image.png")
           data = image.read_bytes()
-          if len(data) < 1000 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+          if len(data) < 1000 or data[:8] != b"\x89PNG\r\n\x1a\n":
               raise SystemExit("Recovered image is missing, too small or not a PNG.")
           if data[12:16] != b"IHDR":
               raise SystemExit("PNG does not contain a valid IHDR header.")
