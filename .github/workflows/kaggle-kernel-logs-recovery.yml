@@ -31,10 +31,7 @@ jobs:
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           mkdir -p recovered-kaggle-logs
           for slug in \
-            ai-video-studio-moss-setup \
-            ai-video-studio-moss-audio-smoke \
-            ai-video-studio-wan21-t4-smoke \
-            ai-video-studio-piper-voice-smoke; do
+            ai-video-studio-moss-audio-smoke; do
             echo "===== ${KAGGLE_USERNAME}/$slug ====="
             if timeout --signal=TERM --kill-after=5s 45s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "recovered-kaggle-logs/$slug.log" 2>&1; then
               echo "Logs retrieved for $slug"
@@ -43,7 +40,7 @@ jobs:
               echo "Log retrieval returned exit $code for $slug"
               printf '\nLOG_RETRIEVAL_EXIT=%s\n' "$code" >> "recovered-kaggle-logs/$slug.log"
             fi
-            tail -n 30 "recovered-kaggle-logs/$slug.log" || true
+            tail -n 100 "recovered-kaggle-logs/$slug.log" || true
           done
           find recovered-kaggle-logs -type f -printf '%f (%s bytes)\n'
       - name: Upload retrieved execution logs
