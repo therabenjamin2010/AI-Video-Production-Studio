@@ -44,6 +44,18 @@ class AudioReadinessTests(unittest.TestCase):
         self.assertEqual(report["checks"]["piper"]["status"], "blocked")
         self.assertEqual(report["checks"]["piper_voice_catalog"]["status"], "not_configured")
 
+    @patch("production.audio_readiness._inspect_acestep")
+    @patch("production.audio_readiness._inspect_moss")
+    @patch("production.audio_readiness.shutil.which", return_value=None)
+    def test_invalid_utf8_voice_catalog_returns_blocked_instead_of_crashing(self, which, moss, ace):
+        (self.root / "voices.json").write_bytes(b"\\xff\\xfe")
+        moss.return_value = {"status": "blocked", "error": "missing package"}
+        ace.return_value = {"status": "blocked", "error": "offline"}
+        report = assess_audio_readiness(self.root, voice_catalog_file="voices.json")
+        catalog = report["checks"]["piper_voice_catalog"]
+        self.assertEqual(catalog["status"], "blocked")
+        self.assertIn("Could not read voice catalog", catalog["error"])
+
     def test_rejects_voice_catalog_path_traversal(self):
         report = assess_audio_readiness(self.root, voice_catalog_file="../outside.json")
         self.assertEqual(report["checks"]["piper_voice_catalog"]["status"], "blocked")
