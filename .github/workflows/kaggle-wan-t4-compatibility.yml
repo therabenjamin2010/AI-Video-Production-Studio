@@ -1,4 +1,4 @@
-name: Kaggle Wan T4 compatibility preflight
+name: Submit Kaggle Wan T4 compatibility preflight
 
 on:
   workflow_dispatch:
@@ -7,9 +7,9 @@ permissions:
   contents: read
 
 jobs:
-  wan-t4-preflight:
+  submit-wan-t4-preflight:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - name: Check out Studio repository
         uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
             "enable_internet": false
           }
           EOF
-      - name: Submit compatibility preflight
+      - name: Submit compatibility preflight without blocking the runner
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -52,34 +52,4 @@ jobs:
             exit 1
           fi
           kaggle kernels push -p /tmp/kaggle-wan-t4-preflight
-      - name: Wait for Kaggle and export report
-        env:
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-        run: |
-          set -euo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight"
-          mkdir -p kaggle-wan-t4-preflight-output
-          complete=false
-          for attempt in $(seq 1 24); do
-            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
-            echo "$status"
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then exit 1; fi
-            sleep 20
-          done
-          if [ "$complete" != true ]; then
-            echo "::error::Wan T4 compatibility preflight did not finish within the polling window."
-            exit 1
-          fi
-          kaggle kernels output "$kernel" -p kaggle-wan-t4-preflight-output
-          test -f kaggle-wan-t4-preflight-output/studio_wan_t4_compatibility.json
-      - name: Upload compatibility report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kaggle-wan-t4-compatibility
-          path: kaggle-wan-t4-preflight-output/
-          if-no-files-found: ignore
-          retention-days: 7
+          echo "Submitted. Kaggle queueing and report retrieval are handled separately by the scheduled recovery workflow."
