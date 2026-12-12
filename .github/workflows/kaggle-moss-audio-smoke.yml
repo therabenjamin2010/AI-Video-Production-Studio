@@ -8,6 +8,9 @@ on:
     paths:
       - 'notebooks/kaggle_moss_audio_smoke.ipynb'
       - '.github/workflows/kaggle-moss-audio-smoke.yml'
+  workflow_run:
+    workflows: ["Inspect Kaggle model setup session status"]
+    types: [completed]
 
 permissions:
   contents: read
