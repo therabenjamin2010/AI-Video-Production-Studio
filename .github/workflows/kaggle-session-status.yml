@@ -1,6 +1,8 @@
 name: Inspect Kaggle model setup session status
 
 on:
+  schedule:
+    - cron: "13 */6 * * *"
   push:
     paths:
       - '.github/workflows/kaggle-session-status.yml'
