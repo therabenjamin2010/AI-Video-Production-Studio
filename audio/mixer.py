@@ -101,6 +101,9 @@ def build_ffmpeg_command(
         command.extend(["-c:a", "pcm_s16le"])
     else:
         command.extend(["-c:a", "libmp3lame", "-b:a", "192k"])
+    # loudnorm may negotiate a 192 kHz filter output; pin delivery audio to
+    # the Studio's 48 kHz timeline standard.
+    command.extend(["-ar", "48000"])
     # Looped music/ambience inputs are infinite by design; cap the output to
     # the final timeline event so FFmpeg cannot render silence/music forever.
     command.extend(["-t", f"{timeline_duration:.3f}"])
