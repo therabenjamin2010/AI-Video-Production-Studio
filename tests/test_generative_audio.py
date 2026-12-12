@@ -106,7 +106,7 @@ class GenerativeAudioTests(unittest.TestCase):
             self.assertEqual(result["status"], "generated")
             self.assertEqual(result["model_license"], "MIT")
             self.assertEqual(output.read_bytes(), b"RIFF-fake-wav")
-            submitted = json.loads(calls[0][0].data.decode())
+            submitted = json.loads(calls[1][0].data.decode())
             self.assertEqual(submitted["audio_duration"], 45)
             self.assertEqual(submitted["lyrics"], "[inst]")
             self.assertEqual(submitted["seed"], 11)
