@@ -3,7 +3,7 @@ name: Submit MOSS audio inference smoke test
 on:
   workflow_dispatch:
   schedule:
-    - cron: "53 */2 * * *"
+    - cron: "53 0,6,12,18 * * *"
   push:
     paths:
       - 'notebooks/kaggle_moss_audio_smoke.ipynb'
@@ -59,6 +59,16 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
+          # Do not submit another GPU job while the Wan hardware preflight is queued/running.
+          blocker="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight"
+          if blocker_status="$(kaggle kernels status "$blocker" 2>&1)"; then
+            echo "$blocker_status"
+            if echo "$blocker_status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED)|has status.*(RUNNING|QUEUED)'; then
+              echo "Wan GPU preflight still occupies a Kaggle GPU slot; defer MOSS to the next scheduled attempt."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-audio-smoke"
           if status="$(kaggle kernels status "$kernel" 2>&1)"; then
             echo "$status"
