@@ -1,58 +1,60 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kaggle-friendly MOSS setup. Uses a lightweight Python 3.12 uv environment
-# that reuses Kaggle's preinstalled system PyTorch/CUDA instead of duplicating it.
-# This setup never downloads the 10 GB model weights.
+# Fail-closed MOSS-SoundEffect v2 environment check.
+# Upstream explicitly requires an isolated Python 3.12 environment with its
+# pinned PyTorch 2.9/CUDA 12.8 stack. Kaggle's Python 3.13 system packages
+# cannot be reused by a Python 3.12 venv. Do not silently create a partial
+# environment or download a second multi-GB Torch stack on a tight disk.
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="${MOSS_REPO_DIR:-$ROOT/.external/MOSS-TTS}"
 VENV_DIR="${MOSS_VENV_DIR:-$ROOT/.venvs/moss}"
-PYTORCH_INDEX="${PYTORCH_INDEX_URL:-https://download.pytorch.org/whl/cu128}"
+MOSS_PY="$VENV_DIR/bin/python"
 
-if ! command -v git >/dev/null 2>&1; then
-  echo "Git is required to install MOSS." >&2
+if [[ ! -d "$REPO_DIR/.git" ]]; then
+  echo "BLOCKED: MOSS source checkout is missing: $REPO_DIR" >&2
   exit 2
 fi
 
-if ! command -v uv >/dev/null 2>&1; then
-  python3 -m pip install --user --upgrade uv
-  export PATH="$HOME/.local/bin:$PATH"
-fi
-command -v uv >/dev/null 2>&1 || { echo "uv installation failed." >&2; exit 2; }
-
-if [[ ! -d "$REPO_DIR/.git" ]]; then
-  mkdir -p "$(dirname "$REPO_DIR")"
-  git clone https://github.com/OpenMOSS/MOSS-TTS.git "$REPO_DIR"
-fi
-
-if [[ ! -x "$VENV_DIR/bin/python" ]]; then
-  mkdir -p "$(dirname "$VENV_DIR")"
-  uv venv --python 3.12 --system-site-packages "$VENV_DIR"
+if [[ ! -x "$MOSS_PY" ]]; then
+  cat >&2 <<'MSG'
+BLOCKED: no prebuilt MOSS Python 3.12 environment is available.
+MOSS-SoundEffect v2 upstream requires an isolated Python 3.12 environment
+and its pinned PyTorch 2.9/CUDA 12.8 stack. Kaggle's Python 3.13 system
+PyTorch cannot be shared with a Python 3.12 venv.
+This script will not install another multi-GB Torch stack automatically.
+MSG
+  exit 3
 fi
 
-MOSS_PY="$VENV_DIR/bin/python"
-
-# Preserve a working environment: do not reinstall or upgrade its packages.
-if "$MOSS_PY" -c "import torch; from moss_soundeffect_v2 import MossSoundEffectPipeline" >/dev/null 2>&1; then
-  echo "Existing MOSS Python environment detected; reusing it without reinstalling packages."
-else
-  uv pip install --python "$MOSS_PY" -e "$REPO_DIR/moss_soundeffect_v2"
+if ! "$MOSS_PY" - <<'PY'
+import sys
+import torch
+from moss_soundeffect_v2 import MossSoundEffectPipeline
+print("Python:", sys.version.split()[0])
+print("PyTorch:", torch.__version__)
+print("MOSS package import: OK")
+print("CUDA available:", torch.cuda.is_available())
+if sys.version_info[:2] != (3, 12):
+    raise SystemExit("MOSS requires the isolated Python 3.12 environment.")
+if not torch.cuda.is_available():
+    raise SystemExit("CUDA is unavailable in the MOSS environment.")
+if not torch.__version__.startswith("2.9.0"):
+    raise SystemExit("Expected the upstream-pinned PyTorch 2.9.0 stack.")
+PY
+then
+  echo "BLOCKED: existing MOSS environment failed compatibility checks; no packages were changed." >&2
+  exit 4
 fi
 
 "$MOSS_PY" - <<'PY'
 import torch
-from moss_soundeffect_v2 import MossSoundEffectPipeline
-print("MOSS package import: OK")
-print("PyTorch:", torch.__version__)
-print("CUDA available:", torch.cuda.is_available())
-if not torch.cuda.is_available():
-    raise SystemExit("MOSS environment installed, but CUDA is unavailable.")
 for i in range(torch.cuda.device_count()):
     p = torch.cuda.get_device_properties(i)
     print(f"GPU {i}: {p.name}, {p.total_memory / 1024**3:.2f} GiB")
-print("MOSS environment check passed. Model weights are NOT downloaded by this setup step.")
+print("MOSS environment check passed. Model weights are NOT downloaded.")
 PY
 
 echo "MOSS environment ready: $MOSS_PY"
-echo "MOSS reuses Kaggle system PyTorch/CUDA; no duplicate torch/cu128 wheel stack is installed."
-echo "MOSS-SoundEffect v2 upstream inference defaults to BF16. Tesla T4 FP16 is experimental and is tested separately; this setup does not download model weights."
+echo "No package installation or model download was performed."
