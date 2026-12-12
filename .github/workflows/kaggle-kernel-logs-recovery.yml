@@ -1,4 +1,4 @@
-name: Recover Kaggle notebook execution logs without GPU sessions
+name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
 
 on:
   push:
