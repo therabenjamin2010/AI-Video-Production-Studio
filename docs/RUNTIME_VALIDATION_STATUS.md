@@ -1,6 +1,6 @@
 # Runtime validation status
 
-Last checked: 2026-12-12 (West Africa Time)
+Last checked: 2026-12-12 01:09 WAT
 
 This page separates repository/CI validation from real model inference. A passing unit-test workflow does not mean that a video or voice model has generated usable media.
 
@@ -20,15 +20,17 @@ This page separates repository/CI validation from real model inference. A passin
 - Schema validation is now available through `schema_validation.py` and `scripts/validate_record.py`; CI checks every `schemas/*.schema.json` contract. Four previously malformed schema files were repaired and the full 23-schema check passed.
 - ACE-Step dependency preflight completed successfully in [run 48891116825](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48891116825). The no-install resolver found 176 packages and 142 prospective downloads, including CUDA 12.8 PyTorch 2.10.0, torchvision, torchaudio and Triton. No packages or model weights were installed; no audio was generated.
 
-## Latest fixes awaiting CI/runtime confirmation
+## Latest repository changes verified by CI
 
 - Added `scripts/start_remote_studio.sh` for a temporary authenticated Android browser session. It verifies local ComfyUI, starts the Studio with a random bearer token, and exposes only dashboard port 8765 through a temporary Cloudflare Quick Tunnel; ComfyUI remains loopback-only. This is a short development tunnel, not production hosting or persistent GPU provisioning.
 - The Wan notebook output finalizer now packages its MP4, report and logs into one ZIP with SHA-256 checksums. A CI check compiles the actual notebook Python cell so accidental source formatting damage is caught before submission.
-- The Kaggle recovery workflow now checks kernel status and makes one bounded Wan output request every six hours rather than immediately retrying all three Kaggle kernels.
+- The Kaggle recovery workflow checks kernel status first, makes at most one bounded output request per scheduled job, and skips evidence validation when Kaggle rate-limits retrieval.
+- The Android-oriented remote launcher, recovery workflow safeguards, Kaggle notebook source checks, browser dashboard smoke test, schema validation, and Python unit tests all pass in [CI run 48902491536](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48902491536).
+- The new [Kaggle output recovery guide](KAGGLE_OUTPUT_RECOVERY.md) and README link both pass the full CI suite: [guide commit run 48903417539](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48903417539) and [README update run 48903430333](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48903430333).
 
 ## Awaiting runtime evidence
 
-- **Kaggle output retrieval is still awaiting recovery from API rate limiting.** The bounded recovery workflow [run 48895127115](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48895127115) attempted one filtered output retrieval each for MOSS, Piper and Wan2.1; all returned HTTP 429 from Kaggle's `ListKernelSessionOutput` endpoint. The recovery workflow now confirms the Wan kernel is `KernelWorkerStatus.COMPLETE`, then makes only one bounded output request every six hours. The latest deliberate recovery attempt confirmed the kernel is complete but still received HTTP 429 from `ListKernelSessionOutput`. This status does not prove that inference succeeded. The notebook now packages its MP4, report, log and SHA-256 manifest into one ZIP for future runs; the existing completed kernel predates that ZIP change, so its older individual MP4/report/log files remain eligible for recovery. No new long GPU rerun is scheduled.
+- **Kaggle output retrieval is still awaiting recovery from API rate limiting.** The scheduled recovery workflow had not produced a scheduled run as of 01:09 WAT on 2026-12-12; GitHub may delay cron starts. See the [recovery guide](KAGGLE_OUTPUT_RECOVERY.md) for the schedule and artifact steps. The bounded recovery workflow [run 48895127115](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48895127115) attempted one filtered output retrieval each for MOSS, Piper and Wan2.1; all returned HTTP 429 from Kaggle's `ListKernelSessionOutput` endpoint. The recovery workflow now confirms the Wan kernel is `KernelWorkerStatus.COMPLETE`, then makes only one bounded output request every six hours. The latest deliberate recovery attempt confirmed the kernel is complete but still received HTTP 429 from `ListKernelSessionOutput`. This status does not prove that inference succeeded. The notebook now packages its MP4, report, log and SHA-256 manifest into one ZIP for future runs; the existing completed kernel predates that ZIP change, so its older individual MP4/report/log files remain eligible for recovery. No new long GPU rerun is scheduled.
 - **Piper voice smoke:** no WAV files or final report have been retrieved and inspected. A previous Kaggle attempt reached `KernelWorkerStatus.COMPLETE`, but output retrieval failed. Speech synthesis and voice consistency are therefore not marked passed.
 - **MOSS-SoundEffect setup:** the Kaggle kernel was reported complete, but its setup report could not be retrieved because of the same Kaggle API rate limit. Package import and GPU readiness remain unverified; no sound-effect generation is marked passed.
 - **Wan2.1 T4 video smoke:** the Kaggle kernel execution was submitted, but the MP4 and report have not been retrieved and decoded. Real video generation is not marked passed.
