@@ -104,8 +104,14 @@ class AudioPackageTests(unittest.TestCase):
         self.assertEqual(result["status"], "simulated")
         self.assertFalse(result["real_audio_generated"])
         self.assertEqual(result["generation"]["simulated_count"], 1)
-        self.assertTrue((self.root / result["sound_design_plan_file"]).is_file())
-        self.assertTrue((self.root / result["audio_timeline_file"]).is_file())
+        generated_plan = self.root / result["sound_design_plan_file"]
+        generated_timeline = self.root / result["audio_timeline_file"]
+        self.assertTrue(generated_plan.is_file())
+        self.assertTrue(generated_timeline.is_file())
+        self.assertTrue(generated_plan.read_bytes().endswith(b"\\n"))
+        self.assertTrue(generated_timeline.read_bytes().endswith(b"\\n"))
+        json.loads(generated_plan.read_text(encoding="utf-8"))
+        json.loads(generated_timeline.read_text(encoding="utf-8"))
 
     def test_generation_rejects_output_path_escape(self):
         prepared = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
