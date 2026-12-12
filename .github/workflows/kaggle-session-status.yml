@@ -1,6 +1,7 @@
 name: Inspect Kaggle model setup session status
 
 on:
+  workflow_dispatch:
   schedule:
     - cron: "*/15 * * * *"
   push:
@@ -31,7 +32,7 @@ jobs:
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           mkdir -p kaggle-session-status
           echo "Kaggle session audit UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee kaggle-session-status/status.txt
-          echo "CPU-only status audit (fourth refresh); does not create or start GPU sessions, and is safe while MOSS or Wan preflight inference is active; records current kernel versions and checks the refreshed Piper run and latest MOSS scheduling state." | tee -a kaggle-session-status/status.txt
+          echo "CPU-only status audit; does not create or start GPU sessions. Records owned-kernel inventory and current status for MOSS, Wan, Piper, image and ComfyUI smoke tests." | tee -a kaggle-session-status/status.txt
           echo "===== All kernels owned by this Kaggle account (inventory only) =====" | tee -a kaggle-session-status/status.txt
           if inventory="$(kaggle kernels list --mine --page-size 100 --csv 2>&1)"; then
             printf '%s\n' "$inventory" | tee -a kaggle-session-status/status.txt
