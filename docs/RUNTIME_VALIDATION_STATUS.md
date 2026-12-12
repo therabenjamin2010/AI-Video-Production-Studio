@@ -144,3 +144,9 @@ Until those checks pass, treat the Studio as a substantial implemented productio
 - **ComfyUI CPU smoke:** the completed server smoke establishes ComfyUI 0.48.0 API readiness on CPU only. It downloaded no checkpoint, loaded no model and generated no media. The output request was rate-limited; its successful startup is log-verified.
 - **Recovery policy:** Kaggle output retrieval remains rate-limited (HTTP 429). Keep the bounded scheduled recovery approach; do not repeatedly submit output requests. No new GPU workload was started by this audit.
 - **Acceptance boundary:** Wan, Piper and the earlier image pilot have log-level evidence of generated files, but their media outputs still need retrieval and inspection. The corrected image dependency pins have not yet been rerun on GPU. No end-to-end AI video production claim is made.
+
+## CI verification — 2026-12-12 09:10 UTC
+
+- The latest Python test run [48956183795](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/48956183795) completed successfully: **598 tests passed, 4 skipped**. This includes integration coverage for voice casting and stable character voice IDs, aspect-ratio propagation, ComfyUI workflow bindings, production orchestration approval gates, and generated-asset workspace indexing.
+- This is repository/CPU CI evidence only. It does not indicate that a new Kaggle GPU session ran, that MOSS left its queue, or that real image/video/audio outputs were retrieved.
+- No newer Kaggle session-audit run is present in the latest Actions history inspected at this checkpoint. The last confirmed MOSS status remains QUEUED from the 08:56 UTC audit; treat it as the last observed state, not a live status measurement.
