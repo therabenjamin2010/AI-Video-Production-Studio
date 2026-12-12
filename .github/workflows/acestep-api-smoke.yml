@@ -1,4 +1,4 @@
-name: ACE-Step API startup smoke
+name: ACE-Step API startup smoke (CPU-only, no weights)
 
 on:
   workflow_dispatch:
