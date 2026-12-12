@@ -109,7 +109,7 @@ jobs:
           retention-days: 14
 
   recover-piper:
-    if: github.event_name == 'schedule' && github.event.schedule == '47 */6 * * *'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '47 */6 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
