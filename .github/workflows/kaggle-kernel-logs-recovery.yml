@@ -1,0 +1,55 @@
+name: Recover Kaggle notebook execution logs without GPU sessions
+
+on:
+  push:
+    paths:
+      - '.github/workflows/kaggle-kernel-logs-recovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover-logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - name: Retrieve execution logs only (no kernel submission or GPU launch)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -uo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          mkdir -p recovered-kaggle-logs
+          for slug in \
+            ai-video-studio-moss-setup \
+            ai-video-studio-moss-audio-smoke \
+            ai-video-studio-wan21-t4-smoke \
+            ai-video-studio-piper-voice-smoke; do
+            echo "===== ${KAGGLE_USERNAME}/$slug ====="
+            if timeout --signal=TERM --kill-after=5s 45s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "recovered-kaggle-logs/$slug.log" 2>&1; then
+              echo "Logs retrieved for $slug"
+            else
+              code=$?
+              echo "Log retrieval returned exit $code for $slug"
+              printf '\nLOG_RETRIEVAL_EXIT=%s\n' "$code" >> "recovered-kaggle-logs/$slug.log"
+            fi
+            tail -n 30 "recovered-kaggle-logs/$slug.log" || true
+          done
+          find recovered-kaggle-logs -type f -printf '%f (%s bytes)\n'
+      - name: Upload retrieved execution logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovered-kaggle-kernel-logs
+          path: recovered-kaggle-logs/
+          if-no-files-found: error
+          retention-days: 14
