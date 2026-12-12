@@ -96,6 +96,31 @@ jobs:
               raise SystemExit(f"Wan notebook is missing required safeguards: {missing}")
           print("Wan notebook Python syntax and output-bundle safeguards passed.")
           PY
+      - name: Validate MOSS audio inference notebook source
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("notebooks/kaggle_moss_audio_smoke.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          cells = [cell for cell in notebook["cells"] if cell.get("cell_type") == "code"]
+          if len(cells) != 1:
+              raise SystemExit(f"Expected one executable MOSS smoke cell, found {len(cells)}")
+          source = "".join(cells[0].get("source", []))
+          compile(source, str(path), "exec")
+          required = (
+              "torch.cuda.is_bf16_supported()",
+              "MossSoundEffectPipeline.from_pretrained",
+              "pipe.save_audio",
+              "studio_moss_audio_smoke_bundle.zip",
+              "audio_generated",
+              "MOSS_SHA256SUMS.txt",
+          )
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit(f"MOSS smoke notebook is missing safeguards: {missing}")
+          print("MOSS notebook syntax and real-inference evidence safeguards passed.")
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
