@@ -41,7 +41,7 @@ Do not install this dependency stack into the studio's lightweight base environm
 
 ## Run generation
 
-Start the ACE-Step API server separately if you want generated music. The Studio checks `/health` before submitting a music task. If `models_initialized=false`, it refuses to proceed unless `--allow-acestep-model-download` is explicitly supplied. That flag can cause a multi-gigabyte checkpoint download; check disk/RAM/VRAM and the intended model first. The startup smoke intentionally ran with `models_initialized=false` and did not download weights. Then:
+Start the ACE-Step API server separately if you want generated music. The Studio checks `/health` before submitting a music task. If `models_initialized=false`, it refuses to proceed unless `--allow-acestep-model-download` is explicitly supplied. That flag can cause a multi-gigabyte checkpoint download; check disk/RAM/VRAM and the intended model first. The production workflow also supports the explicit project setting `allow_acestep_model_download: true`. Leave it unset/false for the default no-download behavior; only set it after confirming the target machine has sufficient disk, RAM/VRAM and the correct model/license. The startup smoke intentionally ran with `models_initialized=false` and did not download weights. Then:
 
 ```bash
 python -m audio.generative build/sound_design_plan.json \
