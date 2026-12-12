@@ -65,7 +65,7 @@ jobs:
           # The preflight is disposable (no weights or media). A long-stuck QUEUED
           # Kaggle kernel can consume the account's two-session allowance, so remove
           # only that generated notebook; its source remains versioned in GitHub.
-          blocker="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight-v2"
+          blocker="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight"
           if blocker_status="$(kaggle kernels status "$blocker" 2>&1)"; then
             echo "$blocker_status"
             if echo "$blocker_status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING)|has status.*RUNNING'; then
