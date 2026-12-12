@@ -1,0 +1,73 @@
+name: Recover Kaggle Wan T4 compatibility report
+
+on:
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover-wan-t4-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - id: recover
+        name: Check kernel status and make one bounded report request
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight"
+          mkdir -p recovered/wan-t4-preflight
+          status="$(kaggle kernels status "$kernel" 2>&1)"
+          echo "$status"
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+            echo "Preflight is not complete yet; no output request made."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/wan-t4-preflight --file-pattern '^studio_wan_t4_compatibility\\.json$' 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            if echo "$output" | grep -Eqi '429|rate limited|Too Many Requests'; then
+              echo "Kaggle rate-limited the single request; next scheduled attempt will retry."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit "$code"
+          fi
+          test -s recovered/wan-t4-preflight/studio_wan_t4_compatibility.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("recovered/wan-t4-preflight/studio_wan_t4_compatibility.json")
+          report=json.loads(p.read_text(encoding="utf-8"))
+          decision=report.get("decision", {})
+          print("GPU:", report.get("torch", {}).get("devices", []))
+          print("Decision:", decision)
+          if not isinstance(decision, dict) or "overall" not in decision:
+              raise SystemExit("Compatibility report is missing its decision summary.")
+          PY
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
+      - name: Upload compatibility report
+        if: steps.recover.outputs.evidence == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-wan-t4-compatibility-report
+          path: recovered/wan-t4-preflight/studio_wan_t4_compatibility.json
+          if-no-files-found: error
+          retention-days: 14
