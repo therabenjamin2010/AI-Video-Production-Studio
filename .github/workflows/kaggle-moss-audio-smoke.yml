@@ -2,6 +2,8 @@ name: Submit MOSS audio inference smoke test
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "53 0,6,12,18 * * *"
   push:
     paths:
       - 'notebooks/kaggle_moss_audio_smoke.ipynb'
@@ -40,7 +42,7 @@ jobs:
           cat > /tmp/kaggle-moss-audio/kernel-metadata.json <<EOF
           {
             "id": "${KAGGLE_USERNAME}/ai-video-studio-moss-audio-smoke",
-            "title": "AI Video Studio MOSS Audio Inference Smoke",
+            "title": "AI Video Studio MOSS Audio Smoke",
             "code_file": "kaggle_moss_audio_smoke.ipynb",
             "language": "python",
             "kernel_type": "notebook",
@@ -56,5 +58,15 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          kaggle kernels push -p /tmp/kaggle-moss-audio
-          echo "FP16 MOSS smoke notebook submitted. GPU execution and output retrieval are monitored separately; this workflow will not poll."
+          if output="$(kaggle kernels push -p /tmp/kaggle-moss-audio 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            exit "$code"
+          fi
+          if echo "$output" | grep -Eqi 'Kernel push error|Maximum batch GPU session count|Permission.*denied'; then
+            echo "::error::Kaggle did not accept the MOSS FP16 inference submission."
+            exit 1
+          fi
+          echo "Kaggle accepted the MOSS FP16 inference submission."
