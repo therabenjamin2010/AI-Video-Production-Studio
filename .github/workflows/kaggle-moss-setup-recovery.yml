@@ -1,0 +1,63 @@
+name: Recover Kaggle MOSS package setup report
+
+on:
+  schedule:
+    - cron: "07 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover-moss-setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - id: recover
+        name: Check status and make one bounded report request
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-setup"
+          mkdir -p recovered/moss-setup
+          status="$(kaggle kernels status "$kernel" 2>&1)"
+          echo "$status"
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+            echo "MOSS setup is not complete; no output request made."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss-setup --file-pattern '^moss_setup_report\.txt$' 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            if echo "$output" | grep -Eqi '429|rate limited|Too Many Requests'; then
+              echo "Kaggle rate-limited this single request; next scheduled run will retry."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit "$code"
+          fi
+          test -s recovered/moss-setup/moss_setup_report.txt
+          grep -q 'MOSS setup: SUCCESS' recovered/moss-setup/moss_setup_report.txt
+          grep -q 'MOSS_IMPORT_OK' recovered/moss-setup/moss_setup_report.txt
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
+      - name: Upload verified package setup report
+        if: steps.recover.outputs.evidence == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-moss-package-setup-report
+          path: recovered/moss-setup/moss_setup_report.txt
+          if-no-files-found: error
+          retention-days: 14
