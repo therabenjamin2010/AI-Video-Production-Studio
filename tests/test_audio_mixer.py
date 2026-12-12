@@ -25,6 +25,30 @@ class AudioMixerTests(unittest.TestCase):
             self.assertIn("loudnorm=I=-16", rendered)
             self.assertFalse(warnings)
 
+    def test_looped_music_does_not_shift_later_ffmpeg_input_indexes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            music = Path(directory) / "music.wav"
+            dialogue = Path(directory) / "dialogue.wav"
+            effect = Path(directory) / "effect.wav"
+            for path in (music, dialogue, effect):
+                path.touch()
+            timeline = {"events": [
+                {"event_id": "music", "kind": "music", "audio_file": str(music),
+                 "start_seconds": 0, "duration_seconds": 4},
+                {"event_id": "dialogue", "kind": "dialogue", "audio_file": str(dialogue),
+                 "start_seconds": 0.5, "duration_seconds": 2},
+                {"event_id": "effect", "kind": "sound_effect", "audio_file": str(effect),
+                 "start_seconds": 1, "duration_seconds": 0.5},
+            ]}
+            command, warnings = build_ffmpeg_command(timeline, "mix.wav")
+            graph = command[command.index("-filter_complex") + 1]
+            self.assertIn("[0:a]", graph)
+            self.assertIn("[1:a]", graph)
+            self.assertIn("[2:a]", graph)
+            self.assertNotIn("[4:a]", graph)
+            self.assertNotIn("[6:a]", graph)
+            self.assertFalse(warnings)
+
     def test_missing_files_are_reported_and_skipped(self):
         with tempfile.TemporaryDirectory() as directory:
             existing = Path(directory) / "voice.wav"
