@@ -1,4 +1,4 @@
-name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
+# Refresh-only diagnostics: retrieve existing logs, never submit or start a Kaggle kernel.name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
 
 on:
   push:
