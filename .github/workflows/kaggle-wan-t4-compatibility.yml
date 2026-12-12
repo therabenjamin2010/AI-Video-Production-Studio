@@ -36,7 +36,7 @@ jobs:
           cat > /tmp/kaggle-wan-t4-preflight/kernel-metadata.json <<EOF
           {
             "id": "${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight-v2",
-            "title": "AI Video Studio Wan T4 Compatibility Preflight",
+            "title": "AI Video Studio Wan T4 Compatibility Preflight V2",
             "code_file": "kaggle_wan_t4_compatibility_preflight.ipynb",
             "language": "python",
             "kernel_type": "notebook",
