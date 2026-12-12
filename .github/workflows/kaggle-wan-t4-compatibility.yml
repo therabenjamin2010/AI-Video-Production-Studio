@@ -30,7 +30,7 @@ jobs:
           cp notebooks/kaggle_wan_t4_compatibility_preflight.ipynb /tmp/kaggle-wan-t4-preflight/
           cat > /tmp/kaggle-wan-t4-preflight/kernel-metadata.json <<EOF
           {
-            "id": "${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility",
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight",
             "title": "AI Video Studio Wan T4 Compatibility Preflight",
             "code_file": "kaggle_wan_t4_compatibility_preflight.ipynb",
             "language": "python",
