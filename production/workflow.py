@@ -270,6 +270,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
                    "--dtype", project.get("sfx_dtype", "float16"),
                    "--music-backend", project.get("music_backend", "acestep"),
                    "--acestep-server", project.get("acestep_server", "http://127.0.0.1:8001")]
+        if project.get("allow_acestep_model_download", False) is True:
+            gen_cmd.append("--allow-acestep-model-download")
         add("sound_generation", "Generate unmatched sound effects, ambience and instrumental score",
             gen_cmd, [sound_plan], [generated_plan], ["sound_design"])
         sound_plan = generated_plan
