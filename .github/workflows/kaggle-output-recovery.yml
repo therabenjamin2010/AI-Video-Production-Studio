@@ -23,7 +23,8 @@ jobs:
           python-version: "3.11"
       - name: Install Kaggle CLI
         run: python -m pip install --upgrade kaggle six
-      - name: Check status and make one bounded recovery request
+      - id: recover
+        name: Check status and make one bounded recovery request
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -38,6 +39,7 @@ jobs:
           echo "$status"
           if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
             echo "Wan kernel is not complete; this run will make no output request."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           pattern='^(studio_wan21_t4_smoke_bundle\.zip|studio_wan21_t4_smoke_report\.json|wan21_t4_smoke\.mp4|wan21_t4_smoke\.log)$'
@@ -48,14 +50,16 @@ jobs:
             echo "$output"
             if echo "$output" | grep -Eqi '429|rate limited|Too Many Requests'; then
               echo "Kaggle rate-limited this single request; backing off until the next scheduled window."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             exit "$code"
           fi
           find recovered/wan -type f -printf '%p (%s bytes)\n'
-          test -n "$(find recovered/wan -type f -print -quit)"
+          test -s recovered/wan/studio_wan21_t4_smoke_bundle.zip
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
       - name: Verify recovered Wan bundle, report and MP4 integrity
-        if: success()
+        if: steps.recover.outputs.evidence == 'true'
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -97,7 +101,7 @@ jobs:
           print(f"Recovered MP4: {video.stat().st_size} bytes")
           PY
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: steps.recover.outputs.evidence == 'true'
         with:
           name: recovered-wan21-t4-video-evidence
           path: recovered/wan/
@@ -114,7 +118,8 @@ jobs:
           python-version: "3.11"
       - name: Install Kaggle CLI
         run: python -m pip install --upgrade kaggle six
-      - name: Check status and make one bounded recovery request
+      - id: recover
+        name: Check status and make one bounded recovery request
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -129,6 +134,7 @@ jobs:
           echo "$status"
           if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
             echo "Piper kernel is not complete; this run will make no output request."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           pattern='^(piper_smoke_report\.json|piper_smoke\.log|piper_smoke_audio/.*\.wav)$'
@@ -139,14 +145,16 @@ jobs:
             echo "$output"
             if echo "$output" | grep -Eqi '429|rate limited|Too Many Requests'; then
               echo "Kaggle rate-limited this single request; backing off until the next scheduled window."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             exit "$code"
           fi
           find recovered/piper -type f -printf '%p (%s bytes)\n'
           test -s recovered/piper/piper_smoke_report.json
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: steps.recover.outputs.evidence == 'true'
         with:
           name: recovered-piper-voice-evidence
           path: recovered/piper/
@@ -163,7 +171,8 @@ jobs:
           python-version: "3.11"
       - name: Install Kaggle CLI
         run: python -m pip install --upgrade kaggle six
-      - name: Check status and make one bounded recovery request
+      - id: recover
+        name: Check status and make one bounded recovery request
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -178,6 +187,7 @@ jobs:
           echo "$status"
           if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
             echo "MOSS kernel is not complete; this run will make no output request."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss --file-pattern '^moss_setup_report\.txt$' 2>&1)"; then
@@ -187,14 +197,16 @@ jobs:
             echo "$output"
             if echo "$output" | grep -Eqi '429|rate limited|Too Many Requests'; then
               echo "Kaggle rate-limited this single request; backing off until the next scheduled window."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             exit "$code"
           fi
           test -s recovered/moss/moss_setup_report.txt
           find recovered/moss -type f -printf '%p (%s bytes)\n'
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: steps.recover.outputs.evidence == 'true'
         with:
           name: recovered-moss-setup-evidence
           path: recovered/moss/
