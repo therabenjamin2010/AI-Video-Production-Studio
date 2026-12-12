@@ -140,7 +140,7 @@ jobs:
                   raise SystemExit(f"ComfyUI smoke missing safety check: {required}")
           image_path = Path("notebooks/kaggle_image_generation_pilot.ipynb")
           image = json.loads(image_path.read_text(encoding="utf-8"))
-          image_source = "\\n".join("".join(c.get("source", [])) for c in image["cells"] if c.get("cell_type") == "code")
+          image_source = "\n".join("".join(c.get("source", [])) for c in image["cells"] if c.get("cell_type") == "code")
           compile(image_source.replace("%pip install", "# pip install"), str(image_path), "exec")
           install_cell = next("".join(c.get("source", [])) for c in image["cells"]
                               if c.get("cell_type") == "code" and "%pip install" in "".join(c.get("source", [])))
