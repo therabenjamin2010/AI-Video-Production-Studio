@@ -3,7 +3,7 @@ name: Submit MOSS audio inference smoke test
 on:
   workflow_dispatch:
   schedule:
-    - cron: "53 0,6,12,18 * * *"
+    - cron: "53 */2 * * *"
   push:
     paths:
       - 'notebooks/kaggle_moss_audio_smoke.ipynb'
@@ -51,7 +51,28 @@ jobs:
             "enable_internet": true
           }
           EOF
+      - name: Skip duplicate submission if the Kaggle kernel already exists and is active or complete
+        id: check
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-audio-smoke"
+          if status="$(kaggle kernels status "$kernel" 2>&1)"; then
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|COMPLETE)|has status.*(RUNNING|QUEUED|COMPLETE)'; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            echo "$status"
+            echo "No existing readable MOSS audio kernel; submission may proceed."
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
       - name: Submit once without blocking for GPU inference
+        if: steps.check.outputs.skip != 'true'
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
