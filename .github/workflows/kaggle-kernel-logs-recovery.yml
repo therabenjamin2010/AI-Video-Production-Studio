@@ -36,7 +36,8 @@ jobs:
             ai-video-studio-piper-voice-smoke \
             ai-video-studio-comfyui-dependency-dry-run \
             ai-video-studio-comfyui-dependency-dryrun \
-            ai-video-studio-image-pilot; do
+            ai-video-studio-image-pilot \\
+            ai-video-studio-comfyui-server-smoke; do
             echo "===== ${KAGGLE_USERNAME}/$slug ====="
             if timeout --signal=TERM --kill-after=5s 45s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "recovered-kaggle-logs/$slug.log" 2>&1; then
               echo "Logs retrieved for $slug"
