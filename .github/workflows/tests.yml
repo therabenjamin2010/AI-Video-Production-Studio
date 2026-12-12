@@ -111,7 +111,7 @@ jobs:
           required = (
               "torch.cuda.is_bf16_supported()",
               "MossSoundEffectPipeline.from_pretrained",
-              "pipe.save_audio",
+              "p.save_audio",
               "studio_moss_audio_smoke_bundle.zip",
               "audio_generated",
               "MOSS_SHA256SUMS.txt",
