@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kaggle-friendly MOSS setup. Uses an isolated Python 3.12 uv environment;
-# reuses an existing environment and never downloads the 10 GB model weights.
+# Kaggle-friendly MOSS setup. Uses a lightweight Python 3.12 uv environment
+# that reuses Kaggle's preinstalled system PyTorch/CUDA instead of duplicating it.
+# This setup never downloads the 10 GB model weights.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="${MOSS_REPO_DIR:-$ROOT/.external/MOSS-TTS}"
 VENV_DIR="${MOSS_VENV_DIR:-$ROOT/.venvs/moss}"
@@ -26,7 +27,7 @@ fi
 
 if [[ ! -x "$VENV_DIR/bin/python" ]]; then
   mkdir -p "$(dirname "$VENV_DIR")"
-  uv venv --python 3.12 "$VENV_DIR"
+  uv venv --python 3.12 --system-site-packages "$VENV_DIR"
 fi
 
 MOSS_PY="$VENV_DIR/bin/python"
@@ -35,7 +36,7 @@ MOSS_PY="$VENV_DIR/bin/python"
 if "$MOSS_PY" -c "import torch; from moss_soundeffect_v2 import MossSoundEffectPipeline" >/dev/null 2>&1; then
   echo "Existing MOSS Python environment detected; reusing it without reinstalling packages."
 else
-  uv pip install --python "$MOSS_PY" --index-strategy unsafe-best-match --extra-index-url "$PYTORCH_INDEX" -e "$REPO_DIR/moss_soundeffect_v2[torch-cu128]"
+  uv pip install --python "$MOSS_PY" -e "$REPO_DIR/moss_soundeffect_v2"
 fi
 
 "$MOSS_PY" - <<'PY'
@@ -53,4 +54,5 @@ print("MOSS environment check passed. Model weights are NOT downloaded by this s
 PY
 
 echo "MOSS environment ready: $MOSS_PY"
+echo "MOSS reuses Kaggle system PyTorch/CUDA; no duplicate torch/cu128 wheel stack is installed."
 echo "MOSS-SoundEffect v2 upstream inference defaults to BF16. Tesla T4 FP16 is experimental and is tested separately; this setup does not download model weights."
