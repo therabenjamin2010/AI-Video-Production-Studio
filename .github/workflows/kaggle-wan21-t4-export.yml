@@ -1,7 +1,9 @@
-name: Export Wan2.1 smoke outputs without model weights
+name: Recover Wan2.1 T4 smoke outputs
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "31 */6 * * *"
   push:
     paths:
       - '.github/workflows/kaggle-wan21-t4-export.yml'
@@ -10,80 +12,70 @@ permissions:
   contents: read
 
 jobs:
-  export-wan-smoke:
+  recover-wan-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 5
     steps:
-      - name: Set up Python and Kaggle CLI
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
       - name: Install Kaggle CLI
         run: python -m pip install --upgrade kaggle six
-
-      - name: Retrieve only the completed smoke-test outputs
+      - id: recover
+        name: Check existing run and make one bounded output request
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${KAGGLE_USERNAME}" ]; then
-            echo "::error::KAGGLE_USERNAME is missing."
-            exit 1
-          fi
-          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
-            echo "::error::Kaggle credentials are missing."
-            exit 1
-          fi
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-smoke"
           mkdir -p kaggle-wan21-t4-output
-          status="$(kaggle kernels status "$kernel" 2>&1)" || {
-            echo "$status"
-            echo "::error::Could not read the Kaggle kernel status."
-            exit 1
-          }
+          status="$(kaggle kernels status "$kernel" 2>&1)"
           echo "$status"
-          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
-            echo "::error::The Wan2.1 Kaggle kernel is not complete; refusing to start another run."
-            exit 1
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
+            echo "Wan video smoke is not complete; no output download attempted."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-
-          # Export only the small result files. Never retrieve ComfyUI or model folders.
-          pattern='^(studio_wan21_t4_smoke_report\.json|wan21_t4_smoke\.mp4|wan21_t4_smoke\.log|comfyui_server\.log)$'
-          downloaded=false
-          for attempt in $(seq 1 8); do
-            echo "Filtered output download attempt $attempt/8"
-            if output="$(kaggle kernels output "$kernel" -p kaggle-wan21-t4-output --file-pattern "$pattern" 2>&1)"; then
-              echo "$output"
-              downloaded=true
-              break
-            else
-              echo "$output"
-              if echo "$output" | grep -Eqi '429|rate.?limit|Too Many Requests'; then
-                delay=$((30 * attempt))
-                echo "Kaggle rate limit detected; waiting ${delay}s before retry."
-                sleep "$delay"
-              else
-                echo "Download failed; retrying after 30 seconds."
-                sleep 30
-              fi
+          pattern='^(studio_wan21_t4_smoke_report[.]json|wan21_t4_smoke[.]mp4|wan21_t4_smoke[.]log|comfyui_server[.]log)$'
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p kaggle-wan21-t4-output --file-pattern "$pattern" 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            if echo "$output" | grep -Eqi '429|rate.?limit|Too Many Requests'; then
+              echo "Kaggle rate-limited this one request; next scheduled run will retry."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-          done
-          if [ "$downloaded" != true ]; then
-            echo "::error::Filtered Kaggle output download failed after retries."
-            exit 1
+            exit "$code"
           fi
           test -s kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json
           test -s kaggle-wan21-t4-output/wan21_t4_smoke.mp4
-          find kaggle-wan21-t4-output -maxdepth 1 -type f -printf '%f (%s bytes)\\n'
-
-      - name: Upload only the MP4, report and logs
-        if: always()
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json")
+          r=json.loads(p.read_text())
+          print(json.dumps(r,indent=2)[:12000])
+          if not r.get("video_generation_performed") or not r.get("video_path"):
+              raise SystemExit("Wan smoke report does not confirm video generation.")
+          v=Path("kaggle-wan21-t4-output/wan21_t4_smoke.mp4")
+          if v.stat().st_size < 10000:
+              raise SystemExit("Wan MP4 is unexpectedly small.")
+          PY
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
+      - name: Upload verified Wan MP4 and report
+        if: steps.recover.outputs.evidence == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: kaggle-wan21-t4-video-smoke
-          path: kaggle-wan21-t4-output/
-          if-no-files-found: ignore
-          retention-days: 7
+          name: kaggle-wan21-t4-verified-video-smoke
+          path: |
+            kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json
+            kaggle-wan21-t4-output/wan21_t4_smoke.mp4
+            kaggle-wan21-t4-output/wan21_t4_smoke.log
+          if-no-files-found: error
+          retention-days: 14
