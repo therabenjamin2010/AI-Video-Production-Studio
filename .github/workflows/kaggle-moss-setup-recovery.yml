@@ -40,7 +40,7 @@ jobs:
             echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss-setup --file-pattern '^moss_setup_report\.txt$' 2>&1)"; then
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss-setup --file-pattern '^moss_setup_report[.]txt$' 2>&1)"; then
             echo "$output"
           else
             code=$?
