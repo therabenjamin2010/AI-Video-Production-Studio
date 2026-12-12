@@ -1,0 +1,49 @@
+name: Inspect Kaggle model setup session status
+
+on:
+  push:
+    paths:
+      - '.github/workflows/kaggle-session-status.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-kaggle-sessions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - name: Check existing model and setup kernels without launching GPU work
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          mkdir -p kaggle-session-status
+          for slug in \
+            ai-video-studio-moss-setup \
+            ai-video-studio-moss-audio-smoke \
+            ai-video-studio-wan-t4-compatibility-preflight \
+            ai-video-studio-wan21-t4-smoke \
+            ai-video-studio-piper-voice-smoke; do
+            echo "===== ${KAGGLE_USERNAME}/$slug =====" | tee -a kaggle-session-status/status.txt
+            if status="$(kaggle kernels status "${KAGGLE_USERNAME}/$slug" 2>&1)"; then
+              printf '%s\n' "$status" | tee -a kaggle-session-status/status.txt
+            else
+              printf 'STATUS_QUERY_FAILED: %s\n' "$status" | tee -a kaggle-session-status/status.txt
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-session-status
+          path: kaggle-session-status/status.txt
+          if-no-files-found: error
+          retention-days: 7
