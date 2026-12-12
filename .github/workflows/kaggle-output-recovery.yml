@@ -2,7 +2,7 @@ name: Recover completed Kaggle video and audio evidence
 
 on:
   # Keep output requests separated: Kaggle has rate-limited concurrent/repeated
-  # ListKernelSessionOutput calls. Each scheduled run makes at most one request.
+  # ListKernelSessionOutput calls. Each run makes at most one bounded request; a push refresh runs only the Wan recovery job.
   schedule:
     - cron: "17 */6 * * *"       # Wan video
     - cron: "47 */6 * * *"       # Piper voice
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   recover-wan:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.schedule == '17 */6 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
