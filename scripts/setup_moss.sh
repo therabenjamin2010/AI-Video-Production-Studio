@@ -53,4 +53,4 @@ print("MOSS environment check passed. Model weights are NOT downloaded by this s
 PY
 
 echo "MOSS environment ready: $MOSS_PY"
-echo "Use MOSS_DEVICE=cuda MOSS_DTYPE=float16 on Tesla T4."
+echo "MOSS-SoundEffect v2 upstream inference defaults to BF16. Tesla T4 FP16 is experimental and is tested separately; this setup does not download model weights."
