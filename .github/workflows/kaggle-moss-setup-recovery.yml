@@ -1,6 +1,9 @@
 name: Recover Kaggle MOSS package setup report
 
 on:
+  push:
+    paths:
+      - '.github/workflows/kaggle-moss-setup-recovery.yml'
   schedule:
     - cron: "07 1,7,13,19 * * *"
   workflow_dispatch:
