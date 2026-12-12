@@ -1,5 +1,7 @@
 name: Lightweight media pipeline smoke
 
+# CPU-only synthetic render verification; no AI model or GPU session is used.
+
 on:
   workflow_dispatch:
   push:
