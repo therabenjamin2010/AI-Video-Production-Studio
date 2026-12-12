@@ -1,0 +1,105 @@
+name: Audio rendering integration smoke
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/audio-render-integration-smoke.yml'
+      - 'audio/mixer.py'
+
+permissions:
+  contents: read
+
+jobs:
+  audio-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Generate synthetic source tracks and render mixed audio
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, math, struct, wave
+          from pathlib import Path
+          from audio.mixer import render_timeline
+
+          root = Path("build/audio-integration-smoke")
+          root.mkdir(parents=True, exist_ok=True)
+          rate = 48000
+
+          def write_tone(path, frequency, seconds, amplitude):
+              frames = int(rate * seconds)
+              with wave.open(str(path), "wb") as wav:
+                  wav.setnchannels(2)
+                  wav.setsampwidth(2)
+                  wav.setframerate(rate)
+                  data = bytearray()
+                  for i in range(frames):
+                      sample = int(32767 * amplitude * math.sin(2 * math.pi * frequency * i / rate))
+                      data.extend(struct.pack("<hh", sample, sample))
+                  wav.writeframes(data)
+
+          write_tone(root / "music.wav", 220, 2.0, 0.12)
+          write_tone(root / "dialogue.wav", 440, 1.5, 0.30)
+          write_tone(root / "effect.wav", 880, 0.25, 0.20)
+
+          timeline = {
+              "events": [
+                  {"event_id": "music-bed", "kind": "music", "audio_file": str(root / "music.wav"),
+                   "start_seconds": 0, "duration_seconds": 3.5, "status": "matched"},
+                  {"event_id": "narration", "kind": "dialogue", "audio_file": str(root / "dialogue.wav"),
+                   "start_seconds": 0.5, "duration_seconds": 1.5, "status": "matched"},
+                  {"event_id": "impact", "kind": "sound_effect", "audio_file": str(root / "effect.wav"),
+                   "start_seconds": 2.25, "duration_seconds": 0.25, "status": "matched"}
+              ]
+          }
+          result = render_timeline(timeline, root / "final_mix.wav", strict_assets=True)
+          assert result["status"] == "rendered"
+          assert result["size_bytes"] > 1000
+          (root / "audio-render-smoke-report.json").write_text(json.dumps({
+              "status": "success",
+              "output": result["output_file"],
+              "size_bytes": result["size_bytes"],
+              "sample_rate_expected": 48000,
+              "channels_expected": 2,
+              "music_ducking": True,
+              "source_tracks": 3,
+              "model_weights_downloaded": False,
+              "ai_generation_performed": False
+          }, indent=2))
+          print(json.dumps(result, indent=2))
+          PY
+      - name: Verify rendered WAV metadata
+        run: |
+          set -euo pipefail
+          ffprobe -v error -show_entries stream=codec_name,sample_rate,channels -show_entries format=duration,size -of json build/audio-integration-smoke/final_mix.wav > build/audio-integration-smoke/ffprobe.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("build/audio-integration-smoke/ffprobe.json").read_text())
+          stream = data["streams"][0]
+          duration = float(data["format"]["duration"])
+          assert stream["codec_name"] == "pcm_s16le", stream
+          assert int(stream["sample_rate"]) == 48000, stream
+          assert int(stream["channels"]) == 2, stream
+          assert 3.4 <= duration <= 3.7, duration
+          print("Audio render verified:", json.dumps({"codec": stream["codec_name"], "sample_rate": stream["sample_rate"], "channels": stream["channels"], "duration": duration}))
+          PY
+      - name: Upload audio integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-render-integration-smoke
+          path: build/audio-integration-smoke/
+          if-no-files-found: warn
+          retention-days: 7
