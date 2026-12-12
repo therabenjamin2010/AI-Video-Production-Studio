@@ -8,9 +8,6 @@ on:
     - cron: "47 */6 * * *"       # Piper voice
     - cron: "17 3,9,15,21 * * *" # MOSS sound setup
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/kaggle-output-recovery.yml'
 
 permissions:
   contents: read
@@ -112,7 +109,7 @@ jobs:
           retention-days: 14
 
   recover-piper:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule == '47 */6 * * *')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '47 */6 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
