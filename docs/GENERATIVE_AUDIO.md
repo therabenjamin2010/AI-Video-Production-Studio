@@ -37,7 +37,7 @@ cd MOSS-TTS/moss_soundeffect_v2
 pip install --extra-index-url https://download.pytorch.org/whl/cu128 -e ".[torch-cu128]"
 ```
 
-Do not install this dependency stack into the studio's lightweight base environment. A capable CUDA GPU is strongly recommended; CPU inference may be impractically slow. The current upstream MOSS-SoundEffect v2 pipeline uses CUDA bfloat16 autocast during inference. NVIDIA T4 GPUs do not support bfloat16, so the Studio's Kaggle inference smoke notebook checks this before downloading the approximately 11.2 GB checkpoint and exits early on an incompatible GPU. Use a bfloat16-capable GPU for real inference; a successful package import on T4 is not proof that generation will work.
+Do not install this dependency stack into the studio's lightweight base environment. A capable CUDA GPU is strongly recommended; CPU inference may be impractically slow. The current upstream MOSS-SoundEffect v2 pipeline uses CUDA bfloat16 autocast during inference. NVIDIA T4 GPUs do not support bfloat16. The Studio's current Kaggle smoke notebook is testing an isolated, experimental FP16 patch that changes the autocast dtype to match the pipeline's requested dtype; this is not an upstream-supported T4 configuration and may still fail on model operations that require bfloat16. The queued smoke has not yet completed, so do not treat T4 support as established. A bfloat16-capable GPU remains the supported path if the FP16 experiment fails.
 
 ## Run generation
 
