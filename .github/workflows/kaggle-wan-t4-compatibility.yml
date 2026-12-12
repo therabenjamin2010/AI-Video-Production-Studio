@@ -2,6 +2,10 @@ name: Submit Kaggle Wan T4 compatibility preflight
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/kaggle-wan-t4-compatibility.yml'
+      - 'notebooks/kaggle_wan_t4_compatibility_preflight.ipynb'
 
 permissions:
   contents: read
@@ -11,10 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out Studio repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install Kaggle CLI
@@ -25,7 +27,6 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${KAGGLE_USERNAME}"
-          test -f notebooks/kaggle_wan_t4_compatibility_preflight.ipynb
           mkdir -p /tmp/kaggle-wan-t4-preflight
           cp notebooks/kaggle_wan_t4_compatibility_preflight.ipynb /tmp/kaggle-wan-t4-preflight/
           cat > /tmp/kaggle-wan-t4-preflight/kernel-metadata.json <<EOF
@@ -52,4 +53,4 @@ jobs:
             exit 1
           fi
           kaggle kernels push -p /tmp/kaggle-wan-t4-preflight
-          echo "Submitted. Kaggle queueing and report retrieval are handled separately by the scheduled recovery workflow."
+          echo "Submitted. Scheduled recovery retrieves the GPU report."
