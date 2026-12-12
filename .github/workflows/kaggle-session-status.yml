@@ -1,4 +1,5 @@
 name: Inspect Kaggle model setup session status
+# Triggered by source updates to provide a fresh, CPU-only Kaggle status audit.
 
 on:
   workflow_dispatch:
