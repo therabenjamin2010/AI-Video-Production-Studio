@@ -18,6 +18,10 @@ For the complete operator sequence—from local model readiness and screenplay p
 The scene-to-shot planner connects screenplay breakdown to reviewed image/video generation jobs. Completed local outputs can then be assembled into an ordered film timeline with optional final audio and subtitles, followed by a one-use human-approved FFmpeg render, post-render technical/continuity audit, and a hash-bound scene-by-scene final-film review before release, with hash-bound correction routing, controlled image/video retry preparation, automated technical verification and human acceptance/rejection of candidate repairs. See [Scene-to-shot planning, generation and assembly](docs/SCENE_TO_SHOT_PIPELINE.md).
 
 
+## Kaggle output recovery
+
+The existing Wan, Piper and MOSS Kaggle kernels are checked by staggered, bounded recovery jobs. This retrieves completed outputs without starting another GPU run. See the [Kaggle Output Recovery Guide](docs/KAGGLE_OUTPUT_RECOVERY.md) for the UTC/Nigeria schedule, Android artifact retrieval steps and verification criteria.
+
 ## Kaggle notebook automation
 
 A manually triggered, private GitHub Actions bridge can submit the versioned Kaggle image-generation pilot to your Kaggle account. Follow the [Kaggle Automation Bridge setup guide](docs/KAGGLE_AUTOMATION_BRIDGE.md) before adding account credentials as GitHub Actions secrets. The notebook itself is [here](notebooks/kaggle_image_generation_pilot.ipynb).
