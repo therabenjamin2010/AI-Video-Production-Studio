@@ -108,8 +108,8 @@ class AudioPackageTests(unittest.TestCase):
         generated_timeline = self.root / result["audio_timeline_file"]
         self.assertTrue(generated_plan.is_file())
         self.assertTrue(generated_timeline.is_file())
-        self.assertTrue(generated_plan.read_bytes().endswith(b"\\n"))
-        self.assertTrue(generated_timeline.read_bytes().endswith(b"\\n"))
+        self.assertTrue(generated_plan.read_bytes().endswith(bytes([10])))
+        self.assertTrue(generated_timeline.read_bytes().endswith(bytes([10])))
         json.loads(generated_plan.read_text(encoding="utf-8"))
         json.loads(generated_timeline.read_text(encoding="utf-8"))
 
