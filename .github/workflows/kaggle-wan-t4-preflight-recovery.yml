@@ -1,6 +1,9 @@
 name: Recover Kaggle Wan T4 compatibility report
 
 on:
+  push:
+    paths:
+      - '.github/workflows/kaggle-wan-t4-preflight-recovery.yml'
   schedule:
     - cron: "37 */6 * * *"
   workflow_dispatch:
