@@ -4,6 +4,10 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "23 * * * *"
+  push:
+    paths:
+      - '.github/workflows/kaggle-comfyui-server-smoke.yml'
+      - 'notebooks/kaggle_comfyui_server_smoke.ipynb'
 
 permissions:
   contents: read
@@ -35,11 +39,11 @@ jobs:
             "language": "python",
             "kernel_type": "notebook",
             "is_private": true,
-            "enable_gpu": true,
+            "enable_gpu": false,
             "enable_internet": true
           }
           EOF
-      - name: Guard against MOSS GPU contention and duplicate ComfyUI runs
+      - name: Prevent duplicate ComfyUI CPU smoke sessions
         id: guard
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -49,19 +53,7 @@ jobs:
           set -euo pipefail
           test -n "${KAGGLE_USERNAME}"
           test -n "${KAGGLE_KEY}${KAGGLE_API_TOKEN}"
-          moss="${KAGGLE_USERNAME}/ai-video-studio-moss-audio-smoke"
           comfy="${KAGGLE_USERNAME}/ai-video-studio-comfyui-server-smoke"
-          moss_status="$(kaggle kernels status "$moss" 2>&1 || true)"
-          echo "$moss_status"
-          if echo "$moss_status" | grep -Eqi 'QUEUED|RUNNING'; then
-            echo "MOSS still occupies or awaits GPU capacity; skipping ComfyUI submission."
-            echo "submit=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! echo "$moss_status" | grep -Eqi 'COMPLETE|ERROR|CANCELLED'; then
-            echo "::error::Cannot confirm MOSS is inactive; failing closed without submitting ComfyUI."
-            exit 1
-          fi
           comfy_status="$(kaggle kernels status "$comfy" 2>&1 || true)"
           echo "$comfy_status"
           if echo "$comfy_status" | grep -Eqi 'QUEUED|RUNNING|COMPLETE'; then
