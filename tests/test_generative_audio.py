@@ -1,10 +1,17 @@
 import json
 import tempfile
 import unittest
+import math
+import shutil
+import struct
+import wave
 from unittest.mock import patch
 from audio.generative import AceStepMusicGenerator
 from pathlib import Path
 from audio.generative import MockAudioGenerator, generate_unmatched_events
+from audio.sound_design import build_sound_design_plan
+from audio.timeline import build_audio_timeline
+from audio.mixer import render_timeline
 
 
 class FakeGenerator:
@@ -158,6 +165,65 @@ class GenerativeAudioTests(unittest.TestCase):
         self.assertEqual(json.loads(init_request.data), {
             "model": "acestep-v15-turbo", "slot": 1, "init_llm": False
         })
+
+    def test_sound_design_generation_timeline_and_mix_pipeline(self):
+        if not shutil.which("ffmpeg"):
+            self.skipTest("FFmpeg is not installed in this test environment")
+
+        class WavGenerator:
+            def generate(self, prompt, duration_seconds, output_path, seed=None):
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                rate = 48000
+                frames = int(rate * 0.5)
+                with wave.open(str(output_path), "wb") as wav:
+                    wav.setnchannels(2)
+                    wav.setsampwidth(2)
+                    wav.setframerate(rate)
+                    samples = bytearray()
+                    for index in range(frames):
+                        value = int(32767 * 0.08 * math.sin(2 * math.pi * 440 * index / rate))
+                        samples.extend(struct.pack("<hh", value, value))
+                    wav.writeframes(samples)
+                return {"status": "generated", "output_file": str(output_path),
+                        "duration_seconds": duration_seconds, "model_id": "test-audio-model",
+                        "sample_rate": rate}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dialogue = root / "dialogue.wav"
+            WavGenerator().generate("Narrator dialogue", 1.0, dialogue)
+            scenes = [{
+                "scene_id": "scene-001", "slugline": "INT. HOUSE - NIGHT",
+                "summary": "A tense discovery as the door opens.",
+                "estimated_duration_seconds": 3.0,
+                "dialogue_blocks": [{"character_id": "narrator", "text": "The door slowly opened.",
+                                    "duration_seconds": 1.0}],
+            }]
+            shots = [{
+                "scene_id": "scene-001", "shot_id": "shot-001", "order": 1,
+                "duration_seconds": 3.0, "visual_action": "A character slowly opens a wooden door.",
+                "sound": [],
+            }]
+            sound_plan = build_sound_design_plan(scenes, shots, {"assets": []})
+            generated = generate_unmatched_events(
+                sound_plan, root / "generated",
+                WavGenerator(), seed=13, music_backend=WavGenerator()
+            )
+            self.assertEqual(generated["generation"]["generated_count"], 2)
+            manifest = {"results": [{
+                "dialogue_id": "scene-001-narrator-001", "audio_file": str(dialogue),
+                "duration_seconds": 1.0, "voice_id": "test-narrator", "status": "generated"
+            }]}
+            timeline = build_audio_timeline(scenes, shots, manifest, sound_design_plan=generated)
+            self.assertTrue(any(event["kind"] == "dialogue" for event in timeline["events"]))
+            self.assertTrue(any(event["kind"] == "music" and event["status"] == "generated"
+                                for event in timeline["events"]))
+            mixed = render_timeline(timeline, root / "final_audio.wav", strict_assets=True)
+            self.assertEqual(mixed["status"], "rendered")
+            with wave.open(str(root / "final_audio.wav"), "rb") as audio:
+                self.assertEqual(audio.getframerate(), 48000)
+                self.assertEqual(audio.getnchannels(), 2)
+                self.assertGreater(audio.getnframes(), 0)
 
     def test_empty_plan_is_valid(self):
         with tempfile.TemporaryDirectory() as tmp:
