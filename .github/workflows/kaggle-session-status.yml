@@ -2,6 +2,7 @@ name: Inspect Kaggle model setup session status
 # Triggered by source updates to provide a fresh, CPU-only Kaggle status audit (fresh session check requested 2026-12-12).
 
 # Fresh CPU-only audit requested 2026-12-13; verify the new MOSS cleanup-check kernel status.
+# Refresh audit after user-reported completion of MOSS cleanup-check run.
 on:
   workflow_dispatch:
   schedule:
@@ -37,16 +38,16 @@ jobs:
           echo "CPU-only status audit; does not create or start GPU sessions. Records owned-kernel inventory and current status for MOSS, Wan, Piper, image and ComfyUI smoke tests." | tee -a kaggle-session-status/status.txt
           echo "===== All kernels owned by this Kaggle account (inventory only) =====" | tee -a kaggle-session-status/status.txt
           if inventory="$(kaggle kernels list --mine --page-size 100 --csv 2>&1)"; then
-            printf '%s\n' "$inventory" | tee -a kaggle-session-status/status.txt
+            printf '%s\\n' "$inventory" | tee -a kaggle-session-status/status.txt
           else
-            printf 'KERNEL_INVENTORY_FAILED: %s\n' "$inventory" | tee -a kaggle-session-status/status.txt
+            printf 'KERNEL_INVENTORY_FAILED: %s\\n' "$inventory" | tee -a kaggle-session-status/status.txt
           fi
           for slug in ai-video-studio-moss-setup ai-video-studio-moss-audio-smoke ai-video-studio-moss-cleanup-check ai-video-studio-wan21-t4-smoke ai-video-studio-piper-voice-smoke ai-video-studio-video-gpu-preflight ai-video-studio-runtime-inventory ai-video-studio-comfyui-dependency-dryrun ai-video-studio-image-pilot ai-video-studio-comfyui-server-smoke; do
             echo "===== ${KAGGLE_USERNAME}/$slug =====" | tee -a kaggle-session-status/status.txt
             if status="$(kaggle kernels status "${KAGGLE_USERNAME}/$slug" 2>&1)"; then
-              printf '%s\n' "$status" | tee -a kaggle-session-status/status.txt
+              printf '%s\\n' "$status" | tee -a kaggle-session-status/status.txt
             else
-              printf 'STATUS_QUERY_FAILED: %s\n' "$status" | tee -a kaggle-session-status/status.txt
+              printf 'STATUS_QUERY_FAILED: %s\\n' "$status" | tee -a kaggle-session-status/status.txt
             fi
           done
       - uses: actions/upload-artifact@v4
