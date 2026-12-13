@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/kaggle-kernel-logs-recovery.yml'
+      - 'notebooks/kaggle_moss_audio_smoke.ipynb'
   workflow_dispatch:
 
 permissions:
