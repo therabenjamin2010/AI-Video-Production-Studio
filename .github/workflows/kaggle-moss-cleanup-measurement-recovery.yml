@@ -1,0 +1,78 @@
+name: Recover MOSS lean cleanup measurement
+
+on:
+  push:
+    paths:
+      - '.github/workflows/kaggle-moss-cleanup-measurement-recovery.yml'
+  schedule:
+    - cron: "37 2,8,14,20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover-measurement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - id: recover
+        name: Check existing completed kernel and request only its measurement report
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-lean-inference-cleanup-check"
+          mkdir -p recovered/moss-cleanup
+          status="$(kaggle kernels status "$kernel" 2>&1)"
+          echo "$status"
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+            echo "Existing cleanup measurement kernel is not complete; no output request."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss-cleanup --file-pattern '^(moss_lean_cleanup_measurement\.json|moss_lean_setup_report\.txt)$' 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            if echo "$output" | grep -Eqi '429|rate limited|Too Many Requests'; then
+              echo "Kaggle rate-limited this one bounded request; retry in the next scheduled window."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit "$code"
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("recovered/moss-cleanup")
+          report = json.loads((root / "moss_lean_cleanup_measurement.json").read_text())
+          if report.get("status") != "SUCCESS":
+              raise SystemExit("Cleanup measurement report is not successful.")
+          if report.get("checkpoint_downloaded") is not False or report.get("audio_generated") is not False:
+              raise SystemExit("Unexpected model download/inference in the measurement-only kernel.")
+          free = float(report["free_disk_after_cleanup_gib"])
+          print(f"Verified free disk after cleanup: {free:.2f} GiB")
+          print(f"Checkpoint download guard permits download: {report.get('checkpoint_download_allowed_by_guard')}")
+          print(f"Recommended headroom met: {report.get('meets_recommended_headroom')}")
+          PY
+          test -s recovered/moss-cleanup/moss_lean_setup_report.txt
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
+      - name: Upload verified cleanup measurement
+        if: steps.recover.outputs.evidence == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: moss-lean-cleanup-measurement
+          path: recovered/moss-cleanup/
+          if-no-files-found: error
+          retention-days: 14
