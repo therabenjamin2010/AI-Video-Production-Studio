@@ -31,7 +31,7 @@ jobs:
           PIPER_PY: ${{ runner.temp }}/piper-venv/bin/python
           PIPER_VOICE_DIR: ${{ github.workspace }}/models/piper
           PIPER_CATALOG: ${{ github.workspace }}/audio/piper_voice_catalog.json
-          PIPER_VOICES: en_US-lessac-medium
+          PIPER_VOICES: en_US-kristin-medium
         run: bash scripts/download_piper_voices.sh
       - name: Generate and validate two character dialogue WAVs
         run: |
@@ -41,7 +41,7 @@ jobs:
           from pathlib import Path
           from voice.synthesis import build_dialogue_requests, run_synthesis
 
-          model = Path("models/piper/en_US-lessac-medium.onnx").resolve()
+          model = Path("models/piper/en_US-kristin-medium.onnx").resolve()
           assert model.is_file() and model.stat().st_size > 0
           scenes = [
               {"scene_id": "ci-scene-001", "dialogue_blocks": [
@@ -56,7 +56,7 @@ jobs:
               "voice_profile": {
                   "voice_profile_id": "ci-piper-narrator",
                   "project_id": "ci-piper-smoke",
-                  "voice_id": "en_US-lessac-medium",
+                  "voice_id": "en_US-kristin-medium",
                   "provider": "piper",
                   "model_name": str(model),
                   "language": "en-US",
