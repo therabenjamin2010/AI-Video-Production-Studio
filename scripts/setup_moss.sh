@@ -47,7 +47,7 @@ else
 fi
 
 "$MOSS_PY" - <<'PY'
-import sys, importlib.util
+import sys, importlib.util, os
 import torch, torchaudio
 from moss_soundeffect_v2 import MossSoundEffectPipeline
 print("Python:", sys.version.split()[0])
@@ -63,8 +63,10 @@ if not torch.__version__.startswith("2.9.0+cu128"):
     raise SystemExit("Expected pinned PyTorch 2.9.0+cu128.")
 if not torchaudio.__version__.startswith("2.9.0+cu128"):
     raise SystemExit("Expected pinned torchaudio 2.9.0+cu128.")
+if not torch.cuda.is_available() and os.environ.get("MOSS_ALLOW_CPU_PREFLIGHT") != "1":
+    raise SystemExit("CUDA is unavailable. Set MOSS_ALLOW_CPU_PREFLIGHT=1 only for storage/package audits; this does not enable inference.")
 if not torch.cuda.is_available():
-    raise SystemExit("CUDA is unavailable.")
+    print("CPU-only package/disk preflight mode: inference remains disabled.")
 for i in range(torch.cuda.device_count()):
     p = torch.cuda.get_device_properties(i)
     print(f"GPU {i}: {p.name}, {p.total_memory / 1024**3:.2f} GiB")
