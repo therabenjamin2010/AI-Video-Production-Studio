@@ -8,7 +8,7 @@ This guide connects the implemented modules into a practical local production se
 - FFmpeg and FFprobe on PATH for video/audio processing.
 - A running ComfyUI instance with compatible image/video workflows and locally installed checkpoints.
 - Piper and a compatible local voice model for dialogue synthesis.
-- MOSS-SoundEffect and ACE-Step only if using the optional local generative audio adapters.
+- MOSS-SoundEffect and ACE-Step only if using the optional generative audio adapters. The standard-library procedural audio backend can create playable draft WAVs without downloading model weights.
 - Optional OpenCV, Pillow, PyTorch/OpenCLIP and model checkpoints for advanced visual analysis.
 
 No model weights are bundled. Review each model, checkpoint, custom node, dataset and audio asset license before commercial use. Hardware requirements depend on model size and resolution; an Android phone is not a practical substitute for a GPU workstation or hosted compute for most diffusion/video models.
@@ -87,7 +87,7 @@ python -m audio.timeline build/storyboard/scenes.json \
   --output build/audio_timeline.json
 ```
 
-Generate missing SFX/music only with configured local MOSS-SoundEffect and ACE-Step installations; the mock backend does not generate playable audio. Mix the approved audio files:
+Generate missing SFX/music using one of three routes: (a) `procedural` for playable deterministic WAV drafts without model weights, (b) MOSS-SoundEffect and ACE-Step for actual generative-model inference when their weights and compatible hardware are available, or (c) `mock` for wiring tests only. Procedural audio is synthesized by project code; it is not AI inference. Mix the approved audio files:
 
 ```bash
 python -m audio.mixer build/audio_timeline.json --output build/final_audio.wav
@@ -132,6 +132,6 @@ A clean manifest checks file presence and hashes only. It does not independently
 
 Implemented and covered by repository tests: screenplay planning, schemas/bibles, style selection, deterministic director planning, local adapter contracts, voice casting/synthesis adapter, audio timeline/mixing, local sound-generation adapters, shot video request/ComfyUI adapter, film assembly, QC/reporting, face-matching adapter contract, multi-format export and delivery manifest.
 
-Still dependent on operator-supplied local software/models and actual inference: image/video generation, Piper speech synthesis, generative SFX/music, OpenCLIP similarity, face embeddings and YuNet weights. CI validates Python logic with mocks/fakes; it does not run heavyweight model inference or render a real film.
+Still dependent on operator-supplied local software/models and actual inference: full-resolution image/video generation, Piper speech synthesis, MOSS/ACE-Step generative SFX/music, OpenCLIP similarity, face embeddings and YuNet weights. A Kaggle Piper smoke run generated two WAVs, but output retrieval is currently blocked by Kaggle HTTP 429 rate limiting. A Wan 2.1 T4 smoke run generated a short MP4, but its output has likewise not yet been recovered. CI validates Python logic and the media assembly path; the passing two-shot smoke export used procedural audio and test visuals, not a complete AI-generated film.
 
 Further product-level work remains: integrated graphical production UI, intelligent shot reframing, native timeline editor, advanced transitions, robust lip-sync, expressive TTS control, automated speech/pronunciation checks, model installation/compute management, and optional publishing connectors.
