@@ -1,0 +1,89 @@
+name: CPU Piper voice generation and artifact recovery
+
+on:
+  push:
+    paths:
+      - '.github/workflows/piper-cpu-voice-smoke.yml'
+      - 'voice/synthesis.py'
+      - 'scripts/setup_piper.sh'
+      - 'scripts/download_piper_voices.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  piper-cpu-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Piper runtime
+        run: |
+          set -euo pipefail
+          PIPER_VENV="$RUNNER_TEMP/piper-venv" bash scripts/setup_piper.sh
+      - name: Download and verify one CPU voice model
+        env:
+          PIPER_VENV: ${{ runner.temp }}/piper-venv
+          PIPER_VOICE_DIR: ${{ github.workspace }}/models/piper
+          PIPER_CATALOG: ${{ github.workspace }}/audio/piper_voice_catalog.json
+          PIPER_VOICES: en_US-lessac-medium
+        run: bash scripts/download_piper_voices.sh
+      - name: Generate and validate two character dialogue WAVs
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from voice.synthesis import build_dialogue_requests, run_synthesis
+
+          model = Path("models/piper/en_US-lessac-medium.onnx").resolve()
+          assert model.is_file() and model.stat().st_size > 0
+          scenes = [{
+              "scene_id": "ci-voice-smoke",
+              "dialogue_blocks": [
+                  {"character_id": "narrator", "text": "This is a real Piper voice generation test."},
+                  {"character_id": "narrator", "text": "The same character keeps the same approved voice."}
+              ]
+          }]
+          cast = {"assignments": [{
+              "character_id": "narrator",
+              "voice_profile": {
+                  "voice_profile_id": "ci-piper-narrator",
+                  "project_id": "ci-piper-smoke",
+                  "voice_id": "en_US-lessac-medium",
+                  "provider": "piper",
+                  "model_name": str(model),
+                  "language": "en-US",
+                  "speaking_rate": 1.0,
+                  "status": "approved"
+              }
+          }]}
+          output = Path("build/piper-cpu-smoke")
+          requests = build_dialogue_requests(scenes, cast, str(output))
+          result = run_synthesis(requests, backend="piper",
+                                 executable=str(Path("${{ runner.temp }}/piper-venv/bin/piper")))
+          output.mkdir(parents=True, exist_ok=True)
+          (output / "piper_smoke_report.json").write_text(
+              json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+          if result["generated_count"] != 2 or result["simulated_count"] != 0:
+              raise SystemExit("Piper did not generate both real WAV files.")
+          for item in result["results"]:
+              audio = Path(item["audio_file"])
+              if not audio.is_file() or audio.stat().st_size < 1000:
+                  raise SystemExit(f"Missing or implausibly small WAV: {audio}")
+              print(f"VERIFIED {audio} {audio.stat().st_size} bytes "
+                    f"{item['sample_rate']} Hz {item['duration_seconds']} sec")
+          if len({item["voice_id"] for item in result["results"]}) != 1:
+              raise SystemExit("Character voice assignment changed between lines.")
+          PY
+      - name: Upload verified real Piper WAVs
+        uses: actions/upload-artifact@v4
+        with:
+          name: piper-cpu-real-voice-smoke
+          path: build/piper-cpu-smoke/
+          if-no-files-found: error
+          retention-days: 30
