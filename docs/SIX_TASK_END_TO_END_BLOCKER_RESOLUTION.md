@@ -23,7 +23,7 @@ This plan distinguishes source-code/CI validation from model inference. A passin
 ## Task 3 — Piper voice recovery
 
 - Piper is CPU-capable; it does not need Kaggle GPU.
-- Added `.github/workflows/piper-cpu-voice-smoke.yml` and verified two real WAVs generated on a clean CPU runner. A second run generated one narrator line in each of two scenes, retaining the exact same `en_US-lessac-medium` voice ID. Both WAVs are mono 22.05 kHz and non-simulated. This bypasses Kaggle for TTS. The voice model license still needs commercial review.
+- Added `.github/workflows/piper-cpu-voice-smoke.yml` and verified two real WAVs generated on a clean CPU runner. A second run generated one narrator line in each of two scenes, retaining the exact same `en_US-lessac-medium` voice ID. Both WAVs are mono 22.05 kHz and non-simulated. This bypasses Kaggle for TTS. The smoke voice has been switched to `en_US-kristin-medium`, which Piper's current commercial-use guide lists as public-domain training data and whose model card says it was trained from scratch on LibriVox recordings. Preserve the exact downloaded MODEL_CARD/revision; the Piper runtime itself is GPL-3.0-or-later and must be complied with if bundled.
 
 ## Task 4 — Engine integration
 
