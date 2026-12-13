@@ -28,6 +28,7 @@ jobs:
       - name: Download and verify one CPU voice model
         env:
           PIPER_VENV: ${{ runner.temp }}/piper-venv
+          PIPER_PY: ${{ runner.temp }}/piper-venv/bin/python
           PIPER_VOICE_DIR: ${{ github.workspace }}/models/piper
           PIPER_CATALOG: ${{ github.workspace }}/audio/piper_voice_catalog.json
           PIPER_VOICES: en_US-lessac-medium
