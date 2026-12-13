@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - '.github/workflows/kaggle-moss-audio-recovery.yml'
+      - 'scripts/recover_kaggle_kernel_files.py'
 
 permissions:
   contents: read
