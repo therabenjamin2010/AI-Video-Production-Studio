@@ -35,7 +35,18 @@ jobs:
           mkdir -p build/media-smoke
           ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=navy:s=160x90:r=12:d=0.5" -an -c:v libx264 -pix_fmt yuv420p build/media-smoke/shot-1.mp4
           ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=orange:s=160x90:r=12:d=0.5" -an -c:v libx264 -pix_fmt yuv420p build/media-smoke/shot-2.mp4
-          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=1" -c:a pcm_s16le build/media-smoke/test-audio.wav
+          python - <<'PY'
+          from pathlib import Path
+          from audio.generative import ProceduralAudioGenerator
+
+          generator = ProceduralAudioGenerator(sample_rate=48000)
+          generator.generate("wind ambience across a ruined city", 1.0,
+                             Path("build/media-smoke/ambience.wav"), seed=17)
+          generator.generate("cinematic suspense music score", 1.0,
+                             Path("build/media-smoke/music.wav"), seed=23)
+          print("Generated deterministic procedural ambience and music (not AI inference).")
+          PY
+          ffmpeg -hide_banner -loglevel error -y -i build/media-smoke/ambience.wav -i build/media-smoke/music.wav -filter_complex "[0:a]volume=0.35[a0];[1:a]volume=0.65[a1];[a0][a1]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[out]" -map "[out]" -ar 48000 -c:a pcm_s16le build/media-smoke/test-audio.wav
           python - <<'PY'
           import json
           from pathlib import Path
