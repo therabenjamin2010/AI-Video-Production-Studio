@@ -18,7 +18,7 @@ This plan distinguishes source-code/CI validation from model inference. A passin
 - Existing measurement: 12.16 GiB free after the prior cleanup; checkpoint download guard requires 12.5 GiB.
 - The checkpoint was not downloaded and MOSS inference did not run.
 - Do not weaken the 12.5 GiB guard or treat 11.2 GB decimal as equivalent to a safe disk reserve.
-- A safe resolution requires a fresh disk inventory and reclaiming only disposable caches/build artifacts, followed by a second free-space measurement. Keep at least 12.5 GiB free before attempting the checkpoint; stop if that threshold is not met.
+- Added `scripts/moss_safe_disk_preflight.py`: audit-only by default; its explicit `--apply` mode removes only pip cache, a named temporary wheel cache/archive, and ComfyUI Git metadata. It never removes model weights, custom nodes, user media or project source. Run it in the disposable Kaggle working directory, then re-measure. A safe resolution requires at least 12.5 GiB free after cleanup. Keep at least 12.5 GiB free before attempting the checkpoint; stop if that threshold is not met.
 - If Kaggle cannot provide that headroom, MOSS is optional: use the tested project-original procedural audio generator for synchronized SFX/music drafts while retaining the MOSS adapter for a future machine with adequate storage. This fallback is real WAV synthesis but is not MOSS/AI model inference.
 
 ## Task 3 — Piper voice recovery
