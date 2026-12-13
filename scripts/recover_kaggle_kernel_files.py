@@ -14,6 +14,10 @@ from pathlib import Path
 
 def download_files(owner: str, kernel: str, files: list[str], output_dir: Path,
                    username: str, api_key: str, retries: int = 3) -> list[Path]:
+    for relative in files:
+        rel = Path(relative)
+        if rel.is_absolute() or ".." in rel.parts or not relative.strip():
+            raise ValueError(f"Unsafe output file path: {relative}")
     try:
         from kagglesdk import KaggleClient
         from kagglesdk.kernels.types.kernels_api_service import ApiDownloadKernelOutputRequest
