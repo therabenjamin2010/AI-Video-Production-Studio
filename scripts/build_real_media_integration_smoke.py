@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from audio.generative import ProceduralAudioGenerator
 from voice.synthesis import build_dialogue_requests, run_synthesis
 OUT = ROOT / "build" / "real-media-integration-smoke"
-MODEL = ROOT / "models" / "piper" / "en_US-lessac-medium.onnx"
+MODEL = ROOT / "models" / "piper" / "en_US-kristin-medium.onnx"
 VIDEO = ROOT / "build" / "real-media-integration-smoke" / "wan21_t4_smoke.mp4"
 
 
@@ -83,7 +83,7 @@ def main() -> None:
         "voice_profile": {
             "voice_profile_id": "integration-narrator",
             "project_id": "real-media-integration-smoke",
-            "voice_id": "en_US-lessac-medium",
+            "voice_id": "en_US-kristin-medium",
             "provider": "piper",
             "model_name": str(MODEL.resolve()),
             "language": "en-US",
@@ -148,7 +148,7 @@ def main() -> None:
         },
         "narration": {
             "backend": "Piper",
-            "voice_id": "en_US-lessac-medium",
+            "voice_id": "en_US-kristin-medium",
             "generated_count": synthesis["generated_count"],
             "simulated_count": synthesis["simulated_count"],
             "same_character_voice_across_scenes": True,
