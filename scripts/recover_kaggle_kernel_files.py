@@ -1,5 +1,7 @@
 """Download known Kaggle notebook output files through the direct output-file RPC.
 
+Used by Wan, Piper, and MOSS recovery workflows; MOSS reports are fetched only after a completed CPU preflight.
+
 This deliberately avoids ListKernelSessionOutput, which can be rate-limited
 independently. It requires a completed kernel and Kaggle API credentials.
 """
