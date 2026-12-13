@@ -20,7 +20,7 @@ from audio.generative import ProceduralAudioGenerator
 from voice.synthesis import build_dialogue_requests, run_synthesis
 OUT = ROOT / "build" / "real-media-integration-smoke"
 MODEL = ROOT / "models" / "piper" / "en_US-kristin-medium.onnx"
-MODEL_CARD = Path(str(MODEL) + ".MODEL_CARD")
+MODEL_CARD = MODEL.with_name(MODEL.stem + ".MODEL_CARD")
 VIDEO = ROOT / "build" / "real-media-integration-smoke" / "wan21_t4_smoke.mp4"
 
 
