@@ -42,7 +42,11 @@ jobs:
           from voice.synthesis import build_dialogue_requests, run_synthesis
 
           model = Path("models/piper/en_US-kristin-medium.onnx").resolve()
+          card = Path(str(model) + ".MODEL_CARD")
           assert model.is_file() and model.stat().st_size > 0
+          card_text = card.read_text(encoding="utf-8")
+          if "License: public domain" not in card_text or "Trained from scratch" not in card_text:
+              raise SystemExit("The exact downloaded voice MODEL_CARD is not the expected public-domain/trained-from-scratch version.")
           scenes = [
               {"scene_id": "ci-scene-001", "dialogue_blocks": [
                   {"character_id": "narrator", "text": "This is the narrator speaking in the first scene."}
@@ -69,6 +73,13 @@ jobs:
           result = run_synthesis(requests, backend="piper",
                                  executable=str(Path("${{ runner.temp }}/piper-venv/bin/piper")))
           output.mkdir(parents=True, exist_ok=True)
+          import shutil, hashlib
+          shutil.copy2(card, output / "en_US-kristin-medium.MODEL_CARD")
+          result["voice_license"] = {
+              "status": "public_domain",
+              "model_card_sha256": hashlib.sha256(card.read_bytes()).hexdigest(),
+              "runtime_license": "GPL-3.0-or-later"
+          }
           (output / "piper_smoke_report.json").write_text(
               json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
           report = json.loads((output / "piper_smoke_report.json").read_text(encoding="utf-8"))
