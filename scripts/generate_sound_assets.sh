@@ -22,8 +22,10 @@ case "$AUDIO_BACKEND" in moss|procedural|mock) ;; *) echo "AUDIO_BACKEND must be
 case "$MUSIC_BACKEND" in none|acestep|procedural|mock) ;; *) echo "MUSIC_BACKEND must be none, acestep, procedural or mock" >&2; exit 2 ;; esac
 
 cd "$ROOT"
+PYTHON_BIN="python"
+if [[ "$AUDIO_BACKEND" == "moss" ]]; then PYTHON_BIN="$MOSS_PYTHON"; fi
 ARGS=( -m audio.generative "$PLAN" --backend "$AUDIO_BACKEND" --device "$MOSS_DEVICE" --dtype "$MOSS_DTYPE" --music-backend "$MUSIC_BACKEND" --acestep-server "$ACE_STEP_SERVER" --timeout "$TIMEOUT" --output-dir "$OUTPUT_DIR" --output-plan "$OUTPUT_PLAN" )
 if [[ -n "$ACE_STEP_API_KEY" ]]; then ARGS+=( --acestep-api-key "$ACE_STEP_API_KEY" ); fi
 if [[ -n "$SEED" ]]; then ARGS+=( --seed "$SEED" ); fi
-PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" python "${ARGS[@]}"
+PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" "$PYTHON_BIN" "${ARGS[@]}"
 echo "Sound generation finished. Check generated_sound_design_plan.json and audition every new asset."
