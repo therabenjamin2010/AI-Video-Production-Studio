@@ -152,6 +152,26 @@ jobs:
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
+      - name: Verify remote launcher network security
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          launcher = Path("scripts/start_remote_studio.sh").read_text(encoding="utf-8")
+          required = (
+              '--host 127.0.0.1',
+              '--token "$TOKEN"',
+              'http://127.0.0.1:$PORT',
+              'http://127.0.0.1:8188',
+              'Authorization: Bearer $TOKEN',
+          )
+          missing = [item for item in required if item not in launcher]
+          if missing:
+              raise SystemExit(f"Remote launcher is missing security requirements: {missing}")
+          if '--host 0.0.0.0' in launcher or '0.0.0.0:8188' in launcher:
+              raise SystemExit("Remote launcher must not bind the dashboard or ComfyUI to all interfaces")
+          print("Remote dashboard and ComfyUI loopback binding plus bearer-token checks passed.")
+          PY
       - name: Install schema validation dependency
         run: python -m pip install -r requirements-validation.txt
       - name: Validate JSON Schemas and sample project
