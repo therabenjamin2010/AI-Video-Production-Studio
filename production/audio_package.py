@@ -57,10 +57,10 @@ def generate_audio_package(root: str | Path, project_id: str,
     project_id = _project_id(project_id)
     plan_path = _inside(root, sound_design_plan_file, "sound-design plan")
     plan = _read_json(plan_path, "sound-design plan")
-    if backend_name not in {"mock", "moss"}:
-        raise ValueError("backend_name must be 'mock' or 'moss'")
-    if music_backend_name not in {"none", "mock", "acestep"}:
-        raise ValueError("music_backend_name must be 'none', 'mock' or 'acestep'")
+    if backend_name not in {"mock", "procedural", "moss"}:
+        raise ValueError("backend_name must be 'mock', 'procedural' or 'moss'")
+    if music_backend_name not in {"none", "mock", "procedural", "acestep"}:
+        raise ValueError("music_backend_name must be 'none', 'mock', 'procedural' or 'acestep'")
     if music_backend_name == "acestep":
         from urllib.parse import urlsplit
         import ipaddress
@@ -99,11 +99,14 @@ def generate_audio_package(root: str | Path, project_id: str,
             raise RuntimeError(detail[-1800:])
         generated = _read_json(plan_out, "generated sound-design plan")
     else:
-        from audio.generative import AceStepMusicGenerator, MockAudioGenerator, generate_unmatched_events
-        backend = MockAudioGenerator()
+        from audio.generative import (AceStepMusicGenerator, MockAudioGenerator,
+            ProceduralAudioGenerator, generate_unmatched_events)
+        backend = ProceduralAudioGenerator() if backend_name == "procedural" else MockAudioGenerator()
         music_backend = None
         if music_backend_name == "mock":
             music_backend = MockAudioGenerator()
+        elif music_backend_name == "procedural":
+            music_backend = ProceduralAudioGenerator()
         elif music_backend_name == "acestep":
             music_backend = AceStepMusicGenerator(base_url=acestep_server)
         generated = generate_unmatched_events(plan, audio_dir, backend, seed, music_backend)
@@ -130,7 +133,8 @@ def generate_audio_package(root: str | Path, project_id: str,
         "generation": generated["generation"],
         "real_audio_generated": generated["generation"]["generated_count"] > 0,
         "notes": ["Generated clips are candidates and require listening approval.",
-                  "Mock mode is a wiring test; it does not create audio files."],
+                  "Mock mode is a wiring test; it does not create audio files.",
+                  "Procedural mode creates deterministic draft WAVs; it is not AI model inference."],
     }
 
 
