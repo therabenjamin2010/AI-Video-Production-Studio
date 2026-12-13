@@ -1,0 +1,33 @@
+name: Check existing Kaggle Wan shot 002 status
+
+on:
+  push:
+    paths:
+      - '.github/workflows/check-existing-wan-shot-002.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+      - name: Read existing kernel status (do not submit or modify)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          echo "Checking existing kernel only; no submission or deletion will be performed."
+          kaggle kernels status "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
