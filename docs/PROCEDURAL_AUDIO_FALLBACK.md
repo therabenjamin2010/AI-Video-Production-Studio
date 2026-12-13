@@ -3,7 +3,11 @@
 The studio can create draft WAV assets without downloading a generative model. This
 fallback is deterministic procedural synthesis, **not AI inference**. It is intended
 to keep storyboards and rough cuts moving while MOSS-SoundEffect or ACE-Step is
-queued, unavailable, or not installed.
+queued, unavailable, or not installed. The shell launcher now defaults to
+`AUDIO_BACKEND=procedural` and `MUSIC_BACKEND=procedural`, so MOSS disk availability
+cannot block a rough-cut audio pass. Opt into the real models explicitly with
+`AUDIO_BACKEND=moss` and/or `MUSIC_BACKEND=acestep` only after their runtime and
+weights have been verified.
 
 ## Generate missing sound effects, ambience, and a music bed
 
