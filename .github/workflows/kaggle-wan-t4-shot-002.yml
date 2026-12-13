@@ -14,6 +14,9 @@ jobs:
   generate-shot:
     runs-on: ubuntu-latest
     timeout-minutes: 110
+    concurrency:
+      group: wan21-shot-002-singleton
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
