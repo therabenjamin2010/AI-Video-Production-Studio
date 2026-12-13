@@ -38,7 +38,7 @@ jobs:
           PIPER_PY: ${{ runner.temp }}/piper-venv/bin/python
           PIPER_VOICE_DIR: ${{ github.workspace }}/models/piper
           PIPER_CATALOG: ${{ github.workspace }}/audio/piper_voice_catalog.json
-          PIPER_VOICES: en_US-lessac-medium
+          PIPER_VOICES: en_US-kristin-medium
         run: bash scripts/download_piper_voices.sh
       - name: Recover the already-generated Wan AI video without starting a GPU job
         env:
