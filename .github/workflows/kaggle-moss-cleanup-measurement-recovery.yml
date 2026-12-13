@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/kaggle-moss-cleanup-measurement-recovery.yml'
+      - 'scripts/recover_kaggle_kernel_files.py'
   schedule:
     - cron: "37 2,8,14,20 * * *"
   workflow_dispatch:
