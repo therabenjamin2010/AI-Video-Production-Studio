@@ -38,7 +38,7 @@ jobs:
           cat > /tmp/kaggle-shot-002/kernel-metadata.json <<EOF
           {
             "id": "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002",
-            "title": "AI Video Studio Wan21 Independent Shot 002",
+            "title": "ai-video-studio-wan21-t4-shot-002",
             "code_file": "kaggle_wan21_t4_shot_002.ipynb",
             "language": "python",
             "kernel_type": "notebook",
