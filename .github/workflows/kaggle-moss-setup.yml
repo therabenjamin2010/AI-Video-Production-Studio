@@ -7,6 +7,8 @@ on:
   push:
     paths:
       - "notebooks/kaggle_moss_setup.ipynb"
+      - "scripts/moss_safe_disk_preflight.py"
+      - "scripts/setup_moss.sh"
       - ".github/workflows/kaggle-moss-setup.yml"
 
 permissions:
