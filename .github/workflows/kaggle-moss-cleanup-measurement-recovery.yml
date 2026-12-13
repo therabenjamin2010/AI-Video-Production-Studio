@@ -1,4 +1,5 @@
 name: Recover MOSS lean cleanup measurement
+# Waits for the CPU-only storage audit; never downloads weights or starts inference.
 
 on:
   push:
