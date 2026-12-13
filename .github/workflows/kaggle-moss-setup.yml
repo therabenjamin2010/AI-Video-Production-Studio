@@ -33,7 +33,7 @@ jobs:
           cp notebooks/kaggle_moss_setup.ipynb /tmp/kaggle-moss-setup/
           cat > /tmp/kaggle-moss-setup/kernel-metadata.json <<EOF
           {
-            "id": "${KAGGLE_USERNAME}/ai-video-studio-moss-lean-cleanup-check",
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-moss-lean-inference-cleanup-check",
             "title": "AI Video Studio MOSS Lean Inference Cleanup Check",
             "code_file": "kaggle_moss_setup.ipynb",
             "language": "python",
@@ -51,7 +51,7 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-lean-cleanup-check"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-lean-inference-cleanup-check"
           if status="$(kaggle kernels status "$kernel" 2>&1)"; then
             echo "$status"
             if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|COMPLETE)|has status.*(RUNNING|QUEUED|COMPLETE)'; then
