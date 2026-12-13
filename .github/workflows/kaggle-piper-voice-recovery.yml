@@ -46,18 +46,28 @@ jobs:
             exit 0
           fi
           pattern='^(piper_smoke_report[.]json|piper_smoke[.]log|piper_smoke_audio/voice-smoke-001_narrator_00[12][.]wav)$'
-          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/piper --file-pattern "$pattern" 2>&1)"; then
-            echo "$output"
-          else
-            code=$?
-            echo "$output"
-            if echo "$output" | grep -Eqi '429|rate.?limit|Too Many Requests'; then
-              echo "Kaggle rate-limited this one request; next scheduled run will retry."
-              echo "evidence=false" >> "$GITHUB_OUTPUT"
-              exit 0
+          for attempt in 1 2 3; do
+            echo "Kaggle output retrieval attempt $attempt/3"
+            if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/piper --file-pattern "$pattern" 2>&1)"; then
+              echo "$output"
+              break
+            else
+              code=$?
+              echo "$output"
+              if echo "$output" | grep -Eqi '429|rate.?limit|Too Many Requests'; then
+                if [ "$attempt" -lt 3 ]; then
+                  delay=$((attempt * 30))
+                  echo "Kaggle returned HTTP 429; waiting ${delay}s before bounded retry."
+                  sleep "$delay"
+                  continue
+                fi
+                echo "Kaggle remained rate-limited after 3 attempts; scheduled recovery will retry later."
+                echo "evidence=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              exit "$code"
             fi
-            exit "$code"
-          fi
+          done
           python - <<'PY'
           from pathlib import Path
           import wave
