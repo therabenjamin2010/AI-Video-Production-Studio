@@ -1,5 +1,6 @@
 # Refresh-only diagnostics: retrieve existing logs, never submit or start a Kaggle kernel.
-# Include the queued MOSS cleanup-check kernel for queue diagnostics.name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
+# Include the queued MOSS cleanup-check kernel for queue diagnostics.
+# Refresh diagnostics after lean inference-only setup submission.name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
 
 on:
   push:
