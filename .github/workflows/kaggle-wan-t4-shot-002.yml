@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - 'notebooks/kaggle_wan21_t4_shot_002.ipynb'
-      - '.github/workflows/kaggle-wan21-t4-shot-002.yml'
+      - '.github/workflows/kaggle-wan-t4-shot-002.yml'
   workflow_dispatch:
 
 permissions:
