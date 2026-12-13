@@ -1,5 +1,7 @@
 name: Recover Wan2.1 T4 smoke outputs
 
+# Re-check existing completed kernel outputs without submitting a new GPU run.
+
 on:
   workflow_dispatch:
   schedule:
