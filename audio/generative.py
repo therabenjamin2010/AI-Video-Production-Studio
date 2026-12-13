@@ -319,12 +319,122 @@ def generate_unmatched_events(
     return output
 
 
+
+class ProceduralAudioGenerator:
+    """Dependency-free fallback audio renderer; deterministic synthesis, not an AI model.
+
+    Produces useful draft effects/ambience and a simple tonal music bed with
+    Python's standard library. Replace with MOSS/ACE-Step when those models
+    are actually initialized and available.
+    """
+    SAMPLE_RATE = 24000
+
+    def __init__(self, sample_rate: int = SAMPLE_RATE):
+        if sample_rate < 8000 or sample_rate > 96000:
+            raise ValueError("sample_rate must be between 8000 and 96000")
+        self.sample_rate = int(sample_rate)
+
+    @staticmethod
+    def _kind(prompt: str) -> str:
+        text = prompt.lower()
+        for words, kind in (
+            (("rain", "storm", "water", "ocean", "river"), "rain"),
+            (("wind", "breeze", "gust"), "wind"),
+            (("footstep", "walking", "walk", "running", "run"), "footsteps"),
+            (("door", "creak", "knock", "slam"), "door"),
+            (("engine", "vehicle", "motorcycle", "car", "truck"), "engine"),
+            (("impact", "hit", "punch", "thud", "explosion"), "impact"),
+            (("whoosh", "swoosh", "transition"), "whoosh"),
+            (("fire", "crackle", "flames"), "fire"),
+            (("music", "score", "underscore", "cinematic"), "music"),
+        ):
+            if any(word in text for word in words):
+                return kind
+        return "ambience"
+
+    def generate(self, prompt: str, duration_seconds: float, output_path: Path,
+                 seed: int | None = None) -> dict[str, Any]:
+        import math
+        import random
+        import struct
+        import wave
+
+        if not prompt or not prompt.strip():
+            raise ValueError("generation prompt cannot be empty")
+        duration = float(duration_seconds)
+        if not math.isfinite(duration) or not 0 < duration <= 600:
+            raise ValueError("duration_seconds must be greater than 0 and at most 600")
+        kind = self._kind(prompt)
+        rate = self.sample_rate
+        frames = int(round(rate * duration))
+        rng = random.Random(seed if seed is not None else 0)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        phase = 0.0
+        previous_noise = 0.0
+        with wave.open(str(output_path), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(rate)
+            block = bytearray()
+            for index in range(frames):
+                t = index / rate
+                fade = min(1.0, t / 0.04, (duration - t) / 0.08)
+                noise = rng.uniform(-1.0, 1.0)
+                if kind == "rain":
+                    previous_noise = previous_noise * 0.35 + noise * 0.65
+                    sample = previous_noise * 0.22
+                elif kind in ("wind", "ambience"):
+                    previous_noise = previous_noise * 0.985 + noise * 0.015
+                    swell = 0.45 + 0.55 * math.sin(2 * math.pi * 0.09 * t) ** 2
+                    sample = previous_noise * swell * 0.42
+                elif kind == "footsteps":
+                    pulse = max(0.0, math.sin(2 * math.pi * 1.8 * t)) ** 18
+                    sample = (noise * 0.10 + math.sin(2 * math.pi * 75 * t) * 0.65) * pulse
+                elif kind == "door":
+                    creak = math.sin(2 * math.pi * (180 + 65 * math.sin(2 * math.pi * 0.7 * t)) * t)
+                    sample = creak * (0.22 + 0.18 * abs(math.sin(2 * math.pi * 0.35 * t))) + noise * 0.025
+                elif kind == "engine":
+                    rpm = 48 + 8 * math.sin(2 * math.pi * 0.35 * t)
+                    sample = math.sin(2 * math.pi * rpm * t) * 0.28 + math.sin(2 * math.pi * rpm * 2 * t) * 0.12
+                elif kind == "impact":
+                    decay = math.exp(-t * 9.0)
+                    sample = (noise * 0.65 + math.sin(2 * math.pi * 58 * t) * 0.7) * decay
+                elif kind == "whoosh":
+                    sweep = math.sin(2 * math.pi * (180 + 900 * t / duration) * t)
+                    envelope = math.sin(math.pi * t / duration) ** 2
+                    sample = (noise * 0.35 + sweep * 0.45) * envelope
+                elif kind == "fire":
+                    previous_noise = previous_noise * 0.72 + noise * 0.28
+                    crackle = 0.7 if rng.random() > 0.997 else 0.12
+                    sample = previous_noise * 0.18 + noise * crackle * 0.12
+                else:  # simple, clearly-labelled procedural tonal score
+                    chord = (110.0, 130.81, 164.81)
+                    sample = sum(math.sin(2 * math.pi * f * t) for f in chord) * 0.12
+                    sample += math.sin(2 * math.pi * 55 * t) * 0.16
+                sample = max(-0.95, min(0.95, sample * max(0.0, fade)))
+                block.extend(struct.pack("<h", int(sample * 32767)))
+                if len(block) >= 65536:
+                    wav.writeframesraw(block)
+                    block.clear()
+            if block:
+                wav.writeframesraw(block)
+        if not output_path.is_file() or output_path.stat().st_size <= 44:
+            raise RuntimeError("procedural renderer failed to write a valid WAV file")
+        return {
+            "status": "generated", "prompt": prompt, "duration_seconds": round(frames / rate, 4),
+            "output_file": str(output_path), "sample_rate": rate, "channels": 1,
+            "seed": seed, "model_id": "procedural-audio-v1",
+            "model_license": "project-original-code",
+            "execution_mode": "procedural_synthesis",
+            "audio_kind": kind,
+        }
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate missing sound effects and ambience with local MOSS-SoundEffect v2.")
+    parser = argparse.ArgumentParser(description="Generate missing audio with MOSS-SoundEffect v2 or the procedural fallback.")
     parser.add_argument("sound_design_plan", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("build/generated_audio"))
     parser.add_argument("--output-plan", type=Path, default=Path("build/generated_sound_design_plan.json"))
-    parser.add_argument("--backend", choices=("moss", "mock"), default="moss")
+    parser.add_argument("--backend", choices=("moss", "procedural", "mock"), default="moss")
     parser.add_argument("--model-id", default=MossSoundEffectGenerator.MODEL_ID)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--dtype", default="float16")
@@ -340,6 +450,7 @@ def main() -> None:
     plan = json.loads(args.sound_design_plan.read_text(encoding="utf-8"))
     backend: AudioGenerator = (
         MockAudioGenerator() if args.backend == "mock"
+        else ProceduralAudioGenerator() if args.backend == "procedural"
         else MossSoundEffectGenerator(args.model_id, args.device, args.dtype)
     )
     music_backend = None
