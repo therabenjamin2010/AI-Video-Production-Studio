@@ -35,6 +35,21 @@ jobs:
           # Keep going when one Kaggle endpoint hangs or returns an error.
           # In particular, do not let Bash's inherited -e abort artifact creation.
           set +e
+
+          # Poll the existing audio kernel for up to four minutes. This is read-only:
+          # it never submits, restarts, or duplicates a Kaggle GPU job.
+          audio_slug="${KAGGLE_USERNAME}/ai-video-studio-moss-audio-smoke"
+          for attempt in $(seq 1 8); do
+            timeout --signal=TERM --kill-after=3s 25s kaggle kernels status "$audio_slug" > recovered-kaggle-logs/audio-queue-poll.txt 2>&1
+            echo "AUDIO_QUEUE_POLL=$attempt"
+            cat recovered-kaggle-logs/audio-queue-poll.txt || true
+            if ! grep -q "KernelWorkerStatus.QUEUED" recovered-kaggle-logs/audio-queue-poll.txt; then
+              echo "Audio kernel is no longer queued (or status endpoint returned a different response); proceeding to evidence retrieval."
+              break
+            fi
+            if [ "$attempt" -lt 8 ]; then sleep 30; fi
+          done
+
           for slug in ai-video-studio-moss-lean-inference-cleanup-check ai-video-studio-moss-audio-smoke ai-video-studio-moss-setup; do
             dir="recovered-kaggle-logs/$slug"
             mkdir -p "$dir/output"
