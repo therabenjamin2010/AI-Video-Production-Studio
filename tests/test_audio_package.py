@@ -164,5 +164,37 @@ class AudioPackageTests(unittest.TestCase):
                 synthesize_dialogue_package(folder, "film-1", "scenes.json", "cast.json")
 
 
+    def test_procedural_generation_integrates_real_wav_into_project_timeline(self):
+        prepared = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
+        plan_path = self.root / prepared["sound_design_plan_file"]
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+        plan["events"] = [{
+            "event_id": "wind-bed", "kind": "ambience", "status": "unmatched",
+            "description": "soft wind outside the room", "start_seconds": 0,
+            "duration_seconds": 1.25, "end_seconds": 1.25
+        }, {
+            "event_id": "score-bed", "kind": "music", "status": "unmatched",
+            "description": "quiet cinematic suspense score", "start_seconds": 0,
+            "duration_seconds": 1.5, "end_seconds": 1.5
+        }]
+        plan_path.write_text(json.dumps(plan), encoding="utf-8")
+        result = generate_audio_package(
+            self.root, "audio-film", prepared["sound_design_plan_file"],
+            backend_name="procedural", music_backend_name="procedural", seed=21
+        )
+        self.assertEqual(result["status"], "generated")
+        self.assertTrue(result["real_audio_generated"])
+        self.assertEqual(result["generation"]["generated_count"], 2)
+        self.assertEqual(result["generation"]["backend"], "procedural")
+        self.assertEqual(result["generation"]["music_backend"], "procedural")
+        generated_plan = json.loads((self.root / result["sound_design_plan_file"]).read_text())
+        generated_events = generated_plan["events"]
+        self.assertTrue(all(e["status"] == "generated" for e in generated_events))
+        self.assertTrue(all(Path(e["audio_file"]).is_file() for e in generated_events))
+        timeline = json.loads((self.root / result["audio_timeline_file"]).read_text())
+        self.assertTrue(any(e.get("kind") == "ambience" for e in timeline["events"]))
+        self.assertTrue(any(e.get("kind") == "music" for e in timeline["events"]))
+
+
 if __name__ == "__main__":
     unittest.main()
