@@ -1,0 +1,103 @@
+"""Download known Kaggle notebook output files through the direct output-file RPC.
+
+This deliberately avoids ListKernelSessionOutput, which can be rate-limited
+independently. It requires a completed kernel and Kaggle API credentials.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+
+def download_files(owner: str, kernel: str, files: list[str], output_dir: Path,
+                   username: str, api_key: str, retries: int = 3) -> list[Path]:
+    try:
+        from kagglesdk import KaggleClient
+        from kagglesdk.kernels.types.kernels_api_service import ApiDownloadKernelOutputRequest
+    except ImportError as exc:
+        raise RuntimeError("Install the official kagglesdk package before recovery.") from exc
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    client = KaggleClient(username=username, password=api_key)
+    saved: list[Path] = []
+    try:
+        for relative in files:
+            rel = Path(relative)
+            if rel.is_absolute() or ".." in rel.parts or not relative.strip():
+                raise ValueError(f"Unsafe output file path: {relative}")
+            target = (output_dir / rel).resolve()
+            if not target.is_relative_to(output_dir.resolve()):
+                raise ValueError(f"Output path escapes destination: {relative}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+
+            last_error = None
+            for attempt in range(1, retries + 1):
+                request = ApiDownloadKernelOutputRequest()
+                request.owner_slug = owner
+                request.kernel_slug = kernel
+                request.file_path = relative
+                request.version_number = 0  # Current/latest kernel version.
+                response = None
+                try:
+                    response = client.kernels.kernels_api_client.download_kernel_output(request)
+                    response.raise_for_status()
+                    temp = target.with_suffix(target.suffix + ".partial")
+                    count = 0
+                    with temp.open("wb") as handle:
+                        for chunk in response.iter_content(chunk_size=1024 * 1024):
+                            if chunk:
+                                handle.write(chunk)
+                                count += len(chunk)
+                    if count <= 0:
+                        temp.unlink(missing_ok=True)
+                        raise RuntimeError(f"Kaggle returned an empty file for {relative}")
+                    temp.replace(target)
+                    print(f"RECOVERED {relative}: {count} bytes")
+                    saved.append(target)
+                    last_error = None
+                    break
+                except Exception as exc:
+                    last_error = exc
+                    status = getattr(getattr(exc, "response", None), "status_code", None)
+                    message = str(exc)
+                    is_rate_limit = status == 429 or "429" in message or "Too Many Requests" in message
+                    if is_rate_limit and attempt < retries:
+                        delay = attempt * 30
+                        print(f"Direct output RPC rate-limited for {relative}; retry {attempt + 1}/{retries} in {delay}s.")
+                        time.sleep(delay)
+                        continue
+                    break
+                finally:
+                    if response is not None:
+                        response.close()
+            if last_error is not None:
+                raise RuntimeError(f"Could not recover {relative}: {last_error}") from last_error
+    finally:
+        client.http_client()._session.close() if getattr(client.http_client(), "_session", None) else None
+    return saved
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kernel", required=True, help="Kaggle kernel slug, without owner.")
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--file", action="append", dest="files", required=True)
+    args = parser.parse_args()
+    owner = os.environ.get("KAGGLE_USERNAME", "").strip()
+    api_key = os.environ.get("KAGGLE_KEY", "").strip()
+    if not owner or not api_key:
+        parser.error("KAGGLE_USERNAME and KAGGLE_KEY are required.")
+    try:
+        paths = download_files(owner, args.kernel, args.files, args.output_dir, owner, api_key)
+        print(f"Verified direct downloads: {len(paths)}/{len(args.files)}")
+        return 0
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
