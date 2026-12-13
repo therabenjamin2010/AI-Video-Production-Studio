@@ -17,7 +17,7 @@ permissions:
 jobs:
   inspect-kaggle-sessions:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -49,6 +49,21 @@ jobs:
             else
               printf 'STATUS_QUERY_FAILED: %s\\n' "$status" | tee -a kaggle-session-status/status.txt
             fi
+          done
+      - name: Wait for MOSS cleanup measurement to finish (no new Kaggle session)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 20); do
+            status="$(kaggle kernels status "${KAGGLE_USERNAME}/ai-video-studio-moss-cleanup-check" 2>&1 || true)"
+            printf 'Poll %02d/20 at %s UTC: %s\\n' "$attempt" "$(date -u +%H:%M:%S)" "$status" | tee -a kaggle-session-status/status.txt
+            case "$status" in
+              *KernelWorkerStatus.COMPLETE*|*KernelWorkerStatus.ERROR*|*KernelWorkerStatus.CANCEL_ACKNOWLEDGED*) break ;;
+            esac
+            sleep 30
           done
       - uses: actions/upload-artifact@v4
         with:
