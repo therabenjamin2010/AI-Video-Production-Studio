@@ -61,7 +61,7 @@ A production-ready claim requires one real pilot with:
 
 ## Current integrated smoke result
 
-The first real-media integration artifact is classified `INTEGRATION_SMOKE_PASSED`. It contains one genuine Wan 2.1 clip, two genuine Piper narration WAVs across two scenes, project-original procedural ambience/music, and three FFmpeg exports: 1280×720, 720×1280 and 1080×1080. The Wan clip is looped to cover the 6.55-second narration, so this is an integrated one-shot smoke, not a finished multi-shot film. The artifact and individual MP4s are retained in the GitHub Actions artifact for 30 days.
+The first real-media integration artifact is classified `INTEGRATION_SMOKE_PASSED`. It contains one genuine Wan 2.1 clip, two genuine Piper narration WAVs across two scenes, project-original procedural ambience/music, and three FFmpeg exports: 1280×720, 720×1280 and 1080×1080. The Wan clip is looped to cover the 7.111-second narration; the rendered exports are 7.125 seconds, so this is an integrated one-shot smoke, not a finished multi-shot film. The artifact and individual MP4s are retained in the GitHub Actions artifact for 30 days.
 
 ## Permanent dependency boundary
 
