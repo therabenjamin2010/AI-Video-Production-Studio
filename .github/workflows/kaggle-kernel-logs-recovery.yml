@@ -45,6 +45,10 @@ jobs:
               printf '\nLOG_RETRIEVAL_EXIT=%s\n' "$code" >> "recovered-kaggle-logs/$slug.log"
             fi
             tail -n 100 "recovered-kaggle-logs/$slug.log" || true
+          mkdir -p "recovered-kaggle-logs/output-$slug"
+          echo "--- NOTEBOOK OUTPUT FILES (report and measurement) ---"
+          timeout --signal=TERM --kill-after=5s 60s kaggle kernels output "${KAGGLE_USERNAME}/$slug" -p "recovered-kaggle-logs/output-$slug" 2>&1 || true
+          find "recovered-kaggle-logs/output-$slug" -maxdepth 2 -type f -printf '%p (%s bytes)\\n' || true
           done
           find recovered-kaggle-logs -type f -printf '%f (%s bytes)\n'
       - name: Upload retrieved execution logs
