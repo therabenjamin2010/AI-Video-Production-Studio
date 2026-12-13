@@ -20,7 +20,9 @@ def download_files(owner: str, kernel: str, files: list[str], output_dir: Path,
             raise ValueError(f"Unsafe output file path: {relative}")
     try:
         from kagglesdk import KaggleClient
-        from kagglesdk.kernels.types.kernels_api_service import ApiDownloadKernelOutputRequest
+        from kagglesdk.kernels.types.kernels_api_service import (
+            ApiDownloadKernelOutputRequest, ApiGetKernelRequest
+        )
     except ImportError as exc:
         raise RuntimeError("Install the official kagglesdk package before recovery.") from exc
 
@@ -28,6 +30,14 @@ def download_files(owner: str, kernel: str, files: list[str], output_dir: Path,
     client = KaggleClient(username=username, password=api_key)
     saved: list[Path] = []
     try:
+        info_request = ApiGetKernelRequest()
+        info_request.user_name = owner
+        info_request.kernel_slug = kernel
+        info = client.kernels.kernels_api_client.get_kernel(info_request)
+        version_number = int(info.metadata.current_version_number)
+        if version_number <= 0:
+            raise RuntimeError("Kaggle did not report a valid current kernel version.")
+        print(f"Kernel {owner}/{kernel}: current version v{version_number}")
         for relative in files:
             rel = Path(relative)
             if rel.is_absolute() or ".." in rel.parts or not relative.strip():
@@ -43,7 +53,7 @@ def download_files(owner: str, kernel: str, files: list[str], output_dir: Path,
                 request.owner_slug = owner
                 request.kernel_slug = kernel
                 request.file_path = relative
-                request.version_number = 0  # Current/latest kernel version.
+                request.version_number = version_number
                 response = None
                 try:
                     response = client.kernels.kernels_api_client.download_kernel_output(request)
