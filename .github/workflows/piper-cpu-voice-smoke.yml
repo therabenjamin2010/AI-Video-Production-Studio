@@ -69,8 +69,9 @@ jobs:
                                  executable=str(Path("${{ runner.temp }}/piper-venv/bin/piper")))
           output.mkdir(parents=True, exist_ok=True)
           (output / "piper_smoke_report.json").write_text(
-              json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
-          if result["generated_count"] != 2 or result["simulated_count"] != 0:
+              json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          report = json.loads((output / "piper_smoke_report.json").read_text(encoding="utf-8"))
+          if report["generated_count"] != 2 or report["simulated_count"] != 0:
               raise SystemExit("Piper did not generate both real WAV files.")
           for item in result["results"]:
               audio = Path(item["audio_file"])
