@@ -8,13 +8,15 @@ import json
 import math
 import shutil
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from audio.generative import ProceduralAudioGenerator
 from voice.synthesis import build_dialogue_requests, run_synthesis
-
-ROOT = Path.cwd()
 OUT = ROOT / "build" / "real-media-integration-smoke"
 MODEL = ROOT / "models" / "piper" / "en_US-lessac-medium.onnx"
 VIDEO = ROOT / "build" / "real-media-integration-smoke" / "wan21_t4_smoke.mp4"
