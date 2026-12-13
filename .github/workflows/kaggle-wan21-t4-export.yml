@@ -9,6 +9,7 @@ on:
   push:
     paths:
       - '.github/workflows/kaggle-wan21-t4-export.yml'
+      - 'scripts/recover_kaggle_kernel_files.py'
 
 permissions:
   contents: read
