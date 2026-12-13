@@ -64,6 +64,21 @@ Run the Piper smoke test before producing dialogue. Generate dialogue audio, ins
 
 References: [voice workflow](VOICE_WORKFLOW.md), [voice synthesis](VOICE_SYNTHESIS.md), [audio timeline](AUDIO_TIMELINE.md).
 
+### Draft audio while AI audio models are unavailable
+
+If MOSS-SoundEffect or ACE-Step is unavailable, the project can still create temporary procedural WAV drafts without downloading weights:
+
+```bash
+python -m audio.generative build/sound_design_plan.json \
+  --backend procedural \
+  --music-backend procedural \
+  --output-dir build/generated_audio \
+  --output-plan build/generated_sound_design_plan.json \
+  --seed 42
+```
+
+For the integrated project-package route, use `prepare_audio_package()` and `generate_audio_package(..., backend_name="procedural", music_backend_name="procedural")`. This creates real WAV files and refreshes the scene-synchronized audio timeline. The sounds are deterministic synthesis drafts—not AI-generated recordings or a finished soundtrack. Listen to and replace/approve every asset before release. See [Procedural Audio Fallback](PROCEDURAL_AUDIO_FALLBACK.md).
+
 ## 6. Assemble and watch the film
 
 When the required shot jobs are complete, open **Automatic media-to-film assembly**:
