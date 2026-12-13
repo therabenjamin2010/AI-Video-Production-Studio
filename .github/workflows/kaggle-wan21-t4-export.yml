@@ -59,11 +59,27 @@ jobs:
           p=Path("kaggle-wan21-t4-output/studio_wan21_t4_smoke_report.json")
           r=json.loads(p.read_text())
           print(json.dumps(r,indent=2)[:12000])
-          if not r.get("video_generation_performed") or not r.get("video_path"):
+          output_path = r.get("video_path") or r.get("video_file")
+          if not r.get("video_generation_performed") or not output_path:
               raise SystemExit("Wan smoke report does not confirm video generation.")
+          if r.get("video_generation_status") != "passed":
+              raise SystemExit("Wan smoke report does not confirm a passed video validation.")
+          validation = r.get("video_validation", {})
+          if validation.get("container") != "mp4" or validation.get("codec") != "h264":
+              raise SystemExit("Wan report does not confirm an H.264 MP4.")
+          if validation.get("frames_decoded", 0) < 2:
+              raise SystemExit("Wan report does not confirm decoded video frames.")
           v=Path("kaggle-wan21-t4-output/wan21_t4_smoke.mp4")
           if v.stat().st_size < 10000:
               raise SystemExit("Wan MP4 is unexpectedly small.")
+          if shutil.which("ffprobe"):
+              import subprocess
+              probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                  "format=duration:stream=codec_name,width,height", "-of", "json", str(v)],
+                  capture_output=True, text=True, check=True)
+              media = json.loads(probe.stdout)
+              if not media.get("streams") or float(media.get("format", {}).get("duration", 0)) <= 0:
+                  raise SystemExit("FFprobe could not validate the recovered MP4.")
           PY
           echo "evidence=true" >> "$GITHUB_OUTPUT"
       - name: Upload verified Wan MP4 and report
