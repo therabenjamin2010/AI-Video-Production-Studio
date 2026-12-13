@@ -34,9 +34,14 @@ def cleanup_candidates(working: Path, home: Path) -> list[Path]:
     """Return a strict allowlist of reproducible caches/metadata only."""
     return [
         home / ".cache" / "pip",
+        home / ".cache" / "uv",
         working / "pip-wheel-cache",
         working / "comfyui_source.tar.gz",
         working / "ComfyUI" / ".git",
+        working / "AI-Video-Production-Studio" / ".git",
+        working / "AI-Video-Production-Studio" / ".external" / "MOSS-TTS" / ".git",
+        Path("/var/cache/apt/archives"),
+        Path("/var/lib/apt/lists"),
     ]
 
 
