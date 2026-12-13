@@ -1,6 +1,6 @@
 # Runtime validation status
 
-Last checked: 2026-12-12 (WAT)
+Last checked: 2026-12-13 (UTC)
 
 This page separates repository/CI validation from real model inference. A passing unit-test workflow does not mean that a video or voice model has generated usable media.
 
@@ -182,3 +182,16 @@ Until those checks pass, treat the Studio as a substantial implemented productio
 - **Wan/Piper remain unrecovered:** the existing Wan and Piper kernels are complete, but their media files have not been recovered. Previous bounded requests returned HTTP 429. Their earlier execution logs report a short Wan H.264 clip and two Piper WAVs, but these are not accepted media deliverables until retrieved and inspected.
 - **Latest CI:** the new MOSS cleanup recovery workflow passed its workflow/test checks in [run 49076607929](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49076607929). The recovery attempt itself completed safely with no artifact because Kaggle rate-limited it.
 - **Acceptance boundary:** one real AI-generated still is recovered and used in a technically verified animatic. Actual AI-generated video, Piper dialogue, MOSS/ACE-Step audio and a complete end-to-end film remain unverified. No paid compute or forced checkpoint download was used.
+
+
+## Recovery audit — 2026-12-13
+
+The latest repository audit checked GitHub Actions runs and the repository artifact inventory after the bounded recovery workflows ran.
+
+- **Wan2.1:** the completed Kaggle kernel remains eligible for output recovery, but the latest recovery job received HTTP 429 from Kaggle's `ListKernelSessionOutput` endpoint. No MP4/report artifact was added.
+- **Piper:** the completed voice smoke kernel remains eligible for output recovery, but the latest recovery job received HTTP 429. Archived Piper artifacts were inspected and contain logs/reports only; they do not contain the expected WAV files.
+- **MOSS:** the cleanup measurement was previously recovered. It measured 12.16 GiB free after cache cleanup, below the 12.5 GiB checkpoint-download safety guard. The MOSS audio smoke kernel was still reported queued in the latest recovered status audit; no MOSS checkpoint inference or generated audio is accepted.
+- **GitHub CI:** the latest Python test runs completed successfully. The recovery workflows' GitHub-level success only means the bounded jobs handled the Kaggle rate-limit response as designed; it is not evidence of model inference or media generation.
+- **No additional GPU job was submitted** during this audit. Scheduled recovery remains bounded and will retry existing completed-kernel outputs; avoid manually hammering the rate-limited endpoint.
+
+The project still has one recovered AI-generated image and an FFmpeg image-based animatic, but no recovered Wan AI-video clip or Piper/MOSS generated audio. Keep the first sample labelled as an image-based animatic until a genuine generated video clip is recovered and inspected.
