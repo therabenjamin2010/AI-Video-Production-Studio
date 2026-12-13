@@ -92,7 +92,7 @@ def main() -> int:
     if not args.working_dir.is_dir():
         parser.error(f"working directory does not exist: {args.working_dir}")
     report = run(args.working_dir, args.home, args.apply)
-    args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     if not report["checkpoint_download_allowed"]:
         print("STOP: checkpoint download remains blocked by the 12.5 GiB safety gate.")
