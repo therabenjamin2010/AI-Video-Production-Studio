@@ -1,0 +1,81 @@
+name: Recover existing Piper voice smoke outputs
+
+on:
+  push:
+    paths:
+      - '.github/workflows/kaggle-piper-voice-recovery.yml'
+  schedule:
+    - cron: "43 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover-piper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - id: recover
+        name: Check existing Piper run and make one bounded output request
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-piper-voice-smoke"
+          mkdir -p recovered/piper
+          status="$(kaggle kernels status "$kernel" 2>&1)" || {
+            echo "$status"
+            echo "Piper status unavailable; no output request made."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          echo "$status"
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
+            echo "Existing Piper run is not COMPLETE; no new run submitted."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pattern='^(.*[.]wav|.*[.]json|.*[.]txt)$'
+          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/piper --file-pattern "$pattern" 2>&1)"; then
+            echo "$output"
+          else
+            code=$?
+            echo "$output"
+            if echo "$output" | grep -Eqi '429|rate.?limit|Too Many Requests'; then
+              echo "Kaggle rate-limited this one request; next scheduled run will retry."
+              echo "evidence=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit "$code"
+          fi
+          python - <<'PY'
+          from pathlib import Path
+          import wave
+          files=list(Path("recovered/piper").rglob("*.wav"))
+          if not files:
+              raise SystemExit("No Piper WAV files were recovered.")
+          for path in files:
+              with wave.open(str(path), "rb") as wav:
+                  if wav.getnframes() <= 0 or wav.getframerate() <= 0:
+                      raise SystemExit(f"Invalid WAV: {path}")
+                  print(f"{path}: {wav.getframerate()} Hz, {wav.getnchannels()} channel(s), {wav.getnframes()} frames")
+          PY
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
+      - name: Upload verified Piper WAV files
+        if: steps.recover.outputs.evidence == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-piper-verified-voice-smoke
+          path: recovered/piper/
+          if-no-files-found: error
+          retention-days: 14
