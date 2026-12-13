@@ -30,28 +30,38 @@ jobs:
           test -n "${KAGGLE_USERNAME:-}"
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           mkdir -p recovered-kaggle-logs
+
+          # Keep going when one Kaggle endpoint hangs or returns an error.
+          # In particular, do not let Bash's inherited -e abort artifact creation.
+          set +e
           for slug in ai-video-studio-moss-lean-inference-cleanup-check ai-video-studio-moss-audio-smoke ai-video-studio-moss-setup; do
             dir="recovered-kaggle-logs/$slug"
             mkdir -p "$dir/output"
             echo "===== ${KAGGLE_USERNAME}/$slug ====="
-            timeout --signal=TERM --kill-after=5s 30s kaggle kernels status "${KAGGLE_USERNAME}/$slug" > "$dir/status.txt" 2>&1
-            status_rc=$?
-            echo "STATUS_EXIT=$status_rc"
-            cat "$dir/status.txt"
-            timeout --signal=TERM --kill-after=5s 90s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "$dir/execution.log" 2>&1
-            logs_rc=$?
-            echo "LOGS_EXIT=$logs_rc"
-            tail -n 120 "$dir/execution.log" || true
-            timeout --signal=TERM --kill-after=5s 120s kaggle kernels output "${KAGGLE_USERNAME}/$slug" -p "$dir/output" > "$dir/output-retrieval.txt" 2>&1
-            output_rc=$?
-            echo "OUTPUT_EXIT=$output_rc"
-            cat "$dir/output-retrieval.txt"
+
+            timeout --signal=TERM --kill-after=3s 25s kaggle kernels status "${KAGGLE_USERNAME}/$slug" > "$dir/status.txt" 2>&1
+            rc=$?
+            echo "STATUS_EXIT=$rc"
+            cat "$dir/status.txt" || true
+
+            timeout --signal=TERM --kill-after=3s 35s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "$dir/execution.log" 2>&1
+            rc=$?
+            echo "LOGS_EXIT=$rc"
+            tail -n 100 "$dir/execution.log" || true
+
+            timeout --signal=TERM --kill-after=3s 45s kaggle kernels output "${KAGGLE_USERNAME}/$slug" -p "$dir/output" > "$dir/output-retrieval.txt" 2>&1
+            rc=$?
+            echo "OUTPUT_EXIT=$rc"
+            cat "$dir/output-retrieval.txt" || true
             find "$dir" -maxdepth 3 -type f -printf '%p (%s bytes)\\n' || true
           done
+          echo "All three kernel retrieval attempts finished; individual exit codes are recorded."
+
       - name: Upload recovered MOSS evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: recovered-moss-status-logs-and-outputs
           path: recovered-kaggle-logs/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
