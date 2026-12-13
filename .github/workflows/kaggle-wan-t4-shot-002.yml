@@ -13,7 +13,7 @@ permissions:
 jobs:
   generate-shot:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 65
     concurrency:
       group: wan21-shot-002-singleton
       cancel-in-progress: false
@@ -48,21 +48,44 @@ jobs:
           }
           EOF
           kaggle kernels push -p /tmp/kaggle-shot-002
-      - name: Wait for Kaggle inference to complete
+      - name: Wait for Kaggle inference to complete (45-minute limit)
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
         run: |
           set -euo pipefail
           kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
-          complete=false
-          for attempt in $(seq 1 270); do
-            status="$(kaggle kernels status "$kernel" 2>&1 || true)"
-            echo "$status"
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then exit 1; fi
-            sleep 20
+          started_at="$(date +%s)"
+          consecutive_errors=0
+          for attempt in $(seq 1 180); do
+            now="$(date +%s)"
+            elapsed=$((now-started_at))
+            echo "[$(date -u +%FT%TZ)] Kaggle status check ${attempt}/180; elapsed ${elapsed}s"
+            if status="$(kaggle kernels status "$kernel" 2>&1)"; then
+              consecutive_errors=0
+              echo "$status"
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
+                echo "Kaggle inference completed successfully."
+                exit 0
+              fi
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+                echo "Kaggle kernel reached a terminal failure state."
+                exit 1
+              fi
+              if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|INITIALIZED|COMPLETE)|has status'; then
+                echo "Unrecognized Kaggle status response; retaining it for diagnostics."
+              fi
+            else
+              consecutive_errors=$((consecutive_errors+1))
+              echo "$status"
+              if [ "$consecutive_errors" -ge 6 ]; then
+                echo "Six consecutive Kaggle status API errors; stopping instead of waiting indefinitely."
+                exit 1
+              fi
+            fi
+            sleep 15
           done
-          test "$complete" = true
+          echo "Timed out after 45 minutes; no successful completion was confirmed."
+          exit 1
       - name: Recover verified second-shot files through direct output RPC
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
