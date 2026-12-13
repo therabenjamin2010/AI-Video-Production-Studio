@@ -42,7 +42,7 @@ jobs:
           from voice.synthesis import build_dialogue_requests, run_synthesis
 
           model = Path("models/piper/en_US-kristin-medium.onnx").resolve()
-          card = Path(str(model) + ".MODEL_CARD")
+          card = model.with_name(model.stem + ".MODEL_CARD")
           assert model.is_file() and model.stat().st_size > 0
           card_text = card.read_text(encoding="utf-8")
           if "License: public domain" not in card_text or "Trained from scratch" not in card_text:
