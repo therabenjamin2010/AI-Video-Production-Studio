@@ -18,7 +18,7 @@ permissions:
 jobs:
   recover-measurement:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,9 +39,9 @@ jobs:
           kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-lean-inference-cleanup-check"
           mkdir -p recovered/moss-cleanup
           status=""
-          for attempt in $(seq 1 12); do
+          for attempt in $(seq 1 20); do
             status="$(kaggle kernels status "$kernel" 2>&1 || true)"
-            echo "Kernel status check $attempt/12: $status"
+            echo "Kernel status check $attempt/20: $status"
             if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
               break
             fi
@@ -50,7 +50,7 @@ jobs:
               echo "evidence=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            sleep 20
+            sleep 30
           done
           if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
             echo "MOSS CPU preflight is still queued/running; next scheduled recovery will retry."
