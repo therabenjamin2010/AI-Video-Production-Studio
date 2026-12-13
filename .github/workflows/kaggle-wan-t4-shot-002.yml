@@ -1,0 +1,94 @@
+name: Generate and recover independent Wan shot 002
+
+on:
+  push:
+    paths:
+      - 'notebooks/kaggle_wan21_t4_shot_002.ipynb'
+      - '.github/workflows/kaggle-wan21-t4-shot-002.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Kaggle SDK
+        run: python -m pip install --upgrade kaggle kagglesdk six
+      - name: Submit independent second-shot notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          mkdir -p /tmp/kaggle-shot-002
+          cp notebooks/kaggle_wan21_t4_shot_002.ipynb /tmp/kaggle-shot-002/
+          cat > /tmp/kaggle-shot-002/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002",
+            "title": "AI Video Studio Wan21 Independent Shot 002",
+            "code_file": "kaggle_wan21_t4_shot_002.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+          kaggle kernels push -p /tmp/kaggle-shot-002
+      - name: Wait for Kaggle inference to complete
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          complete=false
+          for attempt in $(seq 1 270); do
+            status="$(kaggle kernels status "$kernel" 2>&1 || true)"
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then exit 1; fi
+            sleep 20
+          done
+          test "$complete" = true
+      - name: Recover verified second-shot files through direct output RPC
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          set -euo pipefail
+          python scripts/recover_kaggle_kernel_files.py \
+            --kernel ai-video-studio-wan21-t4-shot-002 \
+            --output-dir recovered/shot-002 \
+            --file studio_wan21_t4_shot_002_report.json \
+            --file wan21_t4_shot_002.mp4 \
+            --file wan21_t4_shot_002.log
+          test -s recovered/shot-002/studio_wan21_t4_shot_002_report.json
+          test -s recovered/shot-002/wan21_t4_shot_002.mp4
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          root=Path("recovered/shot-002")
+          report=json.loads((root/"studio_wan21_t4_shot_002_report.json").read_text())
+          if not report.get("video_generation_performed") or report.get("video_generation_status") != "passed":
+              raise SystemExit("Second shot report does not confirm successful Wan inference.")
+          clip=root/"wan21_t4_shot_002.mp4"
+          subprocess.run(["ffprobe","-v","error","-show_entries","format=duration:stream=codec_name,width,height","-of","json",str(clip)],check=True)
+          PY
+          (cd recovered/shot-002 && sha256sum studio_wan21_t4_shot_002_report.json wan21_t4_shot_002.mp4 wan21_t4_shot_002.log > SHA256SUMS.txt)
+      - name: Upload recovered second-shot evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: wan21-independent-shot-002
+          path: recovered/shot-002/
+          if-no-files-found: error
+          retention-days: 14
