@@ -1,4 +1,5 @@
-# Refresh-only diagnostics: retrieve existing logs, never submit or start a Kaggle kernel.name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
+# Refresh-only diagnostics: retrieve existing logs, never submit or start a Kaggle kernel.
+# Include the queued MOSS cleanup-check kernel for queue diagnostics.name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
 
 on:
   push:
@@ -30,7 +31,7 @@ jobs:
           test -n "${KAGGLE_USERNAME:-}"
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           mkdir -p recovered-kaggle-logs
-          for slug in ai-video-studio-moss-setup ai-video-studio-moss-audio-smoke ai-video-studio-wan21-t4-smoke ai-video-studio-piper-voice-smoke ai-video-studio-comfyui-dependency-dry-run ai-video-studio-comfyui-dependency-dryrun ai-video-studio-image-pilot ai-video-studio-comfyui-server-smoke; do
+          for slug in ai-video-studio-moss-setup ai-video-studio-moss-cleanup-check ai-video-studio-moss-audio-smoke ai-video-studio-wan21-t4-smoke ai-video-studio-piper-voice-smoke ai-video-studio-comfyui-dependency-dry-run ai-video-studio-comfyui-dependency-dryrun ai-video-studio-image-pilot ai-video-studio-comfyui-server-smoke; do
             echo "===== ${KAGGLE_USERNAME}/$slug ====="
             echo "--- CURRENT KERNEL STATUS ---"
             timeout --signal=TERM --kill-after=5s 20s kaggle kernels status "${KAGGLE_USERNAME}/$slug" 2>&1 || true
