@@ -43,7 +43,7 @@ umask 077
 printf '%s' "$TOKEN" > "$TOKEN_FILE"
 rm -f "$PID_FILE"
 
-python3 -m studio_ui.server --root "$ROOT" --host 0.0.0.0 --port "$PORT" --token "$TOKEN" >"$SERVER_LOG" 2>&1 &
+python3 -m studio_ui.server --root "$ROOT" --host 127.0.0.1 --port "$PORT" --token "$TOKEN" >"$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
 echo "$SERVER_PID" > "$PID_FILE"
 
