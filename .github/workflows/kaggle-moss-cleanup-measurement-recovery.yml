@@ -46,7 +46,8 @@ jobs:
               break
             fi
             if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]ERROR|KernelWorkerStatus[.]CANCEL'; then
-              echo "MOSS CPU preflight ended without a successful run."
+              echo "MOSS CPU preflight ended without a successful run; capturing the Kaggle kernel log."
+              timeout --signal=TERM --kill-after=10s 90s kaggle kernels logs "$kernel" 2>&1 | tail -n 180 || true
               echo "evidence=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
