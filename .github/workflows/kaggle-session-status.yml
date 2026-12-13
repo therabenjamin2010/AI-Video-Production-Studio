@@ -57,13 +57,13 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 20); do
+          for attempt in $(seq 1 4); do
             status="$(kaggle kernels status "${KAGGLE_USERNAME}/ai-video-studio-moss-lean-inference-cleanup-check" 2>&1 || true)"
-            printf 'Poll %02d/20 at %s UTC: %s\\n' "$attempt" "$(date -u +%H:%M:%S)" "$status" | tee -a kaggle-session-status/status.txt
+            printf 'Poll %02d/04 at %s UTC: %s\\n' "$attempt" "$(date -u +%H:%M:%S)" "$status" | tee -a kaggle-session-status/status.txt
             case "$status" in
               *KernelWorkerStatus.COMPLETE*|*KernelWorkerStatus.ERROR*|*KernelWorkerStatus.CANCEL_ACKNOWLEDGED*) break ;;
             esac
-            sleep 30
+            sleep 15
           done
       - uses: actions/upload-artifact@v4
         with:
