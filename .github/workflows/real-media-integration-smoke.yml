@@ -1,0 +1,70 @@
+name: Real-media end-to-end integration smoke
+
+on:
+  push:
+    paths:
+      - '.github/workflows/real-media-integration-smoke.yml'
+      - 'scripts/build_real_media_integration_smoke.py'
+      - 'scripts/recover_kaggle_kernel_files.py'
+      - 'voice/synthesis.py'
+      - 'audio/generative.py'
+      - 'scripts/setup_piper.sh'
+      - 'scripts/download_piper_voices.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrate-real-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install runtime dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade kaggle kagglesdk six
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install Piper CPU runtime
+        run: PIPER_VENV="$RUNNER_TEMP/piper-venv" bash scripts/setup_piper.sh
+      - name: Download Piper narrator model
+        env:
+          PIPER_VENV: ${{ runner.temp }}/piper-venv
+          PIPER_PY: ${{ runner.temp }}/piper-venv/bin/python
+          PIPER_VOICE_DIR: ${{ github.workspace }}/models/piper
+          PIPER_CATALOG: ${{ github.workspace }}/audio/piper_voice_catalog.json
+          PIPER_VOICES: en_US-lessac-medium
+        run: bash scripts/download_piper_voices.sh
+      - name: Recover the already-generated Wan AI video without starting a GPU job
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-smoke"
+          status="$(kaggle kernels status "$kernel" 2>&1)"
+          echo "$status"
+          echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'
+          python scripts/recover_kaggle_kernel_files.py \
+            --kernel ai-video-studio-wan21-t4-smoke \
+            --output-dir build/real-media-integration-smoke \
+            --file wan21_t4_smoke.mp4
+      - name: Build the integrated real-media sample
+        env:
+          PIPER_VENV: ${{ runner.temp }}/piper-venv
+        run: |
+          set -euo pipefail
+          python scripts/build_real_media_integration_smoke.py
+      - name: Upload verified integrated sample
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-media-end-to-end-integration-smoke
+          path: build/real-media-integration-smoke/
+          if-no-files-found: error
+          retention-days: 30
