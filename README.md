@@ -586,3 +586,9 @@ CI validates the revision workflow with synthetic media and mocked FFmpeg/qualit
 ## Kaggle GPU preflight notebook
 
 A safe, diagnostic-only notebook is available at [Kaggle GPU Preflight](notebooks/kaggle_gpu_preflight.ipynb). Import it into a private Kaggle notebook, enable the GPU accelerator if your account has quota, and run the cells to record GPU/VRAM and runtime details. It does not download models, expose a server, or generate media. Use the results to decide whether a small licensed image-model pilot is realistic before attempting video generation.
+
+## Real-media integration smoke (December 2026)
+
+The [real-media integration workflow](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49083605957) passed with a recovered Wan 2.1-generated clip, two Piper-generated narrator lines across two scenes, project-original procedural ambience/music, and FFmpeg landscape (1280×720), portrait (720×1280), and square (1080×1080) exports. The smoke uses the public-domain `en_US-kristin-medium` voice model and preserves its model card in the artifact.
+
+This is a 7.125-second one-shot integration test: the single Wan shot is looped to cover narration. It proves the real video → TTS → audio → assembly path, but it is **not** a finished multi-shot film. Visual character identity across independent shots and MOSS model inference remain unverified. Procedural audio is the default so missing MOSS weights do not block rough-cut production. See [six-task blocker resolution and acceptance gates](docs/SIX_TASK_END_TO_END_BLOCKER_RESOLUTION.md).
