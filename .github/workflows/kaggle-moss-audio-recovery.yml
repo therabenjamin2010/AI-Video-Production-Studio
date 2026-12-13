@@ -14,11 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install Kaggle CLI
-        run: python -m pip install --upgrade kaggle six
+        run: python -m pip install --upgrade kaggle kagglesdk six
       - id: recover
         name: Check kernel and make one bounded filtered output request
         env:
@@ -43,19 +44,13 @@ jobs:
             echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          pattern='^(studio_moss_audio_smoke_bundle[.]zip|moss_audio_smoke_report[.]json|moss_audio_smoke[.]log|MOSS_SHA256SUMS[.]txt)$'
-          if output="$(timeout --signal=TERM --kill-after=10s 90s kaggle kernels output "$kernel" -p recovered/moss-audio --file-pattern "$pattern" 2>&1)"; then
-            echo "$output"
-          else
-            code=$?
-            echo "$output"
-            if echo "$output" | grep -Eqi '429|rate.?limit|Too Many Requests'; then
-              echo "Kaggle rate-limited this one request; next scheduled run will retry."
-              echo "evidence=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            exit "$code"
-          fi
+          python scripts/recover_kaggle_kernel_files.py \
+            --kernel ai-video-studio-moss-audio-smoke \
+            --output-dir recovered/moss-audio \
+            --file studio_moss_audio_smoke_bundle.zip \
+            --file moss_audio_smoke_report.json \
+            --file moss_audio_smoke.log \
+            --file MOSS_SHA256SUMS.txt
           test -s recovered/moss-audio/moss_audio_smoke_report.json
           python - <<'PY'
           import json
