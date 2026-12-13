@@ -51,6 +51,10 @@ python -m production.demo --output-dir build/offline-demo
 
 This is a simulation of the planning/orchestration path. It creates labelled storyboard placeholders and an audio cue plan; it does **not** generate real AI images, video, speech, music or sound effects. It is useful for checking the workflow and mobile dashboard before any GPU is available.
 
+## Procedural audio drafts when model services are unavailable
+
+The audio pipeline can create deterministic WAV drafts for supported sound effects, ambience and a simple music bed without downloading model weights. These are procedural synthesis—not AI inference—and should be reviewed/replaced before release. See the [Procedural Audio Fallback guide](docs/PROCEDURAL_AUDIO_FALLBACK.md). The integrated FFmpeg smoke test verifies that generated WAV drafts can be mixed into a short assembled video; it uses synthetic video fixtures, not AI-generated footage.
+
 ## Browser control panel
 
 A mobile-friendly browser dashboard is available for project creation, visual-style selection, workflow readiness, human approval gates and stage execution.
