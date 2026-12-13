@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/kaggle-piper-voice-recovery.yml'
+      - 'scripts/recover_kaggle_kernel_files.py'
   schedule:
     - cron: "43 */6 * * *"
   workflow_dispatch:
