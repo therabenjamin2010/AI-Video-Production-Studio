@@ -4,6 +4,7 @@ This is intentionally a short one-shot integration test, not a finished multi-sh
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import shutil
@@ -19,6 +20,7 @@ from audio.generative import ProceduralAudioGenerator
 from voice.synthesis import build_dialogue_requests, run_synthesis
 OUT = ROOT / "build" / "real-media-integration-smoke"
 MODEL = ROOT / "models" / "piper" / "en_US-kristin-medium.onnx"
+MODEL_CARD = Path(str(MODEL) + ".MODEL_CARD")
 VIDEO = ROOT / "build" / "real-media-integration-smoke" / "wan21_t4_smoke.mp4"
 
 
@@ -65,6 +67,12 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     if not MODEL.is_file():
         raise FileNotFoundError(f"Piper voice model missing: {MODEL}")
+    card_text = MODEL_CARD.read_text(encoding="utf-8")
+    if "License: public domain" not in card_text or "Trained from scratch" not in card_text:
+        raise RuntimeError("The exact Piper voice MODEL_CARD is not the expected public-domain/trained-from-scratch version.")
+    voice_card_copy = OUT / "en_US-kristin-medium.MODEL_CARD"
+    shutil.copy2(MODEL_CARD, voice_card_copy)
+    voice_card_sha256 = hashlib.sha256(MODEL_CARD.read_bytes()).hexdigest()
     if not VIDEO.is_file() or VIDEO.stat().st_size < 10000:
         raise FileNotFoundError(f"Recovered Wan MP4 missing or too small: {VIDEO}")
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -152,6 +160,9 @@ def main() -> None:
             "generated_count": synthesis["generated_count"],
             "simulated_count": synthesis["simulated_count"],
             "same_character_voice_across_scenes": True,
+            "voice_model_license": "public_domain",
+            "model_card_sha256": voice_card_sha256,
+            "piper_runtime_license": "GPL-3.0-or-later",
             "duration_seconds": round(dialogue_duration, 3),
         },
         "sound": {
