@@ -40,25 +40,30 @@ def cleanup_candidates(working: Path, home: Path) -> list[Path]:
         working / "ComfyUI" / ".git",
         working / "AI-Video-Production-Studio" / ".git",
         working / "AI-Video-Production-Studio" / ".external" / "MOSS-TTS" / ".git",
-        Path("/var/cache/apt/archives"),
-        Path("/var/lib/apt/lists"),
     ]
 
 
 def run(working: Path, home: Path, apply: bool = False) -> dict:
     working = working.resolve()
     candidates = []
+    deleted_paths = []
+    cleanup_errors = []
     for path in cleanup_candidates(working, home.resolve()):
         size = _size(path)
-        candidates.append({"path": str(path), "bytes": size, "exists": path.exists()})
+        record = {"path": str(path), "bytes": size, "exists": path.exists()}
+        candidates.append(record)
         if apply and path.exists() and size:
             # The allowlist above is the only set of paths this script can remove.
-            if path.is_symlink():
-                path.unlink()
-            elif path.is_dir():
-                shutil.rmtree(path)
-            else:
-                path.unlink()
+            try:
+                if path.is_symlink():
+                    path.unlink()
+                elif path.is_dir():
+                    shutil.rmtree(path)
+                else:
+                    path.unlink()
+                deleted_paths.append(str(path))
+            except OSError as exc:
+                cleanup_errors.append({"path": str(path), "error": str(exc)})
     free = shutil.disk_usage(working).free
     report = {
         "status": "SUCCESS" if free >= MIN_FREE_GIB * 1024**3 else "INSUFFICIENT_HEADROOM",
@@ -69,7 +74,8 @@ def run(working: Path, home: Path, apply: bool = False) -> dict:
         "free_disk_gib_after": round(free / 1024**3, 3),
         "checkpoint_download_allowed": free >= MIN_FREE_GIB * 1024**3,
         "candidates": candidates,
-        "deleted_paths": [x["path"] for x in candidates if apply and x["exists"] and x["bytes"]],
+        "deleted_paths": deleted_paths,
+        "cleanup_errors": cleanup_errors,
         "safety": "No model weights, user media, project source, or ComfyUI runtime files are deleted.",
     }
     return report
