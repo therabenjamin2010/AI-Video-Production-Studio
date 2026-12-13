@@ -43,13 +43,14 @@ jobs:
 
           model = Path("models/piper/en_US-lessac-medium.onnx").resolve()
           assert model.is_file() and model.stat().st_size > 0
-          scenes = [{
-              "scene_id": "ci-voice-smoke",
-              "dialogue_blocks": [
-                  {"character_id": "narrator", "text": "This is a real Piper voice generation test."},
-                  {"character_id": "narrator", "text": "The same character keeps the same approved voice."}
-              ]
-          }]
+          scenes = [
+              {"scene_id": "ci-scene-001", "dialogue_blocks": [
+                  {"character_id": "narrator", "text": "This is the narrator speaking in the first scene."}
+              ]},
+              {"scene_id": "ci-scene-002", "dialogue_blocks": [
+                  {"character_id": "narrator", "text": "The same narrator returns in the next scene with the same voice."}
+              ]}
+          ]
           cast = {"assignments": [{
               "character_id": "narrator",
               "voice_profile": {
