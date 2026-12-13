@@ -1,6 +1,4 @@
-# Refresh-only diagnostics: retrieve existing logs, never submit or start a Kaggle kernel.
-# Include the queued MOSS cleanup-check kernel for queue diagnostics.
-# Refresh diagnostics after lean inference-only setup submission.name: Recover Kaggle notebook execution logs without GPU sessions (refresh)
+name: Recover Kaggle MOSS execution logs and outputs (read-only)
 
 on:
   push:
@@ -14,7 +12,7 @@ permissions:
 jobs:
   recover-logs:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -22,7 +20,7 @@ jobs:
           python-version: "3.11"
       - name: Install Kaggle CLI
         run: python -m pip install --upgrade kaggle six
-      - name: Read MOSS setup and model smoke logs; diagnose ComfyUI/image pilot runs (no GPU launch)
+      - name: Recover existing MOSS status, logs and notebook outputs (no GPU launch)
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -32,29 +30,28 @@ jobs:
           test -n "${KAGGLE_USERNAME:-}"
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
           mkdir -p recovered-kaggle-logs
-          for slug in ai-video-studio-moss-lean-inference-cleanup-check; do
+          for slug in ai-video-studio-moss-lean-inference-cleanup-check ai-video-studio-moss-audio-smoke ai-video-studio-moss-setup; do
+            dir="recovered-kaggle-logs/$slug"
+            mkdir -p "$dir/output"
             echo "===== ${KAGGLE_USERNAME}/$slug ====="
-            echo "--- CURRENT KERNEL STATUS ---"
-            timeout --signal=TERM --kill-after=5s 20s kaggle kernels status "${KAGGLE_USERNAME}/$slug" 2>&1 || true
-            echo "--- EXISTING EXECUTION LOGS ---"
-            if timeout --signal=TERM --kill-after=5s 45s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "recovered-kaggle-logs/$slug.log" 2>&1; then
-              echo "Logs retrieved for $slug"
-            else
-              code=$?
-              echo "Log retrieval returned exit $code for $slug"
-              printf '\nLOG_RETRIEVAL_EXIT=%s\n' "$code" >> "recovered-kaggle-logs/$slug.log"
-            fi
-            tail -n 100 "recovered-kaggle-logs/$slug.log" || true
-          mkdir -p "recovered-kaggle-logs/output-$slug"
-          echo "--- NOTEBOOK OUTPUT FILES (report and measurement) ---"
-          timeout --signal=TERM --kill-after=5s 60s kaggle kernels output "${KAGGLE_USERNAME}/$slug" -p "recovered-kaggle-logs/output-$slug" 2>&1 || true
-          find "recovered-kaggle-logs/output-$slug" -maxdepth 2 -type f -printf '%p (%s bytes)\\n' || true
+            timeout --signal=TERM --kill-after=5s 30s kaggle kernels status "${KAGGLE_USERNAME}/$slug" > "$dir/status.txt" 2>&1
+            status_rc=$?
+            echo "STATUS_EXIT=$status_rc"
+            cat "$dir/status.txt"
+            timeout --signal=TERM --kill-after=5s 90s kaggle kernels logs "${KAGGLE_USERNAME}/$slug" > "$dir/execution.log" 2>&1
+            logs_rc=$?
+            echo "LOGS_EXIT=$logs_rc"
+            tail -n 120 "$dir/execution.log" || true
+            timeout --signal=TERM --kill-after=5s 120s kaggle kernels output "${KAGGLE_USERNAME}/$slug" -p "$dir/output" > "$dir/output-retrieval.txt" 2>&1
+            output_rc=$?
+            echo "OUTPUT_EXIT=$output_rc"
+            cat "$dir/output-retrieval.txt"
+            find "$dir" -maxdepth 3 -type f -printf '%p (%s bytes)\\n' || true
           done
-          find recovered-kaggle-logs -type f -printf '%f (%s bytes)\n'
-      - name: Upload retrieved execution logs
+      - name: Upload recovered MOSS evidence
         uses: actions/upload-artifact@v4
         with:
-          name: recovered-kaggle-kernel-logs
+          name: recovered-moss-status-logs-and-outputs
           path: recovered-kaggle-logs/
           if-no-files-found: error
           retention-days: 14
