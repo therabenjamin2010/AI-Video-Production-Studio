@@ -31,3 +31,33 @@ headroom guard; do not bypass it. ACE-Step model initialization remains opt-in.
 
 Listen to every generated file and review the mix before release. Check all
 asset licences and voice/model terms before commercial use.
+
+## Use it from a project package
+
+The project-level audio package supports the same fallback, so the generated clips
+are written into the project's generated-audio folder and the scene-synchronized
+audio timeline is refreshed:
+
+```python
+from production.audio_package import prepare_audio_package, generate_audio_package
+
+prepared = prepare_audio_package(
+    root=".",
+    project_id="my-film",
+    catalog_file="audio/audio_catalog.json",
+)
+result = generate_audio_package(
+    root=".",
+    project_id="my-film",
+    sound_design_plan_file=prepared["sound_design_plan_file"],
+    backend_name="procedural",
+    music_backend_name="procedural",
+    seed=42,
+)
+print(result["status"], result["generation"]["generated_count"])
+```
+
+The project package path is the recommended route when building a film: it
+rebuilds the audio timeline from the production package and includes both
+ambience/effects and music events. This route is covered by an integration test
+that verifies generated WAV files and their timeline entries.
