@@ -439,7 +439,7 @@ def main() -> None:
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--dtype", default="float16")
     parser.add_argument("--seed", type=int)
-    parser.add_argument("--music-backend", choices=("none", "acestep", "mock"), default="none")
+    parser.add_argument("--music-backend", choices=("none", "acestep", "procedural", "mock"), default="none")
     parser.add_argument("--acestep-server", default="http://127.0.0.1:8001")
     parser.add_argument("--acestep-model", default=AceStepMusicGenerator.MODEL_ID)
     parser.add_argument("--acestep-api-key", default=os.environ.get("ACE_STEP_API_KEY"))
@@ -456,6 +456,8 @@ def main() -> None:
     music_backend = None
     if args.music_backend == "mock":
         music_backend = MockAudioGenerator()
+    elif args.music_backend == "procedural":
+        music_backend = ProceduralAudioGenerator()
     elif args.music_backend == "acestep":
         music_backend = AceStepMusicGenerator(
             args.acestep_server, args.acestep_model, args.acestep_api_key,
