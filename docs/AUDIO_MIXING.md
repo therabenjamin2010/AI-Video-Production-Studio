@@ -12,6 +12,7 @@ python -m audio.mixer build/audio_timeline.json \
 The mixer:
 - places each audio file at its timeline start time
 - trims effects and dialogue to their planned duration
+- supports optional per-event `fade_in_seconds` and `fade_out_seconds` to avoid abrupt starts and cutoffs; fade values are validated against the event duration
 - loops background music to cover its scene event
 - applies default relative levels (dialogue 1.0, music 0.24, ambience 0.32, effects 0.82)
 - automatically ducks the music under dialogue with side-chain compression
