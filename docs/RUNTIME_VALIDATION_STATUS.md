@@ -1,5 +1,14 @@
 # Runtime validation status
 
+## Recovered media evidence — 2026-12-14 12:06 UTC
+
+- **Wan 2.1 smoke output recovered:** [run 49282215126](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282215126), artifact `kaggle-wan21-t4-verified-video-smoke`. Report confirms real Wan 2.1 T2V 1.3B FP16 inference on two Tesla T4 GPUs, 17 decoded H.264 frames at 480×320 (1.0625 s). The clip and four-frame contact sheet were recovered and visually inspected. The scene contains a red kite over a tropical beach, but the output is heavily stylized/cartoon-like with malformed foreground elements; it is **not accepted** as photorealistic production footage. This is the older general smoke kernel, not the revised shot-002 candidate.
+- **Piper voice output recovered:** [run 49282215144](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282215144), artifact `kaggle-piper-verified-voice-smoke`. Both WAVs were recovered and validated as mono 22.05 kHz audio, durations 3.831 s and 3.367 s. The report confirms two generated dialogue lines using the same selected voice ID `en_US-lessac-medium`. This verifies repeated use of one TTS voice in this smoke test, not acoustic identity consistency across different scripts/scenes or characters. The report retains `license_status=review_required`.
+- **MOSS setup kernel now complete:** [run 49282215190](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282215190) recovered the exact measurement report. Free disk remains **12.16 GiB**, below the **12.5 GiB** checkpoint guard; checkpoint download and audio generation were both false. This setup report is CPU-only and does not prove GPU inference readiness.
+- **MOSS audio inference remains queued:** [run 49282215167](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282215167) checked the separate FP16 audio-smoke kernel at 12:06 UTC and found `KernelWorkerStatus.QUEUED`; no output request was made.
+- **Shot-002 revised Wan candidate remains blocked by the existing queued shot-002 kernel:** the read-only monitor [run 49282123603](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282123603) found `KernelWorkerStatus.QUEUED` at 12:05 UTC. Do not submit a duplicate. Once that kernel reaches a terminal state, recover its old output first, then deliberately submit the revised 20-step 832×480 candidate.
+- **Evidence package:** the recovered Wan clip, contact sheet, Piper WAVs, reports/logs and MOSS measurement are bundled for inspection. The package is evidence, not a production-quality film.
+
 Last checked: 2026-12-14 12:06 UTC
 
 ## Fresh continuation check
