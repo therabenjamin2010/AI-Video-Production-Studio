@@ -47,3 +47,7 @@ After the prior kernel is terminal, run **Actions → Kaggle Wan 2.1 T4 two-shot
 ## Data-safety guard
 
 The notebook uses a dedicated `ComfyUI_wan21_two_shot_candidate` directory. If that directory already exists, it stops rather than overwriting or deleting it. Cleanup removes that directory only if the current notebook run created it. It does not target a generic pre-existing `ComfyUI` folder.
+
+## Predecessor run result (2026-12-14)
+
+The old shot-002 kernel is currently at version v2 and still reports QUEUED. Its historical v1 output has now been recovered successfully through the version-aware recovery path. Version v1 completed a one-shot smoke at 480×320, 17 frames, 8 steps; its MP4 is technically decodable but visibly distorted and not production-acceptable. The two-shot candidate remains unsubmitted until v2 is terminal. See the runtime validation status document for the recovered artifact and test run.
