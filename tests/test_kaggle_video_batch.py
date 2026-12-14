@@ -68,6 +68,18 @@ class KaggleVideoBatchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not localized"):
             export_kaggle_video_batch(self.root, "film")
 
+    def test_resolves_reference_from_existing_shot_transfer_directory(self):
+        image_dir = self.root / "build/shot_reference_images"
+        image_dir.mkdir(parents=True)
+        (image_dir / "ref.png").write_bytes(b"png-test")
+        self.job["shot_metadata"].pop("reference_local_path")
+        self.job["shot_metadata"].pop("reference_asset_path", None)
+        (self.root / "build/generation-jobs/film-shot-01.json").write_text(json.dumps(self.job))
+        result = export_kaggle_video_batch(self.root, "film")
+        import zipfile
+        with zipfile.ZipFile(self.root / result["output_path"]) as archive:
+            self.assertIn("references/film-shot-01.png", archive.namelist())
+
     def test_rejects_path_traversal(self):
         with self.assertRaisesRegex(ValueError, "safe project-relative"):
             export_kaggle_video_batch(self.root, "film", "../escape.zip")
