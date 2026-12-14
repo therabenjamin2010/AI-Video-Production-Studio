@@ -1,0 +1,159 @@
+name: Wan 2.1 T4 improved visual-quality candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wan21-shot-002-quality-v2-singleton
+  cancel-in-progress: false
+
+jobs:
+  generate-quality-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+
+      - name: Confirm old shot-002 kernel is terminal
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME}"
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          old_kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          status="$(kaggle kernels status "$old_kernel" 2>&1)" || { echo "$status"; exit 1; }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::The old shot-002 kernel is still active. No new GPU job was submitted."
+            exit 1
+          fi
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
+            echo "::error::Could not prove the old shot-002 kernel is terminal. Refusing duplicate GPU submission."
+            exit 1
+          fi
+
+      - name: Check candidate kernel for an existing active run
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          candidate="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002-v2"
+          if status="$(kaggle kernels status "$candidate" 2>&1)"; then
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+              echo "::error::The v2 candidate kernel is already active. Refusing duplicate submission."
+              exit 1
+            fi
+            if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
+              echo "::error::Could not prove the v2 candidate kernel is terminal."
+              exit 1
+            fi
+          else
+            echo "$status"
+            if ! echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
+              echo "::error::Kaggle status check failed for the v2 candidate; refusing submission."
+              exit 1
+            fi
+            echo "No previous v2 candidate exists; first submission is allowed."
+          fi
+
+      - name: Package private improved-quality notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wan21-quality-v2
+          cp notebooks/kaggle_wan21_t4_shot_002_v2.ipynb /tmp/wan21-quality-v2/
+          cat > /tmp/wan21-quality-v2/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002-v2",
+            "title": "AI Video Studio Wan21 T4 Shot002 Quality V2",
+            "code_file": "kaggle_wan21_t4_shot_002_v2.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+
+      - name: Submit improved-quality Wan notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kaggle kernels push -p /tmp/wan21-quality-v2
+
+      - name: Wait for completion and retrieve comparison evidence
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002-v2"
+          mkdir -p recovered-wan21-quality-v2
+          complete=false
+          pattern='^(studio_wan21_t4_shot_002_v2_report\\.json|wan21_t4_shot_002_v2\\.log|wan21_t4_shot_002_v2\\.mp4|wan21_t4_shot_002_v2_contact_sheet\\.jpg|studio_wan21_t4_shot_002_v2_bundle\\.zip)$'
+          for attempt in $(seq 1 270); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+              complete=true
+              break
+            fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              kaggle kernels output "$kernel" -p recovered-wan21-quality-v2 --file-pattern "$pattern" || true
+              exit 1
+            fi
+            sleep 20
+          done
+          if [ "$complete" != true ]; then
+            echo "::error::Improved Wan quality candidate did not complete within 90 minutes."
+            kaggle kernels output "$kernel" -p recovered-wan21-quality-v2 --file-pattern "$pattern" || true
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p recovered-wan21-quality-v2 --file-pattern "$pattern"
+          test -s recovered-wan21-quality-v2/studio_wan21_t4_shot_002_v2_report.json
+          test -s recovered-wan21-quality-v2/wan21_t4_shot_002_v2.mp4
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("recovered-wan21-quality-v2/studio_wan21_t4_shot_002_v2_report.json").read_text())
+          assert report.get("video_generation_status") == "passed", report
+          assert report.get("video_generation_performed") is True, report
+          settings=report.get("requested_generation_settings", {})
+          assert settings.get("width") == 832 and settings.get("height") == 480, settings
+          assert settings.get("steps") == 20 and settings.get("frames") == 17, settings
+          actual=report.get("video_validation", {})
+          assert actual.get("width", 0) >= 832 and actual.get("height", 0) >= 480, actual
+          assert actual.get("frames_decoded", 0) >= 16, actual
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Upload improved-quality video and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wan21-shot-002-quality-v2
+          path: recovered-wan21-quality-v2/
+          if-no-files-found: ignore
+          retention-days: 14
