@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: moss-cpu-setup-singleton
+  cancel-in-progress: false
+
 jobs:
   submit-moss-setup:
     runs-on: ubuntu-latest
@@ -56,13 +60,17 @@ jobs:
           kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-lean-inference-cleanup-check"
           if status="$(kaggle kernels status "$kernel" 2>&1)"; then
             echo "$status"
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED)|has status.*(RUNNING|QUEUED)'; then
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|INITIALIZED|COMPLETE)|has status.*(RUNNING|QUEUED|INITIALIZED|COMPLETE)'; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Existing MOSS CPU setup kernel is active or already complete; preserving it."
               exit 0
             fi
+            echo "Kaggle returned an unrecognized kernel state; refusing a duplicate submission."
+            exit 1
           else
             echo "$status"
-            echo "No readable prior MOSS setup kernel; attempting first submission."
+            echo "Kaggle status is unavailable; refusing a potentially duplicate MOSS setup submission."
+            exit 1
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
       - name: Submit CPU-only package and disk preflight without waiting for Kaggle queue
