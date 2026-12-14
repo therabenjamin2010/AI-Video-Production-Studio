@@ -172,6 +172,10 @@ def main() -> None:
         "sound": {
             "sfx_ambience_backend": "project-original procedural synthesis",
             "music_backend": "project-original procedural synthesis",
+            "sfx_generated": True,
+            "sfx_file": sfx.name,
+            "ambience_file": ambience.name,
+            "music_file": music.name,
             "model_generated": False,
         },
         "exports": {name: {"file": path.name, "bytes": path.stat().st_size,
@@ -179,7 +183,7 @@ def main() -> None:
         "limitations": [
             "This is a short one-shot integration smoke, not a finished multi-shot film.",
             "The same AI-generated Wan clip is looped to cover the two-scene narration.",
-            "Procedural ambience and music are deterministic project-original synthesis, not MOSS or ACE-Step model outputs.",
+            "Procedural SFX, ambience and music are deterministic project-original synthesis, not MOSS or ACE-Step model outputs.",
             "The Piper voice license must be reviewed before commercial distribution.",
             "Character visual consistency across independently generated shots has not yet been validated.",
         ],
@@ -188,8 +192,8 @@ def main() -> None:
     (OUT / "README.txt").write_text(
         "Real-media integration smoke\n\n"
         "Contains one real Wan 2.1-generated video clip, two real Piper-generated narration lines "
-        "for the same character across two scenes, project-original procedural ambience/music, "
-        "and FFmpeg landscape/portrait/square exports. The video shot is looped to cover the "
+        "for the same character across two scenes, project-original procedural SFX, ambience "
+        "and music, and FFmpeg landscape/portrait/square exports. The video shot is looped to cover the "
         "narration; this is not a finished multi-shot film.\n",
         encoding="utf-8",
     )
