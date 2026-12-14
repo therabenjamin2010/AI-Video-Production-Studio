@@ -77,7 +77,7 @@ jobs:
           # that status as an active GPU reservation.
           output_ok=false
           if kaggle kernels output "${old_kernel}" -p "$evidence_dir" >/dev/null 2>&1; then
-            python - "$evidence_dir" <<'PY'
+            if python - "$evidence_dir" <<'PY'
           import json, sys, zipfile
           from pathlib import Path
           root = Path(sys.argv[1])
@@ -102,7 +102,11 @@ jobs:
               raise SystemExit("Wan report passed but no MP4 output was recovered.")
           print("Verified completed Wan output: report passed and MP4 is present.")
           PY
-            output_ok=true
+            then
+              output_ok=true
+            else
+              echo "Recovered output did not contain a validated completed video; checking session status."
+            fi
           fi
 
           if [ "$output_ok" = true ]; then
