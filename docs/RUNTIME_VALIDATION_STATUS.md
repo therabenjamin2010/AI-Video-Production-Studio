@@ -444,3 +444,11 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - Added an explicit unit test for the pre-existing-kernel guard.
 - [CI run 49306881169](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49306881169) passed **631 tests**, 4 skipped. Both two-shot notebook syntax/assembly and no-duplicate-GPU-submission guard tests passed.
 - Latest read-only Kaggle monitor remains [run 49306711523](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49306711523): old `ai-video-studio-wan21-t4-shot-002` still reported `KernelWorkerStatus.QUEUED` at 14:16 UTC; report/bundle recovery still returned 404. The two-shot workflow has not been dispatched and no new GPU job was submitted.
+
+
+### Follow-up safety audit — 2026-12-14 14:20 UTC
+
+- The manual two-shot workflow was invoked as run [49307398707](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49307398707). It stopped at the intended preflight guard because Kaggle still reported the existing `ai-video-studio-wan21-t4-shot-002` kernel as `KernelWorkerStatus.QUEUED`. **No new GPU kernel was submitted.**
+- A code review found the notebook initially used a generic `/kaggle/working/ComfyUI` directory and could remove a pre-existing directory. This was corrected: the notebook now uses a dedicated `ComfyUI_wan21_two_shot_candidate` path, refuses to overwrite it if already present, and cleans it only when created by this notebook execution.
+- Added a regression test for that non-destructive behavior. CI for this latest change is pending.
+- Last confirmed Wan and MOSS states remain QUEUED as of 14:17 UTC; no new media or MOSS audio output was recovered. The two-shot GPU workflow remains blocked until the old Wan kernel is terminal.
