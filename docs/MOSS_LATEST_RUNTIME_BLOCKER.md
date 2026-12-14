@@ -59,3 +59,10 @@ This closes the measurement uncertainty: the corrected cache allowlist did not c
 The existing MOSS FP16 audio kernel was still queued in bounded recovery run [49284329865](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284329865). No audio output was requested and no second inference job was submitted.
 
 To isolate the 7.34 GiB disk drop during setup, the CPU-only setup notebook now records read-only `du -x -h -d 1` inventories for the project checkout, its virtual environment, the upstream MOSS checkout, caches, temporary files, and the working filesystem. Kaggle accepted notebook version 7 in [run 49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758). The previous 12.16 GiB measurement and 12.5 GiB hard gate remain in force until the new report is recovered. This diagnostic does not remove any additional files, download the checkpoint, or enable inference.
+
+
+## Follow-up polling — 2026-12-14 12:23 UTC
+
+The latest recovered CPU-only disk report is still version 6 and remains at 12.16 GiB free, below the 12.5 GiB hard gate. Notebook version 7, which adds a read-only directory-level `du` inventory, was accepted by Kaggle, but its report has not yet been recovered. Do not infer the directory breakdown from the previous report, and do not download the checkpoint until the updated report is recovered and the hard gate is satisfied.
+
+The MOSS FP16 audio kernel was still queued in [recovery run 49284625859](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284625859); no output files were requested. The Wan shot-002 kernel also remained queued in [monitor run 49285268810](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49285268810).
