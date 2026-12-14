@@ -40,6 +40,17 @@ class StudioUiServiceTests(unittest.TestCase):
             "screenplay_text": "INT. TEST ROOM - DAY\n\nA person enters.\n",
         }
 
+    def test_browser_interface_exposes_final_audio_render_and_playback_controls(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        server = (Path(__file__).resolve().parents[1] / "studio_ui/server.py").read_text(encoding="utf-8")
+        self.assertIn('id="renderFinalAudio"', html)
+        self.assertIn('id="finalAudioOutputPath"', html)
+        self.assertIn('/api/scene-to-shot/audio/render', html)
+        self.assertIn('id="finalAudioPlayerHost"', html)
+        self.assertIn('route == "/api/scene-to-shot/audio/render"', server)
+        self.assertIn("render_audio_package", server)
+        self.assertIn('/api/media?path=', html)
+
     def test_load_sample_project_returns_bundled_config_and_screenplay_without_writing(self):
         examples = self.root / "examples"
         examples.mkdir()
