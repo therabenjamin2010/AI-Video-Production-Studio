@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/kaggle-moss-audio-recovery.yml'
       - 'scripts/recover_kaggle_kernel_files.py'
+      - 'docs/RUNTIME_VALIDATION_STATUS.md'
 
 concurrency:
   group: moss-audio-recovery-singleton
