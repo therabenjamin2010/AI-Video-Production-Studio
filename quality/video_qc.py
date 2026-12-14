@@ -27,7 +27,8 @@ def _optional_int(value: Any) -> int | None:
 
 def inspect_video(path: str | Path, ffprobe: str = "ffprobe", timeout: float = 30.0,
                   min_width: int = 640, min_height: int = 360,
-                  min_duration: float = 0.5) -> dict[str, Any]:
+                  min_duration: float = 0.5,
+                  strict_resolution: bool = False) -> dict[str, Any]:
     source = str(path)
     if not shutil.which(ffprobe):
         return {"status": "not_inspected", "path": source,
@@ -67,7 +68,9 @@ def inspect_video(path: str | Path, ffprobe: str = "ffprobe", timeout: float = 3
     if video:
         width, height = int(video.get("width", 0)), int(video.get("height", 0))
         if width < min_width or height < min_height:
-            issues.append({"code": "resolution_below_minimum", "severity": "warning"})
+            issues.append({"code": "resolution_below_minimum",
+                           "severity": "error" if strict_resolution else "warning",
+                           "message": f"Video is {width}x{height}; required minimum is {min_width}x{min_height}."})
         frame_rate = video.get("avg_frame_rate", "0/0")
     else:
         width = height = 0
@@ -86,7 +89,8 @@ def inspect_video(path: str | Path, ffprobe: str = "ffprobe", timeout: float = 3
 def build_video_qc_report(manifest: dict[str, Any], ffprobe: str = "ffprobe",
                           base_dir: str | Path = ".", timeout: float = 30.0,
                           min_width: int = 640, min_height: int = 360,
-                          min_duration: float = 0.5) -> dict[str, Any]:
+                          min_duration: float = 0.5,
+                          strict_resolution: bool = False) -> dict[str, Any]:
     results = manifest.get("results")
     if not isinstance(results, list):
         raise ValueError("video manifest must contain a results list")
@@ -110,11 +114,13 @@ def build_video_qc_report(manifest: dict[str, Any], ffprobe: str = "ffprobe",
             if not path.is_absolute() and not uri.startswith(("http://", "https://")):
                 path = root / path
             record = inspect_video(str(path) if uri.startswith(("http://", "https://")) else path,
-                                   ffprobe, timeout, min_width, min_height, min_duration)
+                                   ffprobe, timeout, min_width, min_height, min_duration,
+                                   strict_resolution)
             record["asset_id"] = asset_id
         assets.append(record)
     return {"schema_version": "1.0.0", "project_id": manifest.get("project_id"),
             "engine": "ffprobe_video_stream_integrity", "semantic_video_analysis_performed": False,
+            "quality_profile": "strict_resolution" if strict_resolution else "baseline_review",
             "summary": {"asset_count": len(assets),
                         "inspected_count": sum(x["status"] in {"inspected","review","failed"} for x in assets),
                         "error_count": sum(i["severity"]=="error" for x in assets for i in x.get("issues",[])),
@@ -133,11 +139,14 @@ def main() -> None:
     parser.add_argument("--min-width", type=int, default=640)
     parser.add_argument("--min-height", type=int, default=360)
     parser.add_argument("--min-duration", type=float, default=0.5)
+    parser.add_argument("--strict-resolution", action="store_true",
+                        help="Reject clips below the configured minimum resolution instead of flagging them for review.")
     parser.add_argument("--output", type=Path, default=Path("build/video_qc_report.json"))
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     report = build_video_qc_report(manifest, args.ffprobe, args.base_dir, args.timeout,
-                                   args.min_width, args.min_height, args.min_duration)
+                                   args.min_width, args.min_height, args.min_duration,
+                                   args.strict_resolution)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Inspected {report['summary']['inspected_count']}/{report['summary']['asset_count']} clips; "
