@@ -2,10 +2,16 @@ name: Recover MOSS FP16 audio smoke outputs
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
   push:
     paths:
       - '.github/workflows/kaggle-moss-audio-recovery.yml'
       - 'scripts/recover_kaggle_kernel_files.py'
+
+concurrency:
+  group: moss-audio-recovery-singleton
+  cancel-in-progress: false
 
 permissions:
   contents: read
