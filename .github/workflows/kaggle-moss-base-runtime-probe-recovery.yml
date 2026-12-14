@@ -9,6 +9,9 @@ on:
       - "docs/RUNTIME_VALIDATION_STATUS.md"
   schedule:
     - cron: "*/15 * * * *"
+  workflow_run:
+    workflows: ["Submit Kaggle MOSS base runtime probe"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
