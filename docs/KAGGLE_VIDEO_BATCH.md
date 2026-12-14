@@ -25,3 +25,28 @@ Only jobs with a valid approval file whose fingerprint still matches the job are
 - The current ComfyUI adapter is local-loopback only. This package is a transfer format, not a remote ComfyUI connection.
 - The Kaggle execution notebook and automatic Studio import/recovery are separate next steps; do not treat ZIP creation as completed video generation.
 - Keep model weights out of GitHub artifacts unless their licenses and size permit redistribution.
+
+## Generic ComfyUI batch execution
+
+Once a Kaggle session has started a ComfyUI server on loopback and installed the
+exact models/custom nodes required by the batch, execute:
+
+```bash
+python -m production.kaggle_video_batch_runner build/kaggle-batch/video-batch.zip \
+  --server http://127.0.0.1:8188 \
+  --output-dir /kaggle/working/studio-video-results
+```
+
+The runner checks the live ComfyUI node schema and model-selector choices for
+every job before starting any inference. It uploads each localized reference
+image, uses the existing Studio `ComfyUIWorkflowVideoAdapter`, downloads the
+completed output, and requires both FFmpeg full-stream decoding and FFprobe
+inspection before marking a clip successful. It writes a JSON execution report
+and a ZIP containing successful video files.
+
+The runner deliberately does not install arbitrary custom nodes or model
+weights. If a workflow requires a node/model not already available, it stops
+before inference and reports the missing dependency. A Kaggle notebook still
+needs to provide the approved batch ZIP as an input and establish the matching
+ComfyUI runtime; the runner itself does not submit Kaggle kernels or transfer
+private GitHub artifacts.
