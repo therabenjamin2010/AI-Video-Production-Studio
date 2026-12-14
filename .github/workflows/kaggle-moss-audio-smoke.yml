@@ -3,11 +3,15 @@ name: Submit MOSS audio inference smoke test
 on:
   workflow_dispatch:
   schedule:
-    - cron: "53 0,6,12,18 * * *"
+    - cron: "13,43 * * * *"
   push:
     paths:
       - 'notebooks/kaggle_moss_audio_smoke.ipynb'
       - '.github/workflows/kaggle-moss-audio-smoke.yml'
+
+concurrency:
+  group: moss-audio-submit-singleton
+  cancel-in-progress: false
 
 permissions:
   contents: read
