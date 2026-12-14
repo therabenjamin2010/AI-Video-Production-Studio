@@ -299,3 +299,11 @@ Validation: [Python tests run 49280755507](https://github.com/therabenjamin2010/
 - Clarified a timing race in the MOSS storage diagnostics: recovery run [49284474735](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474735) checked the kernel at 12:18:39 UTC and saw version 6; submission run [49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758) pushed version 7 at 12:18:40 UTC. The successful earlier recovery therefore correctly returned v6. Version 7 contains the new read-only directory inventory, but its report is still pending.
 - The last verified storage result remains 12.16 GiB free versus the 12.5 GiB hard checkpoint gate. No checkpoint download or MOSS inference is authorized until v7's report is recovered and the guard passes.
 - Updated `docs/MOSS_LATEST_RUNTIME_BLOCKER.md` to record this exact one-second ordering, avoiding a false impression that version 7 was already measured.
+
+
+## MOSS v7 disk inventory recovered — 2026-12-14 12:27 UTC
+
+- Recovered version-7 CPU-only measurement from run [49286081961](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49286081961), artifact ID `16751386654`. Free disk remains 12.16 GiB; the 12.5 GiB checkpoint gate remains closed; no checkpoint or audio was generated.
+- The read-only directory inventory shows the 7.4 GiB `.venvs/moss` accounts for virtually all repository storage use. Source checkout is 27 MiB, Git metadata 916 KiB, root cache 65 MiB on a different filesystem, and `/tmp` 16 KiB. The prior 0.339 GiB shortfall is not recoverable from the allowlisted caches.
+- The CPU-only setup notebook now probes Kaggle's preinstalled base Python package versions before creating the isolated venv. This will establish whether compatible base PyTorch/TorchAudio and other inference dependencies can be reused via a system-site-packages/minimal overlay instead of duplicating multi-gigabyte wheels. The probe is read-only; no checkpoint or inference is enabled.
+- The recovered CPU preflight used Python 3.13.18 and imported PyTorch/TorchAudio 2.9.0+cu128, but CUDA was unavailable because this diagnostic kernel is configured without a GPU. This does not establish whether a GPU-enabled kernel has CUDA.
