@@ -145,9 +145,9 @@ Parser fix: slugline time-of-day detection normalizes the time suffix before cla
 
 Character-specific voice matching is a required pipeline stage, not an optional post-production feature. See [Character Voice Workflow](docs/VOICE_WORKFLOW.md) and [Voice Profile Schema](schemas/voice-profile.schema.json).
 
-Each speaking character gets a persistent approved synthetic voice profile. The planned workflow creates voice briefs, auditions voices, checks cast distinctiveness, locks a voice ID and synthesis settings, reuses them across scenes, generates dialogue audio line by line, and checks timing, pronunciation, emotion, completeness, and cross-scene consistency. Original synthetic voices are the default; real-person voice references require appropriate permission and rights.
+Each speaking character can be assigned a persistent approved synthetic voice profile. The workflow creates voice briefs, recommends catalog voices, stores a stable voice ID and synthesis settings, and reuses them across scenes. Original synthetic voices are the default; real-person voice references require appropriate permission and rights.
 
-The voice casting and local Piper synthesis adapters are implemented. Actual model execution still requires a local Piper installation and licensed voice models; casting recommendations require human audition and approval.
+**Current validation boundary:** voice casting is metadata-based recommendation, not acoustic speaker-embedding matching or proof that two characters sound distinct. Piper has generated real WAV dialogue in smoke tests, but timing alignment, emotion control, pronunciation/completeness scoring and cross-scene speaker-identity verification are not yet fully validated. The WAV acoustic audit currently screens duration, loudness, silence and zero-crossing outliers only; it explicitly does not verify speaker identity. Human audition and approval remain mandatory. See [Voice Continuity Screening](docs/VOICE_CONTINUITY_SCREENING.md) and [Character Voice Workflow](docs/VOICE_WORKFLOW.md).
 
 
 ## Character, environment, voice-brief, and continuity foundation
