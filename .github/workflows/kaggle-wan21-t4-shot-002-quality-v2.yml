@@ -112,15 +112,15 @@ jobs:
           kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002-v2"
           mkdir -p recovered-wan21-quality-v2
           complete=false
-          pattern='^(studio_wan21_t4_shot_002_v2_report\\.json|wan21_t4_shot_002_v2\\.log|wan21_t4_shot_002_v2\\.mp4|wan21_t4_shot_002_v2_contact_sheet\\.jpg|studio_wan21_t4_shot_002_v2_bundle\\.zip)$'
+          pattern='^(studio_wan21_t4_shot_002_v2_report\.json|wan21_t4_shot_002_v2\.log|wan21_t4_shot_002_v2\.mp4|wan21_t4_shot_002_v2_contact_sheet\.jpg|studio_wan21_t4_shot_002_v2_bundle\.zip)$'
           for attempt in $(seq 1 270); do
             status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
             echo "$status"
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
               complete=true
               break
             fi
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
               kaggle kernels output "$kernel" -p recovered-wan21-quality-v2 --file-pattern "$pattern" || true
               exit 1
             fi
