@@ -35,3 +35,6 @@ Two cleanup issues have been corrected in the versioned scripts:
 - The previous safe-cleanup helper included Git metadata directories in its deletion allowlist. Removing `.git` can break the notebook's later `git pull --ff-only`; the updated helper preserves all Git metadata, source checkouts and virtual environments.
 
 The CPU-only preflight notebook already invokes the safe helper and records its structured budget report. A fresh measurement is still required to establish whether the corrected cache cleanup raises free space above 12.5 GiB. No MOSS checkpoint download or audio inference is authorized by this cleanup measurement. If the new result remains below the gate, do not download the checkpoint; the remaining shortfall must be addressed by reducing the isolated runtime footprint or using a fresh Kaggle disk allocation, not by lowering the safety threshold.
+
+
+The disk preflight now also compares each candidate cache's filesystem device ID with `/kaggle/working`. It only deletes candidates on the filesystem whose free space is being measured and reports how many bytes were reclaimed there. The measurement-recovery workflow is serialized and scheduled every 15 minutes so concurrent commits cannot launch overlapping recovery polls. These are safeguards; they do not prove the new free-space measurement until the CPU-only Kaggle run completes.
