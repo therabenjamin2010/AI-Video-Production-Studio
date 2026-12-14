@@ -62,11 +62,27 @@ def build_ffmpeg_command(
         if not math.isfinite(event_gain) or not 0 <= event_gain <= 4:
             raise ValueError(f"{event.get('event_id')}: gain_multiplier must be between 0 and 4")
         gain = levels[kind] * event_gain
-        filters.append(
-            f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
-            f"atrim=duration={duration:.3f},asetpts=PTS-STARTPTS,"
-            f"volume={gain:.4f},adelay={delay}|{delay}[{label}]"
-        )
+        try:
+            fade_in = float(event.get("fade_in_seconds", 0))
+            fade_out = float(event.get("fade_out_seconds", 0))
+        except (TypeError, ValueError):
+            raise ValueError(f"{event.get('event_id')}: fade durations must be finite and non-negative") from None
+        if (not math.isfinite(fade_in) or not math.isfinite(fade_out)
+                or fade_in < 0 or fade_out < 0 or fade_in + fade_out > duration):
+            raise ValueError(
+                f"{event.get('event_id')}: fade durations must be finite, non-negative, "
+                "and their sum cannot exceed the event duration"
+            )
+        chain = [
+            f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo",
+            f"atrim=duration={duration:.3f},asetpts=PTS-STARTPTS",
+        ]
+        if fade_in > 0:
+            chain.append(f"afade=t=in:st=0:d={fade_in:.3f}")
+        if fade_out > 0:
+            chain.append(f"afade=t=out:st={duration - fade_out:.3f}:d={fade_out:.3f}")
+        chain.extend([f"volume={gain:.4f}", f"adelay={delay}|{delay}[{label}]"])
+        filters.append(",".join(chain))
         group = "effects" if kind in {"ambience", "sound_effect"} else kind
         grouped[group].append(f"[{label}]")
 
