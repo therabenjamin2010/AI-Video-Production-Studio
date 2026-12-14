@@ -40,6 +40,57 @@ def score_voice_match(brief: dict[str, Any], candidate: dict[str, Any]) -> float
         earned += weight * _similarity(preference, candidate.get(field, ""))
     return round(100 * earned / total, 2) if total else 50.0
 
+def _maximum_weight_assignment(scores: list[list[float | None]]) -> list[int]:
+    """Find a globally optimal distinct-voice assignment with the Hungarian algorithm."""
+    if not scores:
+        return []
+    rows, columns = len(scores), len(scores[0])
+    if columns < rows or any(len(row) != columns for row in scores):
+        raise ValueError("voice score matrix must be rectangular with at least as many voices as characters")
+    forbidden = 1_000_000.0
+    costs = [[forbidden if score is None else 100.0 - score + j * 1e-9
+              for j, score in enumerate(row)] for row in scores]
+    # Rectangular Hungarian algorithm (rows <= columns), 1-indexed internally.
+    u, v = [0.0] * (rows + 1), [0.0] * (columns + 1)
+    p, way = [0] * (columns + 1), [0] * (columns + 1)
+    for i in range(1, rows + 1):
+        p[0] = i
+        j0 = 0
+        minv = [float("inf")] * (columns + 1)
+        used = [False] * (columns + 1)
+        while True:
+            used[j0] = True
+            i0 = p[j0]
+            delta, j1 = float("inf"), 0
+            for j in range(1, columns + 1):
+                if not used[j]:
+                    cur = costs[i0 - 1][j - 1] - u[i0] - v[j]
+                    if cur < minv[j]:
+                        minv[j], way[j] = cur, j0
+                    if minv[j] < delta:
+                        delta, j1 = minv[j], j
+            for j in range(columns + 1):
+                if used[j]:
+                    u[p[j]] += delta
+                    v[j] -= delta
+                else:
+                    minv[j] -= delta
+            j0 = j1
+            if p[j0] == 0:
+                break
+        while True:
+            j1 = way[j0]
+            p[j0] = p[j1]
+            j0 = j1
+            if j0 == 0:
+                break
+    assignment = [-1] * rows
+    for j in range(1, columns + 1):
+        if p[j]:
+            assignment[p[j] - 1] = j - 1
+    return assignment
+
+
 def match_character_voices(voice_briefs: list[dict[str, Any]],
                            voice_catalog: list[dict[str, Any]]) -> dict[str, Any]:
     """Assign distinct catalog voices to characters, highest score first.
@@ -57,8 +108,6 @@ def match_character_voices(voice_briefs: list[dict[str, Any]],
         if voice_id in seen_voice_ids:
             raise ValueError(f"duplicate catalog voice_id: {voice_id}")
         seen_voice_ids.add(voice_id)
-    assignments = []
-    used_voice_ids: set[str] = set()
     ordered_briefs = sorted(voice_briefs, key=lambda item: item.get("character_id", ""))
     for brief in ordered_briefs:
         character_id = brief.get("character_id")
@@ -67,17 +116,22 @@ def match_character_voices(voice_briefs: list[dict[str, Any]],
         if character_id in seen_characters:
             raise ValueError(f"duplicate character voice brief: {character_id}")
         seen_characters.add(character_id)
-        ranked = []
-        for index, candidate in enumerate(voice_catalog):
-            voice_id = candidate["voice_id"]
-            if voice_id in used_voice_ids:
-                continue
-            score = score_voice_match(brief, candidate)
-            if score is not None:
-                ranked.append((score, -index, candidate))
-        if not ranked:
-            raise ValueError(f"no distinct compatible voice remains for character {character_id}")
-        score, _, candidate = max(ranked, key=lambda item: (item[0], item[1]))
+    if len(voice_catalog) < len(ordered_briefs):
+        raise ValueError("not enough distinct catalog voices for all characters")
+
+    score_matrix = [
+        [score_voice_match(brief, candidate) for candidate in voice_catalog]
+        for brief in ordered_briefs
+    ]
+    selected_indices = _maximum_weight_assignment(score_matrix)
+    assignments = []
+    used_voice_ids: set[str] = set()
+    for brief, row, candidate_index in zip(ordered_briefs, score_matrix, selected_indices):
+        character_id = brief["character_id"]
+        score = row[candidate_index]
+        if score is None:
+            raise ValueError(f"no distinct compatible voice assignment exists for character {character_id}")
+        candidate = voice_catalog[candidate_index]
         used_voice_ids.add(candidate["voice_id"])
         profile = dict(brief)
         for key in ("provider", "model_name", "model_version", "voice_id", "language",
