@@ -30,7 +30,7 @@ def _safe_extract(archive: zipfile.ZipFile, destination: Path) -> None:
     for member in archive.infolist():
         name = PurePosixPath(member.filename)
         mode = member.external_attr >> 16
-        if name.is_absolute() or ".." in name.parts or not name.parts or "\\\\" in member.filename:
+        if name.is_absolute() or ".." in name.parts or not name.parts or "\\" in member.filename:
             raise ValueError(f"Unsafe path in batch archive: {member.filename}")
         if mode and (mode & 0o170000) == 0o120000:
             raise ValueError(f"Symbolic links are not allowed in batch archive: {member.filename}")
