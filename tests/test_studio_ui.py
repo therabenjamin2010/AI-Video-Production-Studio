@@ -47,6 +47,8 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertIn('id="finalAudioOutputPath"', html)
         self.assertIn('/api/scene-to-shot/audio/render', html)
         self.assertIn('id="finalAudioPlayerHost"', html)
+        self.assertIn('id="assemblyPreviewHost"', html)
+        self.assertIn('video.src="/api/media?path="+encodeURIComponent(d.output_file)', html)
         self.assertIn('route == "/api/scene-to-shot/audio/render"', server)
         self.assertIn("render_audio_package", server)
         self.assertIn('/api/media?path=', html)
