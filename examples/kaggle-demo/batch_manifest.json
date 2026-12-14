@@ -18,7 +18,7 @@
       "fps": 16,
       "duration_seconds": 2,
       "seed": 123456789,
-      "workflow": "workflows/wan21_demo_workflow.json",
+      "workflow": "workflows/studio-demo-wan21-shot-001.json",
       "workflow_sha256": null,
       "reference_image_filename": null,
       "reference_archive_path": null,
@@ -62,7 +62,8 @@
       ],
       "status_at_export": "DEMO_NOT_APPROVED",
       "demo_mode": true,
-      "approval_status": "DEMO_NOT_APPROVED"
+      "approval_status": "DEMO_NOT_APPROVED",
+      "workflow_source": "examples/kaggle-demo/wan21_demo_workflow.json"
     }
   ],
   "execution_note": "Demonstration package only. This is not an approved production job. No inference has been run."
