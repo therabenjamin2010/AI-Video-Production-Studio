@@ -62,7 +62,7 @@ The generic execution path is now connected through these repository files:
 
 ### One-time batch transfer
 
-The Studio export ZIP must be placed in a Kaggle Dataset because Kaggle kernels cannot read a private file from the Studio browser's local filesystem or from a GitHub Actions artifact automatically.
+The Studio browser now has an **Export approved video batch for Kaggle** control in the video-job section. It calls the existing approval-checked exporter and provides a download link for `video-batch.zip`. The ZIP must then be placed in a Kaggle Dataset because Kaggle kernels cannot read a private file from the Studio browser's local filesystem or from a GitHub Actions artifact automatically.
 
 1. Export the approved Studio batch as `video-batch.zip`.
 2. Create a **private Kaggle Dataset** containing that exact filename. Keep it private and owned by the Kaggle account used by this repository's Actions secrets.
