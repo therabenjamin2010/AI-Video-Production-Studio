@@ -384,3 +384,13 @@ Do not create a `--system-site-packages` MOSS environment or download the checkp
 The sound-design planner now rejects duplicate scene IDs, duplicate shot IDs, missing shot IDs, and shots that reference a scene absent from the screenplay manifest. This prevents silently omitted audio cues and event-ID collisions. The latest completed CI run passed 626 tests (4 optional tests skipped).
 
 The GPU probe submission workflow now retries on a 30-minute schedule but first checks the existing MOSS audio and Wan GPU kernels and skips submission while either is queued, running or initializing. This prevents additional duplicate GPU submissions and respects Kaggle's two-session cap.
+
+
+## Latest continuation poll — 2026-12-14 12:49 UTC
+
+- **Sound-design and manifest safeguards:** CI [run 49289984590](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289984590) passed **626 tests, 4 skipped** after adding path verification, scene/shot timeline bounds, duplicate-ID rejection and orphan-shot rejection.
+- **MOSS audio:** fresh recovery [run 49289984668](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289984668) still found `KernelWorkerStatus.QUEUED`; no output was requested.
+- **Wan shot-002:** fresh monitor [run 49289984603](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289984603) still found `KernelWorkerStatus.QUEUED`; no duplicate submission or cancellation occurred.
+- **GPU base-runtime probe:** retry [run 49289944789](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289944789) correctly skipped because MOSS audio is still active/queued. The 30-minute retry schedule will check again after existing GPU jobs clear.
+
+No MOSS checkpoint download, MOSS audio generation or new Wan video generation is confirmed in this poll. Keep the 12.5 GiB disk guard unchanged.
