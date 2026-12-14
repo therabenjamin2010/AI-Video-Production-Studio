@@ -52,5 +52,28 @@ class VideoQualityTests(unittest.TestCase):
         self.assertEqual(report["assets"][0]["status"], "inspected")
         self.assertEqual(report["assets"][0]["asset_id"], "video-shot-1")
 
+
+    @patch("quality.video_qc.shutil.which", return_value="/usr/bin/ffprobe")
+    @patch("quality.video_qc.subprocess.run")
+    def test_strict_resolution_profile_rejects_low_resolution_video(self, run, which):
+        run.return_value.returncode = 0
+        run.return_value.stdout = json.dumps({"format":{"duration":"2.0"},
+            "streams":[{"codec_type":"video","codec_name":"h264","width":480,"height":320,
+                        "avg_frame_rate":"16/1"}]})
+        report = inspect_video("low-resolution.mp4", min_width=832, min_height=480,
+                               strict_resolution=True)
+        self.assertEqual(report["status"], "failed")
+        self.assertIn("resolution_below_minimum", {x["code"] for x in report["issues"]})
+
+    @patch("quality.video_qc.shutil.which", return_value="/usr/bin/ffprobe")
+    @patch("quality.video_qc.subprocess.run")
+    def test_baseline_resolution_profile_keeps_low_resolution_as_review(self, run, which):
+        run.return_value.returncode = 0
+        run.return_value.stdout = json.dumps({"format":{"duration":"2.0"},
+            "streams":[{"codec_type":"video","codec_name":"h264","width":480,"height":320,
+                        "avg_frame_rate":"16/1"}]})
+        report = inspect_video("low-resolution.mp4")
+        self.assertEqual(report["status"], "review")
+
 if __name__ == "__main__":
     unittest.main()
