@@ -210,9 +210,9 @@ Generation plans can now define approved `consistency_profiles` and assign them 
 See [Consistency Profiles](docs/CONSISTENCY_PROFILES.md) and [Consistency Profile Schema](schemas/consistency-profile.schema.json). This is deterministic prompt/asset conditioning. Automated face recognition, wardrobe-drift scoring and IP-Adapter custom-node workflows are not yet implemented.
 
 
-## Automated character-to-voice casting foundation
+## Metadata-based character-to-voice casting recommendations
 
-A deterministic voice-casting engine now matches each screenplay character's voice brief against a local TTS voice catalog. It checks language compatibility, ranks accent/pitch/timbre/perceived-age/delivery metadata, and assigns distinct stable voice IDs to principal characters. It writes audition recommendations, not final approvals or audio. Run:
+A deterministic voice-casting engine compares each screenplay character's voice brief with descriptive metadata in a local TTS voice catalog. It checks language compatibility, ranks available accent/pitch/timbre/perceived-age/delivery labels, and proposes stable voice IDs for principal characters. This is metadata-based recommendation—not acoustic voice-embedding matching, proof that two voices sound distinct, or final casting approval. A human must audition and approve the selected voices. Run:
 
     python -m voice.casting build/storyboard/voice_briefs.json voice_catalog.json --output build/voice_cast.json
 
