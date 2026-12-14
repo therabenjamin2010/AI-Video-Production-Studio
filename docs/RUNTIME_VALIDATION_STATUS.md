@@ -452,3 +452,10 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - A code review found the notebook initially used a generic `/kaggle/working/ComfyUI` directory and could remove a pre-existing directory. This was corrected: the notebook now uses a dedicated `ComfyUI_wan21_two_shot_candidate` path, refuses to overwrite it if already present, and cleans it only when created by this notebook execution.
 - Added a regression test for that non-destructive behavior. CI for this latest change is pending.
 - Last confirmed Wan and MOSS states remain QUEUED as of 14:17 UTC; no new media or MOSS audio output was recovered. The two-shot GPU workflow remains blocked until the old Wan kernel is terminal.
+
+
+### Workspace safety regression verified — 2026-12-14 14:22 UTC
+
+- The ComfyUI path isolation and non-destructive cleanup guard is now covered by CI. [Run 49307826627](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49307826627) passed **632 tests**, 4 skipped. The new pre-existing-directory safety test, two-shot notebook parse/assembly test and old-kernel submission guard test all passed.
+- The two-shot workflow itself remains blocked by the old Kaggle job. The latest monitor at 14:20 UTC still reported Wan shot-002 as QUEUED and its report/bundle recovery as 404. MOSS audio smoke also remained QUEUED; no audio output was retrieved.
+- No new Wan two-shot GPU submission has occurred. The red workflow run [49307398707](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49307398707) is an intentional preflight refusal, not an inference failure: it stopped before the Kaggle push step.
