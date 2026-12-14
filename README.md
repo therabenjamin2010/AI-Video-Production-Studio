@@ -1,5 +1,5 @@
 # AI-Video-Production-Studio
-Open-source, agentic AI filmmaking and automated movie production platform.
+Public source repository for an agentic AI filmmaking and automated movie-production platform. No project-wide license is declared yet; see the commercialization and license audit before reusing or redistributing the code.
 
 
 ## Runtime validation status
