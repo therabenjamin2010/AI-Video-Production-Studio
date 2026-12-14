@@ -115,16 +115,20 @@ def main() -> None:
     audio = ProceduralAudioGenerator(sample_rate=24000)
     ambience = OUT / "ambience_procedural.wav"
     music = OUT / "music_procedural.wav"
+    sfx = OUT / "sfx_procedural.wav"
     audio.generate("Low cinematic wind ambience with distant city atmosphere", dialogue_duration, ambience, seed=41)
     audio.generate("Subtle cinematic instrumental underscore, restrained and hopeful", dialogue_duration, music, seed=42)
+    audio.generate("A single close wooden door creak followed by a soft latch click", 1.2, sfx, seed=43)
 
     mixed = OUT / "real_media_integration_landscape.mp4"
     run([
         "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(VIDEO),
-        "-i", str(dialogue), "-i", str(ambience), "-i", str(music),
+        "-i", str(dialogue), "-i", str(ambience), "-i", str(music), "-i", str(sfx),
         "-filter_complex",
         "[1:a]volume=1.0[d];[2:a]aresample=48000,volume=0.18[a];"
-        "[3:a]aresample=48000,volume=0.10[m];[d][a][m]amix=inputs=3:duration=first:dropout_transition=0[mix]",
+        "[3:a]aresample=48000,volume=0.10[m];"
+        "[4:a]aresample=48000,volume=0.22,adelay=1200|1200[s];"
+        "[d][a][m][s]amix=inputs=4:duration=first:dropout_transition=0[mix]",
         "-map", "0:v:0", "-map", "[mix]", "-t", f"{dialogue_duration:.3f}",
         "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2",
         "-r", "16", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
