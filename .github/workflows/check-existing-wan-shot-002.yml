@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: wan-shot-002-monitor-singleton
+  cancel-in-progress: false
+
 jobs:
   status:
     runs-on: ubuntu-latest
