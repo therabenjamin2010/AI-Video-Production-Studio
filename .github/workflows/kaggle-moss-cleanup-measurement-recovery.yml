@@ -4,6 +4,7 @@ name: Recover MOSS lean cleanup measurement
 on:
   push:
     paths:
+      - '.github/workflows/kaggle-moss-cleanup-measurement-recovery.yml'
       - 'scripts/recover_kaggle_kernel_files.py'
       - 'notebooks/kaggle_moss_setup.ipynb'
       - 'scripts/moss_safe_disk_preflight.py'
