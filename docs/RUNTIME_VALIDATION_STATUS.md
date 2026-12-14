@@ -342,3 +342,8 @@ Keep the 12.5 GiB MOSS disk guard unchanged; do not download the checkpoint or c
 - The dedicated probe's second status check [run 49287866603](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49287866603) found Kaggle `KernelWorkerStatus.RUNNING`. No output was requested and no duplicate was submitted. Continue scheduled/read-only recovery.
 - Repository CI [run 49287832016](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49287832016) completed successfully: **619 tests passed, 4 skipped**. Four skips are environment-optional checks (FFmpeg/Pillow not installed on that CI runner); this does not affect the Kaggle probe's execution.
 - The detailed [Third-Party Component Register](THIRD_PARTY_COMPONENT_REGISTER.md) has been added and linked from the commercialization audit. It records mutable model URLs, missing immutable revisions, package pins, model/voice license evidence and unresolved SBOM/legal review tasks. No root license was selected.
+
+
+## Character voice assignment update (2026-12-14)
+
+The metadata-based character voice shortlist now uses a global maximum-weight one-to-one assignment (Hungarian algorithm) instead of greedy character-by-character selection. This prevents an early character from taking a voice that is the only viable match for a later character when a better overall allocation exists. Language-incompatible pairs remain forbidden, every principal character still receives a distinct catalog voice, and assignments remain audition recommendations rather than speaker-identity verification. The new adversarial and impossible-coverage tests pass in the 621-test CI run (4 optional tests skipped).
