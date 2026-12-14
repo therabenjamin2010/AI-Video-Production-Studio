@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
