@@ -459,3 +459,10 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - The ComfyUI path isolation and non-destructive cleanup guard is now covered by CI. [Run 49307826627](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49307826627) passed **632 tests**, 4 skipped. The new pre-existing-directory safety test, two-shot notebook parse/assembly test and old-kernel submission guard test all passed.
 - The two-shot workflow itself remains blocked by the old Kaggle job. The latest monitor at 14:20 UTC still reported Wan shot-002 as QUEUED and its report/bundle recovery as 404. MOSS audio smoke also remained QUEUED; no audio output was retrieved.
 - No new Wan two-shot GPU submission has occurred. The red workflow run [49307398707](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49307398707) is an intentional preflight refusal, not an inference failure: it stopped before the Kaggle push step.
+
+### Historical Kaggle output recovery improvement — 2026-12-14 14:23 UTC
+
+- The supplied Kaggle notebook log screenshot shows that a prior execution reached the VIDEO SMOKE TEST PASSED and OUTPUT_BUNDLE lines, while the latest kernel-status check still reports the current shot-002 version as QUEUED and direct recovery of the current version returns 404. This discrepancy suggested that the visible output might belong to an earlier completed kernel version.
+- Updated scripts/recover_kaggle_kernel_files.py to probe the current kernel version and earlier versions newest-to-oldest. It downloads requested files into a temporary per-version directory and accepts a version only when the entire requested file set is present, preventing mixed-version artifacts. It refuses to overwrite existing recovery files.
+- Added a regression test for descending version scan and all-files-from-one-version behavior. CI for this latest recovery change is pending.
+- This is a recovery-path improvement, not proof that an earlier completed output version exists. The next monitor run will test it against the actual Kaggle kernel.
