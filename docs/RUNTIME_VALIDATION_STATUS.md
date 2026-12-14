@@ -486,3 +486,13 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - The newer two-shot candidate has not been submitted. Its preflight guard correctly prevents a second GPU submission while the current shot-002 kernel still reports QUEUED. The historical v1 media recovery does not establish that the current kernel is terminal.
 - The MOSS audio recovery at 14:26 UTC still reports its kernel QUEUED and explicitly made no output request. No MOSS audio has been generated.
 - Latest Python CI [49308738591](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49308738591) passed **633 tests**, 4 skipped.
+
+
+### Improved Wan visual-quality candidate v2 prepared — 2026-12-14 14:39 UTC
+
+- Added `notebooks/kaggle_wan21_t4_shot_002_v2.ipynb`, isolated from the legacy kernel slug. It preserves the improved 832x480, 17-frame, 20-step, CFG 6, uni_pc/simple configuration and fixed seed 424242.
+- Added `.github/workflows/kaggle-wan21-t4-shot-002-quality-v2.yml`, a manual launch workflow. It checks that both the old shot-002 kernel and the v2 candidate kernel are terminal before any GPU submission; unknown/active states fail closed.
+- The v2 notebook uses unique output names and a dedicated ComfyUI folder. It refuses to overwrite a pre-existing folder and only cleans up a folder created by its own execution.
+- Added unit tests and a comparison runbook at `docs/WAN21_SHOT_002_QUALITY_V2.md`.
+- No v2 Kaggle submission has been made. The old shot-002 recovery monitor run [49310096123](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49310096123) was still in progress at 14:38 UTC. The quality workflow is intentionally not launched until that existing kernel is proven terminal.
+- CI after the latest test-regex correction is pending: [run 49311405789](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49311405789). Earlier failures were caused by the new regression test's over-escaped regex; corrected tests are queued for rerun.
