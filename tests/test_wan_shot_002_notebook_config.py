@@ -17,6 +17,8 @@ class WanShot002NotebookConfigTests(unittest.TestCase):
         self.assertIn("wan21_t4_shot_002_contact_sheet.jpg", source)
         self.assertIn("human_visual_review_required", source)
         self.assertIn("stream.width < 832 or stream.height < 480", source)
+        self.assertIn("Photorealistic documentary footage", source)
+        self.assertIn("cartoon, illustration, painting", source)
 
 
 if __name__ == "__main__":
