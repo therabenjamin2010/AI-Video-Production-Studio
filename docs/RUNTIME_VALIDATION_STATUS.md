@@ -195,3 +195,11 @@ The latest repository audit checked GitHub Actions runs and the repository artif
 - **No additional GPU job was submitted** during this audit. Scheduled recovery remains bounded and will retry existing completed-kernel outputs; avoid manually hammering the rate-limited endpoint.
 
 The project still has one recovered AI-generated image and an FFmpeg image-based animatic, but no recovered Wan AI-video clip or Piper/MOSS generated audio. Keep the first sample labelled as an image-based animatic until a genuine generated video clip is recovered and inspected.
+
+
+## Runtime continuation — 2026-12-14
+
+- **Existing Wan shot 002 monitor:** GitHub Actions run [49277644636](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49277644636) completed successfully. Its read-only Kaggle status check confirmed `KernelWorkerStatus.QUEUED`; recovery and artifact validation were correctly skipped. No new Kaggle submission or cancellation occurred.
+- **Video QC hardening:** added an opt-in strict-resolution mode to `quality.video_qc`. The baseline mode keeps low-resolution output in review; strict mode marks output below the configured minimum as failed. The first-film runbook now documents the 832x480 example command and clarifies that technical QC cannot replace visual inspection.
+- **CI:** Python test run [49278028445](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49278028445) passed **609 tests, 4 skipped**, including tests for both strict and baseline resolution handling. This is code/CI evidence only; it is not new GPU inference or a visual-quality pass.
+- **Current acceptance boundary:** the recovered Wan shot 002 remains technically decodable but visually distorted and unacceptable. Do not assemble it into a production film or mark it accepted. MOSS remains blocked by the previously measured disk-space shortfall; no MOSS inference is claimed.
