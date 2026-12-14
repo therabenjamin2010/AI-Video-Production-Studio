@@ -49,6 +49,34 @@ jobs:
           fi
           echo "Validated dataset slug and presence of credentials (values hidden)."
 
+      - name: Protect the existing Wan shot-002 GPU session
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          old_kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          status="$(kaggle kernels status "${old_kernel}" 2>&1)" || {
+            if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
+              echo "No prior Wan shot-002 kernel found."
+              exit 0
+            fi
+            echo "::error::Could not establish the existing Wan shot-002 state. Refusing another GPU submission."
+            echo "$status"
+            exit 1
+          }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::The existing Wan shot-002 kernel is still active. No new Studio batch GPU job will be submitted."
+            exit 1
+          fi
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
+            echo "::error::Wan shot-002 is not proven terminal. Refusing another GPU submission."
+            exit 1
+          fi
+
       - name: Ensure previous batch kernel is terminal
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
