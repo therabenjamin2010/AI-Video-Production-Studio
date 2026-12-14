@@ -356,3 +356,10 @@ The local sound-design planner now supports an explicit asset root for productio
 ## Kaggle base-runtime probe recovery correction (2026-12-14)
 
 The first recovered probe report showed Kaggle completion but failed JSON parsing because the notebook wrote a literal backslash-n sequence after the JSON document. The notebook's newline serialization has been corrected and a fresh no-install v2 kernel submission was accepted. The first recovery check observed v2 as `KernelWorkerStatus.RUNNING` and correctly made no output request. Await a later completion check before making any MOSS environment decision; no checkpoint download or inference is authorized by this probe alone.
+
+
+## Recovered Kaggle base-runtime probe v2 (2026-12-14)
+
+The corrected no-install probe completed and its JSON artifact was recovered and parsed. Kaggle base Python is 3.13.18. Preinstalled packages include PyTorch 2.11.0+cpu, TorchAudio 2.11.0+cpu, NumPy 2.1.3, tqdm 4.67.3, einops 0.8.2, Pillow 13.0.0, safetensors 0.8.0, diffusers 0.42.0, transformers 5.20.2, huggingface_hub 1.33.0, tokenizers 0.23.3, soundfile 0.14.0, regex 2025.11.3, and imageio 2.38.1. `ftfy` and `descript-audiotools` are absent. This kernel was deliberately submitted with GPU disabled, so the report shows no CUDA build, no CUDA device and CPU-only torch. It proves the CPU base image's package inventory only; it does not establish the runtime packages available in a GPU-enabled T4 session.
+
+Decision: do not start MOSS inference from this CPU runtime. The inventory supports investigating a `--system-site-packages` overlay to avoid duplicating large CPU packages, but compatibility must be validated against MOSS requirements and, crucially, a separate GPU-enabled Kaggle runtime probe. Do not download the 11.2 GB checkpoint until the disk guard passes and the actual inference runtime is verified.
