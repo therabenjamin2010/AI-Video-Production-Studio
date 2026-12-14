@@ -476,3 +476,13 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - The recovered v1 settings were 480×320, 17 frames, 8 sampling steps, CFG 6. The new two-shot candidate was prepared with 832×480 and 20 steps to address the prior quality shortfall, but it has not been run.
 - The current Kaggle kernel version v2 still reports QUEUED at 14:23 UTC. The two-shot workflow remains blocked until v2 is complete, errored or cancelled. No new GPU job was submitted.
 - Historical output recovery CI passed [633 tests, 4 skipped](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49308222666).
+
+
+### Recovered Wan shot-002 media and visual review — 2026-12-14 14:26 UTC
+
+- Historical-version recovery succeeded even though the current Kaggle kernel status remained QUEUED. The recovery script found a complete output set in **kernel version 1**: report (7,480 bytes), MP4 (202,662 bytes), log and original output bundle. It verified the report and H.264 MP4 and uploaded artifact [wan21-independent-shot-002-recovered.zip, artifact 16762623121](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49308718781/artifacts/16762623121).
+- The recovered report confirms real inference on 2 Tesla T4 GPUs, CUDA enabled, Wan 2.1 T2V 1.3B FP16 and model downloads. However, this is the **short smoke configuration**, not the newer two-shot film candidate: 480×320, 17 frames, 16 fps, 8 sampling steps, 1.0625 seconds. It is not the planned 832×480 / 20-step two-shot run.
+- FFprobe independently confirms H.264, 480×320, 17 frames and 1.0625 seconds. The contact sheet was visually inspected. The frames are severely distorted/abstract, with no recognizable coherent fishing boat or mangrove river. Therefore technical inference passed, but visual quality **FAILED** for production use. Do not accept this as a usable shot.
+- The newer two-shot candidate has not been submitted. Its preflight guard correctly prevents a second GPU submission while the current shot-002 kernel still reports QUEUED. The historical v1 media recovery does not establish that the current kernel is terminal.
+- The MOSS audio recovery at 14:26 UTC still reports its kernel QUEUED and explicitly made no output request. No MOSS audio has been generated.
+- Latest Python CI [49308738591](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49308738591) passed **633 tests**, 4 skipped.
