@@ -17,7 +17,7 @@ class KaggleVideoBatchTests(unittest.TestCase):
         (self.root / "references").mkdir()
         (self.root / "workflows/video.json").write_text(json.dumps({
             "workflow": {"1": {"class_type": "LoadImage", "inputs": {"image": "ref.png"}}},
-            "bindings": {"reference_image_filename": {"node_id": "1", "input_name": "image"}}
+            "bindings": {"reference_image_filename": "1.inputs.image"}
         }))
         (self.root / "references/ref.png").write_bytes(b"png-test")
         template_hash = hashlib.sha256((self.root / "workflows/video.json").read_bytes()).hexdigest()
@@ -51,6 +51,8 @@ class KaggleVideoBatchTests(unittest.TestCase):
             self.assertIn("references/film-shot-01.png", archive.namelist())
             manifest = json.loads(archive.read("batch_manifest.json"))
             self.assertEqual(manifest["jobs"][0]["prompt"], "A tracking shot")
+            self.assertEqual(manifest["jobs"][0]["required_node_classes"], ["LoadImage"])
+            self.assertEqual(manifest["jobs"][0]["model_requirements"], [])
 
     def test_rejects_changed_job_after_approval(self):
         self.job["prompt"] = "Changed after approval"
@@ -83,6 +85,19 @@ class KaggleVideoBatchTests(unittest.TestCase):
         import zipfile
         with zipfile.ZipFile(self.root / result["output_path"]) as archive:
             self.assertIn("references/film-shot-01.png", archive.namelist())
+
+
+    def test_rejects_workflow_with_invalid_studio_binding_path(self):
+        template_path = self.root / "workflows/video.json"
+        template = json.loads(template_path.read_text())
+        template["bindings"]["reference_image_filename"] = "1.inputs.missing"
+        template_path.write_text(json.dumps(template))
+        self.job["workflow_template_sha256"] = hashlib.sha256(template_path.read_bytes()).hexdigest()
+        (self.root / "build/generation-jobs/film-shot-01.json").write_text(json.dumps(self.job))
+        approval = {"approved": True, "job_id": self.job["job_id"], "job_sha256": _fingerprint(self.job)}
+        (self.root / "approvals/generation/approve-01.json").write_text(json.dumps(approval))
+        with self.assertRaisesRegex(ValueError, "workflow bindings are incompatible"):
+            export_kaggle_video_batch(self.root, "film")
 
     def test_rejects_path_traversal(self):
         with self.assertRaisesRegex(ValueError, "safe project-relative"):
