@@ -100,6 +100,22 @@ class SoundDesignTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "shorter than its shot timeline"):
             build_sound_design_plan(scenes, self.shots, self.catalog)
 
+    def test_rejects_duplicate_scene_and_shot_ids(self):
+        duplicate_scene = [self.scenes[0], {**self.scenes[0]}]
+        with self.assertRaisesRegex(ValueError, "duplicate scene_id"):
+            build_sound_design_plan(duplicate_scene, self.shots, self.catalog)
+        duplicate_shot = [self.shots[0], {**self.shots[0], "order": 2}]
+        with self.assertRaisesRegex(ValueError, "duplicate shot_id"):
+            build_sound_design_plan(self.scenes, duplicate_shot, self.catalog)
+
+    def test_rejects_orphan_shots_and_missing_shot_ids(self):
+        orphan = [{**self.shots[0], "scene_id": "not-in-scenes"}]
+        with self.assertRaisesRegex(ValueError, "unknown scene_id"):
+            build_sound_design_plan(self.scenes, orphan, self.catalog)
+        missing_id = [{key: value for key, value in self.shots[0].items() if key != "shot_id"}]
+        with self.assertRaisesRegex(ValueError, "non-empty shot_id"):
+            build_sound_design_plan(self.scenes, missing_id, self.catalog)
+
     def test_rejects_invalid_score_threshold(self):
         with self.assertRaisesRegex(ValueError, "minimum_match_score"):
             build_sound_design_plan(self.scenes, self.shots, self.catalog, 2)
