@@ -1,0 +1,123 @@
+name: Kaggle Wan 2.1 T4 two-shot film candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-wan21-two-shot-film-singleton
+  cancel-in-progress: false
+
+jobs:
+  generate-two-shot-film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+      - name: Check previous shot-002 job is terminal
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME}"
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          old_kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          status="$(kaggle kernels status "$old_kernel" 2>&1)" || { echo "$status"; exit 1; }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::Existing shot-002 kernel is still active. No new GPU job was submitted."
+            exit 1
+          fi
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
+            echo "::error::Could not prove the existing shot-002 kernel is terminal. Refusing duplicate submission."
+            exit 1
+          fi
+      - name: Package private two-shot notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wan-two-shot
+          cp notebooks/kaggle_wan21_t4_two_shot_film.ipynb /tmp/wan-two-shot/
+          cat > /tmp/wan-two-shot/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-wan21-two-shot-film",
+            "title": "AI Video Studio Wan21 Two Shot Film",
+            "code_file": "kaggle_wan21_t4_two_shot_film.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+      - name: Submit the two-shot notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kaggle kernels push -p /tmp/wan-two-shot
+      - name: Wait for completion and download evidence bundle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-two-shot-film"
+          mkdir -p recovered-two-shot
+          complete=false
+          pattern='^(studio_wan21_two_shot_film_report\.json|wan21_two_shot_film\.log|studio_wan21_two_shot_film_bundle\.zip)$'
+          for attempt in $(seq 1 270); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
+              complete=true
+              break
+            fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              kaggle kernels output "$kernel" -p recovered-two-shot --file-pattern "$pattern" || true
+              exit 1
+            fi
+            sleep 20
+          done
+          if [ "$complete" != true ]; then
+            echo "::error::Two-shot Wan candidate did not complete within 90 minutes."
+            kaggle kernels output "$kernel" -p recovered-two-shot --file-pattern "$pattern" || true
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p recovered-two-shot --file-pattern "$pattern"
+          test -s recovered-two-shot/studio_wan21_two_shot_film_report.json
+          test -s recovered-two-shot/studio_wan21_two_shot_film_bundle.zip
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("recovered-two-shot/studio_wan21_two_shot_film_report.json").read_text())
+          assert report.get("video_generation_status") == "passed", report
+          assert len(report.get("shot_generation_results", [])) == 2, report
+          assert report.get("two_shot_master", {}).get("source_hashes_distinct") is True, report
+          assert report.get("two_shot_master", {}).get("source_looping") is False, report
+          print(json.dumps(report, indent=2))
+          PY
+      - name: Upload two-shot film evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wan21-two-shot-film-candidate
+          path: recovered-two-shot/
+          if-no-files-found: ignore
+          retention-days: 14
