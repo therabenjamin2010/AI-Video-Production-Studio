@@ -3,7 +3,7 @@
 Used by Wan, Piper, and MOSS recovery workflows; MOSS reports are fetched only after a completed CPU preflight.
 
 This deliberately avoids ListKernelSessionOutput, which can be rate-limited
-independently. It requires a completed kernel and Kaggle API credentials.
+independently. It requires Kaggle API credentials and can recover a complete historical version even if a newer version is still queued.
 """
 from __future__ import annotations
 
