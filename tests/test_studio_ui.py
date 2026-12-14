@@ -51,6 +51,8 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertIn('video.src="/api/media?path="+encodeURIComponent(d.output_file)', html)
         self.assertIn('route == "/api/scene-to-shot/audio/render"', server)
         self.assertIn("render_audio_package", server)
+        self.assertIn('route == "/api/generation/export-kaggle-video-batch"', server)
+        self.assertIn("export_kaggle_video_batch", server)
         self.assertIn('/api/media?path=', html)
         self.assertIn('id="assemblyApprovalFile"', html)
         self.assertIn('let assemblyApprovalFile=""', html)
