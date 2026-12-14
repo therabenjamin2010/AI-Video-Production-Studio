@@ -72,3 +72,5 @@ jobs:
           path: recovered/moss-audio/
           if-no-files-found: error
           retention-days: 14
+
+# Fresh bounded status/recovery observation; no submission or model download is performed here.
