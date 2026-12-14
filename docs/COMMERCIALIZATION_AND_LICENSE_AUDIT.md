@@ -10,6 +10,17 @@ This is an engineering checklist, not legal advice. A green test suite does not 
 - No project-wide open-source license has therefore been declared in the repository. Do not assume that the source code is MIT, Apache-2.0 or otherwise licensed for redistribution.
 - Before publishing a commercial release, the owner must choose and add a license for the Studio's own code, and decide whether the repository is intended to be open source, source-available or privately licensed. This decision cannot be inferred from the use of open-source components.
 
+## Detailed component register
+
+The source-derived model/runtime inventory is maintained in [Third-Party Component Register](THIRD_PARTY_COMPONENT_REGISTER.md). It records the exact identifiers and revisions visible in the current scripts/notebooks, separates model-code licensing from checkpoint/voice-file rights, and lists missing hashes, lockfiles and notices. It is not a complete SBOM and does not grant commercial clearance.
+
+Notable source findings as of this review:
+- The Wan notebook downloads three files from mutable `resolve/main` URLs in the Comfy-Org repackaging. The upstream Wan project is documented as Apache-2.0, but the exact repackaged file revisions and notices still need to be pinned and preserved.
+- MOSS setup clones upstream `main`; the inference notebook identifies checkpoint `OpenMOSS-Team/MOSS-SoundEffect-v2.0` as Apache-2.0, but neither the upstream source commit nor model revision is frozen.
+- ACE-Step setup clones the mutable default branch and runs `uv sync`; exact source revision, model/checkpoint terms and dependency lock are not committed.
+- Piper's installer does not pin the runtime package version. The Kristin voice downloader has a pinned revision, digest and conditional public-domain check; the separate Lessac smoke-test voice remains explicitly `review_required`.
+- The root requirements files cover only validation/technical-repair dependencies. They are not a complete lockfile for the production runtime profiles.
+
 ## Component evidence and release gates
 
 | Component | Current evidence | Release gate |
