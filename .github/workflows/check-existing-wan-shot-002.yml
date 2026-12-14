@@ -1,10 +1,12 @@
-name: Check existing Kaggle Wan shot 002 status
+name: Monitor existing Kaggle Wan shot 002 and recover when complete
 
 on:
   push:
     paths:
       - '.github/workflows/check-existing-wan-shot-002.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: read
@@ -12,15 +14,16 @@ permissions:
 jobs:
   status:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install Kaggle CLI
-        run: python -m pip install --upgrade kaggle six
-      - name: Read existing kernel status (do not submit or modify)
+      - name: Install Kaggle recovery dependencies
+        run: python -m pip install --upgrade kaggle kagglesdk six
+      - name: Read existing kernel status (never submit or stop)
+        id: kernel
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -29,5 +32,64 @@ jobs:
           set -euo pipefail
           test -n "${KAGGLE_USERNAME:-}"
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
-          echo "Read-only verification at $(date -u +%FT%TZ): inspect existing Kaggle kernel only; do not submit, stop, or delete anything."
-          kaggle kernels status "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          status="$(kaggle kernels status "$kernel" 2>&1)"
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
+            echo "state=complete" >> "$GITHUB_OUTPUT"
+            echo "Kaggle kernel is complete; recover existing output."
+          elif echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "state=active" >> "$GITHUB_OUTPUT"
+            echo "Kernel remains queued or running. No submission or cancellation will occur."
+          elif echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+            echo "state=terminal" >> "$GITHUB_OUTPUT"
+            echo "Kernel reached a terminal state. No automatic resubmission."
+          else
+            echo "Unrecognized Kaggle status; refusing any state-changing action."
+            exit 1
+          fi
+      - name: Recover existing completed output
+        if: steps.kernel.outputs.state == 'complete'
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          python scripts/recover_kaggle_kernel_files.py \
+            --kernel ai-video-studio-wan21-t4-shot-002 \
+            --output-dir recovered/shot-002 \
+            --file studio_wan21_t4_shot_002_report.json \
+            --file wan21_t4_shot_002.mp4 \
+            --file wan21_t4_shot_002.log
+          test -s recovered/shot-002/studio_wan21_t4_shot_002_report.json
+          test -s recovered/shot-002/wan21_t4_shot_002.mp4
+      - name: Validate MP4 and inference report
+        if: steps.kernel.outputs.state == 'complete'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          root=Path("recovered/shot-002")
+          report=json.loads((root/"studio_wan21_t4_shot_002_report.json").read_text())
+          if not report.get("video_generation_performed") or report.get("video_generation_status") != "passed":
+              raise SystemExit("Recovered report does not confirm successful video inference.")
+          clip=root/"wan21_t4_shot_002.mp4"
+          probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration:stream=codec_name,width,height","-of","json",str(clip)],check=True,capture_output=True,text=True)
+          data=json.loads(probe.stdout)
+          if not data.get("streams") or not data.get("format",{}).get("duration"):
+              raise SystemExit("Recovered MP4 is invalid.")
+          print(json.dumps(data,indent=2))
+          PY
+          (cd recovered/shot-002 && sha256sum studio_wan_t4_shot_002_report.json wan21_t4_shot_002.mp4 wan21_t4_shot_002.log > SHA256SUMS.txt) || (cd recovered/shot-002 && sha256sum studio_wan21_t4_shot_002_report.json wan21_t4_shot_002.mp4 wan21_t4_shot_002.log > SHA256SUMS.txt)
+      - name: Upload recovered video and evidence
+        if: steps.kernel.outputs.state == 'complete'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wan21-independent-shot-002-recovered
+          path: recovered/shot-002/
+          if-no-files-found: error
+          retention-days: 14
