@@ -27,7 +27,7 @@ class KaggleVideoBatchRunnerTests(unittest.TestCase):
             "node_class": "UNETLoader", "input": "unet_name", "value": "wan.safetensors"
         }]}
         object_info = {"UNETLoader": {"input": {
-            "required": {"unet_name": [["other-model.safetensors"]]}
+            "required": {"unet_name": [["other-model.safetensors"], {}]}
         }}}
         report = preflight_workflow(workflow, job, object_info)
         self.assertFalse(report["passed"])
