@@ -36,10 +36,10 @@ class WanTwoShotNotebookTests(unittest.TestCase):
             if cell.get("cell_type") == "code"
         )
         self.assertIn('COMFY=WORK/"ComfyUI_wan21_two_shot_candidate"', source)
-        self.assertIn("if COMFY.exists():\\n        raise RuntimeError", source)
+        self.assertRegex(source, r"if COMFY\\.exists\\(\\):\\s+raise RuntimeError")
         self.assertIn("comfy_created=True", source)
         self.assertIn("if comfy_created and COMFY.exists():", source)
-        self.assertNotIn('if COMFY.exists():\\n        shutil.rmtree(COMFY)', source)
+        self.assertNotRegex(source, r"if COMFY\\.exists\\(\\):\\s+shutil\\.rmtree\\(COMFY\\)")
 
     def test_workflow_blocks_new_gpu_submission_until_old_kernel_is_terminal(self):
         workflow = Path(".github/workflows/kaggle-wan21-t4-two-shot-film.yml").read_text(encoding="utf-8")
