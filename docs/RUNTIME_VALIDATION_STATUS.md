@@ -1,5 +1,18 @@
 # Runtime validation status
 
+Last checked: 2026-12-14 12:01 UTC
+
+## Current active work and latest evidence
+
+- **Latest Python CI:** [run 49281295731](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49281295731) completed successfully after the commercialization audit and README licensing clarification commits. This validates repository tests and static checks only; it does not validate model inference.
+- **Wan shot 002:** the latest submission-guard run [49280755468](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49280755468) completed successfully and confirmed the existing Kaggle kernel was still `QUEUED`; it deliberately skipped a duplicate submission. The revised 20-step candidate has not yet been submitted. Previous real Wan outputs remain technically decodable but were not visually acceptable, so no shot-quality acceptance is recorded.
+- **MOSS lean setup:** [run 49279692579](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49279692579) completed its GitHub submission job successfully and its log confirmed the existing Kaggle setup kernel was `RUNNING` at 11:51 UTC. This is not proof that the Kaggle kernel finished. The separately recovered disk report still showed 12.16 GiB free against a 12.5 GiB hard gate, and the T4 bfloat16 compatibility issue remains unresolved.
+- **Independent multi-shot assembler:** [run 49279157463](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49279157463) passed using two synthetic test clips (1.0 s and 1.5 s). This validates distinct-source FFmpeg assembly, not an AI-generated multi-shot film.
+- **Commercial release gate:** the [commercialization and license audit](COMMERCIALIZATION_AND_LICENSE_AUDIT.md) is now linked from the README. The repository still has no root project license; no commercial redistribution or paid launch clearance is claimed.
+
+Do not interpret a green GitHub Actions submission/guard job as a successful Kaggle inference run. A model result is accepted only after output recovery, checksum validation, FFprobe inspection and representative-frame/audio review.
+
+
 Last checked: 2026-12-13 (UTC)
 
 This page separates repository/CI validation from real model inference. A passing unit-test workflow does not mean that a video or voice model has generated usable media.
