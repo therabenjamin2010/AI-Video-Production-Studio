@@ -33,6 +33,19 @@ class KaggleVideoBatchRunnerTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertIn("Required model is not installed", report["errors"][0])
 
+
+    def test_archive_extraction_rejects_backslash_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive_path = root / "unsafe.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("..\\\\escape.txt", "no")
+            destination = root / "out"
+            destination.mkdir()
+            with zipfile.ZipFile(archive_path) as archive:
+                with self.assertRaisesRegex(ValueError, "Unsafe path"):
+                    _safe_extract(archive, destination)
+
     def test_archive_extraction_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
