@@ -45,6 +45,9 @@ class MossSafeDiskPreflightTests(unittest.TestCase):
             self.assertFalse(cache.exists())
             self.assertTrue((work / "ComfyUI" / "custom_nodes" / "keep.txt").is_file())
             self.assertEqual(result["mode"], "apply")
+            self.assertEqual(result["reclaimed_on_working_filesystem_bytes"], len(b"cache"))
+            self.assertTrue(all(item["same_filesystem_as_working"]
+                                for item in result["candidates"] if item["exists"]))
 
 
 if __name__ == "__main__":
