@@ -66,3 +66,10 @@ To isolate the 7.34 GiB disk drop during setup, the CPU-only setup notebook now 
 The latest recovered CPU-only disk report is still version 6 and remains at 12.16 GiB free, below the 12.5 GiB hard gate. Notebook version 7, which adds a read-only directory-level `du` inventory, was accepted by Kaggle, but its report has not yet been recovered. Do not infer the directory breakdown from the previous report, and do not download the checkpoint until the updated report is recovered and the hard gate is satisfied.
 
 The MOSS FP16 audio kernel was still queued in [recovery run 49284625859](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284625859); no output files were requested. The Wan shot-002 kernel also remained queued in [monitor run 49285268810](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49285268810).
+
+
+## Version-7 submission timing clarification — 2026-12-14 12:24 UTC
+
+The recovery run [49284474735](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474735) completed its Kaggle status check at 12:18:39 UTC and explicitly reported **current version v6**. The separate submission run [49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758) pushed **version 7 successfully at 12:18:40 UTC**. Therefore, the earlier recovery queried the kernel just before version 7 was pushed. The v7 notebook is confirmed to contain the read-only directory inventory, but its output has not yet been recovered. The 12.16 GiB v6 result remains the only verified disk measurement, and the 12.5 GiB checkpoint gate remains closed.
+
+A fresh status/recovery poll is required after the v7 submission. Do not interpret the successful GitHub recovery workflow as evidence that Kaggle executed v7; that workflow only recovered v6. No checkpoint download or MOSS audio inference is permitted until the new report is recovered and passes the existing storage gate.
