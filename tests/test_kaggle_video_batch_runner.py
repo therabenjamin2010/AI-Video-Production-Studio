@@ -39,7 +39,7 @@ class KaggleVideoBatchRunnerTests(unittest.TestCase):
             root = Path(tmp)
             archive_path = root / "unsafe.zip"
             with zipfile.ZipFile(archive_path, "w") as archive:
-                archive.writestr("..\\\\escape.txt", "no")
+                archive.writestr("..\\escape.txt", "no")
             destination = root / "out"
             destination.mkdir()
             with zipfile.ZipFile(archive_path) as archive:
