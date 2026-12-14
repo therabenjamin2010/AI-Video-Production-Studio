@@ -52,3 +52,10 @@ The new CPU-only preflight report was recovered from GitHub Actions run [4927969
 - The 11.2 GB checkpoint was not downloaded and no audio was generated.
 
 This closes the measurement uncertainty: the corrected cache allowlist did not create the missing headroom because the candidate caches were already empty after setup's own cache purge. The roughly 7.34 GiB drop occurred during repository/environment setup, not from disposable caches left for the helper to delete. Do not delete source checkouts or the venv to reclaim it; that would invalidate the setup. The next valid options are to reduce the installed runtime footprint with a measured, dependency-safe redesign or use a genuinely larger fresh Kaggle disk allocation. Do not lower the disk guard. Also remember that the CPU-only preflight does not establish GPU readiness, and the previously identified Tesla T4 bfloat16 limitation remains a separate MOSS inference compatibility blocker.
+
+
+## Runtime continuation — 2026-12-14 12:18 UTC
+
+The existing MOSS FP16 audio kernel was still queued in bounded recovery run [49284329865](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284329865). No audio output was requested and no second inference job was submitted.
+
+To isolate the 7.34 GiB disk drop during setup, the CPU-only setup notebook now records read-only `du -x -h -d 1` inventories for the project checkout, its virtual environment, the upstream MOSS checkout, caches, temporary files, and the working filesystem. Kaggle accepted notebook version 7 in [run 49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758). The previous 12.16 GiB measurement and 12.5 GiB hard gate remain in force until the new report is recovered. This diagnostic does not remove any additional files, download the checkpoint, or enable inference.
