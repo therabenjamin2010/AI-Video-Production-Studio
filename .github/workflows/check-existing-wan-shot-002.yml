@@ -114,3 +114,5 @@ jobs:
           retention-days: 14
 
 # Operational note: push-triggered checks are read-only; they never submit or cancel Kaggle jobs.
+
+# Read-only polling is intentionally isolated from GPU submission workflows.
