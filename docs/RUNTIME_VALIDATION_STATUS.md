@@ -347,3 +347,12 @@ Keep the 12.5 GiB MOSS disk guard unchanged; do not download the checkpoint or c
 ## Character voice assignment update (2026-12-14)
 
 The metadata-based character voice shortlist now uses a global maximum-weight one-to-one assignment (Hungarian algorithm) instead of greedy character-by-character selection. This prevents an early character from taking a voice that is the only viable match for a later character when a better overall allocation exists. Language-incompatible pairs remain forbidden, every principal character still receives a distinct catalog voice, and assignments remain audition recommendations rather than speaker-identity verification. The new adversarial and impossible-coverage tests pass in the 621-test CI run (4 optional tests skipped).
+
+
+## Sound-design asset and timeline validation update (2026-12-14)
+
+The local sound-design planner now supports an explicit asset root for production CLI runs. Every catalog item marked `license_status=verified` must resolve to an existing file inside that root; missing files and path traversal outside the root are rejected. The planner works on copied catalog entries rather than mutating caller-owned data. It also rejects a scene whose declared duration is shorter than the sum of its shot durations, preventing downstream audio events from crossing into the next scene's timeline. Tests cover valid files, missing files, path traversal, input immutability, and scene/shot duration mismatch.
+
+## Kaggle base-runtime probe recovery correction (2026-12-14)
+
+The first recovered probe report showed Kaggle completion but failed JSON parsing because the notebook wrote a literal backslash-n sequence after the JSON document. The notebook's newline serialization has been corrected and a fresh no-install v2 kernel submission was accepted. The first recovery check observed v2 as `KernelWorkerStatus.RUNNING` and correctly made no output request. Await a later completion check before making any MOSS environment decision; no checkpoint download or inference is authorized by this probe alone.
