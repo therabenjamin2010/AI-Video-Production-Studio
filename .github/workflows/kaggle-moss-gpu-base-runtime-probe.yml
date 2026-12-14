@@ -81,4 +81,17 @@ jobs:
         run: |
           set -euo pipefail
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
-          kaggle kernels push -p /tmp/kaggle-moss-gpu-probe
+          set +e
+          push_output="$(kaggle kernels push -p /tmp/kaggle-moss-gpu-probe 2>&1)"
+          push_status=$?
+          set -e
+          echo "$push_output"
+          if [ "$push_status" -ne 0 ] && echo "$push_output" | grep -Eqi 'Maximum batch GPU session count'; then
+            echo "Kaggle GPU session quota is full; deferring this read-only probe without treating the workflow as an inference failure."
+            echo "deferred=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$push_status" -ne 0 ]; then
+            echo "Kaggle GPU probe submission failed for a reason other than the known session cap." >&2
+            exit "$push_status"
+          fi
