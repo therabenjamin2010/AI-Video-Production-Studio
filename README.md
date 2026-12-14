@@ -6,6 +6,8 @@ Open-source, agentic AI filmmaking and automated movie production platform.
 
 See [Runtime Validation Status](docs/RUNTIME_VALIDATION_STATUS.md) for the distinction between CI-tested code and pending real Piper/Wan model outputs. This is updated as runtime evidence is retrieved.
 
+Before distributing or charging for the Studio, review the [Commercialization and License Readiness Audit](docs/COMMERCIALIZATION_AND_LICENSE_AUDIT.md). The repository does not currently declare a root license, and model/dependency rights must be checked for the exact versions used.
+
 ## First real-film production runbook
 
 For the complete operator sequence—from local model readiness and screenplay planning through approved generation, voice/audio, assembly, shot review, controlled revisions, delivery QC and final release readiness—follow the [First-Film Production and Acceptance Runbook](docs/FIRST_FILM_ACCEPTANCE_RUNBOOK.md). It distinguishes automated CI coverage from the local inference and real-media checks that must be performed on hardware you control.
