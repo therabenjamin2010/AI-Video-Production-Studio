@@ -29,5 +29,5 @@ jobs:
           set -euo pipefail
           test -n "${KAGGLE_USERNAME:-}"
           test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
-          echo "Checking existing kernel only; no submission or deletion will be performed."
+          echo "Read-only verification after cancelled GitHub wait: check whether Kaggle kernel is still active; do not submit, stop, or delete anything."
           kaggle kernels status "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
