@@ -203,3 +203,14 @@ The project still has one recovered AI-generated image and an FFmpeg image-based
 - **Video QC hardening:** added an opt-in strict-resolution mode to `quality.video_qc`. The baseline mode keeps low-resolution output in review; strict mode marks output below the configured minimum as failed. The first-film runbook now documents the 832x480 example command and clarifies that technical QC cannot replace visual inspection.
 - **CI:** Python test run [49278028445](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49278028445) passed **609 tests, 4 skipped**, including tests for both strict and baseline resolution handling. This is code/CI evidence only; it is not new GPU inference or a visual-quality pass.
 - **Current acceptance boundary:** the recovered Wan shot 002 remains technically decodable but visually distorted and unacceptable. Do not assemble it into a production film or mark it accepted. MOSS remains blocked by the previously measured disk-space shortfall; no MOSS inference is claimed.
+
+
+## Independent multi-shot assembly validation — 2026-12-14
+
+The dedicated [Independent multi-shot assembly smoke](../actions/runs/49279157463) workflow passed with two distinct CPU-generated FFmpeg test clips. Its artifact `independent-multishot-assembly-smoke` contains both source clips, the assembled master and the report. The report confirms:
+- two source clips with two distinct SHA-256 hashes;
+- actual source durations of 1.0 s and 1.5 s;
+- assembled H.264 master duration of 2.5 s at 1280×720;
+- no source looping.
+
+This validates the independent-shot assembly code and duration accounting on real FFmpeg media. It is **not** an AI-generated film or a visual-continuity pass. The current Wan source clips are not yet suitable for a coherent accepted film: the earlier second shot was visually distorted, and the revised 20-step quality candidate has not run because the existing Kaggle kernel remains queued.
