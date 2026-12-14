@@ -1,0 +1,75 @@
+name: Package Kaggle demo video batch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and validate demo ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          root = Path("examples/kaggle-demo")
+          manifest_path = root / "batch_manifest.json"
+          workflow_source = root / "wan21_demo_workflow.json"
+          readme_path = root / "README.txt"
+          for path in (manifest_path, workflow_source, readme_path):
+              if not path.is_file():
+                  raise SystemExit(f"Missing required demo source file: {path}")
+
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          if manifest.get("package_type") != "studio_kaggle_video_batch":
+              raise SystemExit("Invalid package_type")
+          if manifest.get("demo_mode") is not True or manifest.get("approval_status") != "DEMO_NOT_APPROVED":
+              raise SystemExit("Demo safety marker is missing")
+          jobs = manifest.get("jobs")
+          if not isinstance(jobs, list) or len(jobs) != 1 or manifest.get("job_count") != 1:
+              raise SystemExit("Expected exactly one demo job")
+          job = jobs[0]
+          if job.get("approval_status") != "DEMO_NOT_APPROVED" or job.get("demo_mode") is not True:
+              raise SystemExit("Demo job safety marker is missing")
+          workflow = json.loads(workflow_source.read_text(encoding="utf-8"))
+          if not isinstance(workflow.get("workflow"), dict) or not workflow.get("bindings"):
+              raise SystemExit("Workflow graph or bindings are missing")
+          if job.get("workflow") != "workflows/studio-demo-wan21-shot-001.json":
+              raise SystemExit("Manifest workflow archive path does not match")
+          
+          output = Path("video-batch.zip")
+          with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              archive.write(manifest_path, "batch_manifest.json")
+              archive.write(workflow_source, job["workflow"])
+              archive.write(readme_path, "README.txt")
+          with zipfile.ZipFile(output) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP integrity check failed at {bad}")
+              names = set(archive.namelist())
+              expected = {"batch_manifest.json", job["workflow"], "README.txt"}
+              if names != expected:
+                  raise SystemExit(f"Unexpected ZIP members: {sorted(names)}")
+              checked = json.loads(archive.read("batch_manifest.json"))
+              if checked.get("job_count") != 1 or checked.get("approval_status") != "DEMO_NOT_APPROVED":
+                  raise SystemExit("Packaged manifest validation failed")
+          print(f"Created and validated {output} ({output.stat().st_size} bytes)")
+          PY
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-batch-demo
+          path: video-batch.zip
+          if-no-files-found: error
+          retention-days: 14
