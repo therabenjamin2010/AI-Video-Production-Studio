@@ -111,7 +111,27 @@ def main() -> int:
         print(f"Verified direct downloads: {len(paths)}/{len(args.files)}")
         return 0
     except Exception as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        print(f"Direct output RPC failed: {exc}", file=sys.stderr)
+        # Kaggle's CLI uses its kernel-output download route and can succeed
+        # when a per-file output URL is stale or missing.
+        import subprocess
+        command = [
+            sys.executable, "-m", "kaggle", "kernels", "output",
+            f"{owner}/{args.kernel}", "-p", str(args.output_dir)
+        ]
+        print("Trying official Kaggle CLI output download as a read-only fallback.")
+        result = subprocess.run(command, text=True, capture_output=True)
+        if result.stdout:
+            print(result.stdout)
+        if result.stderr:
+            print(result.stderr, file=sys.stderr)
+        missing = [name for name in args.files if not (args.output_dir / name).is_file()
+                   or (args.output_dir / name).stat().st_size <= 0]
+        if result.returncode == 0 and not missing:
+            for name in args.files:
+                print(f"RECOVERED via Kaggle CLI: {name} ({(args.output_dir / name).stat().st_size} bytes)")
+            return 0
+        print(f"Kaggle CLI fallback incomplete; missing/empty files: {missing}", file=sys.stderr)
         return 1
 
 
