@@ -6,6 +6,8 @@ on:
       - "notebooks/kaggle_moss_gpu_base_runtime_probe.ipynb"
       - ".github/workflows/kaggle-moss-gpu-base-runtime-probe.yml"
   workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
 
 permissions:
   contents: read
@@ -50,13 +52,25 @@ jobs:
         run: |
           set -euo pipefail
           kernel="${KAGGLE_USERNAME}/ai-video-studio-moss-gpu-base-runtime-probe"
-          if status="$(kaggle kernels status "$kernel" 2>&1)"; then
-            echo "$status"
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|INITIALIZED)|has status.*(RUNNING|QUEUED|INITIALIZED)'; then
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-              exit 0
+          for active_kernel in \
+            "${KAGGLE_USERNAME}/ai-video-studio-moss-audio-smoke" \
+            "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002" \
+            "$kernel"; do
+            if status="$(kaggle kernels status "$active_kernel" 2>&1)"; then
+              echo "$status"
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|INITIALIZED)|has status.*(RUNNING|QUEUED|INITIALIZED)'; then
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                echo "An existing GPU kernel is active; preserving the two-session limit."
+                exit 0
+              fi
+            else
+              echo "$status"
+              if [ "$active_kernel" = "$kernel" ]; then
+                echo "Probe kernel status is not readable; refusing duplicate submission."
+                exit 1
+              fi
             fi
-          fi
+          done
           echo "skip=false" >> "$GITHUB_OUTPUT"
       - name: Submit no-install GPU runtime probe
         if: steps.check.outputs.skip != 'true'
