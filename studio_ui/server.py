@@ -39,6 +39,7 @@ from production.shot_manifest_launcher import prepare_shot_manifest_jobs
 from production.shot_job_manifest import export_shot_job_manifest
 from production.shot_video_launcher import prepare_shot_video_jobs
 from production.video_job_manifest import export_video_job_manifest
+from production.kaggle_video_batch import export_kaggle_video_batch
 from quality.video_qc import build_video_qc_report
 from generation.asset_bridge import transfer_references
 from generation.video_asset_bridge import localize_video_manifest
@@ -1009,6 +1010,9 @@ def make_handler(root: Path, token: str):
                     result["asset_localization"]["output_dir"] = output_dir.relative_to(root).as_posix()
                 elif route == "/api/generation/export-video-manifest":
                     result = export_video_job_manifest(root, str(body.get("output_path", "build/video_manifest.json")), str(body.get("project_id", "")) or None)
+                elif route == "/api/generation/export-kaggle-video-batch":
+                    result = export_kaggle_video_batch(root, str(body.get("project_id", "")),
+                        str(body.get("output_path", "build/kaggle-batch/video-batch.zip")))
                 elif route == "/api/generation/export-shot-manifest":
                     result = export_shot_job_manifest(root, str(body.get("output_path", "build/shot_keyframe_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/prepare-shot-manifest":
