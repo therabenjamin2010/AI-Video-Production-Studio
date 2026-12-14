@@ -273,3 +273,12 @@ Validation: [Python tests run 49280755507](https://github.com/therabenjamin2010/
 - Latest CI run [49283653992](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49283653992) completed successfully: **619 tests passed, 4 skipped**.
 - Fresh Wan shot-002 read-only status check [49283524670](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49283524670) at 12:13 UTC still reported `KernelWorkerStatus.QUEUED`. No new candidate was submitted and no job was cancelled.
 - MOSS lean setup measurement remains blocked at 12.16 GiB free disk; the separate MOSS audio inference kernel was still queued in its 12:06 UTC recovery check.
+
+
+## Runtime continuation — 2026-12-14 12:18 UTC
+
+- **Wan shot 002:** fresh read-only monitor [49284324486](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284324486) again reported `KernelWorkerStatus.QUEUED`. No duplicate submission, cancellation, or output recovery was attempted. The revised 832×480/20-step notebook remains staged but unsubmitted.
+- **MOSS FP16 audio:** bounded recovery [49284329865](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284329865) reported `KernelWorkerStatus.QUEUED`; no output request or duplicate inference was made.
+- **MOSS storage diagnostic:** added a read-only `du` inventory to the CPU-only setup notebook, covering the project checkout, venv, upstream MOSS source, caches, `/tmp`, and working filesystem. Kaggle accepted notebook version 7 in [submission run 49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758). This run will identify the actual directory footprint; it does not download model weights or generate audio.
+- **CI:** [run 49284474826](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474826) passed **619 tests, 4 skipped**.
+- **Acceptance boundary:** no newly recovered AI video, MOSS audio, or accepted AI-generated multi-shot film is available from these checks. The previous integration sample and synthetic assembly test remain limited evidence as described above.
