@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/check-existing-wan-shot-002.yml'
+      - 'docs/RUNTIME_VALIDATION_STATUS.md'
   workflow_dispatch:
   schedule:
     - cron: '*/15 * * * *'
