@@ -99,6 +99,15 @@ class KaggleVideoBatchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "workflow bindings are incompatible"):
             export_kaggle_video_batch(self.root, "film")
 
+
+    def test_rejects_unsafe_job_identifier(self):
+        self.job["job_id"] = "../escape"
+        (self.root / "build/generation-jobs/film-shot-01.json").write_text(json.dumps(self.job))
+        approval = {"approved": True, "job_id": self.job["job_id"], "job_sha256": _fingerprint(self.job)}
+        (self.root / "approvals/generation/approve-01.json").write_text(json.dumps(approval))
+        with self.assertRaisesRegex(ValueError, "safe filename segment"):
+            export_kaggle_video_batch(self.root, "film")
+
     def test_rejects_path_traversal(self):
         with self.assertRaisesRegex(ValueError, "safe project-relative"):
             export_kaggle_video_batch(self.root, "film", "../escape.zip")
