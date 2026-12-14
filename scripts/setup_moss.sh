@@ -76,6 +76,13 @@ PY
 echo "Cleaning disposable package caches..."
 uv cache clean || true
 python3 -m pip cache purge || true
+# HF_HOME is set by the smoke notebook under /kaggle/working/.cache.
+# At this point no MOSS checkpoint has been downloaded, so this is a disposable
+# setup/download cache and can be removed without touching model weights.
+if [[ -n "${HF_HOME:-}" && -d "${HF_HOME}" ]]; then
+  echo "Removing disposable Hugging Face setup cache: ${HF_HOME}"
+  rm -rf -- "${HF_HOME}"
+fi
 rm -rf /tmp/uv-* /tmp/pip-* 2>/dev/null || true
 FREE_GIB="$(python3 - <<'PY'
 import shutil
