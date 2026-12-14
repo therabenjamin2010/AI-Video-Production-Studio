@@ -1,0 +1,158 @@
+name: Kaggle Studio video batch
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch_dataset:
+        description: "Kaggle dataset slug containing video-batch.zip (owner/dataset-slug)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-studio-video-batch-singleton
+  cancel-in-progress: false
+
+jobs:
+  run-studio-video-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 125
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+
+      - name: Validate dataset input and Kaggle credentials
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          BATCH_DATASET: ${{ inputs.batch_dataset }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "${BATCH_DATASET}" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::batch_dataset must be a Kaggle dataset slug in owner/dataset-name format."
+            exit 1
+          fi
+          if [ -z "${KAGGLE_USERNAME}" ]; then
+            echo "::error::KAGGLE_USERNAME is required."
+            exit 1
+          fi
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          echo "Validated dataset slug and presence of credentials (values hidden)."
+
+      - name: Ensure previous batch kernel is terminal
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-studio-video-batch"
+          status="$(kaggle kernels status "${kernel}" 2>&1)" || {
+            echo "Kernel status lookup returned an error. Refusing a possibly duplicate submission."
+            echo "$status"
+            exit 1
+          }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::The existing Studio batch kernel is active. No duplicate GPU job was submitted."
+            exit 1
+          fi
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
+            echo "::error::Could not prove the existing Studio batch kernel is terminal. Refusing submission."
+            exit 1
+          fi
+
+      - name: Package private Kaggle notebook with the selected batch dataset
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          BATCH_DATASET: ${{ inputs.batch_dataset }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/studio-video-batch
+          cp notebooks/kaggle_studio_video_batch.ipynb /tmp/studio-video-batch/
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          metadata = {
+              "id": f"{os.environ['KAGGLE_USERNAME']}/ai-video-studio-studio-video-batch",
+              "title": "AI Video Studio Batch Runner",
+              "code_file": "kaggle_studio_video_batch.ipynb",
+              "language": "python",
+              "kernel_type": "notebook",
+              "is_private": True,
+              "enable_gpu": True,
+              "enable_internet": True,
+              "dataset_sources": [os.environ["BATCH_DATASET"]],
+          }
+          Path("/tmp/studio-video-batch/kernel-metadata.json").write_text(
+              json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Submit private Kaggle video batch
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: kaggle kernels push -p /tmp/studio-video-batch
+
+      - name: Wait for completion and recover video evidence
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-studio-video-batch"
+          mkdir -p recovered-studio-video-batch
+          terminal=false
+          success=false
+          pattern='^(batch_execution_report\.json|studio_video_batch_results\.zip|comfyui_server\.log)$'
+          for attempt in $(seq 1 330); do
+            status="$(kaggle kernels status "${kernel}" 2>&1)"
+            code=$?
+            if [ "$code" -eq 0 ]; then
+              echo "$status"
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
+                terminal=true; success=true; break
+              fi
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+                terminal=true; break
+              fi
+            else
+              echo "Status request temporarily failed: $status"
+            fi
+            sleep 20
+          done
+          if [ "$terminal" != true ]; then
+            echo "::error::Kaggle batch did not reach a terminal state within 110 minutes."
+          fi
+          kaggle kernels output "$kernel" -p recovered-studio-video-batch --file-pattern "$pattern" || true
+          if [ "$success" = true ] && [ -s recovered-studio-video-batch/batch_execution_report.json ] && [ -s recovered-studio-video-batch/studio_video_batch_results.zip ]; then
+            echo "Kaggle reported COMPLETE and both result files were recovered."
+          else
+            echo "::error::Batch did not produce both required result files. Inspect any recovered report/log."
+            exit 1
+          fi
+
+      - name: Upload Studio video batch results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-video-batch-results
+          path: recovered-studio-video-batch/
+          if-no-files-found: ignore
+          retention-days: 14
