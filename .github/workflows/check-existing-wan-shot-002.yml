@@ -116,3 +116,5 @@ jobs:
 # Operational note: push-triggered checks are read-only; they never submit or cancel Kaggle jobs.
 
 # Read-only polling is intentionally isolated from GPU submission workflows.
+
+# Fresh read-only status observation requested; this workflow never submits or cancels a kernel.
