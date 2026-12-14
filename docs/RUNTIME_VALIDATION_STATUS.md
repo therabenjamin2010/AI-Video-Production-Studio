@@ -394,3 +394,12 @@ The GPU probe submission workflow now retries on a 30-minute schedule but first 
 - **GPU base-runtime probe:** retry [run 49289944789](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289944789) correctly skipped because MOSS audio is still active/queued. The 30-minute retry schedule will check again after existing GPU jobs clear.
 
 No MOSS checkpoint download, MOSS audio generation or new Wan video generation is confirmed in this poll. Keep the 12.5 GiB disk guard unchanged.
+
+## Fresh continuation check — 2026-12-14 12:50 UTC
+
+- **Latest Python CI:** [run 49290110268](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49290110268) completed successfully: **626 tests passed, 4 skipped**. The UI security smoke checks also confirmed unauthenticated health requests are rejected and an authorized test-token request succeeds.
+- **MOSS FP16 audio:** [recovery run 49290110247](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49290110247) again found `KernelWorkerStatus.QUEUED`; no output was requested.
+- **Wan shot-002:** [monitor run 49290110178](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49290110178) again found `KernelWorkerStatus.QUEUED`; no duplicate was submitted and no cancellation was attempted.
+- **GPU base-runtime probe:** [recovery run 49290024415](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49290024415) returned Kaggle 404 because the probe kernel has not yet been accepted. The guarded submit check [run 49289944789](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289944789) correctly skipped while MOSS audio remained queued. It will retry on its 30-minute schedule after existing GPU sessions clear.
+
+No MOSS checkpoint download, MOSS audio generation, GPU base-runtime report or new Wan video output is confirmed by this poll. The 12.5 GiB free-space hard gate remains unchanged.
