@@ -122,6 +122,44 @@ class AudioMixerTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "gain_multiplier"):
                         build_ffmpeg_command(timeline, "mix.wav")
 
+    def test_applies_per_event_fades_to_dialogue_and_sound_effects(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            effect = Path(directory) / "effect.wav"
+            voice.touch()
+            effect.touch()
+            timeline = {"events": [
+                {"event_id": "voice", "kind": "dialogue", "audio_file": str(voice),
+                 "start_seconds": 0, "duration_seconds": 4,
+                 "fade_in_seconds": 0.12, "fade_out_seconds": 0.35},
+                {"event_id": "effect", "kind": "sound_effect", "audio_file": str(effect),
+                 "start_seconds": 2, "duration_seconds": 1, "fade_out_seconds": 0.2},
+            ]}
+            command, warnings = build_ffmpeg_command(timeline, "mix.wav")
+            graph = command[command.index("-filter_complex") + 1]
+            self.assertIn("afade=t=in:st=0:d=0.120", graph)
+            self.assertIn("afade=t=out:st=3.650:d=0.350", graph)
+            self.assertIn("afade=t=out:st=0.800:d=0.200", graph)
+            self.assertFalse(warnings)
+
+    def test_rejects_invalid_event_fade_durations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            voice = Path(directory) / "voice.wav"
+            voice.touch()
+            invalid = [
+                {"fade_in_seconds": -0.1},
+                {"fade_out_seconds": float("nan")},
+                {"fade_in_seconds": float("inf")},
+                {"fade_in_seconds": 2.5, "fade_out_seconds": 2.0},
+            ]
+            for fade in invalid:
+                event = {"event_id": "bad-fade", "kind": "dialogue",
+                    "audio_file": str(voice), "start_seconds": 0, "duration_seconds": 4}
+                event.update(fade)
+                with self.subTest(fade=fade):
+                    with self.assertRaisesRegex(ValueError, "fade durations"):
+                        build_ffmpeg_command({"events": [event]}, "mix.wav")
+
     def test_rejects_invalid_gain(self):
         with self.assertRaisesRegex(ValueError, "gain"):
             build_ffmpeg_command({"events": []}, "mix.wav", gains={"music": 8})
