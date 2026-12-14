@@ -30,25 +30,46 @@ class MockAudioGenerator:
 
 
 class MossSoundEffectGenerator:
-    """MOSS-SoundEffect v2 local inference adapter.
+    """MOSS-SoundEffect v2 local inference adapter with a hard runtime safety gate.
 
-    Install the upstream model in its isolated Python 3.12 environment, then
-    make that environment available to the process running this adapter.
-    Model weights are downloaded/cached on first use.
+    MOSS checkpoint loading is refused unless CUDA is available, FP16 is selected,
+    and the working filesystem has at least 12.5 GiB free. This protects the
+    isolated runtime from repeating the previously measured disk exhaustion.
     """
     MODEL_ID = "OpenMOSS-Team/MOSS-SoundEffect-v2.0"
     SAMPLE_RATE = 48000
+    MIN_FREE_GIB = 12.5
 
     def __init__(self, model_id: str = MODEL_ID, device: str = "cuda",
                  dtype_name: str = "float16", steps: int = 100,
-                 cfg_scale: float = 4.0, sigma_shift: float = 5.0):
+                 cfg_scale: float = 4.0, sigma_shift: float = 5.0,
+                 working_dir: str | Path | None = None):
         self.model_id = model_id
         self.device = device
         self.dtype_name = dtype_name
         self.steps = steps
         self.cfg_scale = cfg_scale
         self.sigma_shift = sigma_shift
+        self.working_dir = Path(working_dir) if working_dir else (
+            Path("/kaggle/working") if Path("/kaggle/working").is_dir() else Path.cwd())
         self._pipeline = None
+
+    def _validate_runtime(self, torch):
+        if not self.device.startswith("cuda"):
+            raise RuntimeError("MOSS inference requires CUDA; CPU mode is disabled by the Studio safety gate.")
+        if not torch.cuda.is_available():
+            raise RuntimeError("MOSS inference blocked: CUDA is unavailable.")
+        if self.dtype_name != "float16":
+            raise RuntimeError("MOSS inference requires FP16; BF16 is unsupported on the target Tesla T4.")
+        usage = shutil.disk_usage(self.working_dir)
+        free_gib = usage.free / 1024**3
+        if free_gib < self.MIN_FREE_GIB:
+            raise RuntimeError(
+                f"MOSS checkpoint loading blocked: only {free_gib:.2f} GiB free on "
+                f"{self.working_dir}; hard minimum is {self.MIN_FREE_GIB:.2f} GiB. "
+                "No model weights were downloaded."
+            )
+        return getattr(torch, self.dtype_name, None)
 
     def _load(self):
         if self._pipeline is None:
@@ -60,14 +81,11 @@ class MossSoundEffectGenerator:
                     "MOSS-SoundEffect v2 is not installed. Follow docs/GENERATIVE_AUDIO.md "
                     "in its isolated Python 3.12 environment."
                 ) from exc
-            dtype = getattr(torch, self.dtype_name, None)
+            dtype = self._validate_runtime(torch)
             if dtype is None:
                 raise ValueError(f"Unsupported torch dtype: {self.dtype_name}")
-            device = self.device
-            if device.startswith("cuda") and not torch.cuda.is_available():
-                raise RuntimeError("CUDA was requested but is unavailable. Select --device cpu explicitly.")
             self._pipeline = MossSoundEffectPipeline.from_pretrained(
-                self.model_id, torch_dtype=dtype, device=device
+                self.model_id, torch_dtype=dtype, device=self.device
             )
         return self._pipeline
 
