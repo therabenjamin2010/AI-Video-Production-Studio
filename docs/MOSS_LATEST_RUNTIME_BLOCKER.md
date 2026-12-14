@@ -23,3 +23,15 @@ that independently verifies CUDA and at least 12.5 GiB free after cleanup
 This measurement is a point-in-time observation of that Kaggle kernel; it
 does not prove all Kaggle sessions lack GPUs. It does prove this particular
 recovered run cannot be used for MOSS inference.
+
+
+## Follow-up investigation and cleanup hardening (2026-12-14)
+
+The previous 12.17 GiB post-cleanup measurement was 0.33 GiB below the hard 12.5 GiB gate. The checkpoint estimate is 11.2 GB (about 10.43 GiB); the preflight now reports this budget explicitly and retains a 2 GiB scratch/output reserve. The 14 GiB value remains the preferred headroom, not a reason to bypass the hard gate.
+
+Two cleanup issues have been corrected in the versioned scripts:
+
+- The MOSS smoke notebook sets `HF_HOME` under `/kaggle/working/.cache/huggingface`, but the setup cleanup previously targeted only `Path.home()/.cache/huggingface`. The setup script now removes the configured `HF_HOME` before any checkpoint download, and the safe preflight allowlist includes the working-directory Hugging Face cache.
+- The previous safe-cleanup helper included Git metadata directories in its deletion allowlist. Removing `.git` can break the notebook's later `git pull --ff-only`; the updated helper preserves all Git metadata, source checkouts and virtual environments.
+
+The CPU-only preflight notebook already invokes the safe helper and records its structured budget report. A fresh measurement is still required to establish whether the corrected cache cleanup raises free space above 12.5 GiB. No MOSS checkpoint download or audio inference is authorized by this cleanup measurement. If the new result remains below the gate, do not download the checkpoint; the remaining shortfall must be addressed by reducing the isolated runtime footprint or using a fresh Kaggle disk allocation, not by lowering the safety threshold.
