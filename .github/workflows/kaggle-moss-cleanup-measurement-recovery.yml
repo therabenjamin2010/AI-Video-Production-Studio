@@ -94,3 +94,5 @@ jobs:
           retention-days: 14
 
 # Recover the latest completed CPU-only MOSS disk inventory when available.
+
+# Trigger a fresh post-submission poll after the base-runtime probe notebook version is pushed.
