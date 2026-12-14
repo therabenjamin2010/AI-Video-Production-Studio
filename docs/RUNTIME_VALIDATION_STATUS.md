@@ -265,3 +265,11 @@ The pre-existing Kaggle kernel was still `KernelWorkerStatus.QUEUED` at the late
 The Wan shot-002 workflow was hardened so it no longer waits up to 45 minutes in a GitHub runner after submitting a Kaggle job. A new version can be submitted only when the existing kernel is terminal and either an explicit workflow-dispatch boolean is enabled or a push commit contains the marker [submit-wan-candidate]. A normal push against a completed kernel performs recovery only; a queued/running kernel always blocks duplicate submission. Recovery/upload steps now run only for the completed pre-existing kernel, while the scheduled read-only monitor is responsible for later recovery of newly submitted output.
 
 Validation: [Python tests run 49280755507](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49280755507) passed, including workflow YAML validation and Wan notebook source checks. The guarded workflow [run 49280755468](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49280755468) completed successfully and logged KernelWorkerStatus.QUEUED; submission and recovery were correctly skipped. No duplicate Kaggle GPU job was launched.
+
+## Voice continuity screening update — 2026-12-14 12:14 UTC
+
+- Added `voice/acoustic_audit.py` and four tests. It measures WAV duration, RMS level, silence ratio, and zero-crossing rate for clips assigned to the same character, then flags delivery outliers.
+- This is explicitly a **screening heuristic**, not speaker recognition. Reports always set `speaker_identity_verified=false` and `human_audition_required=true`. Documentation: `docs/VOICE_CONTINUITY_SCREENING.md`.
+- Latest CI run [49283653992](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49283653992) completed successfully: **619 tests passed, 4 skipped**.
+- Fresh Wan shot-002 read-only status check [49283524670](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49283524670) at 12:13 UTC still reported `KernelWorkerStatus.QUEUED`. No new candidate was submitted and no job was cancelled.
+- MOSS lean setup measurement remains blocked at 12.16 GiB free disk; the separate MOSS audio inference kernel was still queued in its 12:06 UTC recovery check.
