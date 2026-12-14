@@ -75,6 +75,10 @@ class KaggleVideoBatchTests(unittest.TestCase):
         self.job["shot_metadata"].pop("reference_local_path")
         self.job["shot_metadata"].pop("reference_asset_path", None)
         (self.root / "build/generation-jobs/film-shot-01.json").write_text(json.dumps(self.job))
+        # The job fingerprint is approval-bound; refresh the fixture approval
+        # after changing metadata so this test isolates reference resolution.
+        approval = {"approved": True, "job_id": self.job["job_id"], "job_sha256": _fingerprint(self.job)}
+        (self.root / "approvals/generation/approve-01.json").write_text(json.dumps(approval))
         result = export_kaggle_video_batch(self.root, "film")
         import zipfile
         with zipfile.ZipFile(self.root / result["output_path"]) as archive:
