@@ -69,7 +69,7 @@ The Studio export ZIP must be placed in a Kaggle Dataset because Kaggle kernels 
 3. In GitHub, open **Actions → Kaggle Studio video batch → Run workflow**.
 4. Enter the dataset slug as `owner/dataset-name` and run the workflow.
 
-The workflow attaches that dataset to a private GPU notebook, refuses to submit if an earlier batch kernel is still active or its state is unknown, and recovers the execution report and result ZIP after the kernel reaches a terminal state. The recovered files are published as the GitHub Actions artifact `studio-video-batch-results` (14-day retention).
+The workflow attaches that dataset to a private GPU notebook, first refuses to submit while the existing Wan shot-002 kernel is active or has an unknown state, then also checks for an earlier batch kernel before submission. It recovers the execution report and result ZIP after the kernel reaches a terminal state. The recovered files are published as the GitHub Actions artifact `studio-video-batch-results` (14-day retention).
 
 ### Runtime scope and limitations
 
