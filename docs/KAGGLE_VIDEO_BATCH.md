@@ -50,3 +50,31 @@ before inference and reports the missing dependency. A Kaggle notebook still
 needs to provide the approved batch ZIP as an input and establish the matching
 ComfyUI runtime; the runner itself does not submit Kaggle kernels or transfer
 private GitHub artifacts.
+
+
+## Kaggle handoff and result recovery
+
+The generic execution path is now connected through these repository files:
+
+- Notebook: `notebooks/kaggle_studio_video_batch.ipynb`
+- GitHub Actions workflow: `.github/workflows/kaggle-studio-video-batch.yml`
+- Runner: `production/kaggle_video_batch_runner.py`
+
+### One-time batch transfer
+
+The Studio export ZIP must be placed in a Kaggle Dataset because Kaggle kernels cannot read a private file from the Studio browser's local filesystem or from a GitHub Actions artifact automatically.
+
+1. Export the approved Studio batch as `video-batch.zip`.
+2. Create a **private Kaggle Dataset** containing that exact filename. Keep it private and owned by the Kaggle account used by this repository's Actions secrets.
+3. In GitHub, open **Actions → Kaggle Studio video batch → Run workflow**.
+4. Enter the dataset slug as `owner/dataset-name` and run the workflow.
+
+The workflow attaches that dataset to a private GPU notebook, refuses to submit if an earlier batch kernel is still active or its state is unknown, and recovers the execution report and result ZIP after the kernel reaches a terminal state. The recovered files are published as the GitHub Actions artifact `studio-video-batch-results` (14-day retention).
+
+### Runtime scope and limitations
+
+- This first automated profile supports the explicitly mapped Wan 2.1 T2V 1.3B model files and the pinned ComfyUI core runtime. Unsupported model files or missing custom nodes stop the run; arbitrary custom nodes are not installed automatically.
+- The notebook requires a Kaggle GPU with at least 14 GiB VRAM, enough free disk for the selected weights plus a scratch reserve, and Kaggle Internet access.
+- The notebook binds ComfyUI to loopback only. It does not expose a public endpoint or tunnel.
+- Studio ZIP upload to a private Kaggle Dataset is still a one-time manual transfer. The output is recovered to a GitHub Actions artifact; automatic import of that artifact back into the Studio project's local media library is not yet connected.
+- A successful GitHub workflow or notebook status alone is not proof of a usable video. The recovered report must show successful jobs, and the output clips must pass the runner's FFmpeg decode and FFprobe checks. Human review is still required for visual quality and continuity.
