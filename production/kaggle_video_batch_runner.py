@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from urllib.parse import urlparse
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -30,7 +31,7 @@ def _safe_extract(archive: zipfile.ZipFile, destination: Path) -> None:
     for member in archive.infolist():
         name = PurePosixPath(member.filename)
         mode = member.external_attr >> 16
-        if name.is_absolute() or ".." in name.parts or not name.parts:
+        if name.is_absolute() or ".." in name.parts or not name.parts or "\\\\" in member.filename:
             raise ValueError(f"Unsafe path in batch archive: {member.filename}")
         if mode and (mode & 0o170000) == 0o120000:
             raise ValueError(f"Symbolic links are not allowed in batch archive: {member.filename}")
@@ -211,9 +212,9 @@ def run_batch(batch_zip: str | Path, server: str = "http://127.0.0.1:8188",
                     scene_id=str(job["scene_id"]), shot_id=str(job["shot_id"]),
                     prompt=str(job["prompt"]),
                     negative_prompt=str(job.get("negative_prompt") or ""),
-                    duration_seconds=float(job["duration_seconds"]),
-                    width=int(job["width"]), height=int(job["height"]),
-                    fps=int(job["fps"]), seed=job.get("seed"),
+                    duration_seconds=float(job.get("duration_seconds") or 5.0),
+                    width=int(job.get("width") or 832), height=int(job.get("height") or 480),
+                    fps=int(job.get("fps") or 24), seed=job.get("seed"),
                     reference_image_filename=reference_name,
                 )
                 progress: list[dict[str, Any]] = []
@@ -226,7 +227,7 @@ def run_batch(batch_zip: str | Path, server: str = "http://127.0.0.1:8188",
                     raise RuntimeError(f"ComfyUI did not complete the job: {result.message}")
                 response = requests.get(result.output_uri, stream=True, timeout=180)
                 response.raise_for_status()
-                suffix = Path(requests.utils.urlparse(result.output_uri).path).suffix or ".mp4"
+                suffix = Path(urlparse(result.output_uri).path).suffix or ".mp4"
                 output_file = destination / f"{job_id}{suffix}"
                 with output_file.open("wb") as handle:
                     for chunk in response.iter_content(chunk_size=1024 * 1024):
