@@ -78,6 +78,7 @@ def build_sound_design_plan(
     shots: list[dict[str, Any]],
     catalog_data: dict[str, Any],
     minimum_match_score: float = 0.08,
+    asset_root: str | Path | None = None,
 ) -> dict[str, Any]:
     """Select verified local assets and create scene/shot-aligned audio events.
 
@@ -90,6 +91,7 @@ def build_sound_design_plan(
     if not isinstance(catalog, list):
         raise ValueError("catalog must contain an assets list")
     seen = set()
+    root = Path(asset_root).resolve() if asset_root is not None else None
     for asset in catalog:
         if not isinstance(asset, dict) or not asset.get("asset_id"):
             raise ValueError("every catalog asset must be an object with asset_id")
@@ -98,6 +100,19 @@ def build_sound_design_plan(
         seen.add(asset["asset_id"])
         if asset.get("kind") not in {"sound_effect", "ambience", "music"}:
             raise ValueError(f"unsupported audio asset kind: {asset.get('kind')}")
+        if root is not None and asset.get("license_status") == "verified":
+            raw_path = asset.get("path")
+            if not isinstance(raw_path, str) or not raw_path.strip():
+                raise ValueError(f"verified asset {asset['asset_id']} needs a file path")
+            candidate = Path(raw_path)
+            resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
+            try:
+                resolved.relative_to(root)
+            except ValueError as exc:
+                raise ValueError(f"asset {asset['asset_id']} path escapes asset_root") from exc
+            if not resolved.is_file():
+                raise ValueError(f"verified asset file does not exist: {asset['asset_id']} ({resolved})")
+            asset["path"] = str(resolved)
 
     shots_by_scene: dict[str, list[dict[str, Any]]] = {}
     for shot in shots:
@@ -119,6 +134,12 @@ def build_sound_design_plan(
                          sum(float(s.get("duration_seconds", 0)) for s in scene_shots))
         if duration <= 0:
             raise ValueError(f"scene {scene_id} has no positive duration")
+        shot_total = sum(float(s.get("duration_seconds", 0)) for s in scene_shots)
+        if shot_total - duration > 0.001:
+            raise ValueError(
+                f"scene {scene_id} duration ({duration:.3f}s) is shorter than its "
+                f"shot timeline ({shot_total:.3f}s)"
+            )
         mood = infer_scene_mood(scene)
         scene_text = " ".join(str(scene.get(k, "")) for k in ("slugline", "summary", "action"))
         music_query = f"{mood} background score {scene_text}"
@@ -208,12 +229,15 @@ def main() -> None:
     parser.add_argument("catalog", type=Path)
     parser.add_argument("--output", type=Path, default=Path("build/sound_design_plan.json"))
     parser.add_argument("--minimum-match-score", type=float, default=0.08)
+    parser.add_argument("--asset-root", type=Path, default=Path("."),
+                        help="Root directory for verifying every selected licensed audio file.")
     args = parser.parse_args()
     plan = build_sound_design_plan(
         json.loads(args.scenes.read_text(encoding="utf-8")),
         json.loads(args.shots.read_text(encoding="utf-8")),
         json.loads(args.catalog.read_text(encoding="utf-8")),
         args.minimum_match_score,
+        asset_root=args.asset_root,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
