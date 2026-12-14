@@ -54,6 +54,18 @@ Use **Prepare this package for the generation launcher** to prepare jobs for the
 
 Then open **Unified generation launcher**. Inspect each job's prompt, dimensions, duration, frame rate, model and workflow. A named reviewer must approve each job individually; execution is a separate action. Wait for the output to be localized into the project. A job record marked complete is not a substitute for inspecting the generated image or clip.
 
+Before accepting generated video clips, run the technical QC report. For a production-resolution gate, configure the minimum dimensions to match the intended pipeline and enable strict rejection. Example for a minimum 832x480 source clip:
+
+```bash
+python -m quality.video_qc build/video_manifest.json \
+  --base-dir . \
+  --min-width 832 --min-height 480 \
+  --strict-resolution \
+  --output build/video_qc_report.json
+```
+
+Without `--strict-resolution`, below-minimum resolution is a review warning; with it, below-minimum resolution is an error. This checks stream metadata only. It cannot detect smeared subjects, bad anatomy, incorrect objects, weak motion, or poor cinematography; watch every clip and inspect representative frames before acceptance.
+
 Do not expect the mock backend or CI to create production footage. Mock jobs are for testing wiring only.
 
 ## 5. Cast voices and prepare sound
