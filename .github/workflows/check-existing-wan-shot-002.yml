@@ -112,3 +112,5 @@ jobs:
           path: recovered/shot-002/
           if-no-files-found: error
           retention-days: 14
+
+# Operational note: push-triggered checks are read-only; they never submit or cancel Kaggle jobs.
