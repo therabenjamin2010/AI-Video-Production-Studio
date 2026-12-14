@@ -307,3 +307,17 @@ Validation: [Python tests run 49280755507](https://github.com/therabenjamin2010/
 - The read-only directory inventory shows the 7.4 GiB `.venvs/moss` accounts for virtually all repository storage use. Source checkout is 27 MiB, Git metadata 916 KiB, root cache 65 MiB on a different filesystem, and `/tmp` 16 KiB. The prior 0.339 GiB shortfall is not recoverable from the allowlisted caches.
 - The CPU-only setup notebook now probes Kaggle's preinstalled base Python package versions before creating the isolated venv. This will establish whether compatible base PyTorch/TorchAudio and other inference dependencies can be reused via a system-site-packages/minimal overlay instead of duplicating multi-gigabyte wheels. The probe is read-only; no checkpoint or inference is enabled.
 - The recovered CPU preflight used Python 3.13.18 and imported PyTorch/TorchAudio 2.9.0+cu128, but CUDA was unavailable because this diagnostic kernel is configured without a GPU. This does not establish whether a GPU-enabled kernel has CUDA.
+
+## Continuation checkpoint — 2026-12-14 (latest verified runs)
+
+This checkpoint supersedes older queue/status statements above where run IDs differ. It records repository and orchestration evidence only; it does not claim new model media was generated.
+
+- **Python CI:** [run 49286351111](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49286351111) completed successfully. Its test log reports **619 passed, 4 skipped**. This is automated code/test coverage, not real model inference.
+- **MOSS setup notebook v8:** Kaggle accepted version 8 in [submission run 49286261623](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49286261623). Version 8 adds a read-only probe of the preinstalled Kaggle base Python environment before the existing isolated setup. Acceptance means the notebook was pushed, not that its cells completed.
+- **MOSS v8 report recovery:** [run 49286351214](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49286351214) was still in progress at the latest check, waiting on the existing Kaggle kernel's measurement report. Do not treat the earlier v7 artifact as the v8 result. The v7 inventory still identifies the isolated `.venvs/moss` as approximately 7.4 GiB; measured free space was 12.16 GiB, below the unchanged 12.5 GiB hard checkpoint gate. The v8 base-runtime probe has not yet been recovered in this checkpoint.
+- **MOSS audio inference:** [monitor run 49286089998](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49286089998) completed its check but found the existing audio kernel still `QUEUED`. No duplicate was submitted and no audio artifact was recovered.
+- **Wan shot-002 inference:** [monitor run 49286097437](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49286097437) completed its check but found the existing shot-002 kernel still `QUEUED`. No duplicate was submitted and no revised shot output was recovered.
+
+### Current decision
+
+Keep the 12.5 GiB MOSS disk guard unchanged; do not download the checkpoint or claim MOSS audio generation. Wait for the v8 report, then evaluate the base Python package versions/importability before proposing a measured minimal-overlay runtime. Continue read-only monitoring of the existing queued MOSS audio and Wan shot-002 kernels. A completed monitor/submission workflow is not evidence of a completed Kaggle inference job.
