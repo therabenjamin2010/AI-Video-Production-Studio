@@ -35,6 +35,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # GitHub Actions inputs may contain accidental leading/trailing spaces.
+          BATCH_DATASET="$(printf '%s' "${BATCH_DATASET}" | tr -d '[:space:]')"
           if [[ ! "${BATCH_DATASET}" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$ ]]; then
             echo "::error::batch_dataset must be a Kaggle dataset slug in owner/dataset-name format."
             exit 1
