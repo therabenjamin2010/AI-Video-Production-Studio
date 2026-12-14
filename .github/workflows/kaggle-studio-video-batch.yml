@@ -138,6 +138,10 @@ jobs:
               echo "No previous batch kernel exists; first submission is safe."
               exit 0
             fi
+            if echo "$status" | grep -Fqi "Permission 'kernels.get' was denied"; then
+              echo "::notice::Kaggle does not expose a notebook at this slug to the configured account yet. Continuing to the authenticated kernels push, which will create it or return an ownership/slug error."
+              exit 0
+            fi
             echo "Kernel status lookup failed (exit $code). Refusing a possibly duplicate submission."
             echo "$status"
             exit 1
