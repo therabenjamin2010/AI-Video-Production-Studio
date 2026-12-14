@@ -91,3 +91,5 @@ jobs:
           path: recovered/moss-cleanup/
           if-no-files-found: error
           retention-days: 14
+
+# Recover the latest completed CPU-only MOSS disk inventory when available.
