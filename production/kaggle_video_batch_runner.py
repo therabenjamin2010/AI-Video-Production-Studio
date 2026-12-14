@@ -41,9 +41,11 @@ def _safe_extract(archive: zipfile.ZipFile, destination: Path) -> None:
 
 
 def _combo_options(spec: Any) -> list[Any] | None:
-    if isinstance(spec, list) and len(spec) > 1 and isinstance(spec[1], dict):
-        options = spec[1].get("options")
-        return options if isinstance(options, list) else None
+    if isinstance(spec, list) and len(spec) > 1:
+        if isinstance(spec[1], dict) and isinstance(spec[1].get("options"), list):
+            return spec[1]["options"]
+        if isinstance(spec[0], list):
+            return spec[0]
     return None
 
 
