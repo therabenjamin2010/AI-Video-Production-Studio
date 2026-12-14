@@ -1,6 +1,13 @@
 # Runtime validation status
 
-Last checked: 2026-12-14 12:01 UTC
+Last checked: 2026-12-14 12:06 UTC
+
+## Fresh continuation check
+
+- **Latest Python CI:** [run 49282123617](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282123617) completed successfully; the log confirms **615 tests passed, 4 skipped**. This includes the voice-casting approval stage, style propagation, aspect-ratio propagation, and Wan candidate notebook checks.
+- **Wan shot 002:** a fresh read-only monitor [run 49282123603](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282123603) checked Kaggle at 12:05 UTC and again confirmed `KernelWorkerStatus.QUEUED`. Recovery was skipped and no duplicate submission or cancellation occurred. The revised 20-step notebook remains unsubmitted.
+- **MOSS lean setup:** the last authenticated status evidence still comes from [run 49279692579](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49279692579) at 11:51 UTC, when the CPU-only setup kernel was `RUNNING`. No newer completed MOSS status or recovered report is confirmed in this checkpoint. The 12.16 GiB disk measurement and 12.5 GiB safety gate remain unchanged.
+- **Commercialization:** root project license and full dependency/model rights audit remain release blockers. No license has been selected on the owner's behalf.
 
 ## Current active work and latest evidence
 
