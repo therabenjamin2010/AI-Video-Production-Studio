@@ -11,6 +11,7 @@ import argparse
 import os
 import sys
 import time
+import tempfile
 from pathlib import Path
 
 
@@ -40,57 +41,86 @@ def download_files(owner: str, kernel: str, files: list[str], output_dir: Path,
         if version_number <= 0:
             raise RuntimeError("Kaggle did not report a valid current kernel version.")
         print(f"Kernel {owner}/{kernel}: current version v{version_number}")
-        for relative in files:
-            rel = Path(relative)
-            if rel.is_absolute() or ".." in rel.parts or not relative.strip():
-                raise ValueError(f"Unsafe output file path: {relative}")
-            target = (output_dir / rel).resolve()
-            if not target.is_relative_to(output_dir.resolve()):
-                raise ValueError(f"Output path escapes destination: {relative}")
-            target.parent.mkdir(parents=True, exist_ok=True)
+        # A kernel can have a newer queued version while an earlier version
+        # already has completed outputs. Probe versions newest-to-oldest and
+        # accept only a version containing every requested file; never mix
+        # artifacts from different versions.
+        version_errors = []
+        for candidate_version in range(version_number, 0, -1):
+            version_saved: list[Path] = []
+            version_error = None
+            with tempfile.TemporaryDirectory(prefix=f".kaggle-v{candidate_version}-", dir=output_dir) as temp_name:
+                temp_root = Path(temp_name)
+                for relative in files:
+                    rel = Path(relative)
+                    if rel.is_absolute() or ".." in rel.parts or not relative.strip():
+                        raise ValueError(f"Unsafe output file path: {relative}")
+                    target = (temp_root / rel).resolve()
+                    if not target.is_relative_to(temp_root.resolve()):
+                        raise ValueError(f"Output path escapes destination: {relative}")
+                    target.parent.mkdir(parents=True, exist_ok=True)
 
-            last_error = None
-            for attempt in range(1, retries + 1):
-                request = ApiDownloadKernelOutputRequest()
-                request.owner_slug = owner
-                request.kernel_slug = kernel
-                request.file_path = relative
-                request.version_number = version_number
-                response = None
-                try:
-                    response = client.kernels.kernels_api_client.download_kernel_output(request)
-                    response.raise_for_status()
-                    temp = target.with_suffix(target.suffix + ".partial")
-                    count = 0
-                    with temp.open("wb") as handle:
-                        for chunk in response.iter_content(chunk_size=1024 * 1024):
-                            if chunk:
-                                handle.write(chunk)
-                                count += len(chunk)
-                    if count <= 0:
-                        temp.unlink(missing_ok=True)
-                        raise RuntimeError(f"Kaggle returned an empty file for {relative}")
-                    temp.replace(target)
-                    print(f"RECOVERED {relative}: {count} bytes")
-                    saved.append(target)
                     last_error = None
+                    for attempt in range(1, retries + 1):
+                        request = ApiDownloadKernelOutputRequest()
+                        request.owner_slug = owner
+                        request.kernel_slug = kernel
+                        request.file_path = relative
+                        request.version_number = candidate_version
+                        response = None
+                        try:
+                            response = client.kernels.kernels_api_client.download_kernel_output(request)
+                            response.raise_for_status()
+                            count = 0
+                            with target.open("wb") as handle:
+                                for chunk in response.iter_content(chunk_size=1024 * 1024):
+                                    if chunk:
+                                        handle.write(chunk)
+                                        count += len(chunk)
+                            if count <= 0:
+                                target.unlink(missing_ok=True)
+                                raise RuntimeError(f"Kaggle returned an empty file for {relative}")
+                            print(f"VERSION {candidate_version}: downloaded {relative} ({count} bytes)")
+                            version_saved.append(target)
+                            last_error = None
+                            break
+                        except Exception as exc:
+                            last_error = exc
+                            status = getattr(getattr(exc, "response", None), "status_code", None)
+                            message = str(exc)
+                            is_rate_limit = status == 429 or "429" in message or "Too Many Requests" in message
+                            if is_rate_limit and attempt < retries:
+                                delay = attempt * 30
+                                print(f"Direct output RPC rate-limited for {relative}; retry {attempt + 1}/{retries} in {delay}s.")
+                                time.sleep(delay)
+                                continue
+                            break
+                        finally:
+                            if response is not None:
+                                response.close()
+                    if last_error is not None:
+                        version_error = f"v{candidate_version} missing {relative}: {last_error}"
+                        break
+
+                if version_error is None and len(version_saved) == len(files):
+                    for relative, source in zip(files, version_saved):
+                        destination = (output_dir / relative).resolve()
+                        if not destination.is_relative_to(output_dir.resolve()):
+                            raise ValueError(f"Output path escapes destination: {relative}")
+                        if destination.exists():
+                            raise FileExistsError(f"Refusing to overwrite existing recovery file: {destination}")
+                        destination.parent.mkdir(parents=True, exist_ok=True)
+                        source.replace(destination)
+                        saved.append(destination)
+                    print(f"RECOVERY_VERSION_SELECTED v{candidate_version}: {len(saved)}/{len(files)} files")
                     break
-                except Exception as exc:
-                    last_error = exc
-                    status = getattr(getattr(exc, "response", None), "status_code", None)
-                    message = str(exc)
-                    is_rate_limit = status == 429 or "429" in message or "Too Many Requests" in message
-                    if is_rate_limit and attempt < retries:
-                        delay = attempt * 30
-                        print(f"Direct output RPC rate-limited for {relative}; retry {attempt + 1}/{retries} in {delay}s.")
-                        time.sleep(delay)
-                        continue
-                    break
-                finally:
-                    if response is not None:
-                        response.close()
-            if last_error is not None:
-                raise RuntimeError(f"Could not recover {relative}: {last_error}") from last_error
+                version_errors.append(version_error or f"v{candidate_version}: incomplete file set")
+
+        if len(saved) != len(files):
+            raise RuntimeError(
+                "No single Kaggle kernel version contained the complete requested output set. "
+                + " | ".join(version_errors)
+            )
     finally:
         client.http_client()._session.close() if getattr(client.http_client(), "_session", None) else None
     return saved
