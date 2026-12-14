@@ -1,7 +1,7 @@
-"""Safely reclaim only disposable MOSS-preflight caches and re-measure disk headroom.
+"""Safely reclaim disposable caches and calculate MOSS checkpoint disk headroom.
 
-This script never deletes model weights, user media, ComfyUI nodes, or project files.
-Run without --apply to audit; use --apply only inside the disposable Kaggle runtime.
+The cleanup allowlist intentionally excludes source checkouts, virtual environments,
+model weights, user media, and project files. Run without --apply to audit.
 """
 from __future__ import annotations
 
@@ -11,6 +11,9 @@ import shutil
 from pathlib import Path
 
 MIN_FREE_GIB = 12.5
+RECOMMENDED_FREE_GIB = 14.0
+CHECKPOINT_ESTIMATED_BYTES = 11_200_000_000  # upstream checkpoint estimate: 11.2 GB
+SCRATCH_RESERVE_GIB = 2.0
 
 
 def _size(path: Path) -> int:
@@ -31,29 +34,30 @@ def _size(path: Path) -> int:
 
 
 def cleanup_candidates(working: Path, home: Path) -> list[Path]:
-    """Return a strict allowlist of reproducible caches/metadata only."""
+    """Return only disposable caches and temporary download artifacts."""
     return [
         home / ".cache" / "pip",
         home / ".cache" / "uv",
+        home / ".cache" / "huggingface",
+        working / ".cache" / "pip",
+        working / ".cache" / "uv",
+        working / ".cache" / "huggingface",
         working / "pip-wheel-cache",
         working / "comfyui_source.tar.gz",
-        working / "ComfyUI" / ".git",
-        working / "AI-Video-Production-Studio" / ".git",
-        working / "AI-Video-Production-Studio" / ".external" / "MOSS-TTS" / ".git",
     ]
 
 
 def run(working: Path, home: Path, apply: bool = False) -> dict:
     working = working.resolve()
+    home = home.resolve()
     candidates = []
     deleted_paths = []
     cleanup_errors = []
-    for path in cleanup_candidates(working, home.resolve()):
+    for path in cleanup_candidates(working, home):
         size = _size(path)
         record = {"path": str(path), "bytes": size, "exists": path.exists()}
         candidates.append(record)
         if apply and path.exists() and size:
-            # The allowlist above is the only set of paths this script can remove.
             try:
                 if path.is_symlink():
                     path.unlink()
@@ -64,21 +68,43 @@ def run(working: Path, home: Path, apply: bool = False) -> dict:
                 deleted_paths.append(str(path))
             except OSError as exc:
                 cleanup_errors.append({"path": str(path), "error": str(exc)})
-    free = shutil.disk_usage(working).free
-    report = {
-        "status": "SUCCESS" if free >= MIN_FREE_GIB * 1024**3 else "INSUFFICIENT_HEADROOM",
+
+    usage = shutil.disk_usage(working)
+    free_gib = usage.free / 1024**3
+    checkpoint_gib = CHECKPOINT_ESTIMATED_BYTES / 1024**3
+    budget_required_gib = max(MIN_FREE_GIB, checkpoint_gib + SCRATCH_RESERVE_GIB)
+    shortfall_gib = max(0.0, budget_required_gib - free_gib)
+    try:
+        filesystem_device = working.stat().st_dev
+    except OSError:
+        filesystem_device = None
+    return {
+        "status": "SUCCESS" if free_gib >= budget_required_gib else "INSUFFICIENT_HEADROOM",
         "mode": "apply" if apply else "audit",
         "working_directory": str(working),
+        "filesystem_device_id": filesystem_device,
+        "disk_total_bytes": usage.total,
+        "disk_used_bytes": usage.used,
+        "free_disk_bytes_after": usage.free,
+        "free_disk_gib_after": round(free_gib, 3),
+        "checkpoint_estimated_bytes": CHECKPOINT_ESTIMATED_BYTES,
+        "checkpoint_estimated_gib": round(checkpoint_gib, 3),
+        "scratch_reserve_gib": SCRATCH_RESERVE_GIB,
         "minimum_free_gib": MIN_FREE_GIB,
-        "free_disk_bytes_after": free,
-        "free_disk_gib_after": round(free / 1024**3, 3),
-        "checkpoint_download_allowed": free >= MIN_FREE_GIB * 1024**3,
+        "recommended_free_gib": RECOMMENDED_FREE_GIB,
+        "required_free_gib": round(budget_required_gib, 3),
+        "shortfall_gib": round(shortfall_gib, 3),
+        "recommended_headroom_met": free_gib >= RECOMMENDED_FREE_GIB,
+        "checkpoint_download_allowed": free_gib >= budget_required_gib and not cleanup_errors,
         "candidates": candidates,
         "deleted_paths": deleted_paths,
         "cleanup_errors": cleanup_errors,
-        "safety": "No model weights, user media, project source, or ComfyUI runtime files are deleted.",
+        "safety": (
+            "Only explicit disposable cache/archive paths are removable. "
+            "Git metadata, source checkouts, virtual environments, model weights, "
+            "user media and project files are preserved."
+        ),
     }
-    return report
 
 
 def main() -> int:
@@ -92,12 +118,18 @@ def main() -> int:
     if not args.working_dir.is_dir():
         parser.error(f"working directory does not exist: {args.working_dir}")
     report = run(args.working_dir, args.home, args.apply)
+    args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     if not report["checkpoint_download_allowed"]:
-        print("STOP: checkpoint download remains blocked by the 12.5 GiB safety gate.")
+        print(
+            f"STOP: free space is short by {report['shortfall_gib']:.3f} GiB; "
+            f"required {report['required_free_gib']:.3f} GiB."
+        )
         return 2
-    print("Disk headroom meets the 12.5 GiB safety gate.")
+    if not report["recommended_headroom_met"]:
+        print("WARNING: minimum gate passes, but recommended 14 GiB headroom is not met.")
+    print("Disk headroom meets the MOSS checkpoint safety gate.")
     return 0
 
 
