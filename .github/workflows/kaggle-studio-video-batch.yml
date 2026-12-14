@@ -59,7 +59,12 @@ jobs:
           set -euo pipefail
           kernel="${KAGGLE_USERNAME}/ai-video-studio-studio-video-batch"
           status="$(kaggle kernels status "${kernel}" 2>&1)" || {
-            echo "Kernel status lookup returned an error. Refusing a possibly duplicate submission."
+            code=$?
+            if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
+              echo "No previous batch kernel exists; first submission is safe."
+              exit 0
+            fi
+            echo "Kernel status lookup failed (exit $code). Refusing a possibly duplicate submission."
             echo "$status"
             exit 1
           }
