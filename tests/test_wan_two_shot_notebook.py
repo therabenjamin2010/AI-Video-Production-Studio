@@ -30,16 +30,16 @@ class WanTwoShotNotebookTests(unittest.TestCase):
     def test_notebook_refuses_to_overwrite_or_delete_preexisting_comfyui_files(self):
         path = Path("notebooks/kaggle_wan21_t4_two_shot_film.ipynb")
         notebook = json.loads(path.read_text(encoding="utf-8"))
-        source = "\\n".join(
+        source = "\n".join(
             "".join(cell.get("source", []))
             for cell in notebook.get("cells", [])
             if cell.get("cell_type") == "code"
         )
         self.assertIn('COMFY=WORK/"ComfyUI_wan21_two_shot_candidate"', source)
-        self.assertRegex(source, r"if COMFY\\.exists\\(\\):\\s+raise RuntimeError")
+        self.assertRegex(source, r"if COMFY\.exists\(\):\s+raise RuntimeError")
         self.assertIn("comfy_created=True", source)
         self.assertIn("if comfy_created and COMFY.exists():", source)
-        self.assertNotRegex(source, r"if COMFY\\.exists\\(\\):\\s+shutil\\.rmtree\\(COMFY\\)")
+        self.assertNotRegex(source, r"if COMFY\.exists\(\):\s+shutil\.rmtree\(COMFY\)")
 
     def test_workflow_blocks_new_gpu_submission_until_old_kernel_is_terminal(self):
         workflow = Path(".github/workflows/kaggle-wan21-t4-two-shot-film.yml").read_text(encoding="utf-8")
