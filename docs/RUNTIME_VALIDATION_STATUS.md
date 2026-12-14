@@ -403,3 +403,15 @@ No MOSS checkpoint download, MOSS audio generation or new Wan video generation i
 - **GPU base-runtime probe:** [recovery run 49290024415](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49290024415) returned Kaggle 404 because the probe kernel has not yet been accepted. The guarded submit check [run 49289944789](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289944789) correctly skipped while MOSS audio remained queued. It will retry on its 30-minute schedule after existing GPU sessions clear.
 
 No MOSS checkpoint download, MOSS audio generation, GPU base-runtime report or new Wan video output is confirmed by this poll. The 12.5 GiB free-space hard gate remains unchanged.
+
+
+## Wan recovery and CI continuation — 2026-12-14 13:15 UTC
+
+- **Python CI:** [run 49294643720](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49294643720) passed 626 tests; 4 optional tests were skipped.
+- **A Wan 2.1 T4 smoke artifact was recovered:** [run 49294621557](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49294621557), artifact ID `16754316256`. This artifact belongs to the earlier `ai-video-studio-wan21-t4` smoke kernel, not the separate `ai-video-studio-wan21-t4-shot-002` kernel. Its MP4 is valid H.264 at 480×320, 17 decoded frames, 1.0625 seconds; the report records two Tesla T4 GPUs and 351.89 seconds elapsed. Visual inspection shows highly stylized/cartoon-like imagery with malformed foreground geometry; it is a technical inference proof, not production-ready footage.
+- **Shot-002 remains unresolved for automated recovery:** the screenshot supplied by the user shows a successful smoke test and names `studio_wan21_t4_shot_002_report.json` and `studio_wan21_t4_smoke_bundle.zip`, but both the direct Kaggle output RPC and official Kaggle CLI fallback returned no files. The API still reports the kernel as QUEUED and the direct report URL returns 404. Do not equate the recovered earlier smoke artifact with shot-002's output.
+- **Recovery code improvement:** `scripts/recover_kaggle_kernel_files.py` now falls back to the official Kaggle CLI when the per-file output RPC fails. The Wan shot-002 monitor workflow also attempts read-only recovery while status is active, and its push trigger includes changes to the recovery script. No submission or cancellation is performed by this recovery workflow.
+- **Other recovery workflows:** the MOSS cleanup measurement, CPU/GPU probe reports, Piper smoke outputs and MOSS audio smoke recovery workflows completed successfully as GitHub Actions jobs; inspect their individual artifacts/reports before making claims about model inference. A successful recovery workflow can also mean a safe defer or report retrieval, not necessarily inference.
+- **Real-media integration smoke:** [run 49294621465](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49294621465) was still running at the time of this update.
+
+Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generation merely to work around the shot-002 output retrieval problem.
