@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/check-existing-wan-shot-002.yml'
       - 'docs/RUNTIME_VALIDATION_STATUS.md'
+      - 'scripts/recover_kaggle_kernel_files.py'
   workflow_dispatch:
   schedule:
     - cron: '*/15 * * * *'
