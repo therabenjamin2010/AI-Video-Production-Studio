@@ -73,3 +73,19 @@ The MOSS FP16 audio kernel was still queued in [recovery run 49284625859](https:
 The recovery run [49284474735](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474735) completed its Kaggle status check at 12:18:39 UTC and explicitly reported **current version v6**. The separate submission run [49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758) pushed **version 7 successfully at 12:18:40 UTC**. Therefore, the earlier recovery queried the kernel just before version 7 was pushed. The v7 notebook is confirmed to contain the read-only directory inventory, but its output has not yet been recovered. The 12.16 GiB v6 result remains the only verified disk measurement, and the 12.5 GiB checkpoint gate remains closed.
 
 A fresh status/recovery poll is required after the v7 submission. Do not interpret the successful GitHub recovery workflow as evidence that Kaggle executed v7; that workflow only recovered v6. No checkpoint download or MOSS audio inference is permitted until the new report is recovered and passes the existing storage gate.
+
+
+## Recovered version-7 directory inventory — 2026-12-14 12:27 UTC
+
+The fresh version-7 report was recovered from GitHub Actions run [49286081961](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49286081961), artifact `moss-lean-cleanup-measurement` (artifact ID `16751386654`). It confirms the same **12.16 GiB free** and **0.339 GiB shortfall**; checkpoint download and audio generation remain false. The new directory breakdown identifies the main consumer:
+
+- `/kaggle/working/AI-Video-Production-Studio/.venvs/moss`: **7.4 GiB**.
+- Entire repository checkout: **7.4 GiB**, almost entirely the MOSS virtual environment.
+- Upstream MOSS source checkout: **27 MiB**.
+- Git metadata: **916 KiB**.
+- Root cache: **65 MiB** (mostly node-gyp, on a different filesystem); allowlisted working-filesystem caches are empty.
+- `/tmp`: **16 KiB**.
+
+This pinpoints the storage pressure in the duplicated isolated Python environment, not in source files or disposable caches. The preflight itself ran on Python 3.13.18 and confirmed PyTorch/TorchAudio 2.9.0+cu128 imports, but it was deliberately CPU-only (CUDA false, GPU count zero). That is not a test of GPU availability in a GPU-enabled session.
+
+Next diagnostic: the CPU-only MOSS setup notebook now records the preinstalled Kaggle base Python package versions and availability before creating the isolated venv. If the base environment already provides compatible PyTorch/TorchAudio and the MOSS inference dependencies, we can design a system-site-packages or minimal-overlay environment to avoid duplicating large CUDA libraries. Do not delete the existing venv or change the checkpoint gate until compatibility is measured. The new base-runtime probe is read-only; no model download or audio generation is enabled.
