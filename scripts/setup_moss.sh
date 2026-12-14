@@ -80,8 +80,13 @@ python3 -m pip cache purge || true
 # At this point no MOSS checkpoint has been downloaded, so this is a disposable
 # setup/download cache and can be removed without touching model weights.
 if [[ -n "${HF_HOME:-}" && -d "${HF_HOME}" ]]; then
-  echo "Removing disposable Hugging Face setup cache: ${HF_HOME}"
-  rm -rf -- "${HF_HOME}"
+  expected_hf_home="/kaggle/working/.cache/huggingface"
+  if [[ "${HF_HOME}" == "${expected_hf_home}" ]]; then
+    echo "Removing allowlisted disposable Hugging Face setup cache: ${HF_HOME}"
+    rm -rf -- "${HF_HOME}"
+  else
+    echo "Preserving HF_HOME outside the explicit Kaggle cache allowlist: ${HF_HOME}"
+  fi
 fi
 rm -rf /tmp/uv-* /tmp/pip-* 2>/dev/null || true
 FREE_GIB="$(python3 - <<'PY'
