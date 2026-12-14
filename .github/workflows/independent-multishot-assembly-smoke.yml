@@ -1,0 +1,60 @@
+name: Independent multi-shot assembly smoke
+
+on:
+  push:
+    paths:
+      - "scripts/assemble_independent_wan_shots.py"
+      - "tests/test_independent_wan_assembly.py"
+      - ".github/workflows/independent-multishot-assembly-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-two-independent-clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Create two distinct CPU test clips
+        run: |
+          set -euo pipefail
+          mkdir -p build/multishot-smoke
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=0x17324d:s=320x180:r=16:d=1.0" -an -c:v libx264 -pix_fmt yuv420p build/multishot-smoke/shot-a.mp4
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "color=c=0x9b4d32:s=320x180:r=16:d=1.5" -an -c:v libx264 -pix_fmt yuv420p build/multishot-smoke/shot-b.mp4
+          test "$(sha256sum build/multishot-smoke/shot-a.mp4 | cut -d' ' -f1)" != "$(sha256sum build/multishot-smoke/shot-b.mp4 | cut -d' ' -f1)"
+      - name: Assemble without looping and validate independent sources
+        run: |
+          set -euo pipefail
+          python scripts/assemble_independent_wan_shots.py \
+            --shot build/multishot-smoke/shot-a.mp4 \
+            --shot build/multishot-smoke/shot-b.mp4 \
+            --duration 3 \
+            --output build/multishot-smoke/two_shot_master.mp4
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("build/multishot-smoke/two_shot_master.mp4.report.json").read_text())
+          assert report["status"] == "MULTI_SHOT_ASSEMBLY_PASSED", report
+          assert report["shot_count"] == 2, report
+          assert report["independent_source_hashes"] == 2, report
+          assert report["source_looping"] is False, report
+          assert report["expected_duration_seconds"] >= 2.4, report
+          assert Path(report["output"]).is_file()
+          print(json.dumps(report, indent=2))
+          PY
+      - name: Upload CPU-only assembly evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-multishot-assembly-smoke
+          path: build/multishot-smoke/
+          if-no-files-found: error
+          retention-days: 14
