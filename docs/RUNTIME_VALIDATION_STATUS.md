@@ -290,3 +290,12 @@ Validation: [Python tests run 49280755507](https://github.com/therabenjamin2010/
 - MOSS FP16 audio recovery [49284625859](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284625859) observed the same queued state and intentionally requested no output files.
 - The CPU-only MOSS storage inventory notebook version 7 was accepted by Kaggle, but the only recovered measurement artifact still corresponds to version 6. The 12.16 GiB result therefore remains the last verified measurement; version 7's directory breakdown has not yet been recovered.
 - CI remains green at 619 tests, 4 skipped, including [49285268711](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49285268711).
+
+
+## Kaggle queue and MOSS version-7 timing — 2026-12-14 12:24 UTC
+
+- Rechecked Wan shot-002 monitor [49285268810](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49285268810): Kaggle still reported `KernelWorkerStatus.QUEUED`. No duplicate submission, cancellation, or output recovery occurred.
+- Rechecked MOSS FP16 audio recovery [49284625859](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284625859): Kaggle still reported `KernelWorkerStatus.QUEUED`. No audio files were requested or recovered.
+- Clarified a timing race in the MOSS storage diagnostics: recovery run [49284474735](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474735) checked the kernel at 12:18:39 UTC and saw version 6; submission run [49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758) pushed version 7 at 12:18:40 UTC. The successful earlier recovery therefore correctly returned v6. Version 7 contains the new read-only directory inventory, but its report is still pending.
+- The last verified storage result remains 12.16 GiB free versus the 12.5 GiB hard checkpoint gate. No checkpoint download or MOSS inference is authorized until v7's report is recovered and the guard passes.
+- Updated `docs/MOSS_LATEST_RUNTIME_BLOCKER.md` to record this exact one-second ordering, avoiding a false impression that version 7 was already measured.
