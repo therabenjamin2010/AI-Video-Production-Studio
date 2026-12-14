@@ -466,3 +466,13 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - Updated scripts/recover_kaggle_kernel_files.py to probe the current kernel version and earlier versions newest-to-oldest. It downloads requested files into a temporary per-version directory and accepts a version only when the entire requested file set is present, preventing mixed-version artifacts. It refuses to overwrite existing recovery files.
 - Added a regression test for descending version scan and all-files-from-one-version behavior. CI for this latest recovery change is pending.
 - This is a recovery-path improvement, not proof that an earlier completed output version exists. The next monitor run will test it against the actual Kaggle kernel.
+
+
+### Historical shot-002 output recovered and inspected — 2026-12-14 14:25 UTC
+
+- The revised recovery script successfully recovered **Kaggle kernel version v1** while the current kernel version **v2** still reported QUEUED. The report and bundle both downloaded from the same v1; no files were mixed across versions. See recovery run [49308222826](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49308222826) and artifact [wan21-independent-shot-002-recovered](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49308222826/artifacts/16762282846).
+- The v1 report confirms real Wan 2.1 T2V 1.3B FP16 inference on two Tesla T4 GPUs, with all model files downloaded and verified, live ComfyUI schema validation passed, and inference status passed.
+- **Visual/quality acceptance failed.** The recovered MP4 is H.264, 480×320, 17 frames, 1.0625 seconds, 202,662 bytes. The contact sheet shows severe distortion and no clearly recognizable boat/mangrove scene. The notebook's technical smoke test passed, but this is not acceptable production footage.
+- The recovered v1 settings were 480×320, 17 frames, 8 sampling steps, CFG 6. The new two-shot candidate was prepared with 832×480 and 20 steps to address the prior quality shortfall, but it has not been run.
+- The current Kaggle kernel version v2 still reports QUEUED at 14:23 UTC. The two-shot workflow remains blocked until v2 is complete, errored or cancelled. No new GPU job was submitted.
+- Historical output recovery CI passed [633 tests, 4 skipped](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49308222666).
