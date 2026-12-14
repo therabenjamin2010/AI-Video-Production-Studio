@@ -42,3 +42,7 @@ def test_kaggle_studio_batch_workflow_transfers_dataset_and_recovers_artifact():
     assert "kaggle kernels output" in workflow
     assert "studio-video-batch-results" in workflow
     assert "cancel-in-progress: false" in workflow
+    assert "Reconcile Wan shot-002 status with its completed output evidence" in workflow
+    assert "video_generation_status") == "passed" in workflow
+    assert "studio_wan21_t4_smoke_bundle.zip" in workflow
+    assert "stale session metadata" in workflow
