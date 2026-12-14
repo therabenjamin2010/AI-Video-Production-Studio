@@ -1,4 +1,5 @@
 name: Recover Kaggle MOSS base runtime probe
+# Recheck the dedicated no-install probe independently of the full MOSS setup run.
 
 on:
   push:
