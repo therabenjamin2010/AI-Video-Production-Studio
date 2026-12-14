@@ -77,7 +77,17 @@ def export_kaggle_video_batch(root: str | Path, project_id: str,
         ref_name = metadata.get("reference_image_filename")
         ref_rel = metadata.get("reference_local_path") or metadata.get("reference_asset_path")
         if ref_name and not ref_rel:
-            raise ValueError(f"Job {job.get('job_id')} reference image is not localized in the Studio project")
+            # The existing reference-transfer stage stores the downloaded image
+            # under build/shot_reference_images and records only the ComfyUI
+            # filename in the job metadata. Resolve that established layout.
+            safe_name = Path(str(ref_name)).name
+            if safe_name != str(ref_name) or safe_name in {"", ".", ".."}:
+                raise ValueError(f"Job {job.get('job_id')} has an unsafe reference filename")
+            candidate = project / "build/shot_reference_images" / safe_name
+            if candidate.is_file():
+                ref_rel = candidate.relative_to(project).as_posix()
+            else:
+                raise ValueError(f"Job {job.get('job_id')} reference image is missing from build/shot_reference_images")
         reference = _inside(project, str(ref_rel), "reference image") if ref_rel else None
         selected.append((job, template_path, reference, Path(ref_name).name if ref_name else None))
     if not selected:
