@@ -117,3 +117,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# Recovery callers intentionally bound output requests to avoid repeated Kaggle API rate-limit hits.
