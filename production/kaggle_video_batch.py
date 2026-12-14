@@ -87,7 +87,7 @@ def export_kaggle_video_batch(root: str | Path, project_id: str,
             if candidate.is_file():
                 ref_rel = candidate.relative_to(project).as_posix()
             else:
-                raise ValueError(f"Job {job.get('job_id')} reference image is missing from build/shot_reference_images")
+                raise ValueError(f"Job {job.get('job_id')} reference image is not localized; expected it in build/shot_reference_images")
         reference = _inside(project, str(ref_rel), "reference image") if ref_rel else None
         selected.append((job, template_path, reference, Path(ref_name).name if ref_name else None))
     if not selected:
