@@ -282,3 +282,11 @@ Validation: [Python tests run 49280755507](https://github.com/therabenjamin2010/
 - **MOSS storage diagnostic:** added a read-only `du` inventory to the CPU-only setup notebook, covering the project checkout, venv, upstream MOSS source, caches, `/tmp`, and working filesystem. Kaggle accepted notebook version 7 in [submission run 49284474758](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474758). This run will identify the actual directory footprint; it does not download model weights or generate audio.
 - **CI:** [run 49284474826](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284474826) passed **619 tests, 4 skipped**.
 - **Acceptance boundary:** no newly recovered AI video, MOSS audio, or accepted AI-generated multi-shot film is available from these checks. The previous integration sample and synthetic assembly test remain limited evidence as described above.
+
+
+## Follow-up polling — 2026-12-14 12:23 UTC
+
+- Wan shot-002 monitor [49285268810](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49285268810) again observed `KernelWorkerStatus.QUEUED`; no new generation was submitted and no existing job was cancelled.
+- MOSS FP16 audio recovery [49284625859](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49284625859) observed the same queued state and intentionally requested no output files.
+- The CPU-only MOSS storage inventory notebook version 7 was accepted by Kaggle, but the only recovered measurement artifact still corresponds to version 6. The 12.16 GiB result therefore remains the last verified measurement; version 7's directory breakdown has not yet been recovered.
+- CI remains green at 619 tests, 4 skipped, including [49285268711](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49285268711).
