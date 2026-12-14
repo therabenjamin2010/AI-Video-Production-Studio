@@ -8,7 +8,7 @@ class WanShot002NotebookConfigTests(unittest.TestCase):
     def test_quality_candidate_is_bounded_and_exports_review_frames(self):
         path = Path("notebooks/kaggle_wan21_t4_shot_002.ipynb")
         notebook = json.loads(path.read_text(encoding="utf-8"))
-        source = "\n".join("".join(cell.get("source", []))
+        source = "".join("".join(cell.get("source", []))
                            for cell in notebook.get("cells", [])
                            if cell.get("cell_type") == "code")
         ast.parse(source)
