@@ -50,6 +50,18 @@ jobs:
             exit 1
           fi
           echo "Validated dataset slug and presence of credentials (values hidden)."
+          echo "Checking that Kaggle can resolve the requested dataset..."
+          if ! kaggle datasets files -d "${BATCH_DATASET}" >/tmp/studio-dataset-files.txt 2>/tmp/studio-dataset-error.txt; then
+            echo "::error::Kaggle could not list files in dataset ${BATCH_DATASET}. Check that it exists and is accessible to the configured Kaggle account."
+            cat /tmp/studio-dataset-error.txt
+            exit 1
+          fi
+          cat /tmp/studio-dataset-files.txt
+          if ! grep -Fq "video-batch.zip" /tmp/studio-dataset-files.txt; then
+            echo "::error::Dataset ${BATCH_DATASET} is accessible, but its file listing does not show video-batch.zip."
+            exit 1
+          fi
+          echo "Dataset is accessible and contains video-batch.zip."
 
       - name: Reconcile Wan shot-002 status with its completed output evidence
         env:
@@ -133,7 +145,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch-runner"
           status="$(kaggle kernels status "${kernel}" 2>&1)" || {
             code=$?
             if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
@@ -171,8 +183,8 @@ jobs:
           import json, os
           from pathlib import Path
           metadata = {
-              "id": f"{os.environ['KAGGLE_USERNAME']}/ai-video-studio-batch",
-              "title": "AI Video Studio Batch",
+              "id": f"{os.environ['KAGGLE_USERNAME']}/ai-video-studio-batch-runner",
+              "title": "AI Video Studio Batch Runner",
               "code_file": "kaggle_studio_video_batch.ipynb",
               "language": "python",
               "kernel_type": "notebook",
@@ -201,7 +213,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch-runner"
           mkdir -p recovered-studio-video-batch
           terminal=false
           success=false
