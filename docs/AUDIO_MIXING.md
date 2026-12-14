@@ -21,3 +21,21 @@ The mixer:
 Use `--no-ducking` to disable music ducking and `--strict-assets` to stop if any referenced files are missing. The FFmpeg command is executed without a shell. FFmpeg must be installed separately; this repository does not bundle it.
 
 This is an initial automatic mix, not a substitute for a final listening pass. It does not yet perform stereo panning, room reverb, detailed equalization, dialogue de-noising, true-peak compliance measurement or mastering for a specific distribution platform.
+
+
+## Render a project package
+
+After preparing the project's audio timeline and generating or supplying real WAV assets, render the final mix from Python:
+
+```python
+from production.audio_package import render_audio_package
+
+result = render_audio_package(
+    root=".",
+    project_id="my-film",
+    output_file="build/scene-to-shot/my-film/final_audio.wav",
+)
+print(result["output_file"])
+```
+
+The package renderer resolves project-relative asset paths against the Studio root, rejects missing/empty assets, prevents output paths from escaping the project, and writes an `audio_render_report.json`. It requires real audio assets and a locally installed FFmpeg binary; mock/simulated assets cannot be rendered as a real mix.
