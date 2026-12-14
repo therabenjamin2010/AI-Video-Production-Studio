@@ -214,3 +214,10 @@ The dedicated [Independent multi-shot assembly smoke](../actions/runs/4927915746
 - no source looping.
 
 This validates the independent-shot assembly code and duration accounting on real FFmpeg media. It is **not** an AI-generated film or a visual-continuity pass. The current Wan source clips are not yet suitable for a coherent accepted film: the earlier second shot was visually distorted, and the revised 20-step quality candidate has not run because the existing Kaggle kernel remains queued.
+
+
+## Wan visual-quality candidate staged — 2026-12-14
+
+The next Wan 2.1 T2V 1.3B T4 candidate is now configured for 832×480, 17 frames and 20 KSampler steps (CFG 6, fixed seed), with a simpler photorealistic documentary prompt and stronger exclusions for cartoon/illustration/CGI output. The notebook also exports a four-frame contact sheet, requires at least 832×480 and approximately 17 decoded frames, and explicitly leaves semantic/visual acceptance to a human reviewer.
+
+The pre-existing Kaggle kernel was still `KernelWorkerStatus.QUEUED` at the latest authenticated check (2026-12-14 11:49:53 UTC). The push-triggered safety guard skipped submission, so the updated notebook has not yet run. The current queued kernel contains an earlier notebook version; do not mistake its eventual output for the 20-step candidate. Once the existing kernel reaches a terminal state, a new version must be submitted deliberately and its contact sheet inspected.
