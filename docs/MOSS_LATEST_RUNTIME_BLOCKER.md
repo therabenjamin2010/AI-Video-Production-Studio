@@ -38,3 +38,17 @@ The CPU-only preflight notebook already invokes the safe helper and records its 
 
 
 The disk preflight now also compares each candidate cache's filesystem device ID with `/kaggle/working`. It only deletes candidates on the filesystem whose free space is being measured and reports how many bytes were reclaimed there. The measurement-recovery workflow is serialized and scheduled every 15 minutes so concurrent commits cannot launch overlapping recovery polls. These are safeguards; they do not prove the new free-space measurement until the CPU-only Kaggle run completes.
+
+
+## Recovered cleanup measurement — 2026-12-14 11:52 UTC
+
+The new CPU-only preflight report was recovered from GitHub Actions run [49279692657](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49279692657), artifact `moss-lean-cleanup-measurement` (artifact ID `16747363815`). It records repository commit `540f6b5` and confirms:
+
+- Free space before repository clone: **19.50 GiB**.
+- Free space after package setup and cleanup: **12.16 GiB**.
+- The safe cleanup helper found no non-empty allowlisted cache/archive candidates on the measured filesystem; no paths were deleted and no cleanup errors were reported.
+- The working filesystem was 19.56 GB total. The measured shortfall against the hard 12.5 GiB gate is **0.339 GiB**.
+- MOSS imports succeeded in the isolated Python 3.12 environment with PyTorch/TorchAudio 2.9.0+cu128, but this preflight was deliberately CPU-only: CUDA false, GPU count zero.
+- The 11.2 GB checkpoint was not downloaded and no audio was generated.
+
+This closes the measurement uncertainty: the corrected cache allowlist did not create the missing headroom because the candidate caches were already empty after setup's own cache purge. The roughly 7.34 GiB drop occurred during repository/environment setup, not from disposable caches left for the helper to delete. Do not delete source checkouts or the venv to reclaim it; that would invalidate the setup. The next valid options are to reduce the installed runtime footprint with a measured, dependency-safe redesign or use a genuinely larger fresh Kaggle disk allocation. Do not lower the disk guard. Also remember that the CPU-only preflight does not establish GPU readiness, and the previously identified Tesla T4 bfloat16 limitation remains a separate MOSS inference compatibility blocker.
