@@ -53,11 +53,23 @@ def run(working: Path, home: Path, apply: bool = False) -> dict:
     candidates = []
     deleted_paths = []
     cleanup_errors = []
+    working_device = working.stat().st_dev
+    reclaimed_on_working_filesystem = 0
     for path in cleanup_candidates(working, home):
+        exists = path.exists()
         size = _size(path)
-        record = {"path": str(path), "bytes": size, "exists": path.exists()}
+        try:
+            candidate_device = path.stat().st_dev if exists else None
+        except OSError:
+            candidate_device = None
+        same_filesystem = candidate_device == working_device
+        record = {
+            "path": str(path), "bytes": size, "exists": exists,
+            "same_filesystem_as_working": same_filesystem,
+            "reclaimable_for_working_filesystem_bytes": size if same_filesystem else 0,
+        }
         candidates.append(record)
-        if apply and path.exists() and size:
+        if apply and exists and size and same_filesystem:
             try:
                 if path.is_symlink():
                     path.unlink()
@@ -66,6 +78,7 @@ def run(working: Path, home: Path, apply: bool = False) -> dict:
                 else:
                     path.unlink()
                 deleted_paths.append(str(path))
+                reclaimed_on_working_filesystem += size
             except OSError as exc:
                 cleanup_errors.append({"path": str(path), "error": str(exc)})
 
@@ -86,6 +99,7 @@ def run(working: Path, home: Path, apply: bool = False) -> dict:
         "disk_total_bytes": usage.total,
         "disk_used_bytes": usage.used,
         "free_disk_bytes_after": usage.free,
+        "reclaimed_on_working_filesystem_bytes": reclaimed_on_working_filesystem,
         "free_disk_gib_after": round(free_gib, 3),
         "checkpoint_estimated_bytes": CHECKPOINT_ESTIMATED_BYTES,
         "checkpoint_estimated_gib": round(checkpoint_gib, 3),
