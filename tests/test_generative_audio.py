@@ -231,5 +231,35 @@ class GenerativeAudioTests(unittest.TestCase):
             self.assertEqual(result["generation"]["generated_count"], 0)
 
 
+
+    def test_moss_hard_gate_rejects_insufficient_disk_before_model_load(self):
+        from types import SimpleNamespace
+        from audio.generative import MossSoundEffectGenerator
+        fake_torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True), float16=object())
+        generator = MossSoundEffectGenerator(working_dir=".")
+        with patch("audio.generative.shutil.disk_usage", return_value=SimpleNamespace(free=int(12.16 * 1024**3))):
+            with self.assertRaisesRegex(RuntimeError, "hard minimum is 12.50 GiB"):
+                generator._validate_runtime(fake_torch)
+
+    def test_moss_hard_gate_rejects_missing_cuda_and_non_fp16(self):
+        from types import SimpleNamespace
+        from audio.generative import MossSoundEffectGenerator
+        no_cuda = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False), float16=object())
+        with self.assertRaisesRegex(RuntimeError, "CUDA is unavailable"):
+            MossSoundEffectGenerator(working_dir=".")._validate_runtime(no_cuda)
+        cuda = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True), bfloat16=object())
+        with self.assertRaisesRegex(RuntimeError, "requires FP16"):
+            MossSoundEffectGenerator(dtype_name="bfloat16", working_dir=".")._validate_runtime(cuda)
+
+    def test_moss_hard_gate_allows_fp16_cuda_with_required_disk(self):
+        from types import SimpleNamespace
+        from audio.generative import MossSoundEffectGenerator
+        dtype = object()
+        fake_torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True), float16=dtype)
+        generator = MossSoundEffectGenerator(working_dir=".")
+        with patch("audio.generative.shutil.disk_usage", return_value=SimpleNamespace(free=int(14 * 1024**3))):
+            self.assertIs(generator._validate_runtime(fake_torch), dtype)
+
+
 if __name__ == "__main__":
     unittest.main()
