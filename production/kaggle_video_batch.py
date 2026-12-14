@@ -13,6 +13,8 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from generation.video import VideoGenerationRequest, build_bound_workflow
+
 
 def _inside(root: Path, value: str, label: str) -> Path:
     candidate = Path(value)
@@ -74,6 +76,41 @@ def export_kaggle_video_batch(root: str | Path, project_id: str,
         if not isinstance(template, dict) or not isinstance(template.get("workflow"), dict):
             raise ValueError(f"Job {job.get('job_id')} has an invalid ComfyUI API workflow")
         metadata = job.get("shot_metadata") or {}
+        request_data = job.get("request") or {}
+        # Validate the same explicit dotted-path bindings used by the Studio's
+        # ComfyUI adapter before packaging. This catches incompatible templates
+        # before a remote GPU session is started.
+        request = VideoGenerationRequest(
+            job_id=str(job.get("job_id")), project_id=project_id,
+            scene_id=str(job.get("scene_id") or "scene"),
+            shot_id=str(job.get("shot_id") or job.get("job_id")),
+            prompt=str(job.get("prompt") or ""),
+            negative_prompt=str(request_data.get("negative_prompt") or ""),
+            duration_seconds=float(request_data.get("duration_seconds", 5.0)),
+            width=int(request_data.get("width", 832)),
+            height=int(request_data.get("height", 480)),
+            fps=int(request_data.get("fps", 24)),
+            seed=request_data.get("seed"),
+            reference_image_filename=metadata.get("reference_image_filename"),
+        )
+        try:
+            build_bound_workflow(template, request)
+        except (TypeError, ValueError, KeyError) as exc:
+            raise ValueError(f"Job {job.get('job_id')} workflow bindings are incompatible with the Studio adapter: {exc}") from exc
+        node_classes = sorted({str(node.get("class_type")) for node in template["workflow"].values()
+                               if isinstance(node, dict) and node.get("class_type")})
+        model_requirements = []
+        for node_id, node in template["workflow"].items():
+            if not isinstance(node, dict):
+                continue
+            inputs = node.get("inputs") or {}
+            for field, value in inputs.items():
+                if isinstance(value, str) and (field.endswith("_name") or field in {"model_name"}):
+                    model_requirements.append({
+                        "node_id": str(node_id), "node_class": node.get("class_type"),
+                        "input": field, "value": value,
+                    })
+        model_requirements.sort(key=lambda item: (item["node_id"], item["input"]))
         ref_name = metadata.get("reference_image_filename")
         ref_rel = metadata.get("reference_local_path") or metadata.get("reference_asset_path")
         if ref_name and not ref_rel:
@@ -119,6 +156,8 @@ def export_kaggle_video_batch(root: str | Path, project_id: str,
                 "model_path": job.get("model_path"), "workflow": template_arc,
                 "workflow_sha256": job.get("workflow_template_sha256"),
                 "reference_image_filename": ref_name, "reference_archive_path": reference_arc,
+                "required_node_classes": node_classes,
+                "model_requirements": model_requirements,
                 "status_at_export": job.get("status"),
             })
         manifest = {
