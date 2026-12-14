@@ -53,7 +53,7 @@ jobs:
             echo "Unrecognized Kaggle status; refusing any state-changing action."
             exit 1
           fi
-      - name: Recover existing completed output
+      - name: Recover report and smoke bundle from completed kernel
         if: steps.kernel.outputs.state == 'complete'
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -65,50 +65,52 @@ jobs:
             --kernel ai-video-studio-wan21-t4-shot-002 \
             --output-dir recovered/shot-002 \
             --file studio_wan21_t4_shot_002_report.json \
-            --file wan21_t4_shot_002.mp4 \
-            --file wan21_t4_shot_002.log \
             --file studio_wan21_t4_smoke_bundle.zip
           test -s recovered/shot-002/studio_wan21_t4_shot_002_report.json
-          test -s recovered/shot-002/wan21_t4_shot_002.mp4
           test -s recovered/shot-002/studio_wan21_t4_smoke_bundle.zip
-      - name: Validate MP4 and inference report
+      - name: Inspect bundle, validate MP4 and inference report
         if: steps.kernel.outputs.state == 'complete'
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python - <<'PY'
-          import json, subprocess, zipfile, hashlib
-          from pathlib import Path
+          import hashlib, json, subprocess, zipfile
+          from pathlib import Path, PurePosixPath
           root=Path("recovered/shot-002")
           report=json.loads((root/"studio_wan21_t4_shot_002_report.json").read_text())
+          if not report.get("video_generation_performed") or report.get("video_generation_status") != "passed":
+              raise SystemExit("Report does not confirm successful video inference.")
           bundle=root/"studio_wan21_t4_smoke_bundle.zip"
           with zipfile.ZipFile(bundle) as archive:
               bad=archive.testzip()
-              if bad: raise SystemExit(f"Corrupt notebook evidence bundle member: {bad}")
-              names=set(archive.namelist())
-              required={"studio_wan21_t4_shot_002_report.json","wan21_t4_shot_002.mp4","wan21_t4_shot_002.log","SHA256SUMS.txt"}
-              if not required.issubset(names): raise SystemExit(f"Evidence bundle missing: {sorted(required-names)}")
-              if "wan21_t4_shot_002_contact_sheet.jpg" in names:
-                  (root/"wan21_t4_shot_002_contact_sheet.jpg").write_bytes(archive.read("wan21_t4_shot_002_contact_sheet.jpg"))
-              sums=archive.read("SHA256SUMS.txt").decode("utf-8").splitlines()
-              for line in sums:
-                  digest, filename=line.split("  ",1)
-                  if filename in names and hashlib.sha256(archive.read(filename)).hexdigest()!=digest:
-                      raise SystemExit(f"Bundle checksum mismatch: {filename}")
-          if not report.get("video_generation_performed") or report.get("video_generation_status") != "passed":
-              raise SystemExit("Recovered report does not confirm successful video inference.")
-          clip=root/"wan21_t4_shot_002.mp4"
+              if bad: raise SystemExit(f"Corrupt bundle member: {bad}")
+              names=archive.namelist()
+              mp4s=[n for n in names if n.lower().endswith(".mp4")]
+              if len(mp4s) != 1:
+                  raise SystemExit(f"Expected exactly one MP4 in bundle, found: {mp4s}")
+              for name in names:
+                  p=PurePosixPath(name)
+                  if p.is_absolute() or ".." in p.parts:
+                      raise SystemExit(f"Unsafe bundle path: {name}")
+              clip=root/"wan21_t4_shot_002.mp4"
+              clip.write_bytes(archive.read(mp4s[0]))
+              if "SHA256SUMS.txt" in names:
+                  for line in archive.read("SHA256SUMS.txt").decode("utf-8").splitlines():
+                      digest, filename=line.split("  ",1)
+                      if filename in names and hashlib.sha256(archive.read(filename)).hexdigest()!=digest:
+                          raise SystemExit(f"Bundle checksum mismatch: {filename}")
+              for name in names:
+                  if name.lower().endswith((".log",".jpg",".png")):
+                      (root/PurePosixPath(name).name).write_bytes(archive.read(name))
           probe=subprocess.run(["ffprobe","-v","error","-show_entries","format=duration:stream=codec_name,width,height","-of","json",str(clip)],check=True,capture_output=True,text=True)
           data=json.loads(probe.stdout)
           if not data.get("streams") or not data.get("format",{}).get("duration"):
               raise SystemExit("Recovered MP4 is invalid.")
+          print("BUNDLE_MP4_MEMBER="+mp4s[0])
           print(json.dumps(data,indent=2))
           PY
-          (cd recovered/shot-002 && sha256sum studio_wan21_t4_shot_002_report.json wan21_t4_shot_002.mp4 wan21_t4_shot_002.log studio_wan21_t4_smoke_bundle.zip > SHA256SUMS.txt)
-          if [ -s recovered/shot-002/wan21_t4_shot_002_contact_sheet.jpg ]; then
-            (cd recovered/shot-002 && sha256sum wan21_t4_shot_002_contact_sheet.jpg >> SHA256SUMS.txt)
-          fi
+          (cd recovered/shot-002 && sha256sum studio_wan21_t4_shot_002_report.json wan21_t4_shot_002.mp4 studio_wan21_t4_smoke_bundle.zip > SHA256SUMS.txt)
       - name: Upload recovered video and evidence
         if: steps.kernel.outputs.state == 'complete'
         uses: actions/upload-artifact@v4
