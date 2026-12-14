@@ -426,3 +426,13 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - **Wan multi-shot:** still not complete. The recovered integration video uses the same 1.0625-second Wan source clip looped under the narration. The separate shot-002 notebook screenshot indicates a successful smoke test, but Kaggle still reports that kernel as QUEUED and its report download returns 404. The visual sample is heavily stylized with malformed geometry. No production-quality multi-shot Wan film has been verified.
 - **Character continuity:** structured continuity checks and reference-image-conditioned per-shot jobs are implemented, but pixel-level identity consistency across independently generated shots remains unverified.
 - **MOSS:** last recovered MOSS kernel status remains QUEUED; no MOSS audio output has been recovered. The 12.16 GiB measurement remains below the 12.5 GiB hard disk gate. No checkpoint download or MOSS inference should be attempted in that environment.
+
+
+## Two-shot Wan film candidate preparation — 2026-12-14 15:12 UTC
+
+- Added `notebooks/kaggle_wan21_t4_two_shot_film.ipynb`: one private Kaggle session prepares ComfyUI and loads the Wan 2.1 1.3B model once, then generates two separate 832×480, 17-frame shots with 20 steps and different prompts/seeds. The shot plan uses a single wooden boat on the same mangrove river, first wide follow and then side tracking.
+- The notebook requires two different MP4 SHA-256 hashes, validates both clips, assembles them with FFmpeg without looping, validates the master and packages both source clips, master, contact sheets, report, logs and checksums.
+- Added `.github/workflows/kaggle-wan21-t4-two-shot-film.yml`. It is manual-dispatch only and refuses to submit while the earlier `ai-video-studio-wan21-t4-shot-002` kernel is QUEUED/RUNNING/INITIALIZED. It also fails closed if it cannot prove that the old kernel is terminal.
+- Added static notebook tests. [CI run 49306451368](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49306451368) passed **630 tests**, 4 skipped, including the two-shot notebook source/assembly contract. The later notebook success-marker correction is awaiting its own CI run.
+- The workflow has not been dispatched. Last confirmed old-kernel status remains QUEUED from monitor [run 49305028404](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49305028404) at 14:08 UTC. Therefore no new GPU submission was made.
+- This is text-to-video with repeated subject description, not reference-conditioned image-to-video. It tests whether continuity is plausible; it cannot guarantee boat identity. Human review of both contact sheets and the assembled master is mandatory.
