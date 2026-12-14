@@ -134,7 +134,9 @@ def export_kaggle_video_batch(root: str | Path, project_id: str,
     manifest_jobs = []
     with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for job, template_path, reference, ref_name in selected:
-            job_id = str(job["job_id"])
+            job_id = str(job.get("job_id") or "")
+            if not job_id or Path(job_id).name != job_id or job_id in {".", ".."} or "/" in job_id or "\\" in job_id:
+                raise ValueError("Video job ID must be a safe filename segment")
             template_arc = f"workflows/{job_id}.json"
             archive.write(template_path, template_arc)
             reference_arc = None
