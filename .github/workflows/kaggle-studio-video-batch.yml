@@ -49,7 +49,7 @@ jobs:
           fi
           echo "Validated dataset slug and presence of credentials (values hidden)."
 
-      - name: Protect the existing Wan shot-002 GPU session
+      - name: Reconcile Wan shot-002 status with its completed output evidence
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -58,22 +58,64 @@ jobs:
         run: |
           set -euo pipefail
           old_kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          evidence_dir="$RUNNER_TEMP/wan-shot-002-evidence"
+          mkdir -p "$evidence_dir"
           status="$(kaggle kernels status "${old_kernel}" 2>&1)" || {
             if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
               echo "No prior Wan shot-002 kernel found."
               exit 0
             fi
-            echo "::error::Could not establish the existing Wan shot-002 state. Refusing another GPU submission."
+            echo "::error::Could not establish the existing Wan shot-002 state."
             echo "$status"
             exit 1
           }
-          echo "$status"
+          echo "Kaggle session status: $status"
+
+          # Kaggle can report QUEUED for the current kernel session while the
+          # notebook's last completed version already has a valid video output.
+          # Reconcile against the actual report + MP4 bundle before treating
+          # that status as an active GPU reservation.
+          output_ok=false
+          if kaggle kernels output "${old_kernel}" -p "$evidence_dir" >/dev/null 2>&1; then
+            python - "$evidence_dir" <<'PY'
+          import json, sys, zipfile
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          report_path = root / "studio_wan21_t4_shot_002_report.json"
+          bundle_path = root / "studio_wan21_t4_smoke_bundle.zip"
+          report = None
+          if report_path.is_file():
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+          elif bundle_path.is_file():
+              with zipfile.ZipFile(bundle_path) as archive:
+                  names = set(archive.namelist())
+                  if "studio_wan21_t4_shot_002_report.json" in names:
+                      report = json.loads(archive.read("studio_wan21_t4_shot_002_report.json"))
+          if not isinstance(report, dict) or report.get("video_generation_status") != "passed":
+              raise SystemExit("No completed passing Wan video report found.")
+          if bundle_path.is_file():
+              with zipfile.ZipFile(bundle_path) as archive:
+                  names = archive.namelist()
+                  if not any(name.lower().endswith(".mp4") for name in names):
+                      raise SystemExit("Wan report passed but output bundle has no MP4.")
+          elif not any(root.glob("*.mp4")):
+              raise SystemExit("Wan report passed but no MP4 output was recovered.")
+          print("Verified completed Wan output: report passed and MP4 is present.")
+          PY
+            output_ok=true
+          fi
+
+          if [ "$output_ok" = true ]; then
+            echo "Completed Wan output evidence is valid; treating QUEUED as stale session metadata."
+            exit 0
+          fi
+
           if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
-            echo "::error::The existing Wan shot-002 kernel is still active. No new Studio batch GPU job will be submitted."
+            echo "::error::Wan status is active and no completed video evidence could be verified. Refusing another GPU submission."
             exit 1
           fi
           if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
-            echo "::error::Wan shot-002 is not proven terminal. Refusing another GPU submission."
+            echo "::error::Wan shot-002 is not proven terminal and no valid completed output was recovered."
             exit 1
           fi
 
