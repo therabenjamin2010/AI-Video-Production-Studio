@@ -195,7 +195,7 @@ def render_audio_package(root: str | Path, project_id: str,
         "real_audio_rendered": True,
         "report_file": str(report_path.relative_to(root)),
     }
-    report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return result
 
 
