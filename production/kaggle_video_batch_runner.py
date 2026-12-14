@@ -17,7 +17,6 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-import requests
 
 from generation.video import (
     ComfyUIWorkflowVideoAdapter,
@@ -94,6 +93,7 @@ def preflight_workflow(workflow: dict[str, Any], job: dict[str, Any],
 
 
 def _upload_reference(server: str, path: Path, job_id: str) -> str:
+    import requests
     suffix = path.suffix.lower()
     safe_name = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in job_id)
     filename = f"studio_{safe_name}{suffix}"
@@ -131,6 +131,8 @@ def run_batch(batch_zip: str | Path, server: str = "http://127.0.0.1:8188",
               output_dir: str | Path = "build/kaggle-video-results",
               timeout_per_job: float = 1800, ffmpeg: str = "ffmpeg",
               ffprobe: str = "ffprobe") -> dict[str, Any]:
+    import requests
+
     batch_path = Path(batch_zip).resolve()
     if not batch_path.is_file():
         raise FileNotFoundError(f"Batch ZIP not found: {batch_path}")
