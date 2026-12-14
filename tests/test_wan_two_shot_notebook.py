@@ -25,5 +25,16 @@ class WanTwoShotNotebookTests(unittest.TestCase):
         self.assertIn('wan21_two_shot_master.mp4', source)
 
 
+
+    def test_workflow_blocks_new_gpu_submission_until_old_kernel_is_terminal(self):
+        workflow = Path(".github/workflows/kaggle-wan21-t4-two-shot-film.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("ai-video-studio-wan21-t4-shot-002", workflow)
+        self.assertIn("KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)", workflow)
+        self.assertIn("No new GPU job was submitted", workflow)
+        self.assertLess(workflow.index("Check previous shot-002 job is terminal"),
+                        workflow.index("Submit the two-shot notebook"))
+        self.assertIn("wan21-two-shot-film-candidate", workflow)
+
 if __name__ == "__main__":
     unittest.main()
