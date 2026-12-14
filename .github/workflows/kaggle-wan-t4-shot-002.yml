@@ -24,7 +24,41 @@ jobs:
           python-version: '3.11'
       - name: Install Kaggle SDK
         run: python -m pip install --upgrade kaggle kagglesdk six
+      - name: Check existing Kaggle kernel before submitting
+        id: preflight
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME:-}"
+          test -n "${KAGGLE_KEY:-}${KAGGLE_API_TOKEN:-}"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          set +e
+          status="$(kaggle kernels status "$kernel" 2>&1)"
+          rc=$?
+          set -e
+          echo "$status"
+          if [ "$rc" -ne 0 ]; then
+            echo "Kaggle status could not be verified; refusing to submit a duplicate job."
+            exit 1
+          fi
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
+            echo "action=complete" >> "$GITHUB_OUTPUT"
+            echo "Existing kernel is complete; reuse its output."
+          elif echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "action=active" >> "$GITHUB_OUTPUT"
+            echo "Existing kernel is active or queued; no duplicate submission will be made."
+          elif echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+            echo "action=submit" >> "$GITHUB_OUTPUT"
+            echo "Existing kernel is terminal; a fresh submission is permitted."
+          else
+            echo "Unrecognized Kaggle status; refusing to submit."
+            exit 1
+          fi
       - name: Submit independent second-shot notebook
+        if: steps.preflight.outputs.action == 'submit'
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -48,7 +82,8 @@ jobs:
           }
           EOF
           kaggle kernels push -p /tmp/kaggle-shot-002
-      - name: Wait for Kaggle inference to complete (45-minute limit)
+      - name: Wait for newly submitted Kaggle inference to complete (45-minute limit)
+        if: steps.preflight.outputs.action == 'submit'
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -89,6 +124,7 @@ jobs:
           echo "Timed out after 45 minutes; no successful completion was confirmed."
           exit 1
       - name: Recover verified second-shot files through direct output RPC
+        if: steps.preflight.outputs.action == 'complete' || steps.preflight.outputs.action == 'submit'
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -115,6 +151,7 @@ jobs:
           PY
           (cd recovered/shot-002 && sha256sum studio_wan21_t4_shot_002_report.json wan21_t4_shot_002.mp4 wan21_t4_shot_002.log > SHA256SUMS.txt)
       - name: Upload recovered second-shot evidence
+        if: steps.preflight.outputs.action == 'complete' || steps.preflight.outputs.action == 'submit'
         uses: actions/upload-artifact@v4
         with:
           name: wan21-independent-shot-002
