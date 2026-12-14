@@ -43,3 +43,7 @@ After the prior kernel is terminal, run **Actions → Kaggle Wan 2.1 T4 two-shot
 - CI confirms notebook syntax, separate prompts/seeds, distinct-source hash check and no-loop FFmpeg assembly.
 - **No two-shot GPU inference has yet been run.** The earlier shot-002 kernel was last verified QUEUED by the 2026-12-14 14:08 UTC monitor. The new workflow must not be launched until that older kernel is terminal.
 - No claim of successful visual continuity or production quality is made.
+
+## Data-safety guard
+
+The notebook uses a dedicated `ComfyUI_wan21_two_shot_candidate` directory. If that directory already exists, it stops rather than overwriting or deleting it. Cleanup removes that directory only if the current notebook run created it. It does not target a generic pre-existing `ComfyUI` folder.
