@@ -50,6 +50,10 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertIn('route == "/api/scene-to-shot/audio/render"', server)
         self.assertIn("render_audio_package", server)
         self.assertIn('/api/media?path=', html)
+        self.assertIn('id="assemblyApprovalFile"', html)
+        self.assertIn('let assemblyApprovalFile=""', html)
+        self.assertIn('assemblyApprovalFile||el("assemblyApprovalFile").value.trim()', html)
+        self.assertNotIn('prompt("Paste the exact approval file path', html)
 
     def test_load_sample_project_returns_bundled_config_and_screenplay_without_writing(self):
         examples = self.root / "examples"
