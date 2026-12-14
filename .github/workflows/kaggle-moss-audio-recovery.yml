@@ -80,3 +80,4 @@ jobs:
           retention-days: 14
 
 # Fresh bounded status/recovery observation; no submission or model download is performed here.
+# This file is a push trigger so a manual recovery can be requested without dispatch access.
