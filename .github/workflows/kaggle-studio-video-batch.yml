@@ -133,7 +133,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-studio-video-batch"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch"
           status="$(kaggle kernels status "${kernel}" 2>&1)" || {
             code=$?
             if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
@@ -171,8 +171,8 @@ jobs:
           import json, os
           from pathlib import Path
           metadata = {
-              "id": f"{os.environ['KAGGLE_USERNAME']}/ai-video-studio-studio-video-batch",
-              "title": "AI Video Studio Batch Runner",
+              "id": f"{os.environ['KAGGLE_USERNAME']}/ai-video-studio-batch",
+              "title": "AI Video Studio Batch",
               "code_file": "kaggle_studio_video_batch.ipynb",
               "language": "python",
               "kernel_type": "notebook",
@@ -201,7 +201,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-studio-video-batch"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch"
           mkdir -p recovered-studio-video-batch
           terminal=false
           success=false
