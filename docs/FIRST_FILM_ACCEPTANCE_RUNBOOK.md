@@ -102,6 +102,18 @@ When the required shot jobs are complete, open **Automatic media-to-film assembl
 5. Prepare a one-use render approval with a named reviewer.
 6. Render the approved plan.
 
+For a direct two-or-more-clip assembly check outside the full scene-to-shot planner, use the independent-shot assembler:
+
+```bash
+python scripts/assemble_independent_wan_shots.py \
+  --shot build/shot-001.mp4 \
+  --shot build/shot-002.mp4 \
+  --duration 3 \
+  --output build/independent_two_shot_master.mp4
+```
+
+Each input must be a readable video and have a unique SHA-256 hash. The assembler uses only the actual available duration of each source clip (up to the requested maximum); it never loops a short clip to pad the timeline. Two distinct source files are necessary but not sufficient for a good film: inspect their visual content, order, continuity and transition before accepting the master.
+
 The Studio creates a separate assembled master and a post-render technical/continuity report. A missing visual continuity observation deliberately leaves the report in review rather than claiming visual identity consistency. Watch the actual rendered film; technical metadata checks cannot judge storytelling, visual quality, identity drift, lip-sync or subjective sound quality.
 
 ## 7. Review, correct and reassemble only what needs work
