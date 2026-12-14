@@ -504,3 +504,13 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - The old Kaggle kernel was independently checked again by recovery workflow [49311591877](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49311591877): it still reports `KernelWorkerStatus.QUEUED` at 14:39 UTC. The recovery workflow correctly stopped at its completion precondition.
 - Therefore the v2 workflow has **not** been dispatched and no second GPU run has been submitted. The new v2 workflow is ready but deliberately gated until the old kernel is terminal.
 - Recovery monitor [49310096123](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49310096123) remains stuck in its MP4-inspection step; future recovery workflows now skip the slow apt installation when `ffprobe` is already available.
+
+
+### Audio production pipeline improvement — 2026-12-14 14:45 UTC
+
+- Added optional per-event fade-in and fade-out support to `audio.mixer`. Fade durations must be finite, non-negative, and cannot sum to more than the event duration. FFmpeg applies fades before event gain and timeline placement.
+- Added `production.audio_package.render_audio_package()` to connect a prepared project audio timeline to the final WAV/MP3 renderer. It resolves project-relative audio paths against the Studio root, rejects missing/empty assets, rejects output paths outside the project, enables strict asset checking, and writes an audio render report.
+- Added tests for fade filter construction, invalid fade rejection, package-to-render path resolution, render report creation, missing asset rejection, and output path traversal.
+- Updated `docs/AUDIO_MIXING.md` with the package rendering API and fade controls.
+- CI passed: [run 49312702603](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49312702603), **640 tests passed, 4 skipped**.
+- This validates the Python integration and FFmpeg command construction. It does not yet prove an actual final project soundtrack has been rendered and listened to; that requires real audio assets and an FFmpeg runtime.
