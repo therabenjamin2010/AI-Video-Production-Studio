@@ -115,11 +115,30 @@ def build_sound_design_plan(
                 raise ValueError(f"verified asset file does not exist: {asset['asset_id']} ({resolved})")
             asset["path"] = str(resolved)
 
+    if not isinstance(scenes, list) or not isinstance(shots, list):
+        raise ValueError("scenes and shots must be lists")
+    scene_ids = [scene.get("scene_id") for scene in scenes if isinstance(scene, dict)]
+    if len(scene_ids) != len(scenes) or any(not item for item in scene_ids):
+        raise ValueError("every scene must be an object with scene_id")
+    if len(set(scene_ids)) != len(scene_ids):
+        raise ValueError("duplicate scene_id in sound-design input")
+    known_scene_ids = set(scene_ids)
     shots_by_scene: dict[str, list[dict[str, Any]]] = {}
+    seen_shot_ids = set()
     for shot in shots:
+        if not isinstance(shot, dict):
+            raise ValueError("every shot must be an object")
         scene_id = shot.get("scene_id")
+        shot_id = shot.get("shot_id")
         if not scene_id:
             raise ValueError("every shot must have scene_id")
+        if scene_id not in known_scene_ids:
+            raise ValueError(f"shot {shot_id or '<unknown>'} references unknown scene_id: {scene_id}")
+        if not isinstance(shot_id, str) or not shot_id.strip():
+            raise ValueError("every shot must have a non-empty shot_id")
+        if shot_id in seen_shot_ids:
+            raise ValueError(f"duplicate shot_id in sound-design input: {shot_id}")
+        seen_shot_ids.add(shot_id)
         shots_by_scene.setdefault(scene_id, []).append(shot)
     for items in shots_by_scene.values():
         items.sort(key=lambda item: item.get("order", 0))
