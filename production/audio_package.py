@@ -138,6 +138,67 @@ def generate_audio_package(root: str | Path, project_id: str,
     }
 
 
+
+def render_audio_package(root: str | Path, project_id: str,
+                         output_file: str | None = None,
+                         ffmpeg: str = "ffmpeg",
+                         duck_music: bool = True) -> dict[str, Any]:
+    """Render a prepared project audio timeline into a final WAV/MP3 mix.
+
+    All referenced assets and the output must remain inside the Studio project
+    root. Missing audio assets fail closed rather than silently producing a
+    partial final mix.
+    """
+    from audio.mixer import render_timeline
+
+    root = Path(root).resolve()
+    project_id = _project_id(project_id)
+    timeline_path = _inside(
+        root, f"build/scene-to-shot/{project_id}/audio_timeline.json", "audio timeline"
+    )
+    timeline = _read_json(timeline_path, "audio timeline")
+    if timeline.get("timeline_type") != "audio" or not isinstance(timeline.get("events"), list):
+        raise ValueError("audio timeline has an invalid type or events list")
+
+    resolved_timeline = dict(timeline)
+    resolved_events = []
+    for event in timeline["events"]:
+        item = dict(event)
+        audio_file = item.get("audio_file")
+        if audio_file:
+            asset_path = _inside(root, str(audio_file), "audio timeline asset")
+            if not asset_path.is_file() or asset_path.stat().st_size == 0:
+                raise FileNotFoundError(f"audio asset is missing or empty: {audio_file}")
+            item["audio_file"] = str(asset_path)
+        resolved_events.append(item)
+    resolved_timeline["events"] = resolved_events
+
+    relative_output = output_file or f"build/scene-to-shot/{project_id}/final_audio.wav"
+    output_path = _inside(root, relative_output, "final audio output")
+    if output_path.suffix.lower() not in {".wav", ".mp3"}:
+        raise ValueError("final audio output must use .wav or .mp3")
+    report = render_timeline(
+        resolved_timeline, output_path, ffmpeg=ffmpeg,
+        duck_music=duck_music, strict_assets=True,
+    )
+    report_path = _inside(
+        root, f"build/scene-to-shot/{project_id}/audio_render_report.json",
+        "audio render report",
+    )
+    result = {
+        "status": "rendered",
+        "project_id": project_id,
+        "output_file": str(output_path.relative_to(root)),
+        "size_bytes": report["size_bytes"],
+        "warnings": report.get("warnings", []),
+        "mixing": report.get("mixing", {}),
+        "real_audio_rendered": True,
+        "report_file": str(report_path.relative_to(root)),
+    }
+    report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    return result
+
+
 def prepare_audio_package(root: str | Path, project_id: str,
                           catalog_file: str = "audio/audio_catalog.json",
                           dialogue_manifest_file: str | None = None) -> dict[str, Any]:
