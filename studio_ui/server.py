@@ -941,6 +941,12 @@ def make_handler(root: Path, token: str):
                         str(body.get("output_dir", "")) or None,
                         str(body.get("manifest_file", "")) or None,
                         str(body.get("reviewer", "")), body.get("confirmed") is True)
+                elif route == "/api/scene-to-shot/audio/render":
+                    from production.audio_package import render_audio_package
+                    result = render_audio_package(root, str(body.get("project_id", "")),
+                        str(body.get("output_file", "")) or None,
+                        str(body.get("ffmpeg", "ffmpeg")),
+                        body.get("duck_music", True) is True)
                 elif route == "/api/scene-to-shot/audio/generate":
                     from production.audio_package import generate_audio_package
                     result = generate_audio_package(root, str(body.get("project_id", "")),
