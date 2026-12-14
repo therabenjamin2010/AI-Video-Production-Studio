@@ -415,3 +415,14 @@ No MOSS checkpoint download, MOSS audio generation, GPU base-runtime report or n
 - **Real-media integration smoke:** [run 49294621465](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49294621465) was still running at the time of this update.
 
 Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generation merely to work around the shot-002 output retrieval problem.
+
+
+## Five-task continuation — 2026-12-14 14:08 UTC
+
+- **MOSS hard gate added to the inference adapter:** before `MossSoundEffectPipeline.from_pretrained`, the adapter now requires CUDA, FP16, and at least 12.5 GiB free on the working filesystem. CPU and BF16 are refused. The gate has unit tests; it does not download weights.
+- **CI:** [run 49304813358](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49304813358) passed **629 tests**, with 4 skipped.
+- **Audio integration:** [run 49304721429](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49304721429) passed and uploaded artifact `real-media-end-to-end-integration-smoke` (artifact ID `16759309976`). The recovered bundle includes real Piper dialogue for two scenes, project-original procedural door-creak/latch SFX, ambience, music, and landscape/portrait/square H.264/AAC exports. The landscape output is 1280×720 and about 7.06 seconds. This confirms the procedural SFX/music path and final audio mix; it does not confirm MOSS or ACE-Step model inference.
+- **Interface:** the existing browser UI already connects the scene-to-shot planner, per-shot job preparation, voice casting, audio readiness/generation, asset workspace, audio-aware assembly, review and approval routes. The implementation inventory is in `docs/FIVE_TASK_IMPLEMENTATION_UPDATE_2026-12-14.md`.
+- **Wan multi-shot:** still not complete. The recovered integration video uses the same 1.0625-second Wan source clip looped under the narration. The separate shot-002 notebook screenshot indicates a successful smoke test, but Kaggle still reports that kernel as QUEUED and its report download returns 404. The visual sample is heavily stylized with malformed geometry. No production-quality multi-shot Wan film has been verified.
+- **Character continuity:** structured continuity checks and reference-image-conditioned per-shot jobs are implemented, but pixel-level identity consistency across independently generated shots remains unverified.
+- **MOSS:** last recovered MOSS kernel status remains QUEUED; no MOSS audio output has been recovered. The 12.16 GiB measurement remains below the 12.5 GiB hard disk gate. No checkpoint download or MOSS inference should be attempted in that environment.
