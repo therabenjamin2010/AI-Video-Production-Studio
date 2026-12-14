@@ -436,3 +436,11 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - Added static notebook tests. [CI run 49306451368](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49306451368) passed **630 tests**, 4 skipped, including the two-shot notebook source/assembly contract. The later notebook success-marker correction is awaiting its own CI run.
 - The workflow has not been dispatched. Last confirmed old-kernel status remains QUEUED from monitor [run 49305028404](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49305028404) at 14:08 UTC. Therefore no new GPU submission was made.
 - This is text-to-video with repeated subject description, not reference-conditioned image-to-video. It tests whether continuity is plausible; it cannot guarantee boat identity. Human review of both contact sheets and the assembled master is mandatory.
+
+
+### Two-shot candidate CI correction — 2026-12-14 14:17 UTC
+
+- Fixed an indentation defect caught by the first notebook-source CI parse; the workflow now marks the run successful only after the assembled master passes its technical checks.
+- Added an explicit unit test for the pre-existing-kernel guard.
+- [CI run 49306881169](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49306881169) passed **631 tests**, 4 skipped. Both two-shot notebook syntax/assembly and no-duplicate-GPU-submission guard tests passed.
+- Latest read-only Kaggle monitor remains [run 49306711523](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49306711523): old `ai-video-studio-wan21-t4-shot-002` still reported `KernelWorkerStatus.QUEUED` at 14:16 UTC; report/bundle recovery still returned 404. The two-shot workflow has not been dispatched and no new GPU job was submitted.
