@@ -90,6 +90,7 @@ def build_sound_design_plan(
     catalog = catalog_data.get("assets")
     if not isinstance(catalog, list):
         raise ValueError("catalog must contain an assets list")
+    catalog = [dict(asset) if isinstance(asset, dict) else asset for asset in catalog]
     seen = set()
     root = Path(asset_root).resolve() if asset_root is not None else None
     for asset in catalog:
