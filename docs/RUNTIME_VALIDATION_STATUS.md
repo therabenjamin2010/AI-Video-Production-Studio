@@ -377,3 +377,10 @@ A separate read-only GPU-enabled probe notebook and guarded submit/recovery work
 - **Latest Python CI:** [run 49289717110](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49289717110) completed with 624 tests passed and 4 skipped. This is repository validation, not model inference.
 
 Do not create a `--system-site-packages` MOSS environment or download the checkpoint based only on the CPU probe. First obtain a GPU-enabled base-runtime report and validate the exact CUDA build, TorchAudio import, T4 support and package compatibility. Keep the existing 12.5 GiB free-space hard gate.
+
+
+## Additional sound-design manifest integrity checks (2026-12-14)
+
+The sound-design planner now rejects duplicate scene IDs, duplicate shot IDs, missing shot IDs, and shots that reference a scene absent from the screenplay manifest. This prevents silently omitted audio cues and event-ID collisions. The latest completed CI run passed 626 tests (4 optional tests skipped).
+
+The GPU probe submission workflow now retries on a 30-minute schedule but first checks the existing MOSS audio and Wan GPU kernels and skips submission while either is queued, running or initializing. This prevents additional duplicate GPU submissions and respects Kaggle's two-session cap.
