@@ -1,5 +1,5 @@
 import unittest
-from voice.casting import match_character_voices, normalize_voice_catalog, score_voice_match
+from voice.casting import _maximum_weight_assignment, match_character_voices, normalize_voice_catalog, score_voice_match
 
 class VoiceCastingTests(unittest.TestCase):
     def setUp(self):
@@ -27,6 +27,21 @@ class VoiceCastingTests(unittest.TestCase):
         self.assertEqual(result["unique_voice_count"], 2)
         self.assertEqual(result["status"], "audition_recommendations")
         self.assertTrue(all(item["voice_profile"]["status"] == "auditioning" for item in result["assignments"]))
+
+    def test_assignment_maximizes_total_match_not_greedy_first_choice(self):
+        # Character A can use either voice, but character B can only use voice 1.
+        # Greedy A->voice 1 would force B onto a poor match; global matching avoids that.
+        result = _maximum_weight_assignment([[95.0, 90.0], [94.0, None]])
+        self.assertEqual(result, [1, 0])
+
+    def test_assignment_rejects_impossible_language_coverage(self):
+        with self.assertRaises(ValueError):
+            match_character_voices(
+                [{"character_id": "one", "language": "fr-FR"},
+                 {"character_id": "two", "language": "de-DE"}],
+                [{"voice_id": "english", "language": "en-US"},
+                 {"voice_id": "french", "language": "fr-FR"}],
+            )
 
     def test_language_mismatch_is_excluded(self):
         brief = {"language": "fr-FR", "accent": "French"}
