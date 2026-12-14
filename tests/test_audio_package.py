@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from production.scene_to_shot_pipeline import build_scene_to_shot_plan
-from production.audio_package import prepare_audio_package, generate_audio_package
+from production.audio_package import (prepare_audio_package, generate_audio_package, render_audio_package)
 
 
 SCRIPT = """Title: Audio Package Test
@@ -112,6 +112,58 @@ class AudioPackageTests(unittest.TestCase):
         self.assertTrue(generated_timeline.read_bytes().endswith(bytes([10])))
         json.loads(generated_plan.read_text(encoding="utf-8"))
         json.loads(generated_timeline.read_text(encoding="utf-8"))
+
+    def test_renders_project_audio_timeline_to_final_mix_and_report(self):
+        from unittest.mock import patch
+        wav = self.root / "audio/voices/mara.wav"
+        wav.parent.mkdir(parents=True, exist_ok=True)
+        wav.write_bytes(b"voice-audio")
+        manifest = self.root / "audio/dialogue.json"
+        manifest.write_text(json.dumps({"results": [{
+            "dialogue_id": "scene-001-mara-001", "status": "generated",
+            "audio_file": "audio/voices/mara.wav", "voice_id": "piper-mara",
+            "duration_seconds": 1.2
+        }]}))
+        prepared = prepare_audio_package(
+            self.root, "audio-film", "audio/catalog.json", "audio/dialogue.json"
+        )
+        captured = {}
+        def fake_render(timeline, output, **kwargs):
+            captured["timeline"] = timeline
+            captured["output"] = output
+            captured["kwargs"] = kwargs
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(b"rendered-wav")
+            return {"size_bytes": 12, "warnings": [],
+                    "mixing": {"music_ducking": True, "target_loudness_lufs": -16}}
+        with patch("audio.mixer.render_timeline", side_effect=fake_render):
+            result = render_audio_package(self.root, "audio-film")
+        self.assertEqual(result["status"], "rendered")
+        self.assertTrue(result["real_audio_rendered"])
+        self.assertTrue((self.root / result["output_file"]).is_file())
+        self.assertTrue((self.root / result["report_file"]).is_file())
+        dialogue = next(e for e in captured["timeline"]["events"] if e["kind"] == "dialogue")
+        self.assertTrue(Path(dialogue["audio_file"]).is_absolute())
+        self.assertEqual(captured["kwargs"]["strict_assets"], True)
+        report = json.loads((self.root / result["report_file"]).read_text())
+        self.assertEqual(report["output_file"], result["output_file"])
+
+    def test_final_mix_rejects_missing_assets_and_output_path_escape(self):
+        prepared = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
+        timeline_path = self.root / prepared["audio_timeline_file"]
+        timeline = json.loads(timeline_path.read_text())
+        timeline["events"].append({
+            "event_id": "missing-bed", "kind": "ambience",
+            "audio_file": "audio/missing.wav", "start_seconds": 0,
+            "duration_seconds": 1, "status": "generated"
+        })
+        timeline_path.write_text(json.dumps(timeline))
+        with self.assertRaisesRegex(FileNotFoundError, "missing or empty"):
+            render_audio_package(self.root, "audio-film")
+        timeline["events"] = []
+        timeline_path.write_text(json.dumps(timeline))
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            render_audio_package(self.root, "audio-film", "../outside.wav")
 
     def test_generation_rejects_output_path_escape(self):
         prepared = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
