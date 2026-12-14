@@ -31,10 +31,10 @@ class WanShot002QualityCandidateTests(unittest.TestCase):
         source = self._source()
         self.assertIn('COMFY=WORK/"ComfyUI_wan21_t4_shot_002_v2"', source)
         self.assertIn("comfy_created=False", source)
-        self.assertRegex(source, r"if COMFY\.exists\(\):\\s+raise RuntimeError")
+        self.assertRegex(source, r"if COMFY\.exists\(\):\s+raise RuntimeError")
         self.assertIn("comfy_created=True", source)
         self.assertIn("if comfy_created and COMFY.exists():", source)
-        self.assertNotRegex(source, r"if COMFY\.exists\(\):\\s+shutil\.rmtree\(COMFY\)")
+        self.assertNotRegex(source, r"if COMFY\.exists\(\):\s+shutil\.rmtree\(COMFY\)")
 
     def test_workflow_gates_old_and_candidate_kernels_before_submission(self):
         path = Path(".github/workflows/kaggle-wan21-t4-shot-002-quality-v2.yml")
