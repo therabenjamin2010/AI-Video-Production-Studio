@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "package_type": "studio_kaggle_video_batch",
+  "project_id": "studio-demo",
+  "demo_mode": true,
+  "approval_status": "DEMO_NOT_APPROVED",
+  "job_count": 1,
+  "jobs": [
+    {
+      "job_id": "studio-demo-wan21-shot-001",
+      "project_id": "studio-demo",
+      "scene_id": "scene-001",
+      "shot_id": "shot-001",
+      "prompt": "A cinematic tracking shot of a small sailboat crossing calm blue water at sunrise, realistic natural light, gentle waves, smooth camera movement.",
+      "negative_prompt": "low quality, blurry, distorted, flicker, duplicate objects, malformed shapes, subtitles, watermark",
+      "width": 832,
+      "height": 480,
+      "fps": 16,
+      "duration_seconds": 2,
+      "seed": 123456789,
+      "workflow": "workflows/wan21_demo_workflow.json",
+      "workflow_sha256": null,
+      "reference_image_filename": null,
+      "reference_archive_path": null,
+      "required_node_classes": [
+        "CLIPLoader",
+        "CLIPTextEncode",
+        "CreateVideo",
+        "EmptyHunyuanLatentVideo",
+        "KSampler",
+        "ModelSamplingSD3",
+        "SaveVideo",
+        "UNETLoader",
+        "VAEDecode",
+        "VAELoader"
+      ],
+      "model_requirements": [
+        {
+          "node_id": "3",
+          "node_class": "KSampler",
+          "input": "sampler_name",
+          "value": "uni_pc"
+        },
+        {
+          "node_id": "37",
+          "node_class": "UNETLoader",
+          "input": "unet_name",
+          "value": "wan2.1_t2v_1.3B_fp16.safetensors"
+        },
+        {
+          "node_id": "38",
+          "node_class": "CLIPLoader",
+          "input": "clip_name",
+          "value": "umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        },
+        {
+          "node_id": "39",
+          "node_class": "VAELoader",
+          "input": "vae_name",
+          "value": "wan_2.1_vae.safetensors"
+        }
+      ],
+      "status_at_export": "DEMO_NOT_APPROVED",
+      "demo_mode": true,
+      "approval_status": "DEMO_NOT_APPROVED"
+    }
+  ],
+  "execution_note": "Demonstration package only. This is not an approved production job. No inference has been run."
+}
