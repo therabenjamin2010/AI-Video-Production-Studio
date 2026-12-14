@@ -496,3 +496,11 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - Added unit tests and a comparison runbook at `docs/WAN21_SHOT_002_QUALITY_V2.md`.
 - No v2 Kaggle submission has been made. The old shot-002 recovery monitor run [49310096123](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49310096123) was still in progress at 14:38 UTC. The quality workflow is intentionally not launched until that existing kernel is proven terminal.
 - CI after the latest test-regex correction is pending: [run 49311405789](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49311405789). Earlier failures were caused by the new regression test's over-escaped regex; corrected tests are queued for rerun.
+
+
+### Quality v2 preflight result — 2026-12-14 14:40 UTC
+
+- The new candidate notebook, workflow, runbook and regression tests are committed. CI run [49311572157](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49311572157) passed **636 tests**, 4 skipped; workflow YAML and notebook-source checks also passed.
+- The old Kaggle kernel was independently checked again by recovery workflow [49311591877](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49311591877): it still reports `KernelWorkerStatus.QUEUED` at 14:39 UTC. The recovery workflow correctly stopped at its completion precondition.
+- Therefore the v2 workflow has **not** been dispatched and no second GPU run has been submitted. The new v2 workflow is ready but deliberately gated until the old kernel is terminal.
+- Recovery monitor [49310096123](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49310096123) remains stuck in its MP4-inspection step; future recovery workflows now skip the slow apt installation when `ffprobe` is already available.
