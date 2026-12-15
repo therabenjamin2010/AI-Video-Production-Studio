@@ -54,6 +54,7 @@ def map_changji_storyboard(
     screenplay_text: str = "",
     visual_style: str = "balanced_hybrid",
     aspect_ratio: str = "16:9",
+    project_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Convert a ChangJi story plus per-episode shot exports into Studio records."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,63}", str(project_id or "")):
@@ -80,6 +81,9 @@ def map_changji_storyboard(
         str(loc.get("name", "")).strip(): loc for loc in locations
         if isinstance(loc, dict) and loc.get("name")
     }
+    project_data = project_data if isinstance(project_data, dict) else {}
+    asset_characters = {str(c.get("char_id")): c for c in project_data.get("characters", []) if isinstance(c, dict) and c.get("char_id")}
+    asset_locations = {str(loc.get("location_id")): loc for loc in project_data.get("locations", []) if isinstance(loc, dict) and loc.get("location_id")}
 
     scenes: list[dict[str, Any]] = []
     shots: list[dict[str, Any]] = []
@@ -117,6 +121,8 @@ def map_changji_storyboard(
                 if visual:
                     actions.append(visual)
                 row_chars = row.get("characters", [])
+                if not row_chars and isinstance(row.get("char_ids"), list):
+                    row_chars = [{"char_id": cid} for cid in row["char_ids"]]
                 if not isinstance(row_chars, list):
                     raise ValueError(f"shot {external_shot_id} characters must be a list")
                 shot_character_ids = []
@@ -175,8 +181,9 @@ def map_changji_storyboard(
                 shots.append(shot)
 
             first = scene_rows[0]
-            location_name = str(first.get("location_id", "") or "")
-            location = location_names.get(location_name, {})
+            location_id = str(first.get("location_id", "") or "")
+            location = asset_locations.get(location_id, location_names.get(location_id, {}))
+            location_name = str(location.get("name", location_id) or location_id)
             slugline = _nonempty(first.get("where"), location_name or f"EPISODE {episode_index} / SCENE {scene_index}")
             summary = _nonempty(first.get("visual_desc"), chapter_titles.get(episode_id, title))
             scene = {
@@ -196,8 +203,8 @@ def map_changji_storyboard(
                 "status": "storyboarded",
                 "notes": f"ChangJi source episode={episode_id}; scene={external_scene_id}.",
             }
-            if location_name:
-                scene["location_id"] = _slug(location_name, "location")
+            if location_id:
+                scene["location_id"] = _slug(location_id, "location")
             scenes.append(scene)
 
     if not shots:
@@ -217,6 +224,8 @@ def map_changji_storyboard(
             "engine": "ChangJi", "episode_ids": imported_episode_ids,
             "external_shot_count": len(shots),
             "external_character_names": [c.get("name") for c in characters if isinstance(c, dict) and c.get("name")],
+            "external_character_assets": list(asset_characters.values()),
+            "external_location_assets": list(asset_locations.values()),
             "imported_without_media_generation": True,
         },
         "production_status": "imported_review_required",
