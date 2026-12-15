@@ -92,6 +92,32 @@ class ChangJiImportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             map_changji_storyboard("letter-film", "The Letter", self.story, {"ep_01": []})
 
+    def test_accepts_actual_changji_readonly_api_shape(self):
+        actual_shot = {
+            "shot_id": "ep01_sh001", "scene_id": "s1", "order": 0,
+            "location_id": "loc_station", "char_ids": ["c_ada"],
+            "shot_size": "MS", "camera_angle": "eye_level",
+            "camera_move": "push_in", "first_frame_prompt": "Ada waits.",
+            "motion_prompt": "Camera slowly pushes in.",
+            "negative_prompt": "", "duration_s": 5.0,
+            "visual_desc": "Ada waits at the station.",
+            "dialogue": [{"char_id": "c_ada", "text": "I am here.", "duration_s": None}],
+            "beat": "reveal", "continuity_notes": "Keep her bag on the left.",
+        }
+        assets = {
+            "characters": [{"char_id": "c_ada", "name": "Ada"}],
+            "locations": [{"location_id": "loc_station", "name": "Train station"}],
+        }
+        result = map_changji_storyboard(
+            "letter-film", "The Letter", self.story,
+            {"ep01": {"shots": [actual_shot], "shots_stale": False}},
+            project_data=assets,
+        )
+        self.assertEqual(result["shots"][0]["continuity"]["character_ids"], ["c-ada"])
+        self.assertEqual(result["scenes"][0]["location_id"], "loc-station")
+        self.assertEqual(result["scenes"][0]["slugline"], "Train station")
+        self.assertEqual(result["scenes"][0]["dialogue_blocks"][0]["text"], "I am here.")
+
     def test_rejects_invalid_project_id(self):
         with self.assertRaises(ValueError):
             map_changji_storyboard("../bad", "The Letter", self.story, self.shots)
