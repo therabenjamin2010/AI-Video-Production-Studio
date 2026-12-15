@@ -57,11 +57,12 @@ The generation response records `model_inference_performed: true`; manual saves 
 
 A separate private GitHub Actions workflow now runs script generation on a Kaggle GPU using the open-weight `Qwen2.5-1.5B-Instruct` model. It is a one-request batch job, not a persistent public API.
 
-1. Open the repository's [Kaggle AI Script Writer workflow](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/workflows/kaggle-script-writer.yml).
+1. In the Studio dashboard's **AI Script Writing Engine**, tap **Open remote Kaggle AI writer** (or open the [Kaggle AI Script Writer workflow](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/workflows/kaggle-script-writer.yml)).
 2. Choose **Run workflow**.
 3. Select the task and enter the brief, genre, format, target length and optional continuity context.
-4. Wait for the run to finish, then open its **ai-script-writer-output** artifact and download the Markdown draft and JSON report.
+4. Wait for the run to finish, then open its **ai-script-writer-output** artifact and download it. Extract the archive and locate the generated `.md` file.
+5. Return to the Studio dashboard, choose that `.md` file under **Import screenplay or script returned by Kaggle**, and tap **Import downloaded Kaggle script**. Review/edit the text, save it, then use **Send screenplay to storyboard & production** to create the planning package.
 
 The workflow requires the existing GitHub Actions Kaggle secrets: `KAGGLE_USERNAME` and either `KAGGLE_API_TOKEN` or `KAGGLE_KEY`. It uses the private Kaggle kernel slug `<your-kaggle-username>/ai-video-studio-script-writer`, enables GPU and internet for model download, and does not expose an inference server or tunnel. Only one script-writing job is allowed at a time.
 
-**Limits:** the 1.5B model is a compact free/open-weight starting point and may produce less polished long-form screenplays than a larger model. The first remote version returns a generated file; it is not yet wired to the browser dashboard's Generate button or the storyboard handoff. A screenplay must still be reviewed and then imported into the Studio for production planning. Kaggle availability and free GPU quotas are not guaranteed. The workflow has been added to the repository, but a real model inference run has not yet been completed or verified.
+**Limits:** the 1.5B model is a compact free/open-weight starting point and may produce less polished long-form screenplays than a larger model. The remote generation runs as a separate GitHub Actions job; the dashboard opens that workflow and can import the downloaded Markdown file. Import is a user-controlled file step. A screenplay must still be reviewed before the existing storyboard/production handoff is used. Kaggle availability and free GPU quotas are not guaranteed. The workflow has been added to the repository, but a real model inference run has not yet been completed or verified.
