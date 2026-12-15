@@ -149,6 +149,30 @@ jobs:
                   raise SystemExit(f"Image pilot dependency pin missing: {pin}")
           print("ComfyUI server smoke and image pilot notebook checks passed.")
           PY
+      - name: Validate remote Kaggle script-writer notebook and workflow
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("notebooks/kaggle_script_writer.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          cells = [c for c in notebook["cells"] if c.get("cell_type") == "code"]
+          if len(cells) != 1:
+              raise SystemExit(f"Expected one script-writer code cell, found {len(cells)}")
+          source = "".join(cells[0].get("source", []))
+          if "__STUDIO_REQUEST_JSON__" not in source:
+              raise SystemExit("Notebook request placeholder is missing")
+          compile(source.replace("__STUDIO_REQUEST_JSON__", '{"task":"idea","brief":"test"}'), str(path), "exec")
+          required = ("Qwen/Qwen2.5-1.5B-Instruct", "model_inference_performed", "script_generation_report.json", "torch.cuda.is_available()")
+          missing = [value for value in required if value not in source]
+          if missing:
+              raise SystemExit(f"Script-writer notebook is missing safeguards: {missing}")
+          workflow = Path(".github/workflows/kaggle-script-writer.yml").read_text(encoding="utf-8")
+          for value in ("workflow_dispatch:", "KAGGLE_USERNAME", "kaggle kernels push", "actions/upload-artifact@v4", "is_private"):
+              if value not in workflow:
+                  raise SystemExit(f"Script-writer workflow is missing: {value}")
+          print("Remote script-writer notebook syntax, GPU gate, provenance and workflow checks passed.")
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
