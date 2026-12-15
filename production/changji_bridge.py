@@ -72,6 +72,12 @@ class ChangJiClient:
             raise ValueError("Project path is required.")
         return self._request("GET", "/api/story", query={"path": project})
 
+    def get_script(self, project: str, episode_id: str) -> dict[str, Any]:
+        if not project.strip() or not episode_id.strip():
+            raise ValueError("Project path and episode ID are required.")
+        return self._request("GET", "/api/script",
+                             query={"path": project, "episode_id": episode_id})
+
     def get_shots(self, project: str, episode_id: str) -> dict[str, Any]:
         if not project.strip() or not episode_id.strip():
             raise ValueError("Project path and episode ID are required.")
