@@ -67,6 +67,23 @@ class ChangJiBridgeTests(unittest.TestCase):
             "/api/script/all", "/api/plan/all",
         ])
 
+    def test_outline_and_export_read_routes(self):
+        self.client.create_story_outline("/tmp/demo", "A traveller finds home", chapters=2)
+        self.client.get_project("/tmp/demo")
+        self.client.get_story("/tmp/demo")
+        self.client.get_shots("/tmp/demo", "ep01")
+        self.client.writing_status("/tmp/demo")
+        self.assertEqual([call[1].split("?")[0] for call in Handler.calls], [
+            "/api/story/outline", "/api/project", "/api/story",
+            "/api/shots", "/api/script/series",
+        ])
+        self.assertEqual(Handler.calls[0][2]["chapters"], 2)
+        self.assertIn("path=%2Ftmp%2Fdemo", Handler.calls[1][1])
+
+    def test_outline_rejects_invalid_chapter_count(self):
+        with self.assertRaises(ValueError):
+            self.client.create_story_outline("/tmp/demo", chapters=41)
+
     def test_requires_valid_service_url(self):
         with self.assertRaises(ChangJiError):
             ChangJiClient("")
