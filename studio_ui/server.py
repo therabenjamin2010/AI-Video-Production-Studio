@@ -954,6 +954,9 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/scene-to-shot/plan":
                     result = build_scene_to_shot_plan(root, body)
                     result.pop("package", None)
+                elif route == "/api/changji/import":
+                    from production.changji_import_service import import_changji_project
+                    result = import_changji_project(root, body)
                 elif route == "/api/scene-to-shot/prepare-jobs":
                     result = prepare_scene_generation_jobs(root, body)
                 elif route == "/api/scene-to-shot/review/save":
