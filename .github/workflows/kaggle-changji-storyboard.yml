@@ -1,6 +1,11 @@
 name: Kaggle ChangJi Storyboard Pilot
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/kaggle-changji-storyboard.yml"
+      - "notebooks/kaggle_changji_storyboard.ipynb"
   workflow_dispatch:
     inputs:
       premise:
@@ -44,10 +49,10 @@ jobs:
       - name: Build one-request private Kaggle notebook
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          PREMISE: ${{ inputs.premise }}
-          TITLE: ${{ inputs.title }}
-          GENRE: ${{ inputs.genre }}
-          CHAPTERS: ${{ inputs.chapters }}
+          PREMISE: ${{ inputs.premise || 'A night-shift mechanic discovers that the town’s abandoned railway station is hiding a community secret, and must decide whether to expose it or protect the people who depend on it.' }}
+          TITLE: ${{ inputs.title || 'ChangJi Storyboard Pilot' }}
+          GENRE: ${{ inputs.genre || 'Mystery Drama' }}
+          CHAPTERS: ${{ inputs.chapters || '1' }}
         run: |
           set -euo pipefail
           python - <<'PY'
