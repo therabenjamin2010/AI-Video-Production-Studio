@@ -84,6 +84,29 @@ jobs:
           (out/"kernel-metadata.json").write_text(json.dumps(metadata,indent=2))
           PY
 
+      - name: Confirm previous script-writing kernel is not active
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-script-writer"
+          status="$(kaggle kernels status "$kernel" 2>&1)" || {
+            if echo "$status" | grep -Eqi '(404|not found|does not exist|Permission .kernels.get. was denied)'; then
+              echo "No readable prior script-writing kernel; first submission or ownership check will occur on push."
+              exit 0
+            fi
+            echo "$status"
+            exit 1
+          }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::A script-writing GPU job is already active; refusing a duplicate submission."
+            exit 1
+          fi
+
       - name: Submit private Kaggle script-writing job
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
