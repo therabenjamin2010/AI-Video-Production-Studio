@@ -881,6 +881,34 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/script-writing/generate":
+                    from production.script_writer import generate_script, save_script_output
+                    result = generate_script(
+                        str(body.get("task", "idea")), str(body.get("brief", "")),
+                        model=str(body.get("model", "qwen2.5:7b")),
+                        endpoint=str(body.get("endpoint", "http://127.0.0.1:11434")),
+                        genre=str(body.get("genre", "Drama")),
+                        format_name=str(body.get("format", "Feature film")),
+                        length=str(body.get("length", "Short")),
+                        audience=str(body.get("audience", "General")),
+                        context=str(body.get("context", "")))
+                    saved = save_script_output(root, str(body.get("project_id", "my-first-film")),
+                                               str(body.get("task", "idea")), result)
+                    result.update(saved)
+                elif route == "/api/script-writing/handoff":
+                    from production.scene_to_shot_pipeline import build_scene_to_shot_plan
+                    screenplay_text = str(body.get("screenplay_text", "")).strip()
+                    if not screenplay_text:
+                        raise ValueError("Edit or generate a screenplay before sending it to production.")
+                    result = build_scene_to_shot_plan(root, {
+                        "project_id": body.get("project_id", "my-first-film"),
+                        "title": body.get("title", "Untitled Film"),
+                        "screenplay_text": screenplay_text,
+                        "visual_style": body.get("visual_style", "balanced_hybrid"),
+                        "aspect_ratio": body.get("aspect_ratio", "16:9"),
+                        "fps": body.get("fps", 24),
+                        "shots_per_scene": body.get("shots_per_scene", 3)})
+                    result.pop("package", None)
                 elif route == "/api/scene-to-shot/plan":
                     result = build_scene_to_shot_plan(root, body)
                     result.pop("package", None)
