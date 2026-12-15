@@ -910,7 +910,13 @@ def make_handler(root: Path, token: str):
                     saved_continuity = load_continuity(root, project_id)["continuity"]
                     continuity_context = build_continuity_context(saved_continuity)
                     manual_context = str(body.get("context", ""))
-                    merged_context = (manual_context + "\n\n" + continuity_context).strip() if saved_continuity.get("characters") or saved_continuity.get("episode_history") else manual_context
+                    has_continuity = any(saved_continuity.get(key) for key in (
+                        "series_title", "premise", "world_rules", "continuity_rules",
+                        "characters", "relationships", "episode_history",
+                        "open_plot_threads", "closed_plot_threads"))
+                    merged_context = (manual_context + "\n\n" + continuity_context).strip() if has_continuity else manual_context
+                    if len(merged_context) > 30000:
+                        raise ValueError("Manual context plus saved continuity memory exceeds the 30,000-character limit. Shorten one of them and retry.")
                     result = generate_script(
                         str(body.get("task", "idea")), str(body.get("brief", "")),
                         model=str(body.get("model", "qwen2.5:7b")),
@@ -920,7 +926,7 @@ def make_handler(root: Path, token: str):
                         length=str(body.get("length", "Short")),
                         audience=str(body.get("audience", "General")),
                         context=merged_context)
-                    result["continuity_memory_loaded"] = bool(saved_continuity.get("characters") or saved_continuity.get("episode_history"))
+                    result["continuity_memory_loaded"] = has_continuity
                     saved = save_script_output(root, project_id,
                                                str(body.get("task", "idea")), result)
                     result.update(saved)
