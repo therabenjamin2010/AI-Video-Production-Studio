@@ -221,8 +221,19 @@ jobs:
           mkdir -p recovered-studio-video-batch
           terminal=false
           success=false
-          pattern='^(batch_execution_report\.json|studio_video_batch_results\.zip|comfyui_server\.log)$'
-          for attempt in $(seq 1 330); do
+          pattern='^(batch_execution_report\.json|studio_video_batch_results\.zip|comfyui_server\.log)
+
+      - name: Upload Studio video batch results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-video-batch-results
+          path: recovered-studio-video-batch/
+          if-no-files-found: ignore
+          retention-days: 14
+
+          # Poll less aggressively to avoid consuming Kaggle's API rate limit.
+          for attempt in $(seq 1 220); do
             status="$(kaggle kernels status "${kernel}" 2>&1)"
             code=$?
             if [ "$code" -eq 0 ]; then
@@ -236,16 +247,34 @@ jobs:
             else
               echo "Status request temporarily failed: $status"
             fi
-            sleep 20
+            sleep 30
           done
           if [ "$terminal" != true ]; then
             echo "::error::Kaggle batch did not reach a terminal state within 110 minutes."
           fi
-          kaggle kernels output "$kernel" -p recovered-studio-video-batch --file-pattern "$pattern" || true
+
+          # Kaggle can rate-limit output downloads immediately after repeated
+          # status calls. Retry with exponential backoff and retain every
+          # successful partial download for diagnosis, including ERROR runs.
+          output_recovered=false
+          for delay in 30 60 120 180 240 300; do
+            echo "Attempting Kaggle output recovery (next retry delay: ${delay}s)."
+            if kaggle kernels output "$kernel" -p recovered-studio-video-batch --file-pattern "$pattern"; then
+              output_recovered=true
+              break
+            else
+              echo "Kaggle output recovery failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "Output recovery completed: ${output_recovered}."
+          echo "Recovered files:"
+          find recovered-studio-video-batch -maxdepth 3 -type f -printf '%p (%s bytes)\\n' || true
+
           if [ "$success" = true ] && [ -s recovered-studio-video-batch/batch_execution_report.json ] && [ -s recovered-studio-video-batch/studio_video_batch_results.zip ]; then
             echo "Kaggle reported COMPLETE and both result files were recovered."
           else
-            echo "::error::Batch did not produce both required result files. Inspect any recovered report/log."
+            echo "::error::Kaggle batch did not produce both required result files. Inspect the recovered report and ComfyUI log; Kaggle status was terminal=${terminal}, success=${success}, output_recovered=${output_recovered}."
             exit 1
           fi
 
