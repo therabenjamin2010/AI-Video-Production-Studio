@@ -62,10 +62,17 @@ def preflight_workflow(workflow: dict[str, Any], job: dict[str, Any],
             errors.append(f"Node {node_id} requires unavailable ComfyUI node: {class_type}")
             continue
         checked_nodes += 1
+        inputs = node.get("inputs") or {}
+        # Older exported ComfyUI graphs may contain the obsolete dotted
+        # SaveVideo widget key "format.codec". Current SaveVideo exposes the
+        # codec as its own top-level "codec" input, so discard only that
+        # redundant legacy key when the supported replacement is present.
+        if (class_type == "SaveVideo" and "format.codec" in inputs
+                and "codec" in inputs):
+            inputs.pop("format.codec")
         schema = object_info[class_type].get("input", {})
         required = schema.get("required", {})
         optional = schema.get("optional", {})
-        inputs = node.get("inputs") or {}
         missing = sorted(set(required) - set(inputs))
         if missing:
             errors.append(f"Node {node_id} ({class_type}) missing required inputs: {missing}")
