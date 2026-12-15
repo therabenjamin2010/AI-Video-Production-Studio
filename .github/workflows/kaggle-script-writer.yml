@@ -78,11 +78,13 @@ jobs:
           main_source="".join(notebook["cells"][1]["source"])
           main_source=main_source.replace("__STUDIO_REQUEST_JSON__", json.dumps(request, ensure_ascii=False))
           quality_source=Path("production/script_quality.py").read_text(encoding="utf-8")
-          quality_cell={
+          reliability_source=Path("production/script_writer_reliability.py").read_text(encoding="utf-8")
+          helper_source=quality_source+"\\n"+reliability_source
+          helper_cell={
               "cell_type":"code","execution_count":None,"metadata":{},"outputs":[],
-              "id":"script-quality-helpers","source":quality_source.splitlines(keepends=True)
+              "id":"script-writer-helpers","source":helper_source.splitlines(keepends=True)
           }
-          notebook["cells"].insert(1, quality_cell)
+          notebook["cells"].insert(1, helper_cell)
           notebook["cells"][2]["source"]=main_source.splitlines(keepends=True)
           for index, cell in enumerate(notebook["cells"]):
               if cell.get("cell_type") == "code":
