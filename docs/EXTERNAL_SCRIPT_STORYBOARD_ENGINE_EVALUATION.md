@@ -87,3 +87,21 @@ Create a narrow adapter in this repository rather than importing the entire Chan
 - The adapter currently wraps the verified ChangJi routes: `GET /api/health`, `POST /api/new`, `POST /api/project/premise`, `POST /api/story/understand`, `POST /api/script/all`, `POST /api/plan/all`, and `GET /api/script/series`.
 - This is an API client foundation, not yet an end-to-end storyboard import. The next step is to verify the exact ChangJi project/shot response schemas and map them into Studio project/scene/shot records. Do not enable it in the production UI until that mapping and round-trip tests pass.
 - The repository's Python test workflow currently runs on pull requests targeting `main`; this branch must be opened as a pull request to run the complete CI suite. The mock-server tests have been added but are not yet confirmed passing in GitHub Actions.
+
+## Studio import integration (2026-12-15)
+
+- Added `production/changji_import.py` to map ChangJi's actual read-only `/api/project`, `/api/story`, `/api/script`, and `/api/shots` records into the Studio's `scene.schema.json` and `shot.schema.json` shapes.
+- The mapper handles the actual `/api/shots` response envelope (`{shots: [...], shots_stale, duration_s}`), the `char_ids` array, nullable speaker IDs, and asset IDs/names returned by `/api/project`.
+- Added `production/changji_import_service.py` to fetch each existing episode's script and shot list and save a review-only package under `build/scene-to-shot/<project_id>/`.
+- Added `POST /api/changji/import` and dashboard controls in the scene-to-shot workspace. The Studio server must be able to reach ChangJi using `CHANGJI_BASE_URL`; the ChangJi project folder path is local to the machine running ChangJi.
+- The importer refuses to overwrite an existing package unless `overwrite=true` is explicitly provided.
+- The package contains the scene/shot files, timeline, image/video job specifications, and audio/voice follow-up requirements. Jobs are marked `planned_not_submitted`; no inference or approval is started.
+- ChangJi's `/api/shots` read-only response does not export its internal SFX/BGM cues, so the import warns that sound design must be completed in the Studio. Speaking characters receive unassigned voice placeholders, not invented approved voices.
+- Added mock tests for the bridge, the real ChangJi response shape, mapping, and package import. The dashboard/API integration CI run is being checked on the latest branch commit.
+
+## Kaggle deployment assessment
+
+- ChangJi publishes a Linux x64 CPU archive (~36 MB) and a CUDA archive (~488 MB) on its fixed `release` tag. The CPU binary can still perform story/script/shot planning using a remote OpenAI-compatible LLM endpoint; GPU video/image rendering is not required for this first storyboard-only trial.
+- ChangJi documents `CHANGJI_LLM_BASE_URL`, `CHANGJI_LLM_MODEL`, and `CHANGJI_LLM_API_KEY` as the remote LLM configuration variables. Its software binary is Apache-2.0; the selected Qwen/Ollama model weights have separate terms.
+- A possible no-paid-API experiment is to run the ChangJi CPU binary and a local open-weight Qwen 7B endpoint in one Kaggle GPU session, then export the project to the Studio. This is a deployment proposal only: no Kaggle ChangJi session has been started, no model downloaded for this trial, and no live inference has been verified.
+- Prefer this single-session export approach for the first real test over exposing a long-lived public API tunnel. It reduces connectivity and credential exposure and fits Kaggle's temporary session lifecycle.
