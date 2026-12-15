@@ -51,3 +51,17 @@ The generation response records `model_inference_performed: true`; manual saves 
 - Long screenplays may exceed the selected model's context window or output limits; write in acts or scenes and use the episode/continuity workflow for larger projects.
 - The first version does not yet provide automatic fact-checking, rights clearance, plagiarism detection, screenplay page-count guarantees or a dedicated multi-pass continuity database.
 - AI-generated drafts require human review before production.
+
+
+## Remote Kaggle GPU writing (Android-friendly, no local PC required)
+
+A separate private GitHub Actions workflow now runs script generation on a Kaggle GPU using the open-weight `Qwen2.5-1.5B-Instruct` model. It is a one-request batch job, not a persistent public API.
+
+1. Open the repository's [Kaggle AI Script Writer workflow](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/workflows/kaggle-script-writer.yml).
+2. Choose **Run workflow**.
+3. Select the task and enter the brief, genre, format, target length and optional continuity context.
+4. Wait for the run to finish, then open its **ai-script-writer-output** artifact and download the Markdown draft and JSON report.
+
+The workflow requires the existing GitHub Actions Kaggle secrets: `KAGGLE_USERNAME` and either `KAGGLE_API_TOKEN` or `KAGGLE_KEY`. It uses the private Kaggle kernel slug `<your-kaggle-username>/ai-video-studio-script-writer`, enables GPU and internet for model download, and does not expose an inference server or tunnel. Only one script-writing job is allowed at a time.
+
+**Limits:** the 1.5B model is a compact free/open-weight starting point and may produce less polished long-form screenplays than a larger model. The first remote version returns a generated file; it is not yet wired to the browser dashboard's Generate button or the storyboard handoff. A screenplay must still be reviewed and then imported into the Studio for production planning. Kaggle availability and free GPU quotas are not guaranteed. The workflow has been added to the repository, but a real model inference run has not yet been completed or verified.
