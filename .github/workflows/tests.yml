@@ -219,6 +219,36 @@ jobs:
                   raise SystemExit(f"Script-writer workflow is missing: {value}")
           print("Remote script-writer notebook syntax, GPU gate, provenance and workflow checks passed.")
           PY
+      - name: Validate ChangJi Kaggle pilot notebook and workflow
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("notebooks/kaggle_changji_storyboard.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          cells = [c for c in notebook["cells"] if c.get("cell_type") == "code"]
+          if len(cells) != 1:
+              raise SystemExit(f"Expected one ChangJi pilot code cell, found {len(cells)}")
+          source = "".join(cells[0].get("source", []))
+          for token, value in (("__PREMISE_JSON__", '"test premise"'),
+                               ("__TITLE_JSON__", '"test title"'),
+                               ("__GENRE_JSON__", '"Drama"'),
+                               ("__CHAPTERS_JSON__", "1")):
+              source = source.replace(token, value)
+          compile(source, str(path), "exec")
+          required = ("changji-linux-x64.tar.gz", "OLLAMA_HOST", "qwen2.5:7b-instruct-q4_K_M",
+                      "/api/story/outline", "/api/script/all", "/api/plan/all",
+                      "changji_pilot_report.json", "first_frame_prompt", "motion_prompt")
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit(f"ChangJi pilot is missing safeguards: {missing}")
+          workflow = Path(".github/workflows/kaggle-changji-storyboard.yml").read_text(encoding="utf-8")
+          for item in ("workflow_dispatch:", "KAGGLE_USERNAME", "kaggle kernels push",
+                       "actions/upload-artifact@v4", "is_private", "refusing duplicate GPU use"):
+              if item not in workflow:
+                  raise SystemExit(f"ChangJi workflow is missing: {item}")
+          print("ChangJi pilot notebook syntax, model provenance and workflow safeguards passed.")
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
