@@ -84,6 +84,10 @@ jobs:
           }
           notebook["cells"].insert(1, quality_cell)
           notebook["cells"][2]["source"]=main_source.splitlines(keepends=True)
+          for index, cell in enumerate(notebook["cells"]):
+              if cell.get("cell_type") == "code":
+                  compile("".join(cell["source"]), f"kaggle-cell-{index}", "exec")
+          print("Notebook Python syntax validation passed.")
           out=Path("/tmp/kaggle-script-writer"); out.mkdir(parents=True,exist_ok=True)
           (out/"kaggle_script_writer.ipynb").write_text(json.dumps(notebook,ensure_ascii=False,indent=1))
           metadata={"id":f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-script-writer',"title":"AI Video Studio Script Writer","code_file":"kaggle_script_writer.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":True,"enable_internet":True}
