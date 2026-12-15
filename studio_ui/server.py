@@ -910,7 +910,7 @@ def make_handler(root: Path, token: str):
                     saved_continuity = load_continuity(root, project_id)["continuity"]
                     continuity_context = build_continuity_context(saved_continuity)
                     manual_context = str(body.get("context", ""))
-                    merged_context = (manual_context + "\\n\\n" + continuity_context).strip() if saved_continuity.get("characters") or saved_continuity.get("episode_history") else manual_context
+                    merged_context = (manual_context + "\n\n" + continuity_context).strip() if saved_continuity.get("characters") or saved_continuity.get("episode_history") else manual_context
                     result = generate_script(
                         str(body.get("task", "idea")), str(body.get("brief", "")),
                         model=str(body.get("model", "qwen2.5:7b")),
