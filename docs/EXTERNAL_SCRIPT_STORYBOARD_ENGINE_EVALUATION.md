@@ -1,0 +1,80 @@
+# External Script and Storyboard Engine Evaluation
+
+Date: 2026-12-15
+Status: Evaluation complete; integration adapter not yet connected to a running engine.
+
+## Decision
+
+Use **ChangJi as the first engine to integrate and evaluate**, behind an adapter boundary. Do not copy its entire application into this repository and do not replace the existing production dashboard. Keep the Studio as the product shell and retain its own media pipeline, approvals, audio tools, visual-style controls, aspect-ratio controls, and final delivery checks.
+
+ChangJi is the strongest match found for the requested already-built automatic story-to-screenplay-to-shot-plan workflow. Its documented stages include story outline, chapter writing, character/location understanding, screenplay writing, and storyboard shot planning. Its shot table carries shot size, camera move, duration, dialogue line, and character/location references. It also has a documented HTTP API and long-running job stream.
+
+Repository: https://github.com/changji-ai/ChangJi
+License: Apache-2.0 for ChangJi software. Model weights and third-party components retain their own separate terms; each selected model must be checked before commercial use.
+
+## Candidate comparison
+
+| Candidate | What it provides | License / runtime | Decision |
+|---|---|---|---|
+| ChangJi | Full story outline, chapters, screenplay, storyboard/shot table, character and location bible, speech, image/video generation and assembly | Apache-2.0 software; C++17/CMake; model weights separate; local GPU or remote OpenAI-compatible LLM | Primary integration candidate |
+| StoryBored | Visual storyboard board, scene/shot cards, take gallery, approvals, ComfyUI image/video rendering, animatic export; optional script breakdown | MIT; Python 3.11+, Node 20+, ComfyUI; optional OpenAI-compatible LLM | Possible later UI/board reference, not first integration |
+| Coverage | Screenwriting workspace and outlining | License and deployability need a separate source audit | Do not integrate yet |
+| Existing Studio pipeline | Fountain/plain-text screenplay parsing, character/environment bibles, deterministic scene/shot scaffolding, voice briefs and continuity records | Already in this repository; parser/planner are not generative AI | Keep as fallback/import path, not the primary automatic writer |
+
+## Why ChangJi first
+
+1. It already performs the requested sequence instead of requiring us to build a new screenplay writer.
+2. It has a structured shot table rather than handing unstructured prose between stages.
+3. It documents continuity support through a character/location asset library and code-assembled appearance descriptions.
+4. It exposes an HTTP API and job stream, making a separate adapter possible without merging two codebases.
+5. Its Apache-2.0 software licence permits modification and commercial redistribution subject to preserving notices and licence terms.
+
+## Important constraints and risks
+
+- ChangJi is a young project. Its public repository page showed a small community footprint at evaluation time. Treat it as a candidate requiring integration tests, not as a proven production dependency.
+- It is a C++17/CMake application with GPU inference components. A Kaggle T4 or other remote GPU may be suitable for some models, but no compatibility claim is made until the exact model catalogue, VRAM requirements, and a real run are checked.
+- Its own README says language, image, video and speech model weights are separate downloads and have their own terms. Apache-2.0 does not automatically license model weights or generated assets.
+- ChangJi supports a remote OpenAI-compatible language model, which may allow story/script/shot planning on a machine without a local GPU. That still requires a reachable endpoint; no paid API is assumed.
+- StoryBored requires Python 3.11+, Node 20+, and ComfyUI. It is useful as a visual storyboard product, but it would add another application and does not remove the need for a compatible LLM or GPU for automatic generation.
+- This Studio currently has no root project-wide licence. Do not redistribute the combined Studio commercially until its own licence and all dependency/model terms are audited.
+
+## Integration design
+
+Create a narrow adapter in this repository rather than importing the entire ChangJi source tree:
+
+1. Studio creates a project request using its existing project settings (genre, target duration, aspect ratio, visual style, and continuity brief).
+2. Adapter connects to a configured ChangJi HTTP endpoint and creates/continues a ChangJi project.
+3. Adapter invokes the story outline, chapter/script, and storyboard planning operations through the documented API once their exact request/response contracts have been verified from ChangJi source.
+4. Adapter reads the structured shot table and converts it into the Studio's existing project, scene, shot, character, location, voice, and continuity schemas.
+5. Studio presents the resulting screenplay and storyboard for human review and approval.
+6. Only approved shots enter the existing generation, audio, assembly, and final review pipeline.
+7. If ChangJi is unavailable, the Studio's existing screenplay import and deterministic storyboard planner remain available as a fallback.
+
+## Compatibility mapping to preserve
+
+- Project format and aspect ratio remain controlled by the Studio.
+- Visual style remains a Studio-level production setting and is passed into shot prompts as a style brief; it must not be silently overwritten by the external engine.
+- Character identity, approved voice profiles, locations, and continuity IDs must map into the Studio's schemas.
+- Dialogue and speaker identity must map to existing voice assignment records.
+- Sound effects and background music remain handled by the Studio audio pipeline unless an explicit, reviewed ChangJi audio export is added later.
+- Every imported record must retain source-engine provenance and the original external ID for traceability.
+
+## Required acceptance tests before enabling it
+
+- API health and authentication/error handling.
+- Create project, outline, script and storyboard with a fake ChangJi HTTP server.
+- Import a multi-scene shot table and preserve order, duration, dialogue, characters, locations, camera movement and shot size.
+- Reject malformed or incomplete external records without losing the existing project.
+- Idempotent re-import: retrying the same external job must not duplicate scenes or shots.
+- Cancellation and timeout handling for long-running jobs.
+- Verify no model inference is claimed unless actual generated media artifacts are present.
+- Run one real, small story/script/shot-plan job before enabling the integration by default.
+
+## Current implementation status
+
+- Candidate repositories and software licences reviewed.
+- ChangJi selected as primary integration candidate.
+- Integration branch created.
+- No ChangJi source code copied into this repository.
+- No remote engine has been configured or contacted.
+- No AI story, screenplay, image, or video has been generated by this integration yet.
