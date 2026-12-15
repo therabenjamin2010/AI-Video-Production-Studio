@@ -31,6 +31,15 @@ jobs:
           Path("/tmp/studio-ui.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/studio-ui.js
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("studio_ui/static/index.html").read_text(encoding="utf-8")
+          for required in ('id="openRemoteScriptWriter"', 'id="remoteScriptFile"', 'id="importRemoteScript"',
+                           'kaggle-script-writer.yml', '/api/script-writing/handoff'):
+              if required not in html:
+                  raise SystemExit(f"Remote script-writing dashboard integration missing: {required}")
+          print("Remote workflow launch, Markdown import and production handoff UI checks passed.")
+          PY
       - name: Smoke-test browser dashboard API
         run: |
           python - <<'PY'
