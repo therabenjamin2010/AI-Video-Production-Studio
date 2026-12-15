@@ -16,35 +16,37 @@ class KaggleScriptWriterNotebookTests(unittest.TestCase):
         self.assertIn("__STUDIO_REQUEST_JSON__", self.source)
 
     def test_python_cell_parses_after_workflow_request_injection(self):
-        source = self.source.replace("__STUDIO_REQUEST_JSON__", '{"task":"screenplay","brief":"A story"}')
+        source = self.source.replace("__STUDIO_REQUEST_JSON__", '{"task":"episode","brief":"A story"}')
         ast.parse(source)
 
-    def test_screenplay_and_episode_use_outline_and_continuity_batches(self):
-        self.assertIn("scene-by-scene outline", self.source)
-        self.assertIn("batch_size=2 if task=='episode' else 4", self.source)
-        self.assertIn("for start in range(1,total+1,batch_size)", self.source)
-        self.assertIn("ESTABLISHED CONTINUITY", self.source)
-        self.assertIn("continuity_", self.source)
+    def test_episode_and_screenplay_are_generated_one_scene_at_a_time(self):
+        self.assertIn("for scene_no in range(1,total+1)", self.source)
+        self.assertIn("Write ONLY scene {scene_no} of {total}", self.source)
+        self.assertIn("Generated and validated scene", self.source)
+        self.assertNotIn("batch_size=2 if task=='episode' else 4", self.source)
 
-    def test_planning_outline_is_saved_separately_from_importable_screenplay(self):
-        self.assertIn("outline_text=outline", self.source)
-        self.assertIn('content="\\n\\n".join(chunks)', self.source)
-        self.assertIn("stem+'-outline.md'", self.source)
-        self.assertNotIn("# Scene outline (planning reference)", self.source)
+    def test_fountain_heading_normalization_accepts_common_wrappers(self):
+        self.assertIn("def heading_match(line):", self.source)
+        self.assertIn("def normalize_fountain(text):", self.source)
+        self.assertIn("candidate.upper()", self.source)
+        self.assertIn("FORMAT CORRECTION", self.source)
 
-    def test_episode_writer_has_structural_repair_and_duplicate_detection(self):
-        self.assertIn("expected_headings=total", self.source)
-        self.assertIn("structural_repair", self.source)
+    def test_duplicate_scene_is_not_silently_counted(self):
+        self.assertIn("seen_scene_text=set()", self.source)
+        self.assertIn("Model repeated scene", self.source)
         self.assertIn("Repeated scene headings detected", self.source)
-        self.assertIn("Repeated screenplay paragraphs detected", self.source)
-        self.assertIn("forward hook", self.source)
 
-    def test_quality_report_contains_structural_checks(self):
-        self.assertIn("fountain_scene_heading_count", self.source)
-        self.assertIn("human_review_required", self.source)
-        self.assertIn("quality_checks", self.source)
-        self.assertIn("SCRIPT_GENERATION_STATUS=", self.source)
+    def test_quality_report_checks_expected_scene_count_and_repetitions(self):
+        self.assertIn("'expected_scene_count':total", self.source)
+        self.assertIn("'fountain_scene_heading_count':len(heading_lines)", self.source)
+        self.assertIn("'duplicate_long_paragraph_count'", self.source)
+        self.assertIn("Scene count mismatch", self.source)
         self.assertIn("REVIEW_REQUIRED", self.source)
+
+    def test_outline_is_saved_separately_from_screenplay(self):
+        self.assertIn("outline_text=outline", self.source)
+        self.assertIn("stem+'-outline.md'", self.source)
+        self.assertIn("(OUT/(stem+'.md')).write_text(content", self.source)
 
 
 if __name__ == "__main__":
