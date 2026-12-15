@@ -667,6 +667,13 @@ def make_handler(root: Path, token: str):
                     self._send(200, load_sample_project(root))
                 except (ValueError, OSError, json.JSONDecodeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/script-writing/continuity/load":
+                from production.story_continuity import load_continuity
+                try:
+                    project_id = urlparse(self.path).query.split("project_id=")[-1] or "my-first-film"
+                    self._send(200, load_continuity(root, project_id))
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/status":
                 self._send(200, project_status(root))
             elif route == "/api/workspace":
@@ -881,8 +888,26 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/script-writing/continuity/save":
+                    from production.story_continuity import save_continuity
+                    result = save_continuity(root, str(body.get("project_id", "my-first-film")), body.get("continuity", {}))
+                elif route == "/api/script-writing/continuity/check":
+                    from production.story_continuity import load_continuity, validate_script_continuity
+                    data = body.get("continuity") or load_continuity(root, str(body.get("project_id", "my-first-film")))["continuity"]
+                    result = validate_script_continuity(str(body.get("script", "")), data)
+                elif route == "/api/script-writing/continuity/record-episode":
+                    from production.story_continuity import record_episode
+                    result = record_episode(root, str(body.get("project_id", "my-first-film")),
+                        str(body.get("episode", "")), str(body.get("summary", "")),
+                        body.get("open_threads", []), body.get("closed_threads", []))
                 elif route == "/api/script-writing/generate":
                     from production.script_writer import generate_script, save_script_output
+                    from production.story_continuity import load_continuity, build_continuity_context
+                    project_id = str(body.get("project_id", "my-first-film"))
+                    saved_continuity = load_continuity(root, project_id)["continuity"]
+                    continuity_context = build_continuity_context(saved_continuity)
+                    manual_context = str(body.get("context", ""))
+                    merged_context = (manual_context + "\\n\\n" + continuity_context).strip() if saved_continuity.get("characters") or saved_continuity.get("episode_history") else manual_context
                     result = generate_script(
                         str(body.get("task", "idea")), str(body.get("brief", "")),
                         model=str(body.get("model", "qwen2.5:7b")),
@@ -891,8 +916,9 @@ def make_handler(root: Path, token: str):
                         format_name=str(body.get("format", "Feature film")),
                         length=str(body.get("length", "Short")),
                         audience=str(body.get("audience", "General")),
-                        context=str(body.get("context", "")))
-                    saved = save_script_output(root, str(body.get("project_id", "my-first-film")),
+                        context=merged_context)
+                    result["continuity_memory_loaded"] = bool(saved_continuity.get("characters") or saved_continuity.get("episode_history"))
+                    saved = save_script_output(root, project_id,
                                                str(body.get("task", "idea")), result)
                     result.update(saved)
                 elif route == "/api/script-writing/save":
