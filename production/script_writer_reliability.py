@@ -49,6 +49,7 @@ def save_script_checkpoint(out_dir, stem, content, lock, usage, task, total, err
     out=Path(out_dir); out.mkdir(parents=True,exist_ok=True)
     (out/(stem+".md")).write_text((content.rstrip()+"\n") if content.strip() else "# Generation started\n",encoding="utf-8")
     (out/(stem+"-outline.md")).write_text(json.dumps(lock,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    completed={int(m.group(1)) for x in usage for m in [re.match(r"scene_(\d+)(?:_|$)",str(x.get("stage","")))] if m}\n    report={"status":"partial" if error else "in_progress","engine":"kaggle_transformers_scene_by_scene","task":task,"expected_scene_count":total,"completed_scene_count":len(completed),"generation_stages":usage,"model_inference_performed":True,"error":str(error) if error else None,"human_review_required":True}
+    completed={int(m.group(1)) for x in usage for m in [re.match(r"scene_(\d+)(?:_|$)",str(x.get("stage","")))] if m}
+    report={"status":"partial" if error else "in_progress","engine":"kaggle_transformers_scene_by_scene","task":task,"expected_scene_count":total,"completed_scene_count":len(completed),"generation_stages":usage,"model_inference_performed":True,"error":str(error) if error else None,"human_review_required":True}
     (out/"script_generation_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return report

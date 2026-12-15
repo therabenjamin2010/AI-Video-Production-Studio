@@ -1,0 +1,154 @@
+name: Kaggle ChangJi Storyboard Pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      premise:
+        description: "Story premise for the one-chapter pilot"
+        required: true
+        type: string
+      title:
+        description: "Project title"
+        required: true
+        default: "ChangJi Storyboard Pilot"
+        type: string
+      genre:
+        description: "Genre label for the pilot record"
+        required: true
+        default: "Drama"
+        type: string
+      chapters:
+        description: "Number of story chapters (pilot limit 1-3)"
+        required: true
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-changji-storyboard-pilot
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Build one-request private Kaggle notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          PREMISE: ${{ inputs.premise }}
+          TITLE: ${{ inputs.title }}
+          GENRE: ${{ inputs.genre }}
+          CHAPTERS: ${{ inputs.chapters }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          chapters=int(os.environ["CHAPTERS"])
+          if not 1 <= chapters <= 3:
+              raise SystemExit("Pilot chapter count must be between 1 and 3.")
+          premise=os.environ["PREMISE"].strip()
+          if not premise or len(premise)>5000:
+              raise SystemExit("Premise is empty or exceeds 5,000 characters.")
+          p=Path("notebooks/kaggle_changji_storyboard.ipynb")
+          nb=json.loads(p.read_text(encoding="utf-8"))
+          source="".join(nb["cells"][1]["source"])
+          source=source.replace("__PREMISE_JSON__",json.dumps(premise,ensure_ascii=False))
+          source=source.replace("__TITLE_JSON__",json.dumps(os.environ["TITLE"],ensure_ascii=False))
+          source=source.replace("__GENRE_JSON__",json.dumps(os.environ["GENRE"],ensure_ascii=False))
+          source=source.replace("__CHAPTERS_JSON__",str(chapters))
+          compile(source,"kaggle_changji_storyboard.py","exec")
+          nb["cells"][1]["source"]=source.splitlines(keepends=True)
+          out=Path("/tmp/kaggle-changji-pilot"); out.mkdir(parents=True,exist_ok=True)
+          (out/"kaggle_changji_storyboard.ipynb").write_text(json.dumps(nb,ensure_ascii=False,indent=1))
+          metadata={"id":f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-changji-pilot',"title":"AI Video Studio ChangJi Storyboard Pilot","code_file":"kaggle_changji_storyboard.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":True,"enable_internet":True}
+          (out/"kernel-metadata.json").write_text(json.dumps(metadata,indent=2))
+          print("Pilot notebook syntax validation passed.")
+          PY
+
+      - name: Refuse duplicate active Kaggle pilot
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-changji-pilot"
+          status="$(kaggle kernels status "$kernel" 2>&1)" || {
+            if echo "$status" | grep -Eqi '(404|not found|does not exist|Permission .kernels.get. was denied)'; then
+              echo "No prior readable pilot kernel."
+              exit 0
+            fi
+            echo "$status"; exit 1
+          }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::A ChangJi pilot is already active; refusing duplicate GPU use."
+            exit 1
+          fi
+
+      - name: Submit private Kaggle pilot
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: kaggle kernels push -p /tmp/kaggle-changji-pilot
+
+      - name: Wait for inference and recover screenplay plus storyboard
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-changji-pilot"
+          mkdir -p recovered-changji
+          terminal=false; success=false
+          for attempt in $(seq 1 180); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 30; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then terminal=true; success=true; break; fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then terminal=true; break; fi
+            sleep 30
+          done
+          kaggle kernels logs "$kernel" > recovered-changji/kaggle.log 2>&1 || true
+          cat recovered-changji/kaggle.log || true
+          output_ok=false
+          for delay in 20 40 80 120 180; do
+            if kaggle kernels output "$kernel" -p recovered-changji; then output_ok=true; break; fi
+            sleep "$delay"
+          done
+          find recovered-changji -maxdepth 2 -type f -printf '%p (%s bytes)\n'
+          if [ "$success" != true ] || [ "$output_ok" != true ] || [ ! -s recovered-changji/changji_pilot_report.json ] || [ ! -s recovered-changji/changji-storyboard-pilot.zip ]; then
+            echo "::error::ChangJi did not return both screenplay and storyboard evidence."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("recovered-changji/changji_pilot_report.json")
+          r=json.loads(p.read_text())
+          print(json.dumps(r,ensure_ascii=False,indent=2))
+          if r.get("result") != "PASS":
+              raise SystemExit("Pilot report is not PASS.")
+          PY
+
+      - name: Upload ChangJi pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: changji-storyboard-pilot
+          path: recovered-changji/
+          if-no-files-found: warn
+          retention-days: 14
