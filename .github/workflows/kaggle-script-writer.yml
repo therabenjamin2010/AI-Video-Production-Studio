@@ -136,20 +136,24 @@ jobs:
             sleep 30
           done
           kaggle kernels logs "$kernel" > recovered-script/kaggle_script_writer.log 2>&1 || true
+          echo "===== KAGGLE KERNEL LOGS ====="
+          cat recovered-script/kaggle_script_writer.log || true
           output_ok=false
           for delay in 20 40 80 120 180; do
             if kaggle kernels output "$kernel" -p recovered-script; then output_ok=true; break; fi
             sleep "$delay"
           done
           find recovered-script -maxdepth 2 -type f -printf '%p (%s bytes)\n'
-          if [ "$success" != true ] || [ "$output_ok" != true ] || [ ! -s recovered-script/script_generation_report.json ] || [ ! -s recovered-script/*.md ]; then
+          if [ "$success" != true ] || [ "$output_ok" != true ] || [ ! -s recovered-script/script_generation_report.json ] || ! compgen -G "recovered-script/*.md" > /dev/null; then
             echo "::error::Kaggle did not return a completed script and evidence report."
             exit 1
           fi
 
-      - name: Upload generated script
+      - name: Upload generated script and diagnostic logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ai-script-writer-output
           path: recovered-script/
+          if-no-files-found: warn
           retention-days: 14
