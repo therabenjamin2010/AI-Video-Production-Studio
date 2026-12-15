@@ -1,0 +1,129 @@
+name: Kaggle AI Script Writer
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Writing workflow"
+        required: true
+        type: choice
+        options: [idea, develop, screenplay, episode, edit]
+      brief:
+        description: "Story idea, brief, or source script (keep under 24,000 characters)"
+        required: true
+        type: string
+      genre:
+        description: "Genre"
+        required: true
+        default: "Drama"
+        type: string
+      format:
+        description: "Output format"
+        required: true
+        default: "Feature film"
+        type: string
+      length:
+        description: "Target length"
+        required: true
+        default: "Short"
+        type: string
+      context:
+        description: "Optional series bible / continuity context"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-ai-script-writer
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Build private one-request Kaggle notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          TASK: ${{ inputs.task }}
+          BRIEF: ${{ inputs.brief }}
+          GENRE: ${{ inputs.genre }}
+          FORMAT: ${{ inputs.format }}
+          LENGTH: ${{ inputs.length }}
+          CONTEXT: ${{ inputs.context }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          request = {
+              "task": os.environ["TASK"], "brief": os.environ["BRIEF"],
+              "genre": os.environ["GENRE"], "format": os.environ["FORMAT"],
+              "length": os.environ["LENGTH"], "context": os.environ.get("CONTEXT", ""),
+              "max_new_tokens": 1800
+          }
+          if request["task"] not in {"idea","develop","screenplay","episode","edit"}:
+              raise SystemExit("Unsupported task")
+          if not request["brief"].strip() or len(request["brief"]) > 24000 or len(request["context"]) > 12000:
+              raise SystemExit("Brief/context missing or exceeds safe limits")
+          notebook=json.loads(Path("notebooks/kaggle_script_writer.ipynb").read_text())
+          source="".join(notebook["cells"][1]["source"])
+          source=source.replace("__STUDIO_REQUEST_JSON__", json.dumps(request, ensure_ascii=False))
+          notebook["cells"][1]["source"]=source.splitlines(keepends=True)
+          out=Path("/tmp/kaggle-script-writer"); out.mkdir(parents=True,exist_ok=True)
+          (out/"kaggle_script_writer.ipynb").write_text(json.dumps(notebook,ensure_ascii=False,indent=1))
+          metadata={"id":f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-script-writer',"title":"AI Video Studio Script Writer","code_file":"kaggle_script_writer.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":True,"enable_internet":True}
+          (out/"kernel-metadata.json").write_text(json.dumps(metadata,indent=2))
+          PY
+
+      - name: Submit private Kaggle script-writing job
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: kaggle kernels push -p /tmp/kaggle-script-writer
+
+      - name: Wait for model inference and recover script
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-script-writer"
+          mkdir -p recovered-script
+          terminal=false; success=false
+          for attempt in $(seq 1 150); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 30; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then terminal=true; success=true; break; fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then terminal=true; break; fi
+            sleep 30
+          done
+          kaggle kernels logs "$kernel" > recovered-script/kaggle_script_writer.log 2>&1 || true
+          output_ok=false
+          for delay in 20 40 80 120 180; do
+            if kaggle kernels output "$kernel" -p recovered-script; then output_ok=true; break; fi
+            sleep "$delay"
+          done
+          find recovered-script -maxdepth 2 -type f -printf '%p (%s bytes)\n'
+          if [ "$success" != true ] || [ "$output_ok" != true ] || [ ! -s recovered-script/script_generation_report.json ] || [ ! -s recovered-script/*.md ]; then
+            echo "::error::Kaggle did not return a completed script and evidence report."
+            exit 1
+          fi
+
+      - name: Upload generated script
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-script-writer-output
+          path: recovered-script/
+          retention-days: 14
