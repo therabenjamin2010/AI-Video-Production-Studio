@@ -104,7 +104,7 @@ jobs:
               assert loaded["continuity"]["characters"][0]["name"] == "MAYA"
               checked = post("/api/script-writing/continuity/check", {
                   "project_id": project_id,
-                  "script": "INT. ROOM - NIGHT\\n\\nMAYA\\nI found it.\\n\\nUNKNOWN MAN\\nGive it back.",
+                  "script": "INT. ROOM - NIGHT\n\nMAYA\nI found it.\n\nUNKNOWN MAN\nGive it back.",
               })
               assert "UNKNOWN MAN" in checked["unregistered_character_cues"]
               episode = post("/api/script-writing/continuity/record-episode", {
