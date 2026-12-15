@@ -43,6 +43,15 @@ class KaggleScriptWriterNotebookTests(unittest.TestCase):
         self.assertIn("Scene count mismatch", self.source)
         self.assertIn("REVIEW_REQUIRED", self.source)
 
+    def test_story_lock_and_editorial_gate_are_wired_into_generation(self):
+        self.assertIn("lock_prompt=", self.source)
+        self.assertIn("validate_story_lock(lock,total)", self.source)
+        self.assertIn("LOCKED SCENE CONTRACT", self.source)
+        self.assertIn("canonical character names", self.source)
+        self.assertIn("editorial_review", self.source)
+        self.assertIn("editorial_gate(editorial)", self.source)
+        self.assertIn("'production_eligible':bool", self.source)
+
     def test_outline_is_saved_separately_from_screenplay(self):
         self.assertIn("outline_text=outline", self.source)
         self.assertIn("stem+'-outline.md'", self.source)
