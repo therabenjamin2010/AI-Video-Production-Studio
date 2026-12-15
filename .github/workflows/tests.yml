@@ -35,7 +35,9 @@ jobs:
           from pathlib import Path
           html = Path("studio_ui/static/index.html").read_text(encoding="utf-8")
           for required in ('id="openRemoteScriptWriter"', 'id="remoteScriptFile"', 'id="importRemoteScript"',
-                           'kaggle-script-writer.yml', '/api/script-writing/handoff'):
+                           'kaggle-script-writer.yml', '/api/script-writing/handoff',
+              'id="writerContinuity"', 'id="loadContinuity"', 'id="saveContinuity"',
+              'id="checkContinuity"', 'id="recordContinuityEpisode"'):
               if required not in html:
                   raise SystemExit(f"Remote script-writing dashboard integration missing: {required}")
           print("Remote workflow launch, Markdown import and production handoff UI checks passed.")
@@ -76,7 +78,42 @@ jobs:
                   sample = json.load(response)
               assert isinstance(sample.get("config"), dict)
               assert sample.get("screenplay_text", "").strip()
-              print("Dashboard health and sample-project API checks passed.")
+              def post(path, payload):
+                  request = urllib.request.Request(
+                      "http://127.0.0.1:8765" + path,
+                      data=json.dumps(payload).encode("utf-8"),
+                      headers={"Content-Type": "application/json"},
+                      method="POST",
+                  )
+                  with urllib.request.urlopen(request, timeout=5) as response:
+                      return json.load(response)
+              project_id = "ci-continuity-smoke"
+              bible = {
+                  "series_title": "CI Continuity Test",
+                  "characters": [{"name": "MAYA", "personality": "Determined",
+                                  "visual_description": "Green jacket", "voice": "Calm",
+                                  "status": "Alive", "known_facts": ["Owns a brass key"]}],
+                  "relationships": [],
+                  "episode_history": [],
+                  "open_plot_threads": ["Who sent the note?"],
+              }
+              saved = post("/api/script-writing/continuity/save",
+                           {"project_id": project_id, "continuity": bible})
+              assert saved.get("saved") is True and saved.get("character_count") == 1
+              loaded = post("/api/script-writing/continuity/load", {"project_id": project_id})
+              assert loaded["continuity"]["characters"][0]["name"] == "MAYA"
+              checked = post("/api/script-writing/continuity/check", {
+                  "project_id": project_id,
+                  "script": "INT. ROOM - NIGHT\\n\\nMAYA\\nI found it.\\n\\nUNKNOWN MAN\\nGive it back.",
+              })
+              assert "UNKNOWN MAN" in checked["unregistered_character_cues"]
+              episode = post("/api/script-writing/continuity/record-episode", {
+                  "project_id": project_id, "episode": "S1E01",
+                  "summary": "Maya finds the key.", "open_threads": ["Where does it fit?"],
+                  "closed_threads": ["Who sent the note?"],
+              })
+              assert episode["episode_count"] == 1
+              print("Dashboard health, sample project and continuity load/save/check/episode APIs passed.")
           finally:
               if process.poll() is None:
                   process.terminate()
