@@ -27,7 +27,7 @@ class KaggleScriptWriterNotebookTests(unittest.TestCase):
 
     def test_planning_outline_is_saved_separately_from_importable_screenplay(self):
         self.assertIn("outline_text=outline", self.source)
-        self.assertIn('content="\\\\n\\\\n".join(chunks)', self.source)
+        self.assertIn('content="\\n\\n".join(chunks)', self.source)
         self.assertIn("stem+'-outline.md'", self.source)
         self.assertNotIn("# Scene outline (planning reference)", self.source)
 
