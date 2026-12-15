@@ -21,6 +21,16 @@ class ScriptWriterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _validate_local_endpoint("https://example.com")
 
+    def test_saves_human_edited_text_without_model_inference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = {"content": "INT. ROOM - NIGHT\\n\\nA door opens.",
+                      "status": "edited", "engine": "manual_edit", "task": "screenplay",
+                      "model_inference_performed": False}
+            saved = save_script_output(tmp, "demo-film", "screenplay", result)
+            metadata = __import__("json").loads((Path(tmp) / saved["metadata_file"]).read_text())
+            self.assertFalse(metadata["model_inference_performed"])
+            self.assertEqual((Path(tmp) / saved["output_file"]).read_text().strip(), result["content"])
+
     def test_saves_generated_script_and_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = {"content": "INT. ROOM - NIGHT\n\nA door opens.", "status": "generated",
