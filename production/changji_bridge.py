@@ -50,6 +50,34 @@ class ChangJiClient:
             raise ChangJiError(f"ChangJi returned an unexpected response for {path}.")
         return result
 
+    def create_story_outline(self, project: str, premise: str = "",
+                             chapters: int = 1, overwrite: bool = False) -> dict[str, Any]:
+        if not project.strip():
+            raise ValueError("Project path is required.")
+        if not isinstance(chapters, int) or not 1 <= chapters <= 40:
+            raise ValueError("ChangJi outline chapters must be an integer from 1 to 40.")
+        payload: dict[str, Any] = {"project": project, "chapters": chapters,
+                                   "overwrite": overwrite}
+        if premise.strip():
+            payload["premise"] = premise.strip()
+        return self._request("POST", "/api/story/outline", payload)
+
+    def get_project(self, project: str) -> dict[str, Any]:
+        if not project.strip():
+            raise ValueError("Project path is required.")
+        return self._request("GET", "/api/project", query={"path": project})
+
+    def get_story(self, project: str) -> dict[str, Any]:
+        if not project.strip():
+            raise ValueError("Project path is required.")
+        return self._request("GET", "/api/story", query={"path": project})
+
+    def get_shots(self, project: str, episode_id: str) -> dict[str, Any]:
+        if not project.strip() or not episode_id.strip():
+            raise ValueError("Project path and episode ID are required.")
+        return self._request("GET", "/api/shots",
+                             query={"path": project, "episode_id": episode_id})
+
     def health(self) -> dict[str, Any]:
         return self._request("GET", "/api/health")
 
@@ -82,7 +110,7 @@ class ChangJiClient:
         return self._request("POST", "/api/plan/all",
                              {"project": project, "overwrite": overwrite})
 
-    def writing_status(self, project: str, lane: str = "") -> dict[str, Any]:
+    def writing_status(self, project: str, lane: str = "write") -> dict[str, Any]:
         query = {"path": project}
         if lane:
             query["lane"] = lane
