@@ -10,7 +10,7 @@ The browser dashboard now includes a dedicated script-writing workspace with fiv
 
 ## Model backend
 
-The first provider adapter is local Ollama's chat API. It is model-independent at the application layer: the model name is selectable, and future adapters can implement the same request/result contract. No paid API key is required.
+The first provider adapter is local Ollama's chat API. It is model-independent at the application layer: the model name is selectable, and future adapters can implement the same request/result contract. A separate private Kaggle GPU workflow uses open-weight Qwen2.5-1.5B-Instruct. No paid API key is required.
 
 On the computer that runs the Studio:
 
@@ -37,6 +37,33 @@ A smaller model can be selected if the computer does not have enough RAM. Model 
 
 The handoff is planning-only. It does not submit image/video jobs, synthesize dialogue or generate music/SFX. Existing per-job review and approval gates remain in force.
 
+
+## Character and story continuity memory
+
+Each project has its own saved continuity file at `build/script-writing/<project_id>/continuity.json`. The dashboard's **Character & story continuity memory** panel can load, edit and save this JSON.
+
+The memory supports:
+- Character identity, personality, motivation, goals, fears, character arc, visual description, voice, current status and established facts.
+- Character-to-character relationship dynamics.
+- World rules and continuity rules.
+- Episode history and summaries.
+- Open and resolved plot threads.
+
+Before local model generation, the server loads the saved project memory and appends it to the supplied series context. This avoids repeatedly rebuilding the same character bible for each episode. The remote Kaggle workflow remains a separate job; paste relevant continuity into its optional context field when running remotely.
+
+After reviewing an episode, record its identifier, canonical summary, new/open threads and resolved threads in the continuity panel. This updates the project history and thread register for the next episode.
+
+The **Check current draft** action performs deterministic structural checks: Fountain scene headings, uppercase character-cue candidates, unregistered cues, and characters in the bible that were not detected in the draft. It flags items for human review; it does not understand every semantic contradiction or automatically decide that an absent character is an error.
+
+### Continuity API
+
+- `POST /api/script-writing/continuity/load` — load a project's saved continuity memory.
+- `POST /api/script-writing/continuity/save` — validate and save a continuity JSON object.
+- `POST /api/script-writing/continuity/check` — run structural continuity checks on a script.
+- `POST /api/script-writing/continuity/record-episode` — append/update episode history and maintain open/resolved plot threads.
+
+The memory is project-scoped and stored locally in the Studio workspace. Keep a backup of important continuity files alongside the project.
+
 ## API
 
 - `POST /api/script-writing/generate` — call local Ollama and save generated text plus metadata.
@@ -49,7 +76,7 @@ The generation response records `model_inference_performed: true`; manual saves 
 
 - Local inference speed and quality depend on the selected model and the host computer's memory/CPU/GPU.
 - Long screenplays may exceed the selected model's context window or output limits; write in acts or scenes and use the episode/continuity workflow for larger projects.
-- The first version does not yet provide automatic fact-checking, rights clearance, plagiarism detection, screenplay page-count guarantees or a dedicated multi-pass continuity database.
+- The engine does not provide automatic factual verification, rights clearance, plagiarism detection or screenplay page-count guarantees. Continuity checks are structural and cannot guarantee detection of every semantic contradiction.
 - AI-generated drafts require human review before production.
 
 
