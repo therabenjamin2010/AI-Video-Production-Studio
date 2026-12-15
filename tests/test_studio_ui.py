@@ -437,6 +437,25 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertIn('aspect_ratio:el("aspectRatio").value', html)
 
 
+    def test_browser_exposes_free_procedural_sound_effect_and_music_engines(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        audio_package = (Path(__file__).resolve().parents[1] / "production/audio_package.py").read_text(encoding="utf-8")
+        self.assertIn('<option value="procedural">Procedural — free local generated effects / ambience</option>', html)
+        self.assertIn('<option value="procedural">Procedural — free local generated music</option>', html)
+        self.assertIn('backend_name not in {"mock", "procedural", "moss"}', audio_package)
+        self.assertIn('music_backend_name not in {"none", "mock", "procedural", "acestep"}', audio_package)
+
+    def test_browser_exposes_voice_continuity_and_final_editing_controls(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        self.assertIn('id="synthesizeDialogue"', html)
+        self.assertIn('id="dialogueVoiceCastFile"', html)
+        self.assertIn('id="consistencyGallery"', html)
+        self.assertIn('id="characterReviewGallery"', html)
+        self.assertIn('id="assemblyPlan"', html)
+        self.assertIn('id="assemblyRender"', html)
+        self.assertIn('id="finalFilmReviewSummary"', html)
+
+
 if __name__ == "__main__":
     unittest.main()
 
