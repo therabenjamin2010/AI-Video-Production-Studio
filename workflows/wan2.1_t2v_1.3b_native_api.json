@@ -120,7 +120,6 @@
       "inputs": {
         "filename_prefix": "video/StudioWanSmoke",
         "format": "auto",
-        "format.codec": "auto",
         "video": [
           "49",
           0
