@@ -1,0 +1,53 @@
+# AI Script Writing Engine
+
+The browser dashboard now includes a dedicated script-writing workspace with five model-powered workflows:
+
+1. **Idea Generator** — creates multiple original concepts with loglines, protagonists, conflict, stakes and hooks.
+2. **Story Developer** — expands a concept into a story bible, character arcs, act structure, ordered beats and continuity risks.
+3. **Screenplay Writer** — writes a complete Fountain-format screenplay rather than a synopsis.
+4. **Episode Generator** — writes an episode using a supplied series bible and prior-episode continuity.
+5. **Script Editor** — diagnoses and revises a supplied script while preserving the author's intent.
+
+## Model backend
+
+The first provider adapter is local Ollama's chat API. It is model-independent at the application layer: the model name is selectable, and future adapters can implement the same request/result contract. No paid API key is required.
+
+On the computer that runs the Studio:
+
+```bash
+# Install Ollama from https://ollama.com
+ollama pull qwen2.5:7b
+ollama serve
+```
+
+The dashboard defaults to:
+- Endpoint: `http://127.0.0.1:11434`
+- Model: `qwen2.5:7b`
+
+A smaller model can be selected if the computer does not have enough RAM. Model weights are not included in this repository. The Ollama server must run on the same computer as the Studio. The initial adapter intentionally rejects non-local hosts; this prevents the dashboard from becoming an unrestricted server-side URL fetcher. A remote authenticated model gateway is a future, separately secured adapter.
+
+## Dashboard workflow
+
+1. Open **AI Script Writing Engine**.
+2. Select idea generation, story development, screenplay writing, episode writing or script editing.
+3. Enter the brief. For episodic writing, supply the series bible and previous-episode continuity.
+4. Generate, review and edit the draft.
+5. Save edited text.
+6. For a complete screenplay, choose **Send screenplay to storyboard & production**. This invokes the existing scene-to-shot planner and creates the production package.
+
+The handoff is planning-only. It does not submit image/video jobs, synthesize dialogue or generate music/SFX. Existing per-job review and approval gates remain in force.
+
+## API
+
+- `POST /api/script-writing/generate` — call local Ollama and save generated text plus metadata.
+- `POST /api/script-writing/save` — save human-edited text without running model inference.
+- `POST /api/script-writing/handoff` — pass an approved screenplay draft into the scene-to-shot planner.
+
+The generation response records `model_inference_performed: true`; manual saves record it as `false`. Outputs are stored under `build/script-writing/<project_id>/`.
+
+## Important limits
+
+- Local inference speed and quality depend on the selected model and the host computer's memory/CPU/GPU.
+- Long screenplays may exceed the selected model's context window or output limits; write in acts or scenes and use the episode/continuity workflow for larger projects.
+- The first version does not yet provide automatic fact-checking, rights clearance, plagiarism detection, screenplay page-count guarantees or a dedicated multi-pass continuity database.
+- AI-generated drafts require human review before production.
