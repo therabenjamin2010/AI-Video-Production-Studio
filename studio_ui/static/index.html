@@ -278,8 +278,8 @@ voices</textarea>
   <p class="note">Requires Piper and approved .onnx voice models already installed. No model downloads are performed.</p>
   <div><label for="audioCatalogPath">Local licensed audio catalog</label><input id="audioCatalogPath" value="audio/audio_catalog.json"></div>
   <div><button class="secondary" id="prepareAudioPackage" type="button">Prepare dialogue and sound-design timeline</button></div>
-  <div><label for="audioGenerationBackend">Sound effects / ambience engine</label><select id="audioGenerationBackend"><option value="mock">Mock — safe test, no downloads</option><option value="moss">MOSS-SoundEffect — real local generation</option></select></div>
-  <div><label for="audioMusicBackend">Background music engine</label><select id="audioMusicBackend"><option value="none">Do not generate music</option><option value="mock">Mock — safe test</option><option value="acestep">ACE-Step — real local generation</option></select></div>
+  <div><label for="audioGenerationBackend">Sound effects / ambience engine</label><select id="audioGenerationBackend"><option value="mock">Mock — test only, no real audio</option><option value="procedural">Procedural — free local generated effects / ambience</option><option value="moss">MOSS-SoundEffect — AI-generated effects / ambience</option></select></div>
+  <div><label for="audioMusicBackend">Background music engine</label><select id="audioMusicBackend"><option value="none">Do not generate music</option><option value="mock">Mock — test only, no real audio</option><option value="procedural">Procedural — free local generated music</option><option value="acestep">ACE-Step — AI-generated music</option></select></div>
   <div><button class="secondary" id="generateAudioPackage" type="button">Generate missing audio</button></div>
   <div><label for="finalAudioOutputPath">Final audio mix output</label><input id="finalAudioOutputPath" value="build/scene-to-shot/my-film/final_audio.wav"></div>
   <div><label><input id="duckFinalMusic" type="checkbox" checked style="width:auto"> Duck background music under dialogue</label></div>
