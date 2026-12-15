@@ -53,7 +53,7 @@ class KaggleScriptWriterNotebookTests(unittest.TestCase):
         self.assertIn("'production_eligible':bool", self.source)
 
     def test_outline_is_saved_separately_from_screenplay(self):
-        self.assertIn("outline_text=outline", self.source)
+        self.assertIn("outline_text=json.dumps(lock", self.source)
         self.assertIn("stem+'-outline.md'", self.source)
         self.assertIn("(OUT/(stem+'.md')).write_text(content", self.source)
 
