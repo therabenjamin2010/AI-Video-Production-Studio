@@ -57,11 +57,15 @@ jobs:
             exit 1
           fi
           cat /tmp/studio-dataset-files.txt
-          if ! grep -Fq "video-batch.zip" /tmp/studio-dataset-files.txt; then
-            echo "::error::Dataset ${BATCH_DATASET} is accessible, but its file listing does not show video-batch.zip."
+          if ! grep -Eq '(^|[[:space:]])batch_manifest[.]json([[:space:]]|$)' /tmp/studio-dataset-files.txt; then
+            echo "::error::Dataset ${BATCH_DATASET} is accessible, but its file listing does not contain batch_manifest.json."
             exit 1
           fi
-          echo "Dataset is accessible and contains video-batch.zip."
+          if ! grep -Fq 'workflows/studio-demo-wan21-shot-001.json' /tmp/studio-dataset-files.txt; then
+            echo "::error::Dataset ${BATCH_DATASET} is accessible, but the expected Studio workflow JSON is missing."
+            exit 1
+          fi
+          echo "Dataset is accessible and contains the Studio manifest and workflow. The Kaggle notebook will package these files locally."
 
       - name: Reconcile Wan shot-002 status with its completed output evidence
         env:
