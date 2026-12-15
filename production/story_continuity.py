@@ -81,10 +81,11 @@ def validate_script_continuity(script:str,data:dict[str,Any])->dict[str,Any]:
     cues=[]
     for raw in re.findall(r"(?m)^\s{0,8}([A-Z][A-Z0-9 .()'’-]{1,35})\s*$",script):
         name=re.sub(r"\s+\([^)]*\)$","",raw).strip()
-        if name and name not in {"INT","EXT","CUT TO","FADE IN","FADE OUT","CONTINUED"} and len(name.split())<=4:
+        if name and not re.match(r"^(?:INT\\.|EXT\\.|INT/EXT\\.|I/E\\.)", name) and name not in {"INT","EXT","CUT TO","FADE IN","FADE OUT","CONTINUED"} and len(name.split())<=4:
             cues.append(name)
     unknown=sorted({x for x in cues if x.casefold() not in known})
-    missing=sorted(set(known.values())-{x.title() for x in cues})
+    detected={x.casefold() for x in cues}
+    missing=sorted(name for key,name in known.items() if key not in detected)
     headings=len(re.findall(r"(?im)^\s*(?:INT\.|EXT\.|INT/EXT\.|I/E\.).+",script))
     flags=[]
     if unknown: flags.append("Unregistered character cues found; verify or add them to the story bible.")
