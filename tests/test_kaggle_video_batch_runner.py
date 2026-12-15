@@ -28,6 +28,33 @@ class KaggleVideoBatchRunnerTests(unittest.TestCase):
         self.assertTrue(report["passed"], report["errors"])
         self.assertNotIn("format.codec", workflow["50"]["inputs"])
 
+    def test_preflight_maps_legacy_codec_when_modern_codec_input_is_absent(self):
+        workflow = {"50": {"class_type": "SaveVideo", "inputs": {
+            "filename_prefix": "video/test", "format": "auto",
+            "format.codec": "h264", "video": ["49", 0]
+        }}}
+        object_info = {"SaveVideo": {"input": {"required": {
+            "filename_prefix": ["STRING"], "format": [["auto", "mp4"]],
+            "codec": [["auto", "h264"]], "video": ["VIDEO"]
+        }}}}
+        report = preflight_workflow(workflow, {"model_requirements": []}, object_info)
+        self.assertTrue(report["passed"], report["errors"])
+        self.assertEqual(workflow["50"]["inputs"]["codec"], "h264")
+        self.assertNotIn("format.codec", workflow["50"]["inputs"])
+
+    def test_preflight_drops_legacy_codec_only_when_live_schema_has_no_codec(self):
+        workflow = {"50": {"class_type": "SaveVideo", "inputs": {
+            "filename_prefix": "video/test", "format": "auto",
+            "format.codec": "auto", "video": ["49", 0]
+        }}}
+        object_info = {"SaveVideo": {"input": {"required": {
+            "filename_prefix": ["STRING"], "format": [["auto", "mp4"]],
+            "video": ["VIDEO"]
+        }}}}
+        report = preflight_workflow(workflow, {"model_requirements": []}, object_info)
+        self.assertTrue(report["passed"], report["errors"])
+        self.assertNotIn("format.codec", workflow["50"]["inputs"])
+
     def test_preflight_rejects_missing_custom_node(self):
         workflow = {"1": {"class_type": "CustomVideoNode", "inputs": {}}}
         report = preflight_workflow(workflow, {}, {})
