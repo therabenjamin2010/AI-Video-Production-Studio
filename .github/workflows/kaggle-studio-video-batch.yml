@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       batch_dataset:
-        description: "Kaggle dataset slug containing video-batch.zip (owner/dataset-slug)"
+        description: "Kaggle dataset slug containing batch_manifest.json and workflows/ (owner/dataset-slug)"
         required: true
         type: string
 
