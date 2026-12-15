@@ -67,6 +67,11 @@ class ChangJiBridgeTests(unittest.TestCase):
             "/api/script/all", "/api/plan/all",
         ])
 
+    def test_reads_episode_screenplay(self):
+        self.client.get_script("/tmp/demo", "ep01")
+        self.assertEqual(Handler.calls[0][1].split("?")[0], "/api/script")
+        self.assertIn("episode_id=ep01", Handler.calls[0][1])
+
     def test_outline_and_export_read_routes(self):
         self.client.create_story_outline("/tmp/demo", "A traveller finds home", chapters=2)
         self.client.get_project("/tmp/demo")
