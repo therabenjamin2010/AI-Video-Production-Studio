@@ -25,6 +25,12 @@ class KaggleScriptWriterNotebookTests(unittest.TestCase):
         self.assertIn("ESTABLISHED CONTINUITY", self.source)
         self.assertIn("continuity_", self.source)
 
+    def test_planning_outline_is_saved_separately_from_importable_screenplay(self):
+        self.assertIn("outline_text=outline", self.source)
+        self.assertIn('content="\\\\n\\\\n".join(chunks)', self.source)
+        self.assertIn("stem+'-outline.md'", self.source)
+        self.assertNotIn("# Scene outline (planning reference)", self.source)
+
     def test_quality_report_contains_structural_checks(self):
         self.assertIn("fountain_scene_heading_count", self.source)
         self.assertIn("human_review_required", self.source)
