@@ -1,0 +1,305 @@
+name: Kaggle Studio video batch — Diagnostic retry
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch_dataset:
+        description: "Kaggle dataset slug containing batch_manifest.json and workflows/ (owner/dataset-slug)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-studio-video-batch-singleton
+  cancel-in-progress: false
+
+jobs:
+  run-studio-video-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 125
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle six
+
+      - name: Validate dataset input and Kaggle credentials
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          BATCH_DATASET: ${{ inputs.batch_dataset }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GitHub Actions inputs may contain accidental leading/trailing spaces.
+          BATCH_DATASET="$(printf '%s' "${BATCH_DATASET}" | tr -d '[:space:]')"
+          if [[ ! "${BATCH_DATASET}" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::batch_dataset must be a Kaggle dataset slug in owner/dataset-name format."
+            exit 1
+          fi
+          if [ -z "${KAGGLE_USERNAME}" ]; then
+            echo "::error::KAGGLE_USERNAME is required."
+            exit 1
+          fi
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+          echo "Validated dataset slug and presence of credentials (values hidden)."
+          echo "Checking that Kaggle can resolve the requested dataset..."
+          if ! kaggle datasets files -d "${BATCH_DATASET}" >/tmp/studio-dataset-files.txt 2>/tmp/studio-dataset-error.txt; then
+            echo "::error::Kaggle could not list files in dataset ${BATCH_DATASET}. Check that it exists and is accessible to the configured Kaggle account."
+            cat /tmp/studio-dataset-error.txt
+            exit 1
+          fi
+          cat /tmp/studio-dataset-files.txt
+          if ! grep -Eq '(^|[[:space:]])batch_manifest[.]json([[:space:]]|$)' /tmp/studio-dataset-files.txt; then
+            echo "::error::Dataset ${BATCH_DATASET} is accessible, but its file listing does not contain batch_manifest.json."
+            exit 1
+          fi
+          if ! grep -Fq 'workflows/studio-demo-wan21-shot-001.json' /tmp/studio-dataset-files.txt; then
+            echo "::error::Dataset ${BATCH_DATASET} is accessible, but the expected Studio workflow JSON is missing."
+            exit 1
+          fi
+          echo "Dataset is accessible and contains the Studio manifest and workflow. The Kaggle notebook will package these files locally."
+
+      - name: Reconcile Wan shot-002 status with its completed output evidence
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          old_kernel="${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002"
+          evidence_dir="$RUNNER_TEMP/wan-shot-002-evidence"
+          mkdir -p "$evidence_dir"
+          status="$(kaggle kernels status "${old_kernel}" 2>&1)" || {
+            if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
+              echo "No prior Wan shot-002 kernel found."
+              exit 0
+            fi
+            echo "::error::Could not establish the existing Wan shot-002 state."
+            echo "$status"
+            exit 1
+          }
+          echo "Kaggle session status: $status"
+
+          # Kaggle can report QUEUED for the current kernel session while the
+          # notebook's last completed version already has a valid video output.
+          # Reconcile against the actual report + MP4 bundle before treating
+          # that status as an active GPU reservation.
+          output_ok=false
+          if kaggle kernels output "${old_kernel}" -p "$evidence_dir" >/dev/null 2>&1; then
+            if python - "$evidence_dir" <<'PY'
+          import json, sys, zipfile
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          report_path = root / "studio_wan21_t4_shot_002_report.json"
+          bundle_path = root / "studio_wan21_t4_smoke_bundle.zip"
+          report = None
+          if report_path.is_file():
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+          elif bundle_path.is_file():
+              with zipfile.ZipFile(bundle_path) as archive:
+                  names = set(archive.namelist())
+                  if "studio_wan21_t4_shot_002_report.json" in names:
+                      report = json.loads(archive.read("studio_wan21_t4_shot_002_report.json"))
+          if not isinstance(report, dict) or report.get("video_generation_status") != "passed":
+              raise SystemExit("No completed passing Wan video report found.")
+          if bundle_path.is_file():
+              with zipfile.ZipFile(bundle_path) as archive:
+                  names = archive.namelist()
+                  if not any(name.lower().endswith(".mp4") for name in names):
+                      raise SystemExit("Wan report passed but output bundle has no MP4.")
+          elif not any(root.glob("*.mp4")):
+              raise SystemExit("Wan report passed but no MP4 output was recovered.")
+          print("Verified completed Wan output: report passed and MP4 is present.")
+          PY
+            then
+              output_ok=true
+            else
+              echo "Recovered output did not contain a validated completed video; checking session status."
+            fi
+          fi
+
+          if [ "$output_ok" = true ]; then
+            echo "Completed Wan output evidence is valid; treating QUEUED as stale session metadata."
+            exit 0
+          fi
+
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::Wan status is active and no completed video evidence could be verified. Refusing another GPU submission."
+            exit 1
+          fi
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
+            echo "::error::Wan shot-002 is not proven terminal and no valid completed output was recovered."
+            exit 1
+          fi
+
+      - name: Ensure previous batch kernel is terminal
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch-runner"
+          status="$(kaggle kernels status "${kernel}" 2>&1)" || {
+            code=$?
+            if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
+              echo "No previous batch kernel exists; first submission is safe."
+              exit 0
+            fi
+            if echo "$status" | grep -Fqi "Permission 'kernels.get' was denied"; then
+              echo "::notice::Kaggle does not expose a notebook at this slug to the configured account yet. Continuing to the authenticated kernels push, which will create it or return an ownership/slug error."
+              exit 0
+            fi
+            echo "Kernel status lookup failed (exit $code). Refusing a possibly duplicate submission."
+            echo "$status"
+            exit 1
+          }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::The existing Studio batch kernel is active. No duplicate GPU job was submitted."
+            exit 1
+          fi
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR|CANCELLED)|has status.*(COMPLETE|ERROR|CANCELLED)'; then
+            echo "::error::Could not prove the existing Studio batch kernel is terminal. Refusing submission."
+            exit 1
+          fi
+
+      - name: Package private Kaggle notebook with the selected batch dataset
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          BATCH_DATASET: ${{ inputs.batch_dataset }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/studio-video-batch
+          cp notebooks/kaggle_studio_video_batch.ipynb /tmp/studio-video-batch/
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          metadata = {
+              "id": f"{os.environ['KAGGLE_USERNAME']}/ai-video-studio-batch-runner",
+              "title": "AI Video Studio Batch Runner",
+              "code_file": "kaggle_studio_video_batch.ipynb",
+              "language": "python",
+              "kernel_type": "notebook",
+              "is_private": True,
+              "enable_gpu": True,
+              "enable_internet": True,
+              "dataset_sources": [os.environ["BATCH_DATASET"]],
+          }
+          Path("/tmp/studio-video-batch/kernel-metadata.json").write_text(
+              json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Submit private Kaggle video batch
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: kaggle kernels push -p /tmp/studio-video-batch
+
+      - name: Wait for completion and recover video evidence
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-batch-runner"
+          mkdir -p recovered-studio-video-batch
+          terminal=false
+          success=false
+          pattern='^(batch_execution_report\.json|studio_video_batch_results\.zip|comfyui_server\.log)
+
+      - name: Upload Studio video batch results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-video-batch-results
+          path: recovered-studio-video-batch/
+          if-no-files-found: ignore
+          retention-days: 14
+
+          # Poll less aggressively to avoid consuming Kaggle's API rate limit.
+          for attempt in $(seq 1 220); do
+            status="$(kaggle kernels status "${kernel}" 2>&1)"
+            code=$?
+            if [ "$code" -eq 0 ]; then
+              echo "$status"
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
+                terminal=true; success=true; break
+              fi
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+                terminal=true; break
+              fi
+            else
+              echo "Status request temporarily failed: $status"
+            fi
+            sleep 30
+          done
+          if [ "$terminal" != true ]; then
+            echo "::error::Kaggle batch did not reach a terminal state within 110 minutes."
+          fi
+
+          # Capture the notebook's own execution log before downloading outputs.
+          # This often contains the Python exception even when no output files exist.
+          log_recovered=false
+          for delay in 20 40 80 120; do
+            if kaggle kernels logs "$kernel" > recovered-studio-video-batch/kaggle_kernel_execution.log 2>&1; then
+              log_recovered=true
+              echo "Kaggle notebook execution log captured."
+              break
+            else
+              echo "Kaggle log retrieval failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          if [ "$log_recovered" != true ]; then
+            echo "Could not retrieve Kaggle notebook logs after retries."
+          fi
+
+          # Kaggle can rate-limit output downloads immediately after repeated
+          # status calls. Retry with exponential backoff and retain every
+          # successful partial download for diagnosis, including ERROR runs.
+          output_recovered=false
+          for delay in 30 60 120 180 240 300; do
+            echo "Attempting Kaggle output recovery (next retry delay: ${delay}s)."
+            if kaggle kernels output "$kernel" -p recovered-studio-video-batch --file-pattern "$pattern"; then
+              output_recovered=true
+              break
+            else
+              echo "Kaggle output recovery failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "Output recovery completed: ${output_recovered}."
+          echo "Recovered files:"
+          find recovered-studio-video-batch -maxdepth 3 -type f -printf '%p (%s bytes)\\n' || true
+
+          if [ "$success" = true ] && [ -s recovered-studio-video-batch/batch_execution_report.json ] && [ -s recovered-studio-video-batch/studio_video_batch_results.zip ]; then
+            echo "Kaggle reported COMPLETE and both result files were recovered."
+          else
+            echo "::error::Kaggle batch did not produce both required result files. Inspect the recovered report and ComfyUI log; Kaggle status was terminal=${terminal}, success=${success}, output_recovered=${output_recovered}."
+            exit 1
+          fi
+
+      - name: Upload Studio video batch results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-video-batch-results
+          path: recovered-studio-video-batch/
+          if-no-files-found: ignore
+          retention-days: 14
