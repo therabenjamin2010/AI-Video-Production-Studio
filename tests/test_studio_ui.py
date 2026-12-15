@@ -421,6 +421,22 @@ class StudioUiServiceTests(unittest.TestCase):
             save_delivery_config(self.root, {"config": config})
 
 
+    def test_browser_project_form_exposes_visual_style_and_aspect_ratio_choices(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        self.assertIn('id="aspectRatio"', html)
+        self.assertIn('value="16:9"', html)
+        self.assertIn('value="9:16"', html)
+        self.assertIn('value="1:1"', html)
+        self.assertIn('value="4:5"', html)
+        self.assertIn('value="custom"', html)
+        self.assertIn('id="style"', html)
+        self.assertIn('value="balanced_hybrid"', html)
+        self.assertIn('value="cinematic_photoreal"', html)
+        self.assertIn('value="stylized_3d"', html)
+        self.assertIn('visual_style:el("style").value', html)
+        self.assertIn('aspect_ratio:el("aspectRatio").value', html)
+
+
 if __name__ == "__main__":
     unittest.main()
 
