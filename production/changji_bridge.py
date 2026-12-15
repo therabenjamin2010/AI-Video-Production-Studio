@@ -116,7 +116,7 @@ class ChangJiClient:
         return self._request("POST", "/api/plan/all",
                              {"project": project, "overwrite": overwrite})
 
-    def writing_status(self, project: str, lane: str = "write") -> dict[str, Any]:
+    def writing_status(self, project: str, lane: str = "") -> dict[str, Any]:
         query = {"path": project}
         if lane:
             query["lane"] = lane
