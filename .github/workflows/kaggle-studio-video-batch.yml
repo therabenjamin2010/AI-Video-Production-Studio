@@ -258,15 +258,36 @@ jobs:
             echo "Could not retrieve Kaggle notebook logs after retries."
           fi
 
+          if [ "$terminal" = true ] && [ "$success" != true ]; then
+            KERNEL_STATUS="$status" python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path("recovered-studio-video-batch")
+          report = {
+              "report_type": "studio_kaggle_video_batch_recovery",
+              "status": "failed",
+              "kaggle_kernel_status": os.environ.get("KERNEL_STATUS", "").strip(),
+              "inference_completion_verified": False,
+              "execution_log_captured": (root / "kaggle_kernel_execution.log").is_file(),
+              "next_action": "Inspect kaggle_kernel_execution.log and fix the first notebook exception before retrying."
+          }
+          (root / "batch_execution_report.json").write_text(
+              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+          )
+          PY
+            echo "::error::Kaggle notebook ended in ERROR/CANCELLED. Diagnostic log and report will be uploaded; skipping output polling because no completed video can be verified."
+            exit 1
+          fi
+
           output_recovered=false
-          for delay in 30 60 120 180 240 300; do
-            echo "Attempting Kaggle output recovery (next retry delay: ${delay}s)."
+          for delay in 180 300 600; do
+            echo "Waiting ${delay}s before the next Kaggle output recovery attempt."
+            sleep "$delay"
             if kaggle kernels output "$kernel" -p recovered-studio-video-batch --file-pattern "$pattern"; then
               output_recovered=true
               break
             else
-              echo "Kaggle output recovery failed; waiting ${delay}s before retry."
-              sleep "$delay"
+              echo "Kaggle output recovery failed (possibly rate limited)."
             fi
           done
           echo "Output recovery completed: ${output_recovered}."
