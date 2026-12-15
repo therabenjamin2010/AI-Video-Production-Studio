@@ -888,6 +888,9 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/resources/smoke-test":
                     result = run_piper_smoke_test(root, str(body.get("model_path", "")),
                                                   str(body.get("text", "")))
+                elif route == "/api/script-writing/continuity/load":
+                    from production.story_continuity import load_continuity
+                    result = load_continuity(root, str(body.get("project_id", "my-first-film")))
                 elif route == "/api/script-writing/continuity/save":
                     from production.story_continuity import save_continuity
                     result = save_continuity(root, str(body.get("project_id", "my-first-film")), body.get("continuity", {}))
