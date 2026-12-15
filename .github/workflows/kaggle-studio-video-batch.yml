@@ -253,6 +253,23 @@ jobs:
             echo "::error::Kaggle batch did not reach a terminal state within 110 minutes."
           fi
 
+          # Capture the notebook's own execution log before downloading outputs.
+          # This often contains the Python exception even when no output files exist.
+          log_recovered=false
+          for delay in 20 40 80 120; do
+            if kaggle kernels logs "$kernel" > recovered-studio-video-batch/kaggle_kernel_execution.log 2>&1; then
+              log_recovered=true
+              echo "Kaggle notebook execution log captured."
+              break
+            else
+              echo "Kaggle log retrieval failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          if [ "$log_recovered" != true ]; then
+            echo "Could not retrieve Kaggle notebook logs after retries."
+          fi
+
           # Kaggle can rate-limit output downloads immediately after repeated
           # status calls. Retry with exponential backoff and retain every
           # successful partial download for diagnosis, including ERROR runs.
