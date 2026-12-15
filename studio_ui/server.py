@@ -895,6 +895,13 @@ def make_handler(root: Path, token: str):
                     saved = save_script_output(root, str(body.get("project_id", "my-first-film")),
                                                str(body.get("task", "idea")), result)
                     result.update(saved)
+                elif route == "/api/script-writing/save":
+                    from production.script_writer import save_script_output
+                    task = str(body.get("task", "screenplay"))
+                    result = save_script_output(root, str(body.get("project_id", "my-first-film")),
+                        task, {"content": str(body.get("content", "")), "status": "edited",
+                               "engine": "manual_edit", "task": task,
+                               "model_inference_performed": False})
                 elif route == "/api/script-writing/handoff":
                     from production.scene_to_shot_pipeline import build_scene_to_shot_plan
                     screenplay_text = str(body.get("screenplay_text", "")).strip()
