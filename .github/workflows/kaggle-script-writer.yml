@@ -79,7 +79,7 @@ jobs:
           main_source=main_source.replace("__STUDIO_REQUEST_JSON__", json.dumps(request, ensure_ascii=False))
           quality_source=Path("production/script_quality.py").read_text(encoding="utf-8")
           reliability_source=Path("production/script_writer_reliability.py").read_text(encoding="utf-8")
-          helper_source=quality_source+"\\n"+reliability_source
+          helper_source=quality_source+"\n"+reliability_source
           helper_cell={
               "cell_type":"code","execution_count":None,"metadata":{},"outputs":[],
               "id":"script-writer-helpers","source":helper_source.splitlines(keepends=True)
