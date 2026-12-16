@@ -38,7 +38,7 @@ class ProductionPresetTests(unittest.TestCase):
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         command = stages["storyboard"]["command"]
         self.assertIn("10", command)
-        self.assertIn("Hand-inked 2D stick-figure animation", command[command.index("--custom-style-description") + 1])
+        self.assertIn("Hand-inked stick-figure explainer animation", command[command.index("--custom-style-description") + 1])
 
 
 if __name__ == "__main__":
