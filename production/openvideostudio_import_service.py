@@ -136,6 +136,7 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
     shots = enrichment["shots"]
     jobs = enrichment["generation_jobs"]
     voice_assignments = enrichment["voice_assignments"]
+    dialogue_requests = enrichment["dialogue_requests"]
     audio_plan = enrichment["audio_plan"]
     continuity_report = enrichment["continuity_report"]
 
@@ -149,7 +150,7 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
         "scenes": scenes, "shots": shots, "characters": bundle["characters"],
         "environments": bundle["locations"], "locations": bundle["locations"],
         "visual_references": [], "voice_profiles": bundle["voice_profiles"],
-        "voice_assignments": voice_assignments, "dialogue_requests": [],
+        "voice_assignments": voice_assignments, "dialogue_requests": dialogue_requests,
         "shot_timeline": timeline, "generation_jobs": jobs,
         "audio_plan": audio_plan,
         "continuity_report": continuity_report,
@@ -173,7 +174,7 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
         "production_package.json": package, "script.json": bundle["script"],
         "scenes.json": scenes, "shots.json": shots, "characters.json": bundle["characters"],
         "environments.json": bundle["locations"], "voice_profiles.json": bundle["voice_profiles"],
-        "voice_assignments.json": voice_assignments, "dialogue_requests.json": [],
+        "voice_assignments.json": voice_assignments, "dialogue_requests.json": dialogue_requests,
         "shot_timeline.json": timeline, "generation_jobs.json": jobs,
         "audio_plan.json": package["audio_plan"], "continuity_report.json": package["continuity_report"],
     }
