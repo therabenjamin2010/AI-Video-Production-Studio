@@ -29,8 +29,10 @@ The earlier ChangJi pilot is retained only for reference and is marked deprecate
 ## Current acceptance-test boundary
 
 - The first Kaggle acceptance pilot is deliberately limited to **15–60
-  seconds**. The upstream project reports 30- and 60-second end-to-end tests
-  on an RTX 3060 Laptop GPU; longer durations will be enabled only after
+  seconds**. The upstream project reports independently verified 30- and
+  60-second end-to-end runs on an RTX 3060 Laptop GPU. Only **9:16** was used
+  in those acceptance runs; 16:9 and 1:1 are implemented upstream but have
+  not been separately validated. Longer durations will be enabled only after
   their own acceptance checks.
 - The pilot uses Qwen3 8B through Ollama on a Kaggle GPU. Script and storyboard
   generation use local inference; no paid LLM API key is required.
