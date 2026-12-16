@@ -433,6 +433,9 @@ def normalize_bundle(
         "has_recurring_character": has_character,
         "has_environment_identity": bool(environment_prompt),
         "narration_scene_count": sum(bool(s.get("voiceover_text")) for s in shots),
+        "target_duration_seconds": float(target_duration_seconds),
+        "planned_duration_seconds": round(sum(s["duration_seconds"] for s in shots), 2),
+        "duration_deviation_seconds": round(sum(s["duration_seconds"] for s in shots) - float(target_duration_seconds), 2),
         "narrative_quality_warnings": raw_storyboard.get("narrative_quality_warnings", []),
         "schema_validation": validation,
     }
@@ -473,6 +476,14 @@ def run_engine(
         f"Premise: {premise}"
     )
     raw_script = generate_script(llm, prompt, duration, style, language)
+    raw_scenes = raw_script.get("scenes")
+    if not isinstance(raw_scenes, list) or not raw_scenes:
+        raise ValueError("OpenVideoStudio script stage returned no scene list.")
+    for number, scene in enumerate(raw_scenes, start=1):
+        if not isinstance(scene, dict) or not str(scene.get("description") or "").strip():
+            raise ValueError(f"OpenVideoStudio script stage returned an empty scene at position {number}.")
+        scene["scene_number"] = number
+    raw_script["scene_count"] = len(raw_scenes)
     raw_storyboard = generate_storyboard(llm, raw_script, language)
     bundle = normalize_bundle(
         raw_script,
