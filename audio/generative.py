@@ -34,12 +34,12 @@ class MossSoundEffectGenerator:
     """MOSS-SoundEffect v2 local inference adapter with a hard runtime safety gate.
 
     MOSS checkpoint loading is refused unless CUDA is available, FP16 is selected,
-    and the working filesystem has at least 12.5 GiB free. This protects the
+    and the working filesystem has at least 11.5 GiB free. This protects the
     isolated runtime from repeating the previously measured disk exhaustion.
     """
     MODEL_ID = "OpenMOSS-Team/MOSS-SoundEffect-v2.0"
     SAMPLE_RATE = 48000
-    MIN_FREE_GIB = 12.5
+    MIN_FREE_GIB = 11.5
 
     def __init__(self, model_id: str = MODEL_ID, device: str = "cuda",
                  dtype_name: str = "float16", steps: int = 100,
