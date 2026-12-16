@@ -23,7 +23,7 @@ class ScriptWriterTests(unittest.TestCase):
 
     def test_saves_human_edited_text_without_model_inference(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = {"content": "INT. ROOM - NIGHT\\n\\nA door opens.",
+            result = {"content": "INT. ROOM - NIGHT\n\nA door opens.",
                       "status": "edited", "engine": "manual_edit", "task": "screenplay",
                       "model_inference_performed": False}
             saved = save_script_output(tmp, "demo-film", "screenplay", result)
@@ -65,7 +65,7 @@ class ScriptWriterTests(unittest.TestCase):
     def test_cooking_profile_output_validator_reports_scene_and_asset_gaps(self):
         from production.script_writer import validate_production_profile_output
         profile = {"script_id": "cooking-shorts-v1"}
-        draft = "\\n".join(f"Scene {i}:\\nImage prompt: food\\nVideo prompt: movement\\nVoiceover: cook\\nSFX: sizzle\\nCamera movement: close-up\\nTransition: cut" for i in range(1, 11))
+        draft = "\n".join(f"Scene {i}:\nImage prompt: food\nVideo prompt: movement\nVoiceover: cook\nSFX: sizzle\nCamera movement: close-up\nTransition: cut" for i in range(1, 11))
         report = validate_production_profile_output(draft, profile)
         self.assertTrue(report["passed"])
         self.assertEqual(report["detected_scene_count"], 10)
@@ -77,9 +77,9 @@ class ScriptWriterTests(unittest.TestCase):
         from production.script_writer import validate_production_profile_output
         profile = {"script_id": "stickman-explainer-v1"}
         narration = " ".join(["The"] * 22)
-        draft = "\\n".join(f"Scene {i}:\\nNarration: {narration}" for i in range(1, 71))
+        draft = "\n".join(f"Scene {i}:\nNarration: {narration}" for i in range(1, 71))
         self.assertTrue(validate_production_profile_output(draft, profile)["passed"])
-        short = "\\n".join(f"Scene {i}:\\nNarration: too short" for i in range(1, 71))
+        short = "\n".join(f"Scene {i}:\nNarration: too short" for i in range(1, 71))
         report = validate_production_profile_output(short, profile)
         self.assertFalse(report["passed"])
         self.assertTrue(any("22–25 words" in warning for warning in report["warnings"]))
