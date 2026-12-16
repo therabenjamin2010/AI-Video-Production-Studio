@@ -4,7 +4,7 @@ Public source repository for an agentic AI filmmaking and automated movie-produc
 
 ## Runtime validation status
 
-See [Runtime Validation Status](docs/RUNTIME_VALIDATION_STATUS.md) for the distinction between CI-tested code and pending real Piper/Wan model outputs. This is updated as runtime evidence is retrieved. The latest recovered Piper and real-media integration evidence is summarized in [Real-media acceptance update (2026-12-16)](docs/REAL_MEDIA_ACCEPTANCE_2026-12-16.md).
+See [Runtime Validation Status](docs/RUNTIME_VALIDATION_STATUS.md) for the distinction between CI-tested code and verified runtime outputs. The latest recovered Piper and real-media integration evidence, including its limitations, is summarized in [Real-media acceptance update (2026-12-16)](docs/REAL_MEDIA_ACCEPTANCE_2026-12-16.md).
 
 Before distributing or charging for the Studio, review the [Commercialization and License Readiness Audit](docs/COMMERCIALIZATION_AND_LICENSE_AUDIT.md). The repository does not currently declare a root license, and model/dependency rights must be checked for the exact versions used.
 
