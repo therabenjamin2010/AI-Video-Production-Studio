@@ -38,7 +38,8 @@ character/environment identity, image and motion prompts, camera notes,
 narration and subtitles, then converts and validates the result against this
 Studio's schemas. The Kaggle pilot is manual-only and runs static adapter tests
 before submitting a GPU job. See the
-[OpenVideoStudio Scriptboard Integration Guide](docs/OPENVIDEOSTUDIO_SCRIPTBOARD.md).
+[OpenVideoStudio Scriptboard Integration Guide](docs/OPENVIDEOSTUDIO_SCRIPTBOARD.md) and the
+[production handoff guide](docs/OPENVIDEOSTUDIO_PRODUCTION_HANDOFF.md) for importing the result into the existing review-only generation pipeline.
 
 
 ## Two-shot Wan 2.1 film candidate
