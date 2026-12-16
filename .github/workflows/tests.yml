@@ -37,10 +37,12 @@ jobs:
           for required in ('id="openRemoteScriptWriter"', 'id="remoteScriptFile"', 'id="importRemoteScript"',
                            'kaggle-script-writer.yml', '/api/script-writing/handoff',
               'id="writerContinuity"', 'id="loadContinuity"', 'id="saveContinuity"',
-              'id="checkContinuity"', 'id="recordContinuityEpisode"'):
+              'id="checkContinuity"', 'id="recordContinuityEpisode"',
+              'id="openVideoBundleFile"', 'id="importOpenVideoBundle"',
+              '/api/openvideostudio/import'):
               if required not in html:
                   raise SystemExit(f"Remote script-writing dashboard integration missing: {required}")
-          print("Remote workflow launch, Markdown import and production handoff UI checks passed.")
+          print("Remote workflow launch, Markdown import, OpenVideoStudio JSON import and production handoff UI checks passed.")
           PY
       - name: Smoke-test browser dashboard API
         run: |
