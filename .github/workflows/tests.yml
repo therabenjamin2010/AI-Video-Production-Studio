@@ -294,6 +294,23 @@ jobs:
               raise SystemExit("OpenVideoStudio workflow must remain manual-only")
           print("OpenVideoStudio notebook syntax, pinned engine source and manual workflow checks passed.")
           PY
+      - name: Import pinned OpenVideoStudio engine without GPU
+        env:
+          OPENVIDEO_COMMIT: "175da9960411fbe740932b0a08d57e32a4a36a18"
+        run: |
+          set -euo pipefail
+          python -m pip install requests
+          git clone --depth 1 https://github.com/mne03005-png/OpenVideoStudio.git /tmp/OpenVideoStudio
+          git -C /tmp/OpenVideoStudio fetch --depth 1 origin "$OPENVIDEO_COMMIT"
+          git -C /tmp/OpenVideoStudio checkout "$OPENVIDEO_COMMIT"
+          PYTHONPATH=/tmp/OpenVideoStudio/studio python - <<'PY'
+          from providers.llm.ollama_provider import OllamaProvider
+          from creative.script import generate_script
+          from creative.storyboard import generate_storyboard
+          assert callable(generate_script) and callable(generate_storyboard)
+          assert callable(OllamaProvider)
+          print("Pinned OpenVideoStudio script/storyboard modules import successfully without GPU or API credentials.")
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
