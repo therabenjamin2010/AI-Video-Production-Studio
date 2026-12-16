@@ -243,6 +243,26 @@
     },
     "notes": {
       "type": "string"
+    },
+    "voiceover_text": {
+      "type": "string",
+      "description": "Narration or voiceover spoken during this shot."
+    },
+    "voiceover_language": {
+      "type": "string",
+      "description": "BCP-47 language tag for the voiceover text."
+    },
+    "subtitle_text": {
+      "type": "string",
+      "description": "Subtitle text associated with the shot's narration or dialogue."
+    },
+    "mood": {
+      "type": "string",
+      "description": "Short emotional or visual mood label from the storyboard plan."
+    },
+    "transition_intent": {
+      "type": "string",
+      "description": "Intended transition from the previous shot."
     }
   }
 }
