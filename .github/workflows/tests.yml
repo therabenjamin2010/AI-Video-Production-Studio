@@ -277,10 +277,13 @@ jobs:
           if any(token in source for token in replacements):
               raise SystemExit("OpenVideoStudio notebook has an unreplaced template token")
           compile(source, str(path), "exec")
-          for required in ("qwen3:8b", "OLLAMA_CONTEXT_LENGTH", "openvideostudio_adapter.py",
-                           "openvideostudio-studio-import.zip", "OPENVIDEO_COMMIT"):
+          for required in ("qwen3:8b", "OLLAMA_CONTEXT_LENGTH", "openvideostudio_adapter.py", "OPENVIDEO_COMMIT"):
               if required not in source:
                   raise SystemExit(f"OpenVideoStudio notebook is missing: {required}")
+          adapter = Path("engines/openvideostudio_adapter.py").read_text(encoding="utf-8")
+          for required in ("openvideostudio-studio-import.zip", "validate_record", "voiceover_text"):
+              if required not in adapter:
+                  raise SystemExit(f"OpenVideoStudio adapter is missing: {required}")
           workflow_path = Path(".github/workflows/kaggle-openvideostudio-scriptboard.yml")
           workflow = workflow_path.read_text(encoding="utf-8")
           for required in ("workflow_dispatch:", "KAGGLE_USERNAME", "kaggle kernels push",
