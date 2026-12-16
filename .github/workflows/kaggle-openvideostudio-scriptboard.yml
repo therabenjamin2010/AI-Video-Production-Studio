@@ -113,7 +113,7 @@ jobs:
           }
           for old, new in replacements.items():
               source = source.replace(old, new)
-          if "__" in source:
+          if any(token in source for token in replacements):
               raise SystemExit("Notebook contains an unreplaced template placeholder.")
           compile(source, "kaggle_openvideostudio_scriptboard.py", "exec")
           nb["cells"][1]["source"] = source.splitlines(keepends=True)
