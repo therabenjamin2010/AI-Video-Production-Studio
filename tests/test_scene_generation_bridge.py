@@ -64,6 +64,22 @@ class SceneGenerationBridgeTests(unittest.TestCase):
         self.assertEqual(package["generation_jobs"][0]["queue_status"], "awaiting_approval")
 
     @patch("production.generation_launcher.prepare_generation_job")
+    def test_preserves_openvideostudio_continuity_metadata_for_worker(self, prepare):
+        prepare.side_effect = lambda root, payload: {"job": {
+            "job_id": payload["job_id"], "status": "awaiting_approval"}}
+        package_path = self.root / "build/scene-to-shot/bridge-film/production_package.json"
+        package = __import__("json").loads(package_path.read_text())
+        shot = package["shots"][0]
+        shot["generation"]["reference_asset_ids"] = ["mara-ref", "room-ref"]
+        shot["generation"]["continuity_lock_applied"] = True
+        package_path.write_text(__import__("json").dumps(package))
+        prepare_scene_generation_jobs(self.root, self.payload())
+        sent = [call.args[1] for call in prepare.call_args_list]
+        self.assertTrue(all(x["shot_metadata"]["reference_asset_ids"] == ["mara-ref", "room-ref"] for x in sent))
+        self.assertTrue(all(x["shot_metadata"]["continuity_lock_applied"] for x in sent))
+        self.assertTrue(all(x["shot_metadata"]["aspect_ratio"] == "16:9" for x in sent))
+
+    @patch("production.generation_launcher.prepare_generation_job")
     def test_partial_failures_are_reported_per_job(self, prepare):
         prepare.side_effect = [ValueError("model not installed"), {"job": {"status": "awaiting_approval"}}]
         result = prepare_scene_generation_jobs(self.root, self.payload(engines=["image", "video"]))
