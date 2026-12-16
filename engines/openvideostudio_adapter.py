@@ -423,8 +423,15 @@ def normalize_bundle(
         raise ValueError("Normalized Studio records failed schema validation: " + json.dumps(failures, ensure_ascii=False))
 
     bundle["validation"] = validation
+    duration_within_tolerance = abs(sum(s["duration_seconds"] for s in shots) - float(target_duration_seconds)) <= max(1.0, float(target_duration_seconds) * 0.2)
     bundle["report"] = {
-        "result": "PASS",
+        # PASS means records are structurally valid. Production acceptance is
+        # tracked separately so a schema-valid but overlong storyboard cannot
+        # be mistaken for a duration-compliant deliverable.
+        "result": "PASS" if duration_within_tolerance else "PASS_WITH_WARNINGS",
+        "schema_result": "PASS", 
+        "production_readiness": "READY_FOR_HUMAN_REVIEW" if duration_within_tolerance else "REVIEW_REQUIRED",
+        "duration_acceptance": "PASS" if duration_within_tolerance else "FAIL",
         "engine": "OpenVideoStudio",
         "license": "Apache-2.0",
         "project_id": project_id,
@@ -436,7 +443,7 @@ def normalize_bundle(
         "target_duration_seconds": float(target_duration_seconds),
         "planned_duration_seconds": round(sum(s["duration_seconds"] for s in shots), 2),
         "duration_deviation_seconds": round(sum(s["duration_seconds"] for s in shots) - float(target_duration_seconds), 2),
-        "duration_within_20_percent": abs(sum(s["duration_seconds"] for s in shots) - float(target_duration_seconds)) <= max(1.0, float(target_duration_seconds) * 0.2),
+        "duration_within_20_percent": duration_within_tolerance,
         "narrative_quality_warnings": raw_storyboard.get("narrative_quality_warnings", []),
         "acceptance_scope": "script_storyboard_schema_validation_only",
         "human_review_required": True,
