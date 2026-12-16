@@ -130,7 +130,7 @@ def normalize_bundle(
     """Convert upstream engine output into validated Studio records."""
     title = str(raw_script.get("title") or "Untitled video").strip()
     project_id = _slug(project_id or title)
-    script_id = f"{project_id}-script-v1"
+    script_id = "script-v1"
     now = _now()
     script_scenes = raw_script.get("scenes") or []
     board_scenes = raw_storyboard.get("scenes") or []
@@ -454,6 +454,7 @@ def run_engine(
     output_dir: Path,
     project_id: str | None = None,
     engine_commit: str = "unknown",
+    audience: str = "General audience",
 ) -> dict[str, Any]:
     engine_source = Path(engine_source).resolve()
     if not (engine_source / "creative" / "script.py").is_file():
@@ -482,6 +483,7 @@ def run_engine(
         aspect_ratio=aspect_ratio,
         language=language,
         target_duration_seconds=duration,
+        audience=audience,
         project_id=project_id or title,
     )
     bundle["report"]["model"] = model
@@ -543,6 +545,7 @@ def main() -> None:
         output_dir=args.output_dir,
         project_id=args.project_id,
         engine_commit=args.engine_commit,
+        audience=args.audience,
     )
     report = json.loads((args.output_dir / "openvideostudio_report.json").read_text(encoding="utf-8"))
     print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
