@@ -92,21 +92,38 @@ def enrich_openvideostudio_package(bundle: dict[str, Any], shots: list[dict[str,
         })
     audio_plan = build_sound_design_plan(scene_inputs, enriched_shots, {"assets": []})
     events = audio_plan.get("events", [])
+    dialogue_requests = []
     for shot in enriched_shots:
         if shot.get("voiceover_text"):
             profile_id = shot.get("voice_profile_id")
             profile = profiles.get(profile_id)
             approved = bool(profile and profile.get("status") == "approved" and profile.get("voice_id"))
+            narration_status = "ready_for_approved_tts" if approved else "voice_assignment_required"
             events.append({
                 "event_id": shot["shot_id"] + "-narration",
                 "kind": "narration", "scene_id": shot["scene_id"], "shot_id": shot["shot_id"],
                 "text": shot["voiceover_text"], "voice_profile_id": profile_id,
                 "voice_id": profile.get("voice_id") if profile else None,
-                "status": "ready_for_approved_tts" if approved else "voice_assignment_required",
+                "status": narration_status,
                 "start_seconds": timeline_by_shot[shot["shot_id"]]["start_seconds"],
                 "duration_seconds": shot["duration_seconds"],
                 "note": "Text is preserved. Synthesis is not run during import.",
             })
+            if approved:
+                dialogue_requests.append({
+                    "dialogue_id": shot["shot_id"] + "-narration",
+                    "project_id": bundle["project"]["project_id"],
+                    "scene_id": shot["scene_id"], "shot_id": shot["shot_id"],
+                    "character_id": profile.get("character_id"),
+                    "text": shot["voiceover_text"], "voice_profile_id": profile_id,
+                    "voice_id": profile["voice_id"], "provider": profile.get("provider"),
+                    "model_name": profile.get("model_name"),
+                    "language": profile.get("language", "en-US"),
+                    "speaking_rate": profile.get("speaking_rate", 1.0),
+                    "output_file": "build/dialogue_audio/" + shot["shot_id"] + "-narration.wav",
+                    "status": "queued", "requires_human_approval": True,
+                    "note": "Ready for explicit approved local TTS execution; not synthesized during import.",
+                })
     audio_plan["events"] = sorted(events, key=lambda x: (x.get("start_seconds", 0), x.get("kind", ""), x.get("event_id", "")))
     audio_plan["policy"] = "Only locally present assets with verified licenses may be auto-selected; no audio was generated."
     audio_plan["tts_generated"] = False
@@ -122,7 +139,7 @@ def enrich_openvideostudio_package(bundle: dict[str, Any], shots: list[dict[str,
         job["requires_human_review"] = True
         job["status"] = "planned_not_submitted"
     return {
-        "shots": enriched_shots, "generation_jobs": jobs,
+        "shots": enriched_shots, "generation_jobs": jobs, "dialogue_requests": dialogue_requests,
         "voice_assignments": assignments, "audio_plan": audio_plan,
         "continuity_report": {
             "status": "review_required",
