@@ -1,5 +1,14 @@
 # Runtime validation status
 
+## Latest verified media-generation evidence — 2026-12-16
+
+- **Stable Diffusion image inference completed and independently verified:** [Kaggle image pilot run 49711852469](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49711852469), artifact ID `16959981841`. The recovered PNG opens as a 512×512 RGB image. The report records `inference_success=true`, model `stable-diffusion-v1-5/stable-diffusion-v1-5`, 20 steps, guidance 7.0, seed 42, and a Tesla T4 GPU. The recovered PNG SHA-256 matched the report. This proves one real image inference, not broad image-quality acceptance or commercial licensing clearance.
+- **Wan 2.1 T2V inference completed and independently verified:** [recovery run 49707913905](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49707913905), recovered artifact ID `16956899619`. The report confirms a real Wan 2.1 T2V 1.3B inference on Kaggle Tesla T4 GPU hardware, with 17 decoded frames at 832×480, H.264 MP4, approximately 1.0625 seconds. The MP4 was recovered, decoded and representative frames inspected. The clip is technically valid but visually weak: the boat subject is malformed and motion is subtle. It is **not accepted as production-quality footage**.
+- **Two-shot quality candidate currently running:** [GitHub Actions run 49713223171](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49713223171). The candidate attempts two independent 832×480, 17-frame shots at 20 sampling steps, validates each MP4, creates contact sheets, and assembles a non-looped master. This entry records the run being in progress at the time of writing; no inference success or quality acceptance is claimed until its outputs are recovered and reviewed.
+- These media tests use free Kaggle GPU sessions and are subject to Kaggle availability and quotas. They do not establish a permanently hosted GPU service. Model and dependency licenses still require review before commercial use.
+
+---
+
 ## OpenVideoStudio script/storyboard inference — 2026-12-16
 
 - **Real script/storyboard inference completed:** [Kaggle pilot run 49706341634](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49706341634) completed successfully. The recovered artifact is `openvideostudio-scriptboard-pilot` (artifact ID `16956994140`).
