@@ -957,6 +957,9 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/changji/import":
                     from production.changji_import_service import import_changji_project
                     result = import_changji_project(root, body)
+                elif route == "/api/openvideostudio/import":
+                    from production.openvideostudio_import_service import import_openvideostudio_bundle
+                    result = import_openvideostudio_bundle(root, body)
                 elif route == "/api/scene-to-shot/prepare-jobs":
                     result = prepare_scene_generation_jobs(root, body)
                 elif route == "/api/scene-to-shot/review/save":
