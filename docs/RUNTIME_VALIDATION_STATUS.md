@@ -561,3 +561,12 @@ MOSS audio recovery check: the FP16 smoke kernel was resubmitted after correctin
 - **Important scope correction:** the integration report explicitly records `source_clip_reused_to_cover_narration=true`. This is a one-shot integration test, not a genuine multi-shot edit. Procedural audio is not MOSS/ACE-Step model output. No character visual continuity between independent generated shots has been demonstrated.
 - **Current test status:** Python tests run `49736049772` completed successfully. A separate earlier test run `49736040329` failed; the later run on the latest commit is the authoritative latest test result.
 - **Next acceptance gate:** replace the looped single-shot input with two independently generated, separately validated Wan clips; align each clip to its own scene narration; verify transition, duration, audio sync, and independent shot identity; then review the master visually. Keep MOSS audio inference separately marked unverified until a real generated WAV and report are recovered.
+
+
+## Production-quality workstream — 2026-12-16
+
+- The guarded Wan two-shot notebook was improved with more explicit live-action documentary direction, matched subject/environment details across the two shots, and eight evenly spaced contact-sheet frames per shot (previously four) for temporal review. These changes improve shot specification and inspection coverage; they do not establish output quality.
+- Added [Production-quality acceptance standard](PRODUCTION_QUALITY_ACCEPTANCE_STANDARD.md), including shot-level and sequence-level rejection criteria. Technical decode success is explicitly not visual acceptance.
+- Updated [Wan two-shot candidate runbook](WAN21_TWO_SHOT_FILM_CANDIDATE.md) and README to surface the quality gates.
+- **No new GPU inference was launched or verified as part of these documentation/prompt changes.** The two-shot candidate remains text-to-video; it does not guarantee the same boat identity across shots. If the candidate fails identity continuity, the next required improvement is shared-reference image-to-video, subject to a compatible model/workflow and available free GPU resources.
+- The current T4 Wan 2.1 T2V 1.3B pilot remains a low-resolution, very short clip experiment. It cannot honestly be described as the best possible production-quality pipeline. A larger/reference-conditioned model, longer temporal context, human shot selection and professional finishing may be needed, and free T4 capacity may not support those options.
