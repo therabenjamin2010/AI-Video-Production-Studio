@@ -42,6 +42,13 @@ class KaggleScriptWriterNotebookTests(unittest.TestCase):
         self.assertIn("Scene count mismatch", self.source)
         self.assertIn("REVIEW_REQUIRED", self.source)
 
+    def test_profile_validation_checks_required_fields_per_scene(self):
+        self.assertIn("scene_blocks=[]", self.source)
+        self.assertIn("Missing required fields within individual Cooking Shorts scenes", self.source)
+        self.assertIn("Stickman scene contract failures", self.source)
+        self.assertIn("VISUAL/ANIMATION PROMPT", self.source)
+        self.assertIn("CAMERA/MOTION", self.source)
+
     def test_story_lock_and_editorial_gate_are_wired_into_generation(self):
         self.assertIn("deterministic_story_lock", self.source)
         self.assertNotIn("lock_prompt=", self.source)
