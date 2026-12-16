@@ -48,6 +48,10 @@ The browser dashboard now has a **Start from a production profile** selector in 
 
 Two starter profiles are available for common production formats: [Cooking Shorts](examples/presets/cooking-shorts.json) (60 seconds, 10 × 6-second scenes, vertical 9:16, authentic smartphone UGC look) and [Stickman Explainers](examples/presets/stickman-explainer.json) (700 seconds, 70 × 10-second scenes, landscape 16:9, hand-inked 2D look). See [preset instructions](examples/presets/README.md). Both profiles deliberately use mock backends until real local models and workers pass readiness checks; they prepare production settings, not real media.
 
+## Production-quality acceptance
+
+The Studio now has an explicit [production-quality visual and sequence acceptance standard](docs/PRODUCTION_QUALITY_ACCEPTANCE_STANDARD.md). The standard separates technical rendering success from publishable footage and requires human review of subject integrity, continuity, motion, cinematography, temporal stability, audio and final exports.
+
 ## Two-shot Wan 2.1 film candidate
 
 A guarded private Kaggle workflow and notebook are prepared for two independently generated Wan 2.1 shots, no-loop assembly, per-shot contact sheets and a hash-verified output bundle. The workflow refuses to submit while the earlier shot-002 Kaggle kernel is queued or running. See the [two-shot film candidate runbook](docs/WAN21_TWO_SHOT_FILM_CANDIDATE.md), [notebook](notebooks/kaggle_wan21_t4_two_shot_film.ipynb), and [GitHub Actions workflow](.github/workflows/kaggle-wan21-t4-two-shot-film.yml). This is a candidate workflow only; no new two-shot GPU inference has been confirmed.
