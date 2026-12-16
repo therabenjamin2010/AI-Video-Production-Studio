@@ -40,6 +40,27 @@ class ScriptWriterTests(unittest.TestCase):
             self.assertTrue((Path(tmp) / saved["output_file"]).is_file())
             self.assertTrue((Path(tmp) / saved["metadata_file"]).is_file())
 
+    def test_cooking_profile_enforces_exact_ugc_scene_structure(self):
+        profile = {"script_id": "cooking-shorts-v1", "default_scene_seconds": 6, "fps": 30, "aspect_ratio": "9:16", "custom_style_description": "Authentic UGC smartphone kitchen footage."}
+        prompt = build_instruction("screenplay", "A quick jollof rice recipe.", production_profile=profile)
+        self.assertIn("exactly 10 numbered scenes", prompt)
+        self.assertIn("exactly 6 seconds", prompt)
+        self.assertIn("natural female voiceover", prompt)
+        self.assertIn("sound effects", prompt)
+        self.assertIn("smartphone camera", prompt)
+
+    def test_stickman_profile_enforces_70_scenes_and_narration_length(self):
+        profile = {"script_id": "stickman-explainer-v1", "default_scene_seconds": 10, "fps": 24, "aspect_ratio": "16:9", "custom_style_description": "Hand-inked stick figures."}
+        prompt = build_instruction("screenplay", "Explain how memory works.", production_profile=profile)
+        self.assertIn("exactly 70 numbered scenes", prompt)
+        self.assertIn("22–25 spoken words", prompt)
+        self.assertIn("11 minutes 40 seconds", prompt)
+
+    def test_unknown_profile_is_rejected(self):
+        profile = {"script_id": "untrusted", "default_scene_seconds": 5, "fps": 24, "aspect_ratio": "16:9"}
+        with self.assertRaises(ValueError):
+            build_instruction("screenplay", "A story.", production_profile=profile)
+
 
 if __name__ == "__main__":
     unittest.main()
