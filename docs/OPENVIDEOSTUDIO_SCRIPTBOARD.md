@@ -24,6 +24,8 @@ The adapter lives at `engines/openvideostudio_adapter.py`. Unit tests cover
 schema conversion, narration preservation, aspect-ratio prompt handling and
 scene-number mismatches.
 
+The earlier ChangJi pilot is retained only for reference and is marked deprecated. Its source prompts and story schema are Chinese-oriented, so it is not the preferred engine for English-language production.
+
 ## Current acceptance-test boundary
 
 - The first Kaggle acceptance pilot is deliberately limited to **15–60
