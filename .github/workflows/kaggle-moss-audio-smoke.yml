@@ -68,7 +68,7 @@ jobs:
           for blocker in \
             "${KAGGLE_USERNAME}/ai-video-studio-wan-t4-compatibility-preflight" \
             "${KAGGLE_USERNAME}/ai-video-studio-wan21-t4-shot-002" \
-            "${KAGGLE_USERNAME}/ai-video-studio-moss-gpu-base-runtime-probe"; do
+            ; do
             if blocker_status="$(kaggle kernels status "$blocker" 2>&1)"; then
               echo "$blocker_status"
               if echo "$blocker_status" | grep -Eqi 'KernelWorkerStatus[.](RUNNING|QUEUED|INITIALIZED)|has status.*(RUNNING|QUEUED|INITIALIZED)'; then
