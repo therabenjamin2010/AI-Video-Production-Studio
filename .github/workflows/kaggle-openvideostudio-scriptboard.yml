@@ -136,7 +136,7 @@ jobs:
               json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8"
           )
           metadata = {
-              "id": f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-openvideo-scriptboard',
+              "id": f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-openvideostudio-scriptboard',
               "title": "AI Video Studio OpenVideoStudio Scriptboard",
               "code_file": "kaggle_openvideostudio_scriptboard.ipynb",
               "language": "python",
@@ -161,10 +161,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-openvideo-scriptboard"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-openvideostudio-scriptboard"
           status="$(kaggle kernels status "$kernel" 2>&1)" || {
-            if echo "$status" | grep -Eqi '(404|not found|does not exist|Permission .kernels.get. was denied)'; then
-              echo "No prior readable OpenVideoStudio kernel."
+            if echo "$status" | grep -Eqi '(404|not found|does not exist)'; then
+              echo "No prior OpenVideoStudio kernel exists yet; first submission is allowed."
               exit 0
             fi
             echo "$status"; exit 1
@@ -190,7 +190,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          kernel="${KAGGLE_USERNAME}/ai-video-studio-openvideo-scriptboard"
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-openvideostudio-scriptboard"
           mkdir -p recovered-openvideo
           terminal=false; success=false
           for attempt in $(seq 1 180); do
