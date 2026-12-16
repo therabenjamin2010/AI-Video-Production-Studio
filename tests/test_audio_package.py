@@ -46,6 +46,16 @@ class AudioPackageTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_empty_starter_catalog_builds_timeline_without_claiming_licensed_assets(self):
+        empty_catalog = self.root / "audio/audio_catalog.json"
+        empty_catalog.parent.mkdir(parents=True, exist_ok=True)
+        empty_catalog.write_text(json.dumps({"catalog_version": 1, "assets": []}))
+        result = prepare_audio_package(self.root, "audio-film", "audio/audio_catalog.json")
+        self.assertEqual(result["status"], "ready_for_audio_review")
+        self.assertEqual(result["summary"]["matched_sound_assets"], 0)
+        self.assertGreaterEqual(result["summary"]["unmatched_sound_cues"], 0)
+        self.assertFalse(result["real_audio_generated"])
+
     def test_builds_timeline_and_matches_verified_audio_assets(self):
         result = prepare_audio_package(self.root, "audio-film", "audio/catalog.json")
         self.assertEqual(result["status"], "ready_for_audio_review")
