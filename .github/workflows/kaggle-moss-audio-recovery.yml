@@ -47,18 +47,27 @@ jobs:
             exit 0
           }
           echo "$status"
-          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then
-            echo "MOSS FP16 inference is not complete; no output request made."
+          if ! echo "$status" | grep -Eqi 'KernelWorkerStatus[.](COMPLETE|ERROR)|has status.*(COMPLETE|ERROR)'; then
+            echo "MOSS kernel is not terminal; no output request made."
             echo "evidence=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python scripts/recover_kaggle_kernel_files.py \
+          terminal_status="$(echo "$status" | grep -Eo 'KernelWorkerStatus[.](COMPLETE|ERROR)|has status.*(COMPLETE|ERROR)' | tail -1 || true)"
+          echo "Terminal kernel state: $terminal_status"
+          # Kaggle may retain notebook outputs from failed runs. Attempt one
+          # bounded recovery so the notebook's finally-written report/log can
+          # expose the actual failure stage; never interpret ERROR as success.
+          if ! python scripts/recover_kaggle_kernel_files.py \
             --kernel ai-video-studio-moss-audio-smoke \
             --output-dir recovered/moss-audio \
             --file studio_moss_audio_smoke_bundle.zip \
             --file moss_audio_smoke_report.json \
             --file moss_audio_smoke.log \
-            --file MOSS_SHA256SUMS.txt
+            --file MOSS_SHA256SUMS.txt; then
+            echo "No recoverable Kaggle output files were retained for this terminal run."
+            echo "evidence=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           test -s recovered/moss-audio/moss_audio_smoke_report.json
           python - <<'PY'
           import json
@@ -67,6 +76,9 @@ jobs:
           r=json.loads(p.read_text())
           print(json.dumps(r,indent=2)[:12000])
           if r.get("status")!="success" or not r.get("audio_generated"):
+              print("DIAGNOSTIC ONLY: report confirms MOSS inference did not succeed.")
+              print("Failure stage:", "checkpoint_load_started" if r.get("checkpoint_load_started") else "pre-checkpoint")
+              print("Error:", r.get("error", "No error field in recovered report"))
               raise SystemExit("MOSS report does not confirm successful audio generation.")
           PY
           test -s recovered/moss-audio/studio_moss_audio_smoke_bundle.zip
