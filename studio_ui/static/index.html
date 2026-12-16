@@ -673,6 +673,7 @@ async function executeGenerationJobUi(){
  try{const d=await api("/api/generation/execute",{job_id:job});activeGenerationJobId=job;out.textContent=d.message;await refreshGenerationJobsUi()}catch(e){out.textContent="Execution could not start: "+e.message}
 }
 let generationJobsPollTimer=null;
+let lastAutoAssemblyFingerprint="";
 async function refreshGenerationJobsUi(){
  const host=el("generationJobList");try{const d=await api("/api/generation/jobs");host.replaceChildren();const jobs=d.jobs||[];if(!jobs.length){host.textContent="No generation jobs have been queued.";return}
  for(const [jobIndex,job] of jobs.entries()){
@@ -692,7 +693,15 @@ async function refreshGenerationJobsUi(){
   }
   host.append(row)
  }
- const active=jobs.find(job=>job.job_id===activeGenerationJobId);if(active){el("generationJobStatus").textContent="Job "+active.job_id+" · "+active.status+" · "+(active.progress?.message||"")}if(jobs.some(job=>job.status==="succeeded"&&job.result?.local_output)){await refreshWorkspace()}if(jobs.some(job=>job.status==="running")){if(generationJobsPollTimer===null){generationJobsPollTimer=setTimeout(()=>{generationJobsPollTimer=null;refreshGenerationJobsUi()},3000)}}else if(generationJobsPollTimer!==null){clearTimeout(generationJobsPollTimer);generationJobsPollTimer=null}
+ const active=jobs.find(job=>job.job_id===activeGenerationJobId);if(active){el("generationJobStatus").textContent="Job "+active.job_id+" · "+active.status+" · "+(active.progress?.message||"")}const projectId=el("openVideoProjectId")?.value.trim()||el("s2sProjectId")?.value.trim()||"";
+const completedForProject=jobs.filter(job=>job.status==="succeeded"&&job.result?.local_output&&job.project_id===projectId);
+if(completedForProject.length){await refreshWorkspace();const fingerprint=completedForProject.map(job=>job.job_id+":"+JSON.stringify(job.result.local_output)).sort().join("|");
+ if(projectId&&fingerprint!==lastAutoAssemblyFingerprint){lastAutoAssemblyFingerprint=fingerprint;try{
+  const assembly=await api("/api/scene-to-shot/assembly/plan",{project_id:projectId,mode:el("assemblyMode").value,video_qc_report_file:el("assemblyVideoQC").value.trim()||null,audio_file:el("assemblyAudio").value.trim()||null,audio_manifest_file:null,sound_design_plan_file:el("assemblySoundPlan").value.trim()||null,subtitle_file:el("assemblySubs").value.trim()||null,continuity_observations_file:el("assemblyContinuity").value.trim()||null,generate_subtitles:true});
+  showAssembly(assembly);el("assemblyResult").textContent+="\\n\\nUPDATED AUTOMATICALLY: New generated media has been rescanned. Review all included clips and remaining missing shots before rendering.";
+ }catch(assemblyError){lastAutoAssemblyFingerprint="";el("assemblyResult").textContent="Generated media is saved, but the automatic assembly rescan needs attention: "+assemblyError.message}
+ }
+}if(jobs.some(job=>job.status==="running")){if(generationJobsPollTimer===null){generationJobsPollTimer=setTimeout(()=>{generationJobsPollTimer=null;refreshGenerationJobsUi()},3000)}}else if(generationJobsPollTimer!==null){clearTimeout(generationJobsPollTimer);generationJobsPollTimer=null}
  }catch(e){host.textContent="Could not refresh generation jobs: "+e.message}
 }
 el("prepareGenerationJob").onclick=prepareGenerationJobUi;
