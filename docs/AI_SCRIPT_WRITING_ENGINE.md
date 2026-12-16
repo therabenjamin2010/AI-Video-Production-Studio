@@ -117,3 +117,10 @@ The profile is optional; general writing keeps the existing behavior. The API ac
 
 
 After model generation, the script writer also runs a deterministic profile-output check. It reports detected scene count and numbering; Cooking Shorts drafts are checked for clearly labeled image prompts, video prompts, voiceover, SFX, camera direction and transitions. Stickman drafts are checked for 70 labeled narration passages and 22–25 words per passage. These checks add warnings to the saved generation metadata and never silently rewrite the draft. A failed check means the script needs revision before storyboard handoff; even a passed structural check still requires human review.
+
+
+### Remote Kaggle profile support
+
+The remote Kaggle writer now exposes the same optional production-profile selector in its manual GitHub Actions form. Select **Cooking Shorts** or **Stickman Explainer** when launching a screenplay/episode job. The profile overrides the ordinary length-based scene count, applies the corresponding per-scene output contract, and writes `production_profile` plus `profile_validation` into the generation report. The remote validator checks Fountain scene count/order and the profile's required labeled elements or narration word counts. Failed checks add flags and keep `production_eligible` false. The fallback scene generator also uses the selected profile's required fields, so a model failure does not silently replace a profile scene with a generic screenplay paragraph.
+
+The Kaggle workflow remains manual-only and uses the existing private one-request GPU job. The profile selector is a writing instruction and structural QA layer, not a guarantee that the small model will produce polished creative material. Human review remains required; profile validation does not render images, video or audio.
