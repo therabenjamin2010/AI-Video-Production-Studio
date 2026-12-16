@@ -29,6 +29,18 @@ The existing Wan, Piper and MOSS Kaggle kernels are checked by staggered, bounde
 A manually triggered, private GitHub Actions bridge can submit the versioned Kaggle image-generation pilot to your Kaggle account. Follow the [Kaggle Automation Bridge setup guide](docs/KAGGLE_AUTOMATION_BRIDGE.md) before adding account credentials as GitHub Actions secrets. The notebook itself is [here](notebooks/kaggle_image_generation_pilot.ipynb).
 
 
+## Automatic script and storyboard engine
+
+The preferred short-form script/storyboard integration uses the existing
+[OpenVideoStudio engine](https://github.com/mne03005-png/OpenVideoStudio)
+with local Ollama/Qwen inference. It creates scene scripts, recurring
+character/environment identity, image and motion prompts, camera notes,
+narration and subtitles, then converts and validates the result against this
+Studio's schemas. The Kaggle pilot is manual-only and runs static adapter tests
+before submitting a GPU job. See the
+[OpenVideoStudio Scriptboard Integration Guide](docs/OPENVIDEOSTUDIO_SCRIPTBOARD.md).
+
+
 ## Two-shot Wan 2.1 film candidate
 
 A guarded private Kaggle workflow and notebook are prepared for two independently generated Wan 2.1 shots, no-loop assembly, per-shot contact sheets and a hash-verified output bundle. The workflow refuses to submit while the earlier shot-002 Kaggle kernel is queued or running. See the [two-shot film candidate runbook](docs/WAN21_TWO_SHOT_FILM_CANDIDATE.md), [notebook](notebooks/kaggle_wan21_t4_two_shot_film.ipynb), and [GitHub Actions workflow](.github/workflows/kaggle-wan21-t4-two-shot-film.yml). This is a candidate workflow only; no new two-shot GPU inference has been confirmed.
