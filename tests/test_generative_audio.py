@@ -225,6 +225,39 @@ class GenerativeAudioTests(unittest.TestCase):
                 self.assertEqual(audio.getnchannels(), 2)
                 self.assertGreater(audio.getnframes(), 0)
 
+
+    def test_procedural_audio_creates_readable_deterministic_wav(self):
+        import hashlib
+        from audio.generative import ProceduralAudioGenerator
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            backend = ProceduralAudioGenerator(sample_rate=16000)
+            first = root / "rain-a.wav"
+            second = root / "rain-b.wav"
+            result = backend.generate("steady rain and water droplets", 1.25, first, seed=23)
+            backend.generate("steady rain and water droplets", 1.25, second, seed=23)
+            self.assertEqual(result["execution_mode"], "procedural_synthesis")
+            self.assertEqual(result["audio_kind"], "rain")
+            self.assertEqual(result["sample_rate"], 16000)
+            self.assertEqual(hashlib.sha256(first.read_bytes()).digest(),
+                             hashlib.sha256(second.read_bytes()).digest())
+            with wave.open(str(first), "rb") as wav:
+                self.assertEqual(wav.getnchannels(), 1)
+                self.assertEqual(wav.getframerate(), 16000)
+                self.assertEqual(wav.getsampwidth(), 2)
+                self.assertEqual(wav.getnframes(), 20000)
+                samples = wav.readframes(wav.getnframes())
+                self.assertTrue(any(samples))
+
+    def test_procedural_audio_rejects_invalid_duration_and_prompt(self):
+        from audio.generative import ProceduralAudioGenerator
+        backend = ProceduralAudioGenerator()
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "prompt"):
+                backend.generate(" ", 1, Path(tmp) / "bad.wav")
+            with self.assertRaisesRegex(ValueError, "duration_seconds"):
+                backend.generate("rain", float("nan"), Path(tmp) / "bad.wav")
+
     def test_empty_plan_is_valid(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = generate_unmatched_events({"events": []}, Path(tmp), FakeGenerator())
