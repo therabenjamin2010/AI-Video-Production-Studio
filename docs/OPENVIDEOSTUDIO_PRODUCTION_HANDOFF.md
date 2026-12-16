@@ -29,6 +29,8 @@ durations, unsafe project IDs and accidental overwrites.
 
 ## API
 
+The browser dashboard now includes a mobile-friendly JSON file picker. Select the exported `openvideostudio_studio_import.json`, set a project ID and frame rate, then choose **Import OpenVideoStudio bundle**. The project is saved in the same scene-to-shot workspace used by the Studio planner. The dashboard does not yet unpack the ZIP automatically; choose the standalone JSON file from the Kaggle artifact.
+
 The browser dashboard server exposes:
 
 ```http
