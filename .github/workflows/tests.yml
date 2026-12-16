@@ -290,7 +290,7 @@ jobs:
                            "actions/upload-artifact@v4", "Run adapter and upstream import preflight before using Kaggle"):
               if required not in workflow:
                   raise SystemExit(f"OpenVideoStudio workflow is missing: {required}")
-          if "\\n  push:" in workflow:
+          if re.search(r"(?m)^  push:", workflow):
               raise SystemExit("OpenVideoStudio workflow must remain manual-only")
           print("OpenVideoStudio notebook syntax, pinned engine source and manual workflow checks passed.")
           PY
