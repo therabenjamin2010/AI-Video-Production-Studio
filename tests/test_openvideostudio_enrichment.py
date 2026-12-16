@@ -60,6 +60,25 @@ class OpenVideoStudioEnrichmentTests(unittest.TestCase):
         self.assertEqual(narration["status"],"voice_assignment_required")
         self.assertFalse(result["audio_plan"]["tts_generated"])
 
+    def test_approved_voice_creates_reusable_narration_request_without_synthesizing(self):
+        bundle=fixture_bundle()
+        profile=bundle["voice_profiles"][0]
+        profile["voice_id"]="piper-en_US-lessac-medium"
+        profile["model_name"]="models/en_US-lessac-medium.onnx"
+        profile["status"]="approved"
+        shot=bundle["shots"][0]
+        shot["voice_profile_id"]=profile["voice_profile_id"]
+        result=enrich_openvideostudio_package(bundle,[shot],
+            [{"shot_id":shot["shot_id"],"start_seconds":0.0}],
+            [{"job_id":"image-1","shot_id":shot["shot_id"]}],
+            [{"character_id":profile["character_id"],"voice_profile_id":profile["voice_profile_id"],
+              "voice_id":profile["voice_id"],"status":"voice_assignment_required"}])
+        self.assertEqual(len(result["dialogue_requests"]),1)
+        request=result["dialogue_requests"][0]
+        self.assertEqual(request["voice_id"],"piper-en_US-lessac-medium")
+        self.assertEqual(request["status"],"queued")
+        self.assertFalse(result["audio_plan"]["tts_generated"])
+
     def test_audio_cues_remain_unmatched_without_verified_local_assets(self):
         bundle=fixture_bundle()
         shot=bundle["shots"][0]
