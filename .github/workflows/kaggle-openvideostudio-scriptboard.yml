@@ -192,9 +192,24 @@ jobs:
           set -euo pipefail
           kernel="${KAGGLE_USERNAME}/ai-video-studio-openvideostudio-scriptboard"
           mkdir -p recovered-openvideo
-          terminal=false; success=false
+          terminal=false; success=false; transient_failures=0
           for attempt in $(seq 1 180); do
-            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 30; continue; }
+            if ! status="$(kaggle kernels status "$kernel" 2>&1)"; then
+              echo "$status"
+              if echo "$status" | grep -Eqi '(permission.*denied|forbidden|unauthorized|authentication failed|HTTP[[:space:]]*40[13]|status code: 40[13])'; then
+                echo "::error::Kaggle authentication/permission failure. Stopping immediately instead of retrying for 90 minutes."
+                exit 1
+              fi
+              transient_failures=$((transient_failures + 1))
+              if [ "$transient_failures" -ge 10 ]; then
+                echo "::error::Kaggle status failed 10 consecutive times; stopping to avoid a long unproductive wait."
+                exit 1
+              fi
+              echo "Transient Kaggle status failure $transient_failures/10; retrying in 30 seconds."
+              sleep 30
+              continue
+            fi
+            transient_failures=0
             echo "$status"
             if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then terminal=true; success=true; break; fi
             if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then terminal=true; break; fi
