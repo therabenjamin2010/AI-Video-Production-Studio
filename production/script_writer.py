@@ -105,6 +105,52 @@ def build_instruction(task: str, brief: str, genre: str = "Drama",
     )
 
 
+def validate_production_profile_output(content: str, production_profile: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Return deterministic structural warnings for profile-constrained drafts."""
+    if production_profile is None:
+        return None
+    profile_id = production_profile.get("script_id")
+    expected = {"cooking-shorts-v1": 10, "stickman-explainer-v1": 70}.get(profile_id)
+    if expected is None:
+        raise ValueError("Unsupported production profile identifier.")
+    headings = re.findall(r"(?im)^\\s*(?:#{1,6}\\s*)?scene\\s*#?\\s*(\\d{1,3})\\b[^\\n]*$", content)
+    if not headings:
+        headings = re.findall(r"(?im)^\\s*(\\d{1,3})[.):\\-–]\\s+[^\\n]+$", content)
+    numbers = [int(value) for value in headings]
+    warnings = []
+    if len(numbers) != expected:
+        warnings.append(f"Expected {expected} numbered scenes; detected {len(numbers)}.")
+    elif numbers != list(range(1, expected + 1)):
+        warnings.append("Scene numbers must run consecutively from 1 to the required final scene.")
+    if profile_id == "cooking-shorts-v1":
+        requirements = {
+            "image prompts": r"(?i)image\\s*(?:generation\\s*)?prompt",
+            "video prompts": r"(?i)video\\s*(?:/\\s*animation\\s*)?prompt",
+            "voiceover": r"(?i)(?:female\\s*)?voice\\s*over|voiceover",
+            "sound effects": r"(?i)(?:sound\\s*effects|\\bSFX\\b)",
+            "camera direction": r"(?i)camera\\s*(?:movement|direction|framing)",
+            "transitions": r"(?i)transition",
+        }
+        missing = [label for label, pattern in requirements.items()
+                   if len(re.findall(pattern, content)) < expected]
+        if missing:
+            warnings.append("Not all scenes have clearly labeled: " + ", ".join(missing) + ".")
+    else:
+        narration_lines = re.findall(r"(?im)^\\s*(?:narration|voiceover)\\s*:\\s*(.+)$", content)
+        if len(narration_lines) != expected:
+            warnings.append(f"Expected {expected} labeled narration passages; detected {len(narration_lines)}.")
+        else:
+            invalid = [index + 1 for index, line in enumerate(narration_lines)
+                       if not 22 <= len(re.findall(r"\\b[\\w’'-]+\\b", line)) <= 25]
+            if invalid:
+                warnings.append("Narration must contain 22–25 words in every scene; review scenes " +
+                                ", ".join(map(str, invalid[:12])) + ".")
+    return {"profile_id": profile_id, "expected_scene_count": expected,
+            "detected_scene_count": len(numbers), "scene_numbering_valid": numbers == list(range(1, expected + 1)),
+            "passed": not warnings, "warnings": warnings,
+            "human_review_required": True}
+
+
 def generate_script(task: str, brief: str, *, model: str = "qwen2.5:7b",
                     endpoint: str = "http://127.0.0.1:11434",
                     genre: str = "Drama", format_name: str = "Feature film",
@@ -132,9 +178,11 @@ def generate_script(task: str, brief: str, *, model: str = "qwen2.5:7b",
     content = result.get("message", {}).get("content", "")
     if not isinstance(content, str) or not content.strip():
         raise RuntimeError("The model returned an empty response.")
+    profile_validation = validate_production_profile_output(content.strip(), production_profile)
     return {"status": "generated", "engine": "ollama_local", "model": model.strip(),
             "task": task, "task_name": TASKS[task][0], "content": content.strip(),
             "production_profile": production_profile.get("script_id") if production_profile else None,
+            "profile_validation": profile_validation,
             "model_inference_performed": True,
             "usage": {key: result.get(key) for key in ("prompt_eval_count", "eval_count", "total_duration") if key in result}}
 
