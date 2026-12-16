@@ -1,0 +1,20 @@
+{
+  "project_id": "stickman-explainer-700s",
+  "title": "Stickman Explainer — 11 Minute 40 Second Format",
+  "screenplay": "YOUR_STICKMAN_SCREENPLAY.fountain",
+  "script_id": "stickman-explainer-v1",
+  "output_dir": "build/stickman-explainer-700s",
+  "aspect_ratio": "16:9",
+  "fps": 24,
+  "default_scene_seconds": 10,
+  "shots_per_scene": 1,
+  "visual_style": "custom",
+  "custom_style_description": "Hand-inked stick-figure explainer animation on clean light backgrounds. Simple expressive black line characters, consistent character proportions, clear readable poses, restrained accent colors, minimal props, visual metaphors and diagrams that explain the narration, smooth economical 2D motion, no photorealism or 3D rendering.",
+  "style_strength": 1,
+  "backends": {
+    "image": "mock",
+    "video": "mock",
+    "tts": "mock"
+  },
+  "generate_missing_audio": false
+}
