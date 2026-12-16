@@ -99,6 +99,8 @@ class OpenVideoStudioAdapterTests(unittest.TestCase):
             project_id="last-witness-test",
         )
         self.assertEqual(bundle["report"]["result"], "PASS")
+        self.assertEqual(bundle["report"]["schema_result"], "PASS")
+        self.assertEqual(bundle["report"]["duration_acceptance"], "PASS")
         self.assertEqual(len(bundle["scenes"]), 2)
         self.assertEqual(len(bundle["shots"]), 2)
         for record in [bundle["project"]]:
@@ -132,6 +134,25 @@ class OpenVideoStudioAdapterTests(unittest.TestCase):
         self.assertEqual(first["voiceover_language"], "en")
         self.assertIn("9:16", first["generation"]["image_prompt"])
         self.assertEqual(first["camera"]["movement"], "dolly_in")
+
+    def test_overlong_storyboard_is_schema_pass_but_production_review_required(self):
+        script, storyboard = sample_outputs()
+        bundle = normalize_bundle(
+            script,
+            storyboard,
+            premise="A mystery.",
+            genre="Mystery",
+            style="cinematic",
+            aspect_ratio="16:9",
+            language="en",
+            target_duration_seconds=5,
+        )
+        report = bundle["report"]
+        self.assertEqual(report["result"], "PASS_WITH_WARNINGS")
+        self.assertEqual(report["schema_result"], "PASS")
+        self.assertEqual(report["duration_acceptance"], "FAIL")
+        self.assertEqual(report["production_readiness"], "REVIEW_REQUIRED")
+        self.assertFalse(report["duration_within_20_percent"])
 
     def test_mismatched_scene_numbers_are_rejected(self):
         script, storyboard = sample_outputs()
