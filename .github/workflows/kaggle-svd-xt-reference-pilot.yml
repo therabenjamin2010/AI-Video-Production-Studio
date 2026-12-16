@@ -19,8 +19,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install Kaggle CLI
-        run: python -m pip install --upgrade kaggle
+      - name: Install Kaggle CLI and required compatibility dependency
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip setuptools wheel six kaggle
+          python - <<'PY'
+          import six
+          import kaggle
+          print(f"six {six.__version__}; Kaggle CLI import OK")
+          PY
       - name: Validate Kaggle credentials
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
