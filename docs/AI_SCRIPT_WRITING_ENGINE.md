@@ -104,3 +104,13 @@ Each scene is generated against its own locked contract and the established cont
 After all scenes are assembled, a separate editorial model pass reviews story fidelity, causal coherence, character consistency, continuity, scene distinction, dialogue, pacing and ending payoff. The review returns structured scores and issue lists. The quality gate rejects approval when the overall score is below 3/5, any core category is below 3/5, a critical issue is reported, or the editorial decision is not approve. The artifact still contains the draft and review report for diagnosis; production_eligible is false whenever structural or editorial flags remain.
 
 These checks improve control and make failure visible; they do not guarantee professional writing. The compact Qwen 1.5B model may still produce weak prose, and an approved machine review is not a substitute for human editorial approval. The next Kaggle inference run is required to measure the actual output quality.
+
+
+## Production-profile-aware script generation
+
+The dashboard's script writer includes an optional **Production profile** selector. Choosing a reviewed profile loads its configuration through the server's fixed preset allowlist and passes that validated configuration into the prompt builder:
+
+- **Cooking Shorts:** requests exactly 10 scenes × 6 seconds (60 seconds total), vertical 9:16 at 30 fps. Every scene must include a standalone image prompt, video prompt, natural female voiceover, sound effects, smartphone camera direction and transition. Food, kitchen and prop continuity must be maintained; voiceover stays separate from visual prompts.
+- **Stickman Explainer:** requests exactly 70 scenes × 10 seconds (700 seconds / 11:40), landscape 16:9 at 24 fps. Every scene must include 22–25 spoken narration words, a separate hand-inked 2D stick-figure visual/animation prompt, visual metaphor or diagram, camera/motion direction and transition.
+
+The profile is optional; general writing keeps the existing behavior. The API accepts only the two known preset identifiers and loads their configuration from the fixed server-side preset paths. The prompt builder also checks the profile's timing, frame rate and aspect ratio against the expected values for each profile. The prompt makes the requested structure explicit, but an LLM can still miss a scene-count or word-count constraint; generated drafts must be reviewed and structurally checked before handoff. Selecting a profile does not itself generate media.
