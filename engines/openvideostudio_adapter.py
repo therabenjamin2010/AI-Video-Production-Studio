@@ -329,7 +329,7 @@ def normalize_bundle(
                 "face": str(character.get("face_shape") or ""),
                 "hair": str(character.get("hair") or ""),
                 "wardrobe_baseline": str(character.get("wardrobe") or ""),
-                "color_palette": _split_items(str(character.get("visual_style") or "")),
+                "color_palette": [],
                 "locked_attributes": locked,
                 "reference_asset_ids": [],
             },
