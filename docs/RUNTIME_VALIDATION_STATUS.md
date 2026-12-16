@@ -542,3 +542,13 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - This validates the Python integration and FFmpeg command construction. It does not yet prove an actual final project soundtrack has been rendered and listened to; that requires real audio assets and an FFmpeg runtime.
 
 MOSS audio recovery check: the FP16 smoke kernel was resubmitted after correcting its submission gate; recovery workflow will inspect the terminal run and retain diagnostics or verified WAV evidence.
+
+
+## Continuation checkpoint — 2026-12-16 (Wan shot-002 recovery and MOSS status)
+
+- **Wan shot-002 output recovered again:** [read-only recovery run 49734730637](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49734730637), artifact ID `16970000627`. The recovered MP4 is H.264 at 832×480 with a reported duration of 1.0625 seconds. FFprobe validation passed. This confirms a valid short video file, not acceptable production quality; representative frames still require human review and the prior quality assessment remains that the boat is malformed and motion is weak.
+- **MOSS audio kernel remains active:** [recovery run 49734730659](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49734730659) queried Kaggle and received `KernelWorkerStatus.RUNNING`. It correctly made no output request. No WAV or final inference report is verified.
+- **MOSS setup-report recovery was rate-limited:** [recovery run 49735067727](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49735067727) received HTTP 429 from Kaggle's `ListKernelSessionOutput` endpoint. The setup kernel itself reported `COMPLETE`, but the report could not be retrieved during this attempt. This is an API rate-limit event, not evidence of successful MOSS inference.
+- **Latest automated tests:** [run 49734730682](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49734730682) passed 731 tests with 4 skipped.
+- **Next gates:** wait for MOSS to reach a terminal state and recover its report/WAV; then review the exact failure stage if unsuccessful. Separately, run the prepared Wan quality-v2 candidate only when the Kaggle GPU slot is available, recover its contact sheet and MP4, and accept it only after visual review. No duplicate or overlapping GPU submission should be made while the MOSS inference is active.
+
