@@ -211,12 +211,12 @@ jobs:
           if "__STUDIO_REQUEST_JSON__" not in source:
               raise SystemExit("Notebook request placeholder is missing")
           compile(source.replace("__STUDIO_REQUEST_JSON__", '{"task":"idea","brief":"test"}'), str(path), "exec")
-          required = ("Qwen/Qwen2.5-1.5B-Instruct", "model_inference_performed", "script_generation_report.json", "torch.cuda.is_available()")
+          required = ("Qwen/Qwen2.5-1.5B-Instruct", "model_inference_performed", "script_generation_report.json", "torch.cuda.is_available()", "PROFILE_SPECS", "profile_scene_contract", "validate_profile_structure")
           missing = [value for value in required if value not in source]
           if missing:
               raise SystemExit(f"Script-writer notebook is missing safeguards: {missing}")
           workflow = Path(".github/workflows/kaggle-script-writer.yml").read_text(encoding="utf-8")
-          for value in ("workflow_dispatch:", "KAGGLE_USERNAME", "kaggle kernels push", "actions/upload-artifact@v4", "is_private"):
+          for value in ("workflow_dispatch:", "KAGGLE_USERNAME", "kaggle kernels push", "actions/upload-artifact@v4", "is_private", "profile_id:", "cooking-shorts", "stickman-explainer"):
               if value not in workflow:
                   raise SystemExit(f"Script-writer workflow is missing: {value}")
           print("Remote script-writer notebook syntax, GPU gate, provenance and workflow checks passed.")
