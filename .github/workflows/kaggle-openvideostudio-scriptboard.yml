@@ -1,0 +1,228 @@
+name: Kaggle OpenVideoStudio Scriptboard Pilot
+
+on:
+  # GPU runs are manual only; code edits and commits must not consume Kaggle quota.
+  workflow_dispatch:
+    inputs:
+      premise:
+        description: "Story premise"
+        required: true
+        type: string
+        default: "After a wealthy businessman is murdered inside his locked mansion, a quiet housekeeper becomes the prime suspect. A determined detective discovers an old family secret that changes everything."
+      title:
+        description: "Project title"
+        required: true
+        type: string
+        default: "The Last Witness"
+      genre:
+        description: "Genre"
+        required: true
+        type: string
+        default: "Mystery Drama"
+      duration_seconds:
+        description: "Pilot duration (15–60 seconds; longer durations will be enabled after acceptance testing)"
+        required: true
+        type: string
+        default: "60"
+      aspect_ratio:
+        description: "Output aspect ratio"
+        required: true
+        type: choice
+        options:
+          - "16:9"
+          - "9:16"
+          - "1:1"
+        default: "16:9"
+      style:
+        description: "Visual style"
+        required: true
+        type: string
+        default: "cinematic realism"
+      language:
+        description: "Narration language"
+        required: true
+        type: string
+        default: "en"
+      audience:
+        description: "Target audience"
+        required: true
+        type: string
+        default: "General audience"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-openvideostudio-scriptboard
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out Studio
+        uses: actions/checkout@v4
+
+      - name: Run adapter preflight tests before using Kaggle
+        run: |
+          set -euo pipefail
+          python -m pip install -r requirements-validation.txt
+          python -m py_compile engines/openvideostudio_adapter.py
+          python -m unittest discover -s tests -p 'test_openvideostudio_adapter.py' -v
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Build one-request private Kaggle notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          PREMISE: ${{ inputs.premise }}
+          TITLE: ${{ inputs.title }}
+          GENRE: ${{ inputs.genre }}
+          DURATION: ${{ inputs.duration_seconds }}
+          ASPECT_RATIO: ${{ inputs.aspect_ratio }}
+          STYLE: ${{ inputs.style }}
+          LANGUAGE: ${{ inputs.language }}
+          AUDIENCE: ${{ inputs.audience }}
+          STUDIO_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          duration = int(os.environ["DURATION"])
+          if not 15 <= duration <= 60:
+              raise SystemExit("The first acceptance pilot is limited to 15–60 seconds.")
+          premise = os.environ["PREMISE"].strip()
+          if not premise or len(premise) > 5000:
+              raise SystemExit("Premise is empty or exceeds 5,000 characters.")
+          p = Path("notebooks/kaggle_openvideostudio_scriptboard.ipynb")
+          nb = json.loads(p.read_text(encoding="utf-8"))
+          source = "".join(nb["cells"][1]["source"])
+          replacements = {
+              "__PREMISE_JSON__": json.dumps(premise, ensure_ascii=False),
+              "__TITLE_JSON__": json.dumps(os.environ["TITLE"], ensure_ascii=False),
+              "__GENRE_JSON__": json.dumps(os.environ["GENRE"], ensure_ascii=False),
+              "__DURATION_JSON__": str(duration),
+              "__ASPECT_JSON__": json.dumps(os.environ["ASPECT_RATIO"]),
+              "__STYLE_JSON__": json.dumps(os.environ["STYLE"], ensure_ascii=False),
+              "__LANGUAGE_JSON__": json.dumps(os.environ["LANGUAGE"]),
+              "__AUDIENCE_JSON__": json.dumps(os.environ["AUDIENCE"], ensure_ascii=False),
+              "__STUDIO_COMMIT__": os.environ["STUDIO_COMMIT"],
+          }
+          for old, new in replacements.items():
+              source = source.replace(old, new)
+          if "__" in source:
+              raise SystemExit("Notebook contains an unreplaced template placeholder.")
+          compile(source, "kaggle_openvideostudio_scriptboard.py", "exec")
+          nb["cells"][1]["source"] = source.splitlines(keepends=True)
+          out = Path("/tmp/kaggle-openvideo-scriptboard")
+          out.mkdir(parents=True, exist_ok=True)
+          (out / "kaggle_openvideostudio_scriptboard.ipynb").write_text(
+              json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8"
+          )
+          metadata = {
+              "id": f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-openvideo-scriptboard',
+              "title": "AI Video Studio OpenVideoStudio Scriptboard",
+              "code_file": "kaggle_openvideostudio_scriptboard.ipynb",
+              "language": "python",
+              "kernel_type": "notebook",
+              "is_private": True,
+              "enable_gpu": True,
+              "enable_internet": True,
+              "dataset_sources": [],
+              "competition_sources": [],
+              "kernel_sources": [],
+              "model_sources": [],
+          }
+          (out / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2))
+          print("Notebook syntax validation passed; manual GPU pilot is prepared.")
+          PY
+
+      - name: Refuse duplicate active Kaggle pilot
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-openvideo-scriptboard"
+          status="$(kaggle kernels status "$kernel" 2>&1)" || {
+            if echo "$status" | grep -Eqi '(404|not found|does not exist|Permission .kernels.get. was denied)'; then
+              echo "No prior readable OpenVideoStudio kernel."
+              exit 0
+            fi
+            echo "$status"; exit 1
+          }
+          echo "$status"
+          if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+            echo "::error::An OpenVideoStudio pilot is already active; refusing duplicate GPU use."
+            exit 1
+          fi
+
+      - name: Submit private Kaggle pilot
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: kaggle kernels push -p /tmp/kaggle-openvideo-scriptboard
+
+      - name: Wait for inference and recover validated Studio bundle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-openvideo-scriptboard"
+          mkdir -p recovered-openvideo
+          terminal=false; success=false
+          for attempt in $(seq 1 180); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 30; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.]COMPLETE|has status.*COMPLETE'; then terminal=true; success=true; break; fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then terminal=true; break; fi
+            sleep 30
+          done
+          kaggle kernels logs "$kernel" > recovered-openvideo/kaggle.log 2>&1 || true
+          cat recovered-openvideo/kaggle.log || true
+          output_ok=false
+          for delay in 20 40 80 120 180; do
+            if kaggle kernels output "$kernel" -p recovered-openvideo; then output_ok=true; break; fi
+            sleep "$delay"
+          done
+          report_path="$(find recovered-openvideo -type f -name openvideostudio_report.json -print -quit || true)"
+          if [ -n "$report_path" ]; then
+            output_dir="$(dirname "$report_path")"
+            if [ "$output_dir" != "recovered-openvideo" ]; then
+              cp "$output_dir"/* recovered-openvideo/
+            fi
+          fi
+          find recovered-openvideo -maxdepth 3 -type f -printf '%p (%s bytes)\n'
+          if [ "$success" != true ] || [ "$output_ok" != true ] || [ ! -s recovered-openvideo/openvideostudio_report.json ] || [ ! -s recovered-openvideo/openvideostudio-studio-import.zip ]; then
+            echo "::error::OpenVideoStudio did not return a validated Studio import bundle."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("recovered-openvideo/openvideostudio_report.json").read_text())
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          if report.get("result") != "PASS":
+              raise SystemExit("OpenVideoStudio report is not PASS.")
+          for name, result in report.get("schema_validation", {}).items():
+              if result.get("errors"):
+                  raise SystemExit(f"Schema validation failed for {name}: {result['errors']}")
+          PY
+
+      - name: Upload OpenVideoStudio pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openvideostudio-scriptboard-pilot
+          path: recovered-openvideo/
+          if-no-files-found: warn
+          retention-days: 14
