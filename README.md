@@ -48,6 +48,10 @@ The browser dashboard now has a **Start from a production profile** selector in 
 
 Two starter profiles are available for common production formats: [Cooking Shorts](examples/presets/cooking-shorts.json) (60 seconds, 10 × 6-second scenes, vertical 9:16, authentic smartphone UGC look) and [Stickman Explainers](examples/presets/stickman-explainer.json) (700 seconds, 70 × 10-second scenes, landscape 16:9, hand-inked 2D look). See [preset instructions](examples/presets/README.md). Both profiles deliberately use mock backends until real local models and workers pass readiness checks; they prepare production settings, not real media.
 
+## Video technical QC and reference-conditioned models
+
+A non-destructive FFmpeg/FFprobe report flags black or potentially frozen intervals and records technical stream metadata; it does not replace human visual review. See [Video QC and reference model decision](docs/VIDEO_QC_AND_REFERENCE_MODEL_DECISION.md) and run `python scripts/video_quality_report.py path/to/candidate.mp4 --output build/qc/report.json`.
+
 ## Production-quality acceptance
 
 The Studio now has an explicit [production-quality visual and sequence acceptance standard](docs/PRODUCTION_QUALITY_ACCEPTANCE_STANDARD.md). The standard separates technical rendering success from publishable footage and requires human review of subject integrity, continuity, motion, cinematography, temporal stability, audio and final exports.
