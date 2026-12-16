@@ -1,4 +1,4 @@
-name: Kaggle ChangJi Storyboard Pilot
+name: Kaggle ChangJi Pilot (Deprecated — Chinese-first)
 
 on:
   # GPU runs are manual only. Editing the notebook must never launch another paid/limited Kaggle run.
