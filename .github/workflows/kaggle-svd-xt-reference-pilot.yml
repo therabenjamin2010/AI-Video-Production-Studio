@@ -1,0 +1,126 @@
+name: Kaggle SVD XT reference-conditioned T4 pilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaggle-svd-xt-reference-pilot
+  cancel-in-progress: false
+
+jobs:
+  reference-conditioned-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+      - name: Validate Kaggle credentials
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${KAGGLE_USERNAME}"
+          if [ -z "${KAGGLE_API_TOKEN}" ] && [ -z "${KAGGLE_KEY}" ]; then
+            echo "::error::Kaggle credentials are missing."
+            exit 1
+          fi
+      - name: Package private SVD XT notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/svd-xt
+          cp notebooks/kaggle_svd_xt_reference_pilot.ipynb /tmp/svd-xt/
+          cat > /tmp/svd-xt/kernel-metadata.json <<EOF
+          {
+            "id": "${KAGGLE_USERNAME}/ai-video-studio-svd-xt-reference-pilot",
+            "title": "AI Video Studio SVD XT Reference Pilot",
+            "code_file": "kaggle_svd_xt_reference_pilot.ipynb",
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": true,
+            "enable_gpu": true,
+            "enable_internet": true
+          }
+          EOF
+      - name: Refuse duplicate active Kaggle run
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-svd-xt-reference-pilot"
+          if status="$(kaggle kernels status "$kernel" 2>&1)"; then
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus[.](QUEUED|RUNNING|INITIALIZED)|has status.*(QUEUED|RUNNING|INITIALIZED)'; then
+              echo "::error::An SVD XT pilot is already active. Refusing duplicate submission."
+              exit 1
+            fi
+          else
+            echo "No prior kernel status found; proceeding with first submission."
+          fi
+      - name: Submit private notebook
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kaggle kernels push -p /tmp/svd-xt
+      - name: Wait for terminal status and recover report
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          kernel="${KAGGLE_USERNAME}/ai-video-studio-svd-xt-reference-pilot"
+          mkdir -p recovered-svd-xt
+          terminal=false
+          pattern='^(svd_xt_pilot_report.json|svd_xt_pilot.log|svd_xt_reference_pilot_bundle.zip)$'
+          for attempt in $(seq 1 270); do
+            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 20; continue; }
+            echo "$status"
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus.COMPLETE|has status.*COMPLETE'; then
+              terminal=true
+              break
+            fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              kaggle kernels output "$kernel" -p recovered-svd-xt --file-pattern "$pattern" || true
+              break
+            fi
+            sleep 20
+          done
+          if [ "$terminal" != true ]; then
+            echo "::error::SVD XT pilot did not reach COMPLETE within 90 minutes."
+            kaggle kernels output "$kernel" -p recovered-svd-xt --file-pattern "$pattern" || true
+            exit 1
+          fi
+          kaggle kernels output "$kernel" -p recovered-svd-xt --file-pattern "$pattern"
+          test -s recovered-svd-xt/svd_xt_pilot_report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("recovered-svd-xt/svd_xt_pilot_report.json").read_text())
+          print(json.dumps(report,indent=2))
+          if report.get("status") != "inference_completed_visual_review_required":
+              raise SystemExit("Pilot completed without verified video inference: "+str(report.get("status")))
+          video=report.get("video",{})
+          assert video.get("bytes",0)>0 and video.get("sha256")
+          PY
+      - name: Upload SVD XT evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: svd-xt-reference-conditioned-pilot
+          path: recovered-svd-xt/
+          if-no-files-found: ignore
+          retention-days: 14
