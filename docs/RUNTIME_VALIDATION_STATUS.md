@@ -540,3 +540,5 @@ Keep the MOSS checkpoint disk gate unchanged. Do not start another Wan generatio
 - Updated `docs/AUDIO_MIXING.md` with the package rendering API and fade controls.
 - CI passed: [run 49312702603](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49312702603), **640 tests passed, 4 skipped**.
 - This validates the Python integration and FFmpeg command construction. It does not yet prove an actual final project soundtrack has been rendered and listened to; that requires real audio assets and an FFmpeg runtime.
+
+MOSS audio recovery check: the FP16 smoke kernel was resubmitted after correcting its submission gate; recovery workflow will inspect the terminal run and retain diagnostics or verified WAV evidence.
