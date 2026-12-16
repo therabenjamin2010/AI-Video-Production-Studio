@@ -60,6 +60,23 @@ def _safe_relative(root: Path, value: str) -> Path:
     return resolved
 
 
+def load_project_preset(root: Path, preset_id: str) -> dict[str, Any]:
+    """Load one of the two reviewed, bundled production presets by fixed identifier."""
+    presets = {
+        "cooking-shorts": "examples/presets/cooking-shorts.json",
+        "stickman-explainer": "examples/presets/stickman-explainer.json",
+    }
+    relative = presets.get(preset_id)
+    if relative is None:
+        raise ValueError("unknown production preset")
+    path = _safe_relative(root, relative)
+    config = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError("production preset must contain a JSON object")
+    return {"preset_id": preset_id, "config": config,
+            "message": "Production preset loaded. Review the screenplay and settings, then save the project."}
+
+
 def load_sample_project(root: Path) -> dict[str, Any]:
     """Return the bundled starter project without writing or changing project files."""
     template_path = _safe_relative(root, "examples/integrated-project.template.json")
@@ -662,6 +679,13 @@ def make_handler(root: Path, token: str):
                 return
             if route == "/api/health":
                 self._send(200, {"ok": True, "service": "AI Video Production Studio"})
+            elif route == "/api/project-presets":
+                from urllib.parse import parse_qs
+                preset_id = parse_qs(urlparse(self.path).query).get("id", [""])[0]
+                try:
+                    self._send(200, load_project_preset(root, preset_id))
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/sample-project":
                 try:
                     self._send(200, load_sample_project(root))
