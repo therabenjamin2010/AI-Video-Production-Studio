@@ -39,7 +39,7 @@ narration and subtitles, then converts and validates the result against this
 Studio's schemas. The Kaggle pilot is manual-only and runs static adapter tests
 before submitting a GPU job. See the
 [OpenVideoStudio Scriptboard Integration Guide](docs/OPENVIDEOSTUDIO_SCRIPTBOARD.md) and the
-[production handoff guide](docs/OPENVIDEOSTUDIO_PRODUCTION_HANDOFF.md) for importing the result into the existing review-only generation pipeline.
+[production handoff guide](docs/OPENVIDEOSTUDIO_PRODUCTION_HANDOFF.md) for importing the result into the existing review-only generation pipeline. See the [production enrichment guide](docs/OPENVIDEOSTUDIO_PRODUCTION_ENRICHMENT.md) for character/environment continuity locks, stable voice and narration handoff, licensed music/SFX matching, and prepared image/video jobs.
 
 
 ## Two-shot Wan 2.1 film candidate
