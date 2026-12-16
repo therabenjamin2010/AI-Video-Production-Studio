@@ -131,7 +131,7 @@ jobs:
             sleep "$delay"
           done
           find recovered-changji -maxdepth 2 -type f -printf '%p (%s bytes)\n'
-          if [ "$success" != true ] || [ "$output_ok" != true ] || [ ! -s recovered-changji/changji_pilot_report.json ] || [ ! -s recovered-changji/changji-storyboard-pilot.zip ]; then
+          if [ "$success" != true ] || [ "$output_ok" != true ] || [ ! -s recovered-changji/changji-pilot/changji_pilot_report.json ] || [ ! -s recovered-changji/changji-pilot/changji-storyboard-pilot.zip ]; then
             echo "::error::ChangJi did not return both screenplay and storyboard evidence."
             exit 1
           fi
@@ -154,6 +154,9 @@ jobs:
             recovered-changji/kaggle.log
             recovered-changji/ai-video-studio-changji-pilot.log
             recovered-changji/changji-pilot/story_outline.json
+            recovered-changji/changji-pilot/changji_pilot_report.json
+            recovered-changji/changji-pilot/changji-storyboard-pilot.zip
+            recovered-changji/changji-pilot/story_with_prose.json
             recovered-changji/changji-pilot/changji.log
             recovered-changji/changji-pilot/ollama.log
             recovered-changji/changji-pilot/projects/pilot/story.json
