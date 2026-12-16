@@ -253,6 +253,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import re
           from pathlib import Path
           path = Path("notebooks/kaggle_openvideostudio_scriptboard.ipynb")
           notebook = json.loads(path.read_text(encoding="utf-8"))
