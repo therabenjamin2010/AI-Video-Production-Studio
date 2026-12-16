@@ -63,7 +63,9 @@ job.
    `openvideostudio-scriptboard-pilot`.
 
 Before it submits to Kaggle, the workflow runs the adapter's Python syntax
-check and unit tests. If those fail, no Kaggle GPU job is submitted.
+check and unit tests, then clones the pinned upstream source and verifies that
+its Ollama, script and storyboard modules import successfully. If any of
+these checks fail, no Kaggle GPU job is submitted.
 
 The artifact contains the raw upstream script/storyboard, normalized Studio
 records, schema-validation report and an import ZIP. A PASS means the
