@@ -108,6 +108,28 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
             "description": "Select a verified, licensed music asset matching this scene.",
         })
         elapsed += duration
+    for shot in shots:
+        if shot.get("voiceover_text"):
+            audio_events.append({
+                "event_id": shot["shot_id"] + "-narration", "kind": "narration",
+                "scene_id": shot["scene_id"], "shot_id": shot["shot_id"],
+                "status": "voice_assignment_required",
+                "text": shot["voiceover_text"],
+                "voice_profile_id": shot.get("voice_profile_id"),
+                "start_seconds": next((x["start_seconds"] for x in timeline if x["shot_id"] == shot["shot_id"]), 0),
+                "duration_seconds": shot["duration_seconds"],
+                "note": "Narration is text only; select and approve a voice before TTS.",
+            })
+        for index, cue in enumerate(shot.get("sound", []), 1):
+            audio_events.append({
+                "event_id": f"{shot['shot_id']}-sfx-{index}", "kind": cue.get("kind", "sound_effect"),
+                "scene_id": shot["scene_id"], "shot_id": shot["shot_id"],
+                "status": "asset_selection_required",
+                "description": cue.get("description", ""),
+                "start_seconds": next((x["start_seconds"] for x in timeline if x["shot_id"] == shot["shot_id"]), 0),
+                "duration_seconds": shot["duration_seconds"],
+                "note": "Sound cue placeholder only; no audio has been generated.",
+            })
 
     package = {
         "schema_version": "1.0.0",
