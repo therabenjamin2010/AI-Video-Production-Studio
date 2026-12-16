@@ -66,8 +66,8 @@ def prepare_openvideostudio_voice_inputs(root: str | Path, project_id: str) -> d
         status = "ready_for_explicit_piper_approval"
     scenes_path = folder / "piper_scenes.json"
     cast_path = folder / "approved_voice_cast.json"
-    scenes_path.write_text(json.dumps(scenes, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
-    cast_path.write_text(json.dumps({"assignments": list(approved_cast.values())}, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    scenes_path.write_text(json.dumps(scenes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    cast_path.write_text(json.dumps({"assignments": list(approved_cast.values())}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {
         "status": status, "project_id": project_id,
         "scene_count": len(scenes), "narration_line_count": sum(len(s["dialogue_blocks"]) for s in scenes),
