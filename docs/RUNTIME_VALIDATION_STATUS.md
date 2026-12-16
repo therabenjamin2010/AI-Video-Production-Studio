@@ -1,3 +1,9 @@
+## MOSS-SoundEffect v2 storage-gate root cause (2026-12-16)
+
+The recovered Kaggle diagnostic bundle from recovery run 49713954560 establishes the exact failure: CUDA was available on two Tesla T4 GPUs (14.46 GiB free VRAM per selected GPU), the lean Python 3.12 / PyTorch 2.9.0+cu128 environment installed successfully, and the isolated FP16 autocast patch was applied. After removing the 7.2 GiB uv package cache, the working filesystem had 12.17 GiB free. The notebook then refused to download the approximately 11.2 GB checkpoint because its guard incorrectly required 12.5 GiB. No checkpoint weights were downloaded and no audio was generated. This was a conservative unit/threshold mismatch, not a T4/BF16 runtime failure.
+
+The guard in the notebook and local MOSS adapter has been reduced to 11.5 GiB, retaining a 1 GiB-plus margin over the observed approximately 10.4 GiB decimal-to-binary checkpoint size. The next inference attempt must still verify the actual model download fits; if the Hugging Face download requires additional temporary copies, the guard should fail safely and we must optimize storage rather than delete installed environments or user data. This change is not evidence that MOSS inference works yet.
+
 # Runtime validation status
 
 ## Latest verified media-generation evidence — 2026-12-16
