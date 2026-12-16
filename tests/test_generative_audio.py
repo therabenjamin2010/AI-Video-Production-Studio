@@ -270,7 +270,7 @@ class GenerativeAudioTests(unittest.TestCase):
         from audio.generative import MossSoundEffectGenerator
         fake_torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True), float16=object())
         generator = MossSoundEffectGenerator(working_dir=".")
-        with patch("audio.generative.shutil.disk_usage", return_value=SimpleNamespace(free=int(12.16 * 1024**3))):
+        with patch("audio.generative.shutil.disk_usage", return_value=SimpleNamespace(free=int(11.16 * 1024**3))):
             with self.assertRaisesRegex(RuntimeError, "hard minimum is 11.50 GiB"):
                 generator._validate_runtime(fake_torch)
 
