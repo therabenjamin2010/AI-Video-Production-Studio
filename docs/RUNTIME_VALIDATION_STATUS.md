@@ -1,5 +1,15 @@
 # Runtime validation status
 
+## OpenVideoStudio script/storyboard inference — 2026-12-16
+
+- **Real script/storyboard inference completed:** [Kaggle pilot run 49706341634](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49706341634) completed successfully. The recovered artifact is `openvideostudio-scriptboard-pilot` (artifact ID `16956994140`).
+- The report identifies OpenVideoStudio at pinned commit `175da9960411fbe740932b0a08d57e32a4a36a18`, using local Ollama `qwen3:8b` on a Kaggle session reporting two Tesla T4 GPUs. It recovered a normalized Studio import JSON and ZIP.
+- **Structured output:** 12 scenes, 12 shots, one recurring character, one environment identity, and narration in all 12 scenes. Project/script/scene/shot/character/location/voice-profile schema checks all passed.
+- **Duration acceptance failed:** requested 60 seconds; planned shot total 87.97 seconds (27.97 seconds / about 46.6% over target). The story structure needs editing before production. The adapter now reports schema validity separately from duration acceptance; an overlong but schema-valid result is `PASS_WITH_WARNINGS`, `duration_acceptance=FAIL`, and `production_readiness=REVIEW_REQUIRED`.
+- **Media generation was not part of this run:** images, video, TTS, music and sound effects are all explicitly false in the report. Voice profiles are placeholders. This is a successful script/storyboard inference test, not an end-to-end video generation test.
+- The artifact is available for 14 days from 2026-12-16. See the [pilot run and artifact](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49706341634).
+
+
 ## Recovered media evidence — 2026-12-14 12:06 UTC
 
 - **Wan 2.1 smoke output recovered:** [run 49282215126](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/49282215126), artifact `kaggle-wan21-t4-verified-video-smoke`. Report confirms real Wan 2.1 T2V 1.3B FP16 inference on two Tesla T4 GPUs, 17 decoded H.264 frames at 480×320 (1.0625 s). The clip and four-frame contact sheet were recovered and visually inspected. The scene contains a red kite over a tropical beach, but the output is heavily stylized/cartoon-like with malformed foreground elements; it is **not accepted** as photorealistic production footage. This is the older general smoke kernel, not the revised shot-002 candidate.
