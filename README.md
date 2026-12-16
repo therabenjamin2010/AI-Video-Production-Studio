@@ -42,6 +42,10 @@ before submitting a GPU job. See the
 [production handoff guide](docs/OPENVIDEOSTUDIO_PRODUCTION_HANDOFF.md) for importing the result into the existing review-only generation pipeline. See the [production enrichment guide](docs/OPENVIDEOSTUDIO_PRODUCTION_ENRICHMENT.md) and the [worker execution guide](docs/OPENVIDEOSTUDIO_WORKER_EXECUTION.md) for handing imported jobs to the existing ComfyUI image/video and Piper workers. for character/environment continuity locks, stable voice and narration handoff, licensed music/SFX matching, and prepared image/video jobs.
 
 
+## Ready-made production profiles
+
+Two starter profiles are available for common production formats: [Cooking Shorts](examples/presets/cooking-shorts.json) (60 seconds, 10 × 6-second scenes, vertical 9:16, authentic smartphone UGC look) and [Stickman Explainers](examples/presets/stickman-explainer.json) (700 seconds, 70 × 10-second scenes, landscape 16:9, hand-inked 2D look). See [preset instructions](examples/presets/README.md). Both profiles deliberately use mock backends until real local models and workers pass readiness checks; they prepare production settings, not real media.
+
 ## Two-shot Wan 2.1 film candidate
 
 A guarded private Kaggle workflow and notebook are prepared for two independently generated Wan 2.1 shots, no-loop assembly, per-shot contact sheets and a hash-verified output bundle. The workflow refuses to submit while the earlier shot-002 Kaggle kernel is queued or running. See the [two-shot film candidate runbook](docs/WAN21_TWO_SHOT_FILM_CANDIDATE.md), [notebook](notebooks/kaggle_wan21_t4_two_shot_film.ipynb), and [GitHub Actions workflow](.github/workflows/kaggle-wan21-t4-two-shot-film.yml). This is a candidate workflow only; no new two-shot GPU inference has been confirmed.
