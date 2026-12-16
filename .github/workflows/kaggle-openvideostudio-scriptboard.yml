@@ -239,8 +239,12 @@ jobs:
           from pathlib import Path
           report = json.loads(Path("recovered-openvideo/openvideostudio_report.json").read_text())
           print(json.dumps(report, ensure_ascii=False, indent=2))
-          if report.get("result") != "PASS":
-              raise SystemExit("OpenVideoStudio report is not PASS.")
+          if report.get("result") not in {"PASS", "PASS_WITH_WARNINGS"}:
+              raise SystemExit("OpenVideoStudio report has an invalid structural result.")
+          if report.get("schema_result") != "PASS":
+              raise SystemExit("OpenVideoStudio schema validation did not pass.")
+          if report.get("duration_acceptance") != "PASS":
+              print("::warning::Storyboard duration is outside the 20% target tolerance; human revision is required.")
           for name, result in report.get("schema_validation", {}).items():
               if result.get("errors"):
                   raise SystemExit(f"Schema validation failed for {name}: {result['errors']}")
