@@ -287,7 +287,7 @@ jobs:
           workflow_path = Path(".github/workflows/kaggle-openvideostudio-scriptboard.yml")
           workflow = workflow_path.read_text(encoding="utf-8")
           for required in ("workflow_dispatch:", "KAGGLE_USERNAME", "kaggle kernels push",
-                           "actions/upload-artifact@v4", "Run adapter preflight tests before using Kaggle"):
+                           "actions/upload-artifact@v4", "Run adapter and upstream import preflight before using Kaggle"):
               if required not in workflow:
                   raise SystemExit(f"OpenVideoStudio workflow is missing: {required}")
           if "\\n  push:" in workflow:
