@@ -34,7 +34,8 @@ def _validate_local_endpoint(endpoint: str) -> str:
 
 def build_instruction(task: str, brief: str, genre: str = "Drama",
                       format_name: str = "Feature film", length: str = "Short",
-                      audience: str = "General", context: str = "") -> str:
+                      audience: str = "General", context: str = "",
+                      production_profile: dict[str, Any] | None = None) -> str:
     if task not in TASKS:
         raise ValueError("Choose one of the supported writing tasks.")
     if not isinstance(brief, str) or not brief.strip():
@@ -57,7 +58,49 @@ def build_instruction(task: str, brief: str, genre: str = "Drama",
         "episode": "Write one complete episode in Fountain format. Start with a concise recap of relevant prior continuity, then a compelling opening, escalating A/B storylines where appropriate, a meaningful climax and a forward hook. Do not contradict the supplied series bible or previous episode summaries. End with a short continuity update and next-episode threads.",
         "edit": "First provide a concise diagnosis covering premise, structure, pacing, character motivation, dialogue, stakes and continuity. Then provide a revised version of the supplied script or requested portion. Preserve the author's core intent and identify substantial changes."
     }
-    return common + "\n" + instructions[task] + "\n\nUSER BRIEF / SOURCE MATERIAL:\n" + brief.strip() + (
+    profile_instruction = ""
+    if production_profile is not None:
+        if not isinstance(production_profile, dict):
+            raise ValueError("Production profile must be a validated object.")
+        scene_seconds = int(production_profile.get("default_scene_seconds", 0))
+        fps = int(production_profile.get("fps", 0))
+        ratio = str(production_profile.get("aspect_ratio", ""))
+        style = str(production_profile.get("custom_style_description", ""))
+        profile_id = str(production_profile.get("script_id", ""))
+        if scene_seconds <= 0 or fps <= 0 or ratio not in {"9:16", "16:9", "1:1"}:
+            raise ValueError("Production profile has invalid timing, frame rate or aspect ratio.")
+        if profile_id == "cooking-shorts-v1":
+            if scene_seconds != 6 or fps != 30 or ratio != "9:16":
+                raise ValueError("Cooking Shorts profile settings do not match the reviewed preset.")
+            profile_instruction = (
+                "\n\nSELECTED PRODUCTION PROFILE — COOKING SHORTS (MANDATORY):\n"
+                "Create exactly 10 numbered scenes, each exactly 6 seconds, for a total runtime of 60 seconds. "
+                "Aspect ratio 9:16; 30 fps.\n"
+                "For EVERY scene provide: (1) concise scene action and ingredients/food continuity, "
+                "(2) a standalone image-generation prompt, (3) a video/animation prompt, "
+                "(4) natural female voiceover text, (5) specific sound effects, "
+                "(6) smartphone camera movement/framing, and (7) transition to the next scene. "
+                "Use authentic UGC smartphone footage in a real home kitchen, natural light, "
+                "realistic food textures and consistent kitchen/props. Keep voiceover separate "
+                "from visual prompts. Do not add an extra intro or outro scene.\n"
+                f"Visual style: {style}\n")
+        elif profile_id == "stickman-explainer-v1":
+            if scene_seconds != 10 or fps != 24 or ratio != "16:9":
+                raise ValueError("Stickman Explainer profile settings do not match the reviewed preset.")
+            profile_instruction = (
+                "\n\nSELECTED PRODUCTION PROFILE — STICKMAN EXPLAINER (MANDATORY):\n"
+                "Create exactly 70 numbered scenes, each exactly 10 seconds, for a total runtime of 700 seconds "
+                "(11 minutes 40 seconds). Aspect ratio 16:9; 24 fps.\n"
+                "For EVERY scene provide a narration passage of 22–25 spoken words, "
+                "a separate visual/animation prompt, clear visual metaphor or diagram, "
+                "camera/motion direction, and transition. Use hand-inked 2D stick figures "
+                "with consistent character proportions and clean light backgrounds; no photorealism "
+                "or 3D. Keep narration separate from visual prompts. Number scenes consecutively "
+                "from 1 to 70 and do not combine or omit scenes.\n"
+                f"Visual style: {style}\n")
+        else:
+            raise ValueError("Unsupported production profile identifier.")
+    return common + "\n" + instructions[task] + profile_instruction + "\n\nUSER BRIEF / SOURCE MATERIAL:\n" + brief.strip() + (
         "\n\nSERIES BIBLE / PRIOR EPISODE CONTINUITY:\n" + context.strip() if context.strip() else ""
     )
 
@@ -66,12 +109,13 @@ def generate_script(task: str, brief: str, *, model: str = "qwen2.5:7b",
                     endpoint: str = "http://127.0.0.1:11434",
                     genre: str = "Drama", format_name: str = "Feature film",
                     length: str = "Short", audience: str = "General",
-                    context: str = "", timeout: int = 900) -> dict[str, Any]:
+                    context: str = "", timeout: int = 900,
+                    production_profile: dict[str, Any] | None = None) -> dict[str, Any]:
     """Generate text through a local Ollama-compatible /api/chat endpoint."""
     endpoint = _validate_local_endpoint(endpoint)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", model.strip()):
         raise ValueError("Model name contains unsupported characters.")
-    prompt = build_instruction(task, brief, genre, format_name, length, audience, context)
+    prompt = build_instruction(task, brief, genre, format_name, length, audience, context, production_profile)
     payload = {"model": model.strip(), "stream": False,
                "messages": [{"role": "user", "content": prompt}],
                "options": {"temperature": 0.75}}
@@ -90,6 +134,7 @@ def generate_script(task: str, brief: str, *, model: str = "qwen2.5:7b",
         raise RuntimeError("The model returned an empty response.")
     return {"status": "generated", "engine": "ollama_local", "model": model.strip(),
             "task": task, "task_name": TASKS[task][0], "content": content.strip(),
+            "production_profile": production_profile.get("script_id") if production_profile else None,
             "model_inference_performed": True,
             "usage": {key: result.get(key) for key in ("prompt_eval_count", "eval_count", "total_duration") if key in result}}
 
