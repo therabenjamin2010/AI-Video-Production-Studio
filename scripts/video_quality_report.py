@@ -51,7 +51,7 @@ def inspect_video(path: str | Path, *, black_min_duration: float = 0.10,
     frame_count = int(frames) if str(frames).isdigit() else None
 
     filters = (
-        f"blackdetect=d=0.1:pix_th=0.10,"
+        f"blackdetect=d={black_min_duration}:pix_th=0.10,"
         f"freezedetect=n=-50dB:d={freeze_min_duration}"
     )
     diagnostics = _run([
