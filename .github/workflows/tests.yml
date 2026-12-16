@@ -249,6 +249,47 @@ jobs:
                   raise SystemExit(f"ChangJi workflow is missing: {item}")
           print("ChangJi pilot notebook syntax, model provenance and workflow safeguards passed.")
           PY
+      - name: Validate OpenVideoStudio scriptboard notebook and workflow
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("notebooks/kaggle_openvideostudio_scriptboard.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          cells = [c for c in notebook["cells"] if c.get("cell_type") == "code"]
+          if len(cells) != 1:
+              raise SystemExit(f"Expected one OpenVideoStudio code cell, found {len(cells)}")
+          source = "".join(cells[0].get("source", []))
+          replacements = {
+              "__PREMISE_JSON__": '"test premise"',
+              "__TITLE_JSON__": '"test title"',
+              "__GENRE_JSON__": '"Drama"',
+              "__DURATION_JSON__": "60",
+              "__ASPECT_JSON__": '"16:9"',
+              "__STYLE_JSON__": '"cinematic realism"',
+              "__LANGUAGE_JSON__": '"en"',
+              "__AUDIENCE_JSON__": '"General audience"',
+              "__STUDIO_COMMIT__": '"0000000000000000000000000000000000000000"',
+          }
+          for old, new in replacements.items():
+              source = source.replace(old, new)
+          if any(token in source for token in replacements):
+              raise SystemExit("OpenVideoStudio notebook has an unreplaced template token")
+          compile(source, str(path), "exec")
+          for required in ("qwen3:8b", "OLLAMA_CONTEXT_LENGTH", "openvideostudio_adapter.py",
+                           "openvideostudio-studio-import.zip", "OPENVIDEO_COMMIT"):
+              if required not in source:
+                  raise SystemExit(f"OpenVideoStudio notebook is missing: {required}")
+          workflow_path = Path(".github/workflows/kaggle-openvideostudio-scriptboard.yml")
+          workflow = workflow_path.read_text(encoding="utf-8")
+          for required in ("workflow_dispatch:", "KAGGLE_USERNAME", "kaggle kernels push",
+                           "actions/upload-artifact@v4", "Run adapter preflight tests before using Kaggle"):
+              if required not in workflow:
+                  raise SystemExit(f"OpenVideoStudio workflow is missing: {required}")
+          if "\\n  push:" in workflow:
+              raise SystemExit("OpenVideoStudio workflow must remain manual-only")
+          print("OpenVideoStudio notebook syntax, pinned engine source and manual workflow checks passed.")
+          PY
       - name: Check audio launcher shell syntax
         run: |
           bash -n scripts/setup_piper.sh scripts/download_piper_voices.sh scripts/synthesize_dialogue.sh scripts/generate_sound_assets.sh scripts/check_cuda.sh scripts/setup_moss.sh scripts/setup_acestep.sh scripts/start_acestep.sh scripts/start_remote_studio.sh
