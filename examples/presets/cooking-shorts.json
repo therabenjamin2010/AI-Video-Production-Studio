@@ -1,0 +1,20 @@
+{
+  "project_id": "cooking-shorts-60s",
+  "title": "Cooking Shorts — 60 Second UGC Format",
+  "screenplay": "YOUR_COOKING_SHORT_SCREENPLAY.fountain",
+  "script_id": "cooking-shorts-v1",
+  "output_dir": "build/cooking-shorts-60s",
+  "aspect_ratio": "9:16",
+  "fps": 30,
+  "default_scene_seconds": 6,
+  "shots_per_scene": 1,
+  "visual_style": "custom",
+  "custom_style_description": "Authentic user-generated smartphone cooking footage in a real home kitchen. Natural available light, handheld phone-camera framing, realistic food textures, practical close-ups of hands and ingredients, believable cooking actions, subtle camera movement, no glossy commercial studio look, consistent kitchen and props across scenes.",
+  "style_strength": 1,
+  "backends": {
+    "image": "mock",
+    "video": "mock",
+    "tts": "mock"
+  },
+  "generate_missing_audio": false
+}
