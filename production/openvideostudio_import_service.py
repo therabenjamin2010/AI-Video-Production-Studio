@@ -19,6 +19,11 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
     if missing:
         raise ValueError("bundle is missing required sections: " + ", ".join(missing))
     project = bundle["project"]
+    source_report = bundle.get("report", {})
+    if source_report and source_report.get("schema_result", "PASS") != "PASS":
+        raise ValueError("source bundle did not pass schema validation")
+    source_duration_acceptance = source_report.get("duration_acceptance", "UNKNOWN")
+    source_production_readiness = source_report.get("production_readiness", "REVIEW_REQUIRED")
     project_id = str(payload.get("project_id") or project.get("project_id") or "")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
         raise ValueError("project_id must use 1-64 safe letters, numbers, underscores or hyphens")
@@ -155,10 +160,21 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
         "audio_plan": audio_plan,
         "continuity_report": continuity_report,
         "production_status": "imported_review_required",
+        "source_acceptance_report": {
+            "schema_result": source_report.get("schema_result", "UNKNOWN"),
+            "duration_acceptance": source_duration_acceptance,
+            "production_readiness": source_production_readiness,
+            "target_duration_seconds": source_report.get("target_duration_seconds"),
+            "source_planned_duration_seconds": source_report.get("planned_duration_seconds"),
+            "duration_deviation_seconds": source_report.get("duration_deviation_seconds"),
+            "human_review_required": True,
+        },
         "automatic_generation_performed": False, "automatic_voice_synthesis_performed": False,
         "automatic_audio_generation_performed": False, "human_approval_required_before_generation": True,
         "import_report": {"status": "PASS", "scene_count": len(scenes), "shot_count": len(shots),
                           "generation_job_count": len(jobs), "planned_duration_seconds": round(cursor, 3),
+                          "source_duration_acceptance": source_duration_acceptance,
+                          "production_readiness": source_production_readiness,
                           "narration_shot_count": sum(bool(x.get("voiceover_text")) for x in shots),
                           "images_generated": False, "video_generated": False, "tts_generated": False},
     }
@@ -177,6 +193,7 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
         "voice_assignments.json": voice_assignments, "dialogue_requests.json": dialogue_requests,
         "shot_timeline.json": timeline, "generation_jobs.json": jobs,
         "audio_plan.json": package["audio_plan"], "continuity_report.json": package["continuity_report"],
+        "source_acceptance_report.json": package["source_acceptance_report"],
     }
     for name, value in files.items():
         (output / name).write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
