@@ -1,0 +1,5 @@
+{
+  "catalog_version": 1,
+  "description": "Empty starter catalog. Add only local audio files with independently verified license details before marking license_status as verified.",
+  "assets": []
+}
