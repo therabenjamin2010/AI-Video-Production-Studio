@@ -72,14 +72,19 @@ class VoiceSynthesisTests(unittest.TestCase):
             )
             executable.write_text(script)
             executable.chmod(0o755)
+            model = Path(folder) / "fake-model.onnx"
+            model.write_bytes(b"fake-model-bytes")
             request = {"dialogue_id": "scene-1-mara-001", "voice_profile_id": "voice-mara",
-                       "model_name": "fake-model.onnx", "text": "Hello",
+                       "model_name": str(model), "text": "Hello",
                        "output_file": str(Path(folder) / "line.wav"), "speaking_rate": 1.0}
             result = synthesize_with_piper(request, str(executable))
             self.assertEqual(result["status"], "generated")
             self.assertEqual(result["duration_seconds"], 0.5)
             self.assertEqual(result["sample_rate"], 16000)
             self.assertEqual(result["channels"], 1)
+            import hashlib
+            self.assertEqual(result["model_file_bytes"], len(b"fake-model-bytes"))
+            self.assertEqual(result["model_sha256"], hashlib.sha256(b"fake-model-bytes").hexdigest())
 
 
 if __name__ == "__main__":
