@@ -35,7 +35,8 @@ on:
         description: "Optional production profile"
         required: false
         type: choice
-        options: ["", cooking-shorts, stickman-explainer]
+        default: none
+        options: [none, cooking-shorts, stickman-explainer]
 
 permissions:
   contents: read
@@ -74,7 +75,7 @@ jobs:
               "task": os.environ["TASK"], "brief": os.environ["BRIEF"],
               "genre": os.environ["GENRE"], "format": os.environ["FORMAT"],
               "length": os.environ["LENGTH"], "context": os.environ.get("CONTEXT", ""),
-              "profile_id": os.environ.get("PROFILE_ID", ""), "max_new_tokens": 1800
+              "profile_id": "" if os.environ.get("PROFILE_ID", "none") == "none" else os.environ["PROFILE_ID"], "max_new_tokens": 1800
           }
           if request["task"] not in {"idea","develop","screenplay","episode","edit"}:
               raise SystemExit("Unsupported task")
