@@ -138,7 +138,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          p=Path("recovered-changji/changji_pilot_report.json")
+          p=Path("recovered-changji/changji-pilot/changji_pilot_report.json")
           r=json.loads(p.read_text())
           print(json.dumps(r,ensure_ascii=False,indent=2))
           if r.get("result") != "PASS":
