@@ -44,6 +44,8 @@ before submitting a GPU job. See the
 
 ## Ready-made production profiles
 
+The browser dashboard now has a **Start from a production profile** selector in the project form. Choose Cooking Shorts or Stickman Explainer and tap **Load selected profile**; the profile fills the project canvas, scene timing, shot count, frame rate, visual style and mock-backend settings for editing before saving. The preset endpoint is restricted to these two bundled IDs.
+
 Two starter profiles are available for common production formats: [Cooking Shorts](examples/presets/cooking-shorts.json) (60 seconds, 10 × 6-second scenes, vertical 9:16, authentic smartphone UGC look) and [Stickman Explainers](examples/presets/stickman-explainer.json) (700 seconds, 70 × 10-second scenes, landscape 16:9, hand-inked 2D look). See [preset instructions](examples/presets/README.md). Both profiles deliberately use mock backends until real local models and workers pass readiness checks; they prepare production settings, not real media.
 
 ## Two-shot Wan 2.1 film candidate
