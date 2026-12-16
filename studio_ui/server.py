@@ -960,6 +960,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/openvideostudio/import":
                     from production.openvideostudio_import_service import import_openvideostudio_bundle
                     result = import_openvideostudio_bundle(root, body)
+                elif route == "/api/openvideostudio/prepare-workers":
+                    result = prepare_scene_generation_jobs(root, body)
+                elif route == "/api/openvideostudio/prepare-voice-inputs":
+                    from production.openvideostudio_voice_bridge import prepare_openvideostudio_voice_inputs
+                    result = prepare_openvideostudio_voice_inputs(root, str(body.get("project_id", "")))
                 elif route == "/api/scene-to-shot/prepare-jobs":
                     result = prepare_scene_generation_jobs(root, body)
                 elif route == "/api/scene-to-shot/review/save":
