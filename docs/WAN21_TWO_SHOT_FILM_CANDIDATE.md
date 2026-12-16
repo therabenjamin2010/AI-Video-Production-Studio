@@ -24,6 +24,10 @@ The notebook refuses to mark the run successful unless:
 
 A technical pass is not visual acceptance. Contact sheets require human review.
 
+## Quality-direction update (2026-12-16)
+
+The candidate notebook now uses more explicit live-action documentary shot direction (subject geometry, camera placement and movement, lighting, environment and physical behaviour) and exports eight evenly spaced frames per shot for human temporal review instead of four. This improves prompt control and review coverage, but it does not guarantee visual quality or identity continuity. Apply the [Production-quality acceptance standard](PRODUCTION_QUALITY_ACCEPTANCE_STANDARD.md) and reject weak footage rather than assembling it.
+
 ## Continuity limitation
 
 These are independent text-to-video generations. Repeating the boat description and using related shot composition does not guarantee identical boat identity, hull geometry, canopy or environment. The experiment can reveal whether the model preserves enough continuity to be useful; it cannot promise that outcome. If continuity fails, the next step is reference-image-conditioned generation (I2V) using one approved keyframe, not simply more prompt wording.
