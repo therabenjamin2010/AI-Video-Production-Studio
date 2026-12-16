@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/kaggle-changji-storyboard.yml"
       - "notebooks/kaggle_changji_storyboard.ipynb"
   workflow_dispatch:
     inputs:
@@ -15,7 +14,7 @@ on:
       title:
         description: "Project title"
         required: true
-        default: "ChangJi Storyboard Pilot"
+        default: "The Last Witness"
         type: string
       genre:
         description: "Genre label for the pilot record"
@@ -49,8 +48,8 @@ jobs:
       - name: Build one-request private Kaggle notebook
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          PREMISE: ${{ inputs.premise || 'A night-shift mechanic discovers that the town’s abandoned railway station is hiding a community secret, and must decide whether to expose it or protect the people who depend on it.' }}
-          TITLE: ${{ inputs.title || 'ChangJi Storyboard Pilot' }}
+          PREMISE: ${{ inputs.premise || 'After a wealthy businessman is murdered inside his locked mansion, a quiet housekeeper becomes the prime suspect. She claims she witnessed the killer, but security footage shows nobody entering or leaving the mansion. As a determined detective investigates, he uncovers a dark family secret that reveals the murder was planned years in advance.' }}
+          TITLE: ${{ inputs.title || 'The Last Witness' }}
           GENRE: ${{ inputs.genre || 'Mystery Drama' }}
           CHAPTERS: ${{ inputs.chapters || '1' }}
         run: |
@@ -75,7 +74,7 @@ jobs:
           nb["cells"][1]["source"]=source.splitlines(keepends=True)
           out=Path("/tmp/kaggle-changji-pilot"); out.mkdir(parents=True,exist_ok=True)
           (out/"kaggle_changji_storyboard.ipynb").write_text(json.dumps(nb,ensure_ascii=False,indent=1))
-          metadata={"id":f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-changji-pilot',"title":"AI Video Studio ChangJi Storyboard Pilot","code_file":"kaggle_changji_storyboard.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":True,"enable_internet":True}
+          metadata={"id":f'{os.environ["KAGGLE_USERNAME"]}/ai-video-studio-changji-pilot',"title":"AI Video Studio ChangJi Pilot","code_file":"kaggle_changji_storyboard.ipynb","language":"python","kernel_type":"notebook","is_private":True,"enable_gpu":True,"enable_internet":True}
           (out/"kernel-metadata.json").write_text(json.dumps(metadata,indent=2))
           print("Pilot notebook syntax validation passed.")
           PY
