@@ -1,5 +1,6 @@
 """Import normalized OpenVideoStudio output into the review-only production pipeline."""
 from __future__ import annotations
+import copy
 import json
 import re
 from pathlib import Path
@@ -12,7 +13,7 @@ from schema_validation import validate_record
 def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict) or not isinstance(payload.get("bundle"), dict):
         raise ValueError("request must contain a normalized OpenVideoStudio bundle object")
-    bundle = payload["bundle"]
+    bundle = copy.deepcopy(payload["bundle"])
     required = ("project", "script", "scenes", "shots", "characters", "locations", "voice_profiles")
     missing = [key for key in required if key not in bundle]
     if missing:
