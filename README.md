@@ -630,3 +630,7 @@ This is a 7.125-second one-shot integration test: the single Wan shot is looped 
 ## AI Script Writing Engine
 
 The browser dashboard now includes a local open-source AI script-writing workspace for idea generation, story development, full screenplay writing, episodic writing and script editing. It connects to a local Ollama-compatible model, saves drafts, and hands reviewed screenplays to the existing scene-to-shot production planner. See [AI Script Writing Engine](docs/AI_SCRIPT_WRITING_ENGINE.md). The first version requires Ollama and model weights on the computer running the Studio; it does not require a paid API key.
+
+## Reference-conditioned video pilot
+
+The isolated Stable Video Diffusion XT 1.1 feasibility pilot uses an approved input image and a dedicated private Kaggle kernel. It is deliberately manual-triggered so the reference dataset can be attached first. See [SVD XT pilot setup and run instructions](docs/SVD_XT_REFERENCE_PILOT.md). The pilot is experimental and does not establish production quality or commercial-use rights.
