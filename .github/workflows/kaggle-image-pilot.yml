@@ -199,7 +199,7 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: kaggle kernels push -p /tmp/kaggle-image-pilot
 
-      - name: Wait for Kaggle execution and download output
+      - name: Wait for Kaggle execution, validate image evidence, and download output
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
@@ -209,13 +209,25 @@ jobs:
           kernel="${KAGGLE_USERNAME}/ai-video-studio-image-pilot"
           mkdir -p kaggle-output
           completed=false
-          for attempt in $(seq 1 80); do
-            status_output="$(kaggle kernels status "$kernel" 2>&1)" || {
+          consecutive_status_errors=0
+          for attempt in $(seq 1 60); do
+            if status_output="$(kaggle kernels status "$kernel" 2>&1)"; then
+              consecutive_status_errors=0
+            else
               echo "$status_output"
-              echo "Status check failed; retrying."
-              sleep 30
+              if echo "$status_output" | grep -Eqi 'Permission .*denied|unauthorized|authentication|invalid.*token|forbidden'; then
+                echo "::error::Kaggle rejected status access. Stopping immediately; no blind retries."
+                exit 1
+              fi
+              consecutive_status_errors=$((consecutive_status_errors + 1))
+              if [ "$consecutive_status_errors" -ge 5 ]; then
+                echo "::error::Five consecutive Kaggle status checks failed. Stopping to avoid a long, unproductive wait."
+                exit 1
+              fi
+              echo "Transient status check failure ($consecutive_status_errors/5)."
+              sleep 20
               continue
-            }
+            fi
             echo "$status_output"
             if echo "$status_output" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then
               completed=true
@@ -225,19 +237,47 @@ jobs:
               echo "::error::Kaggle notebook ended unsuccessfully."
               exit 1
             fi
-            echo "Kaggle is still queued or running (check $attempt/80)."
-            sleep 30
+            echo "Kaggle is queued or running (check $attempt/60)."
+            sleep 20
           done
           if [ "$completed" != true ]; then
-            echo "::error::Kaggle did not report COMPLETE within the polling window. Check the private Kaggle notebook run page."
+            echo "::error::Kaggle did not report COMPLETE within 20 minutes. No further polling will occur."
             exit 1
           fi
+
           kaggle kernels output "$kernel" -p kaggle-output
-          if ! find kaggle-output -type f -print -quit | grep -q .; then
-            echo "::error::Kaggle completed but no output files were downloaded."
-            exit 1
-          fi
-          echo "Downloaded Kaggle output:"
+          python -m pip install --quiet "pillow>=9,<13"
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          from PIL import Image
+
+          root = Path("kaggle-output")
+          image_path = root / "studio_first_image.png"
+          report_path = root / "studio_image_pilot_report.json"
+          if not image_path.is_file() or image_path.stat().st_size == 0:
+              raise SystemExit("Missing or empty studio_first_image.png")
+          if not report_path.is_file():
+              raise SystemExit("Missing studio_image_pilot_report.json")
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          if report.get("report_type") != "studio_single_image_inference" or report.get("inference_success") is not True:
+              raise SystemExit("Inference evidence report is invalid or does not confirm success")
+          digest = hashlib.sha256(image_path.read_bytes()).hexdigest()
+          if digest != report.get("sha256"):
+              raise SystemExit("Image SHA-256 does not match the notebook evidence report")
+          with Image.open(image_path) as image:
+              image.verify()
+          with Image.open(image_path) as image:
+              if image.size != (512, 512):
+                  raise SystemExit(f"Unexpected image dimensions: {image.size}")
+              if report.get("image", {}).get("width") != image.width or report.get("image", {}).get("height") != image.height:
+                  raise SystemExit("Image dimensions do not match the evidence report")
+          print("Verified PNG:", image_path, image_path.stat().st_size, "bytes")
+          print("SHA-256:", digest)
+          print("Model:", report.get("model_id"))
+          print("GPU:", report.get("runtime", {}).get("gpu"))
+          PY
+          echo "Validated Kaggle image output:"
           find kaggle-output -maxdepth 2 -type f -printf '%p (%s bytes)\n'
 
       - name: Upload generated image and notebook outputs
