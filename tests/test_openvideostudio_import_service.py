@@ -41,6 +41,7 @@ class OpenVideoStudioImportTests(unittest.TestCase):
             self.assertEqual(len(package["generation_jobs"]), 2)
             self.assertEqual(package["shots"][0]["voiceover_text"], "The key changed everything.")
             self.assertFalse(package["automatic_generation_performed"])
+            self.assertTrue(any(x["kind"] == "narration" and x["text"] == "The key changed everything." for x in package["audio_plan"]["events"]))
             self.assertTrue(all(x["status"] == "planned_not_submitted" for x in package["generation_jobs"]))
 
     def test_rejects_project_id_mismatch(self):
