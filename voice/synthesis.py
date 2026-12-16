@@ -1,6 +1,6 @@
 """Approved character dialogue synthesis using mock or local Piper TTS backends."""
 from __future__ import annotations
-import argparse, json, re, subprocess, wave
+import argparse, hashlib, json, re, subprocess, wave
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +61,10 @@ def synthesize_with_piper(request: dict[str, Any], executable: str = "piper",
     model = request.get("model_name")
     if not model:
         raise ValueError(f"voice profile {request.get('voice_profile_id')} has no local Piper model path")
+    model_path = Path(model)
+    if not model_path.is_file() or model_path.stat().st_size == 0:
+        raise FileNotFoundError(f"Piper voice model is missing or empty: {model_path}")
+    model_sha256 = hashlib.sha256(model_path.read_bytes()).hexdigest()
     output = Path(request["output_file"])
     output.parent.mkdir(parents=True, exist_ok=True)
     rate = float(request.get("speaking_rate", 1.0))
@@ -91,7 +95,9 @@ def synthesize_with_piper(request: dict[str, Any], executable: str = "piper",
         raise RuntimeError(f"Piper output is not a readable WAV file: {output}") from exc
     return {**request, "status": "generated", "audio_file": str(output),
             "duration_seconds": round(duration, 3), "sample_rate": sample_rate,
-            "channels": channels, "backend": "piper", "simulated": False}
+            "channels": channels, "backend": "piper", "simulated": False,
+            "model_file_bytes": model_path.stat().st_size,
+            "model_sha256": model_sha256}
 
 
 def run_synthesis(requests: list[dict[str, Any]], backend: str = "mock",
