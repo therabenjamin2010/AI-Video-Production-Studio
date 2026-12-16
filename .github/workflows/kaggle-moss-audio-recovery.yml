@@ -79,9 +79,35 @@ jobs:
               print("DIAGNOSTIC ONLY: report confirms MOSS inference did not succeed.")
               print("Failure stage:", "checkpoint_load_started" if r.get("checkpoint_load_started") else "pre-checkpoint")
               print("Error:", r.get("error", "No error field in recovered report"))
-              print("diagnostic=true" )
+              with open(__import__("os").environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("diagnostic=true\\n")
               raise SystemExit(0)
           PY
+          if grep -q '^diagnostic=true
+          echo "evidence=true" >> "$GITHUB_OUTPUT"
+      - name: Upload MOSS diagnostic evidence bundle
+        if: steps.recover.outputs.evidence != 'true' && hashFiles('recovered/moss-audio/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-moss-audio-diagnostics
+          path: recovered/moss-audio/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload verified MOSS audio evidence bundle
+        if: steps.recover.outputs.evidence == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-moss-fp16-audio-smoke
+          path: recovered/moss-audio/
+          if-no-files-found: error
+          retention-days: 14
+
+# Fresh bounded status/recovery observation; no submission or model download is performed here.
+# This file is a push trigger so a manual recovery can be requested without dispatch access.
+ "$GITHUB_OUTPUT"; then
+            echo "Failed-run diagnostics recovered; not marking inference as successful."
+            exit 0
+          fi
           test -s recovered/moss-audio/studio_moss_audio_smoke_bundle.zip
           echo "evidence=true" >> "$GITHUB_OUTPUT"
       - name: Upload MOSS diagnostic evidence bundle
