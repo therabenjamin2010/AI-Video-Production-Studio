@@ -103,6 +103,16 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
                 "fps": planned.get("fps"), "duration_seconds": planned.get("duration_seconds"),
                 "project_id": project_id, "scene_id": scene_id, "shot_id": shot_id,
                 "seed": payload.get("seed"),
+                "shot_metadata": {
+                    "aspect_ratio": planned.get("aspect_ratio") or package.get("project", {}).get("aspect_ratio"),
+                    "duration_seconds": planned.get("duration_seconds"),
+                    "fps": planned.get("fps"),
+                    "reference_asset_ids": list(generation.get("reference_asset_ids", [])),
+                    "continuity_lock_applied": bool(generation.get("continuity_lock_applied", False)),
+                    "continuity": shot.get("continuity", {}),
+                    "visual_style": package.get("project", {}).get("visual_style", ""),
+                    "camera": shot.get("camera", {}),
+                },
             }
             try:
                 prepared = prepare_generation_job(project, job_payload)
