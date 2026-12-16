@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project, release_qc_snapshot, load_sample_project, load_offline_demo_storyboard
+from studio_ui.server import approve_stage, build_shot_corrections, project_status, save_project, release_qc_snapshot, load_sample_project, load_offline_demo_storyboard, load_project_preset
 
 
 class StudioUiServiceTests(unittest.TestCase):
@@ -62,6 +62,31 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertIn('let assemblyApprovalFile=""', html)
         self.assertIn('assemblyApprovalFile||el("assemblyApprovalFile").value.trim()', html)
         self.assertNotIn('prompt("Paste the exact approval file path', html)
+
+    def test_project_preset_loader_returns_only_allowlisted_profile(self):
+        presets = self.root / "examples" / "presets"
+        presets.mkdir(parents=True)
+        config = {"project_id": "cook-test", "aspect_ratio": "9:16",
+                  "default_scene_seconds": 6, "visual_style": "custom",
+                  "custom_style_description": "Natural smartphone kitchen footage",
+                  "backends": {"image": "mock", "video": "mock", "tts": "mock"}}
+        (presets / "cooking-shorts.json").write_text(json.dumps(config), encoding="utf-8")
+        result = load_project_preset(self.root, "cooking-shorts")
+        self.assertEqual(result["config"]["aspect_ratio"], "9:16")
+        self.assertEqual(result["config"]["default_scene_seconds"], 6)
+        self.assertIn("message", result)
+        with self.assertRaisesRegex(ValueError, "unknown production preset"):
+            load_project_preset(self.root, "../outside")
+
+    def test_dashboard_exposes_production_profile_loader(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        server = (Path(__file__).resolve().parents[1] / "studio_ui/server.py").read_text(encoding="utf-8")
+        self.assertIn('id="productionPreset"', html)
+        self.assertIn('id="loadProductionPreset"', html)
+        self.assertIn('api("/api/project-presets?id="+encodeURIComponent(id))', html)
+        self.assertIn('route == "/api/project-presets"', server)
+        self.assertIn("load_project_preset", server)
+        self.assertIn('<option value="custom">Custom style (profile)</option>', html)
 
     def test_load_sample_project_returns_bundled_config_and_screenplay_without_writing(self):
         examples = self.root / "examples"
