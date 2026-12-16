@@ -941,6 +941,8 @@ def make_handler(root: Path, token: str):
                     merged_context = (manual_context + "\n\n" + continuity_context).strip() if has_continuity else manual_context
                     if len(merged_context) > 30000:
                         raise ValueError("Manual context plus saved continuity memory exceeds the 30,000-character limit. Shorten one of them and retry.")
+                    profile_id = str(body.get("profile_id", "")).strip()
+                    profile_config = load_project_preset(root, profile_id)["config"] if profile_id else None
                     result = generate_script(
                         str(body.get("task", "idea")), str(body.get("brief", "")),
                         model=str(body.get("model", "qwen2.5:7b")),
@@ -949,7 +951,7 @@ def make_handler(root: Path, token: str):
                         format_name=str(body.get("format", "Feature film")),
                         length=str(body.get("length", "Short")),
                         audience=str(body.get("audience", "General")),
-                        context=merged_context)
+                        context=merged_context, production_profile=profile_config)
                     result["continuity_memory_loaded"] = has_continuity
                     saved = save_script_output(root, project_id,
                                                str(body.get("task", "idea")), result)
