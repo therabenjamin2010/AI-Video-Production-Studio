@@ -1,10 +1,7 @@
 name: Kaggle ChangJi Storyboard Pilot
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "notebooks/kaggle_changji_storyboard.ipynb"
+  # GPU runs are manual only. Editing the notebook must never launch another paid/limited Kaggle run.
   workflow_dispatch:
     inputs:
       premise:
@@ -153,6 +150,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: changji-storyboard-pilot
-          path: recovered-changji/
+          path: |
+            recovered-changji/kaggle.log
+            recovered-changji/ai-video-studio-changji-pilot.log
+            recovered-changji/changji-pilot/story_outline.json
+            recovered-changji/changji-pilot/changji.log
+            recovered-changji/changji-pilot/ollama.log
+            recovered-changji/changji-pilot/projects/pilot/story.json
+            recovered-changji/changji-pilot/projects/pilot/project.json
           if-no-files-found: warn
           retention-days: 14
