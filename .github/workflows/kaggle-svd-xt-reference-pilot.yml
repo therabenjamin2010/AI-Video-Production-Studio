@@ -2,6 +2,11 @@ name: Kaggle SVD XT reference-conditioned T4 pilot
 
 on:
   workflow_dispatch:
+    inputs:
+      reference_image_path:
+        description: "Kaggle input path, e.g. /kaggle/input/my-reference-images/reference.png"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -43,10 +48,34 @@ jobs:
       - name: Package private SVD XT notebook
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          REFERENCE_IMAGE_PATH: ${{ inputs.reference_image_path }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/svd-xt
           cp notebooks/kaggle_svd_xt_reference_pilot.ipynb /tmp/svd-xt/
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path("/tmp/svd-xt/kaggle_svd_xt_reference_pilot.ipynb")
+          notebook = json.loads(path.read_text())
+          reference = os.environ["REFERENCE_IMAGE_PATH"].strip()
+          if not reference.startswith("/kaggle/input/") or ".." in Path(reference).parts:
+              raise SystemExit("reference_image_path must be a safe absolute path under /kaggle/input/")
+          placeholder = "/kaggle/input/ADD-YOUR-PRIVATE-IMAGE-DATASET/your-reference-image.png"
+          replaced = 0
+          for cell in notebook.get("cells", []):
+              if cell.get("cell_type") == "code":
+                  source = cell.get("source", [])
+                  joined = "".join(source)
+                  if placeholder in joined:
+                      joined = joined.replace(placeholder, reference)
+                      cell["source"] = joined.splitlines(keepends=True)
+                      replaced += 1
+          if replaced != 1:
+              raise SystemExit(f"Expected to replace exactly one reference path, replaced {replaced}")
+          path.write_text(json.dumps(notebook, indent=1) + "\n")
+          print("Configured reference image:", reference)
+          PY
           cat > /tmp/svd-xt/kernel-metadata.json <<EOF
           {
             "id": "${KAGGLE_USERNAME}/ai-video-studio-svd-xt-reference-pilot",
