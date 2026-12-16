@@ -436,7 +436,16 @@ def normalize_bundle(
         "target_duration_seconds": float(target_duration_seconds),
         "planned_duration_seconds": round(sum(s["duration_seconds"] for s in shots), 2),
         "duration_deviation_seconds": round(sum(s["duration_seconds"] for s in shots) - float(target_duration_seconds), 2),
+        "duration_within_20_percent": abs(sum(s["duration_seconds"] for s in shots) - float(target_duration_seconds)) <= max(1.0, float(target_duration_seconds) * 0.2),
         "narrative_quality_warnings": raw_storyboard.get("narrative_quality_warnings", []),
+        "acceptance_scope": "script_storyboard_schema_validation_only",
+        "human_review_required": True,
+        "images_generated": False,
+        "video_generated": False,
+        "tts_generated": False,
+        "music_generated": False,
+        "sound_effects_generated": False,
+        "voice_profiles_are_placeholders": has_character,
         "schema_validation": validation,
     }
     return bundle
