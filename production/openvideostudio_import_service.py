@@ -131,6 +131,14 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
                 "note": "Sound cue placeholder only; no audio has been generated.",
             })
 
+    from production.openvideostudio_enrichment import enrich_openvideostudio_package
+    enrichment = enrich_openvideostudio_package(bundle, shots, timeline, jobs, voice_assignments)
+    shots = enrichment["shots"]
+    jobs = enrichment["generation_jobs"]
+    voice_assignments = enrichment["voice_assignments"]
+    audio_plan = enrichment["audio_plan"]
+    continuity_report = enrichment["continuity_report"]
+
     package = {
         "schema_version": "1.0.0",
         "project": {"project_id": project_id, "title": project["title"], "fps": fps,
@@ -143,11 +151,8 @@ def import_openvideostudio_bundle(root: str | Path, payload: dict[str, Any]) -> 
         "visual_references": [], "voice_profiles": bundle["voice_profiles"],
         "voice_assignments": voice_assignments, "dialogue_requests": [],
         "shot_timeline": timeline, "generation_jobs": jobs,
-        "audio_plan": {"duration_seconds": round(cursor, 3), "events": audio_events,
-                       "warnings": ["Narration text is preserved; TTS and voice casting have not run."],
-                       "policy": "No audio generation or asset selection was performed during import."},
-        "continuity_report": {"status": "review_required",
-                              "note": "Review identities, shot continuity and prompts before production."},
+        "audio_plan": audio_plan,
+        "continuity_report": continuity_report,
         "production_status": "imported_review_required",
         "automatic_generation_performed": False, "automatic_voice_synthesis_performed": False,
         "automatic_audio_generation_performed": False, "human_approval_required_before_generation": True,
