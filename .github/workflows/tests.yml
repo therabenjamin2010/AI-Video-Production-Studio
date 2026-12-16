@@ -270,7 +270,7 @@ jobs:
               "__STYLE_JSON__": '"cinematic realism"',
               "__LANGUAGE_JSON__": '"en"',
               "__AUDIENCE_JSON__": '"General audience"',
-              "__STUDIO_COMMIT__": '"0000000000000000000000000000000000000000"',
+              "__STUDIO_COMMIT__": "0000000000000000000000000000000000000000",
           }
           for old, new in replacements.items():
               source = source.replace(old, new)
