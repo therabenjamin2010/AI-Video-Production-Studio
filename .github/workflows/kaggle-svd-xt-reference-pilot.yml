@@ -61,7 +61,7 @@ jobs:
           notebook = json.loads(path.read_text())
           url = os.environ["REFERENCE_IMAGE_URL"].strip()
           if not url.startswith("https://commons.wikimedia.org/wiki/Special:Redirect/file/"):
-              raise SystemExit("reference_page_url must be an HTTPS Magnific page URL")
+              raise SystemExit("reference_page_url must be an HTTPS Wikimedia Commons Special:Redirect/file URL")
           placeholder = "REFERENCE_IMAGE_URL=''  # Set by GitHub Actions from the Wikimedia Commons direct-file URL"
           replaced = 0
           for cell in notebook.get("cells", []):
@@ -75,6 +75,27 @@ jobs:
               raise SystemExit(f"Expected exactly one reference URL placeholder, found {replaced}")
           path.write_text(json.dumps(notebook, indent=1) + "\n")
           print("Configured Wikimedia Commons image URL:", url.split("?")[0])
+          PY
+      - name: Verify reference image is downloadable before Kaggle submission
+        env:
+          REFERENCE_IMAGE_URL: ${{ inputs.reference_page_url }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, requests
+          from PIL import Image
+          from io import BytesIO
+          url=os.environ["REFERENCE_IMAGE_URL"].strip()
+          response=requests.get(url,headers={"User-Agent":"AI-Video-Studio-SVD-pilot/1.0"},timeout=60,allow_redirects=True)
+          response.raise_for_status()
+          content_type=response.headers.get("content-type","").lower()
+          if not content_type.startswith("image/") or "svg" in content_type:
+              raise SystemExit(f"Reference URL did not return a raster image: {content_type}; final URL={response.url}")
+          if len(response.content)>25*1024*1024:
+              raise SystemExit("Reference image exceeds 25 MiB.")
+          image=Image.open(BytesIO(response.content))
+          image.verify()
+          print(f"Reference image verified: {image.format}, {len(response.content)} bytes, {response.url}")
           PY
           cat > /tmp/svd-xt/kernel-metadata.json <<EOF
           {
