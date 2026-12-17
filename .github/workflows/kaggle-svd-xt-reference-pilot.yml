@@ -60,7 +60,7 @@ jobs:
           path = Path("/tmp/svd-xt/kaggle_svd_xt_reference_pilot.ipynb")
           notebook = json.loads(path.read_text())
           url = os.environ["REFERENCE_IMAGE_URL"].strip()
-          if not (url.startswith("https://www.magnific.com/") or url.startswith("https://magnific.com/")):
+          if not url.startswith("https://commons.wikimedia.org/wiki/Special:Redirect/file/"):
               raise SystemExit("reference_page_url must be an HTTPS Magnific page URL")
           placeholder = "REFERENCE_IMAGE_URL=''  # Set by GitHub Actions from the Magnific page URL"
           replaced = 0
