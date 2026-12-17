@@ -1,33 +1,53 @@
 # Sculta 3D Modeling Agent
 
-This folder connects the Sculta modeling engine to this repository through a free GitHub Actions workflow.
+This folder connects the Sculta 3D engine to this repository through GitHub Actions. It is designed to work from a mobile browser: ChatGPT can prepare a Sculta-Pipe request and commit it, while GitHub performs the modeling in the cloud.
 
-## How it works
+## Current implementation
 
-1. Put a Sculta-Pipe model script in `jobs/request.pipe`.
-2. Commit or update that file on the `main` branch.
-3. The **Sculta 3D Model Agent** workflow runs automatically.
-4. It validates the geometry in strict mode and creates:
-   - `model.glb`
-   - `preview.png`
-5. Download both from the workflow run's **Artifacts** section.
+- Sculta CLI: **0.4.7** (npm/WebAssembly)
+- Runtime: GitHub-hosted Ubuntu runner + Node.js 20
+- GPU / Blender / API key: not required for the core modeling workflow
+- Modeling skill: `.agents/skills/sculta/SKILL.md` (official upstream skill)
 
-The workflow uses Sculta 0.4.6 via npm. It requires no local Blender installation, no GPU, and no API key.
+## How to create a model
 
-## Request file
+1. Put a Sculta-Pipe script in `sculta/jobs/request.pipe`.
+2. Commit the change to `main` (or start the workflow manually from GitHub Actions).
+3. Open **Actions → Sculta 3D Model Agent**.
+4. Wait for the run to complete successfully.
+5. Download the `sculta-3d-model` artifact from the run's Artifacts section.
 
-The active input is `jobs/request.pipe`. ChatGPT can author or revise this file from a natural-language modeling request, then commit it to GitHub to start the workflow.
+ChatGPT can write the script from a plain-language request and commit it to the repository using the connected GitHub integration. The workflow then starts automatically.
 
-Start scripts with `units("mm")` for millimetre-based mechanical or 3D-printing designs. Use named parts for assemblies. The workflow uses `--scene` so all named parts are exported together.
+## Outputs
 
-## Validation
+The workflow attempts to create and upload:
 
-Strict mode rejects invalid/non-watertight geometry. A failed run should be treated as a model failure, not as a finished deliverable. Inspect the workflow logs before using any output for manufacturing.
+- `model.glb` — visualization / web 3D
+- `model.stl` — mesh for 3D printing
+- `model.step` — CAD exchange
+- `model.3mf` — 3D printing exchange
+- `model.obj` — mesh interchange
+- `preview.png` — isometric preview
+- `blueprint.svg` — vector engineering drawing
+- `lint.json` — deterministic lint report
+- `inspection.txt` — strict evaluation report with dimensions and topology
+- `sculta-spec.txt` — compiled language specification used by the runner
 
-## Important limitations
+The workflow uses strict geometry evaluation and checks that every expected output file exists before uploading the artifact. A successful workflow confirms generation and validation, but does not replace engineering review, dimensional checks, material selection, tolerances, or a physical prototype before manufacturing.
 
-- This workflow is an automated modeling/export worker, not a continuously running server.
-- GitHub Actions runs only when the request file is committed or the workflow is manually started.
-- ChatGPT Free cannot register a custom remote MCP app directly. Direct in-chat MCP access requires an eligible ChatGPT Business or Enterprise/Edu workspace and a reachable HTTPS MCP endpoint (or supported secure tunnel).
-- The Sculta browser Studio can also be used independently at https://sculta.net/ or the registered Sculta site.
+## Modeling conventions
 
+- Begin mechanical and 3D-printing scripts with `units("mm")`.
+- Give each finished assembly component a meaningful part name.
+- Use `--scene` for multi-part exports so all named parts are included.
+- Strict evaluation must report `WT=ok` and `NM=0` before treating the mesh as valid.
+- Avoid relying on a mesh export alone as proof of fit, strength, or manufacturability.
+
+## Current limitations and direct MCP connection
+
+This workflow is a cloud modeling worker, not a continuously running MCP server. It is triggered by commits to the request file or manual workflow dispatch.
+
+ChatGPT custom remote MCP connections are currently available to eligible Business and Enterprise/Edu workspaces on ChatGPT web, not the user's current Free plan or Android app. A direct MCP connection also needs a reachable HTTPS endpoint or a supported secure tunnel. The GitHub-based route therefore remains the practical no-cost way to have ChatGPT prepare models and run them in the cloud.
+
+The standalone Sculta browser Studio can also be used independently. See the official [Sculta agent setup](https://sculta.net/agents) and [Sculta documentation](https://sculta3d.com/documentation/).
