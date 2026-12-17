@@ -3,12 +3,12 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath } from "node:url";\nimport { createHash } from "node:crypto";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const page = await readFile(path.join(here, "index.html"));
 const port = Number(process.env.SCULTA_WORKSPACE_PORT || 8766);
-const maxBody = 128 * 1024;
+const maxBody = 128 * 1024;\nconst requestUrl = "https://raw.githubusercontent.com/therabenjamin2010/AI-Video-Production-Studio/main/sculta/jobs/request.pipe";\nlet lastRequestHash = "";
 
 function send(res, status, body, type = "application/json") {
   res.writeHead(status, { "content-type": type, "cache-control": "no-store", "access-control-allow-origin": "null" });
@@ -20,7 +20,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       return res.end(page);
     }
-    if (req.method === "GET" && req.url === "/health") return send(res, 200, JSON.stringify({ ok: true, engine: "Sculta 0.4.7" }));
+    if (req.method === "GET" && req.url === "/health") return send(res, 200, JSON.stringify({ ok: true, engine: "Sculta 0.4.7" }));\n    if (req.method === "GET" && req.url === "/api/latest") {\n      const upstream = await fetch(requestUrl, { cache: "no-store" });\n      if (!upstream.ok) return send(res, 502, JSON.stringify({ error: "Could not read the latest GitHub modeling request." }));\n      const script = await upstream.text();\n      const hash = createHash("sha256").update(script).digest("hex");\n      if (hash === lastRequestHash) return send(res, 200, JSON.stringify({ changed: false }));\n      lastRequestHash = hash;\n      return send(res, 200, JSON.stringify({ changed: true, script, hash }));\n    }
     if (req.method !== "POST" || req.url !== "/api/eval") return send(res, 404, JSON.stringify({ error: "Not found" }));
     let raw = "";
     for await (const chunk of req) {
