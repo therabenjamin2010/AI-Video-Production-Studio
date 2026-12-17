@@ -5,3 +5,5 @@ units("mm")
 plate = box(60, 40, 5, z0=0)
   | cut(cyl(3, 10), at=[(-22, -12, 2.5), (-22, 12, 2.5), (22, -12, 2.5), (22, 12, 2.5)])
   | mat("anodized_aluminium", color=(0.62, 0.68, 0.74), metallic=0.82, roughness=0.28)
+
+# Trigger extended export test on Sculta 0.4.7.
