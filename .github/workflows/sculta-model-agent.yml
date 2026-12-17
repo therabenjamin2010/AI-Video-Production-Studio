@@ -1,0 +1,52 @@
+name: Sculta 3D Model Agent
+
+on:
+  push:
+    paths:
+      - "sculta/jobs/request.pipe"
+      - ".github/workflows/sculta-model-agent.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sculta-model-agent
+  cancel-in-progress: false
+
+jobs:
+  build-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify Sculta CLI
+        run: npx --yes sculta-3d@0.4.6 spec
+
+      - name: Build, validate, and render model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p sculta/output
+          npx --yes sculta-3d@0.4.6 eval --strict --scene \
+            --out sculta/output/model.glb \
+            --render sculta/output/preview.png \
+            --view iso \
+            sculta/jobs/request.pipe
+
+      - name: Upload model and preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: sculta-3d-model
+          path: |
+            sculta/output/model.glb
+            sculta/output/preview.png
+          if-no-files-found: error
+          retention-days: 14
