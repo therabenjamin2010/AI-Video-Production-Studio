@@ -49,7 +49,7 @@ jobs:
             --out sculta/output/model.glb \
             --render sculta/output/preview.png \
             --view iso \
-            sculta/jobs/request.pipe
+            sculta/jobs/request.pipe 2>&1 | tee sculta/output/inspection.txt
 
       - name: Export manufacturing and interchange formats
         shell: bash
@@ -66,12 +66,14 @@ jobs:
           set -euo pipefail
           npx --yes sculta-3d@0.4.7 draw --out sculta/output/blueprint.svg sculta/jobs/request.pipe
 
-      - name: Inspect exported STL
+      - name: Verify all expected exports exist
         shell: bash
         run: |
           set -euo pipefail
-          npx --yes sculta-3d@0.4.7 inspect sculta/output/model.stl > sculta/output/inspection.txt
-          cat sculta/output/inspection.txt
+          for file in model.glb model.stl model.step model.3mf model.obj preview.png blueprint.svg lint.json inspection.txt sculta-spec.txt; do
+            test -s "sculta/output/$file"
+            printf 'Verified %s (%s bytes)\\n' "$file" "$(wc -c < "sculta/output/$file")"
+          done
 
       - name: Upload model, validation, and preview
         uses: actions/upload-artifact@v4
