@@ -6,17 +6,49 @@
 </style></head><body>
 <header><h1>Sculta Live 3D Workspace</h1><p>Write or modify Sculta-Pipe, evaluate it, and inspect the resulting model in this same workspace.</p></header>
 <main><section class="panel"><h3>Model instructions · Sculta-Pipe</h3><p class="hint">Edits here are evaluated by Sculta 0.4.7 in your Codespace. The preview updates after each successful evaluation.</p>
-<textarea id="script" spellcheck="false">units("mm")
-body = box(42, 36, 42) | bevel("all", 2, segs=2)
-intake = cyl(16, 24, axis=x) | move(-28, 0, 0)
-outlet = cyl(12, 18, axis=x) | move(29, 0, 0)
-bowl = cyl(15, 18) | move(0, 0, -29)
-scene = body | add(intake) | add(outlet) | add(bowl)
-</textarea>
+<textarea id="script" spellcheck="false"># Generic motorcycle carburetor assembly — visual concept model.
+# Approximate envelope: 92 mm wide x 58 mm deep x 104 mm high.
+# Not a manufacturer-specific or production-ready replacement part.
+units("mm")
+
+# Main cast carburetor body with horizontal air/fuel throat.
+body = box(42, 36, 42, z0=25)
+  | cut(cyl(13, 52, axis=x, segs=48))
+  | cut(cyl(7, 42, axis=z, segs=32, at=(0, 0, 47)))
+  | bevel(vertical, 1.2, segs=2)
+  | mat("cast_aluminium", color=(0.66, 0.69, 0.72), metallic=0.82, roughness=0.38)
+
+# Air intake bell and engine-side outlet, hollow tubes aligned along X.
+_air_bell = cone(18, 13, 12, segs=48) | rot(0, 90, 0) | move(-27, 0, 46)
+air_intake = _air_bell | cut(cyl(12.5, 16, axis=x, segs=48, at=(-27, 0, 46)))   | mat("machined_aluminium", color=(0.76, 0.78, 0.80), metallic=0.9, roughness=0.24)
+
+_engine_spigot = pipe(15, 12.5, 18, segs=48) | rot(0, 90, 0) | move(29, 0, 46)
+engine_outlet = _engine_spigot   | mat("machined_aluminium", color=(0.72, 0.75, 0.78), metallic=0.9, roughness=0.25)
+
+# Float bowl and its retaining rim beneath the main body.
+float_bowl = cyl(15, 22, segs=48, z0=3, at=(0, 0, 0))   | bevel(top_rim, 1.0, segs=2)   | mat("aluminium_bowl", color=(0.70, 0.73, 0.76), metallic=0.86, roughness=0.28)
+bowl_rim = cyl(16.5, 3, segs=48, z0=22, at=(0, 0, 0))   | mat("bowl_flange", color=(0.56, 0.59, 0.62), metallic=0.9, roughness=0.25)
+
+# Top slide cap and threaded-looking retaining collar.
+top_cap = cyl(11, 9, segs=40, z0=67, at=(0, 0, 0))   | bevel(top_rim, 0.8, segs=2)   | mat("cap_steel", color=(0.58, 0.62, 0.66), metallic=0.92, roughness=0.22)
+top_collar = cyl(13, 4, segs=40, z0=64, at=(0, 0, 0))   | mat("dark_alloy", color=(0.34, 0.38, 0.42), metallic=0.88, roughness=0.3)
+
+# Fuel inlet boss on the side and a small fuel hose nipple.
+fuel_boss = cyl(6, 10, axis=y, segs=32, at=(0, 22, 48))   | mat("fuel_boss", color=(0.72, 0.74, 0.76), metallic=0.88, roughness=0.25)
+fuel_nipple = cyl(3.2, 12, axis=y, segs=24, at=(0, 31, 48))   | mat("brass_nipple", color=(0.78, 0.57, 0.22), metallic=0.85, roughness=0.24)
+
+# Idle adjustment screw and spring representation.
+idle_screw = cyl(2.2, 17, axis=x, segs=24, at=(-17, 13, 39))   | mat("steel_screw", color=(0.72, 0.74, 0.77), metallic=0.95, roughness=0.2)
+idle_knob = cyl(4.2, 5, axis=x, segs=24, at=(-26, 13, 39))   | mat("black_polymer", color=(0.12, 0.13, 0.14), metallic=0.05, roughness=0.65)
+
+# Bowl drain screw and side mounting lugs.
+drain_screw = cyl(2.4, 7, axis=z, segs=24, at=(0, 0, 1))   | mat("brass_drain", color=(0.78, 0.58, 0.24), metallic=0.86, roughness=0.24)
+mount_lug_left = box(9, 8, 6, at=(-24, 0, 43))   | cut(cyl(2.2, 10, axis=y, at=(-24, 0, 43)))   | mat("mounting_lug", color=(0.64, 0.67, 0.70), metallic=0.8, roughness=0.34)
+mount_lug_right = box(9, 8, 6, at=(24, 0, 43))   | cut(cyl(2.2, 10, axis=y, at=(24, 0, 43)))   | mat("mounting_lug", color=(0.64, 0.67, 0.70), metallic=0.8, roughness=0.34)</textarea>
 <button id="build">Build / update model</button><button id="sample" style="background:#344158">Load simple example</button><div id="status">Ready. Tap Build / update model.</div></section>
 <section class="panel"><h3>3D preview</h3><model-viewer id="viewer" camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" interaction-prompt="auto"></model-viewer><p class="hint">Drag to rotate · pinch to zoom · model preview is local to this workspace session.</p></section></main>
 <script>
 const $=id=>document.getElementById(id);let currentUrl=null,lastSyncedHash="";
-$("sample").onclick=()=>{$("script").value='units("mm")\nplate = box(80, 60, 6) | bevel("top_rim", 1)\nholes = [cyl(3, 10, at=(x,y,0)) for x in [-30,30] for y in [-20,20]]\nplate = plate | cut(holes)';$("status").textContent="Example loaded. Tap Build / update model.";};
+$("sample").onclick=()=>{$("script").value='units("mm")\nplate = box(80, 60, 6) | bevel(top_rim, 1)\nholes = [cyl(3, 10, at=(x,y,0)) for x in [-30,30] for y in [-20,20]]\nplate = plate | cut(holes)';$("status").textContent="Example loaded. Tap Build / update model.";};
 $("build").onclick=async()=>{const b=$("build");b.disabled=true;$("status").textContent="Evaluating with Sculta…";try{const r=await fetch("/api/eval",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({script:$("script").value})});const data=await r.json();if(!r.ok||!data.ok)throw new Error((data.error||"Evaluation failed.")+"\n"+(data.details||""));const bytes=Uint8Array.from(atob(data.model),c=>c.charCodeAt(0));const blob=new Blob([bytes],{type:"model/gltf-binary"});const next=URL.createObjectURL(blob);$("viewer").src=next;if(currentUrl)URL.revokeObjectURL(currentUrl);currentUrl=next;$("status").textContent="Sculta build successful. Preview updated.\n"+(data.log||"");}catch(e){$("status").textContent="Build error: "+e.message;}finally{b.disabled=false;}};
 async function syncFromChatGPT(){try{const r=await fetch("/api/latest",{cache:"no-store"});if(!r.ok)return;const d=await r.json();if(d.changed&&d.hash!==lastSyncedHash){lastSyncedHash=d.hash;$("script").value=d.script;$("status").textContent="New modeling instruction received from ChatGPT via GitHub. Updating Sculta…";$("build").click();}}catch(e){$("status").textContent="Live sync waiting: "+e.message;}}\nsyncFromChatGPT();setInterval(syncFromChatGPT,4000);\n</script></body></html>
