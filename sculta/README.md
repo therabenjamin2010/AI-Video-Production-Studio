@@ -17,7 +17,7 @@ This folder connects the Sculta 3D engine to this repository through GitHub Acti
 4. Wait for the run to complete successfully.
 5. Download the `sculta-3d-model` artifact from the run's Artifacts section.
 
-ChatGPT can write the script from a plain-language request and commit it to the repository using the connected GitHub integration. The workflow then starts automatically.
+**ChatGPT-to-Sculta operating bridge (configured):** When you ask ChatGPT to create or modify a 3D model, ChatGPT can author the Sculta-Pipe request and commit it to `sculta/jobs/request.pipe` using the connected GitHub integration. That commit triggers this workflow automatically. ChatGPT can then inspect the workflow result and retrieve the uploaded artifact through the connected GitHub integration. You do not need to open Codespaces or the Playground for this GitHub-based route. This is an asynchronous GitHub Actions bridge, not a live remote MCP connection to the Sculta Playground.
 
 ## Outputs
 
@@ -67,7 +67,7 @@ To use it from a mobile browser:
 4. Run `codex`. It should discover the Sculta MCP server and the installed Sculta skill.
 5. Ask Codex to create a model, inspect it, and export the formats you need.
 
-This gives you a separate Codex agent with direct Sculta MCP tools inside the cloud development environment. It is not the same as registering Sculta as a custom MCP app inside the ChatGPT Android app.
+This gives you a separate Codex agent with direct Sculta MCP tools inside the cloud development environment. It is an optional second route; it is not required for the ChatGPT-to-Sculta GitHub bridge described above, and it is not the same as registering Sculta as a custom MCP app inside the ChatGPT Android app.
 
 GitHub Free personal accounts currently include a limited monthly Codespaces allowance (120 compute hours and 15 GB-month storage); Codex on ChatGPT Free also has limited usage. No payment method is required to use the included Codespaces quota, but use stops when the included allowance is exhausted unless billing is enabled. See [GitHub Codespaces included usage](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and [Codex plan availability](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
 
