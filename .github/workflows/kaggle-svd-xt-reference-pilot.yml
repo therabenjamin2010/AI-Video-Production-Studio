@@ -62,7 +62,7 @@ jobs:
           url = os.environ["REFERENCE_IMAGE_URL"].strip()
           if not url.startswith("https://commons.wikimedia.org/wiki/Special:Redirect/file/"):
               raise SystemExit("reference_page_url must be an HTTPS Magnific page URL")
-          placeholder = "REFERENCE_IMAGE_URL=''  # Set by GitHub Actions from the Magnific page URL"
+          placeholder = "REFERENCE_IMAGE_URL=''  # Set by GitHub Actions from the Wikimedia Commons direct-file URL"
           replaced = 0
           for cell in notebook.get("cells", []):
               if cell.get("cell_type") == "code":
