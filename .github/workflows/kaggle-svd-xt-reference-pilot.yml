@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       reference_page_url:
-        description: "Magnific page URL containing the reference image"
+        description: "Direct Wikimedia Commons image URL (Special:Redirect/file/...)"
         required: true
         type: string
-        default: "https://www.magnific.com/free-vector/cheerful-squirrel-heroic-pose_198026916.htm#fromView=keyword&page=1&position=1&uuid=1db15b29-427d-46d1-8af0-2d58e588c954&track=ais_hybrid&query=Tom+jerry+cartoon"
+        default: "https://commons.wikimedia.org/wiki/Special:Redirect/file/Squirrel_%28PSF%29.png"
 
 permissions:
   contents: read
@@ -74,7 +74,7 @@ jobs:
           if replaced != 1:
               raise SystemExit(f"Expected exactly one reference URL placeholder, found {replaced}")
           path.write_text(json.dumps(notebook, indent=1) + "\n")
-          print("Configured Magnific reference page:", url.split("?")[0])
+          print("Configured Wikimedia Commons image URL:", url.split("?")[0])
           PY
           cat > /tmp/svd-xt/kernel-metadata.json <<EOF
           {
