@@ -79,6 +79,7 @@ jobs:
           PY
       - name: Verify reference image is downloadable before Kaggle submission
         env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           REFERENCE_IMAGE_URL: ${{ inputs.reference_page_url }}
         run: |
           set -euo pipefail
