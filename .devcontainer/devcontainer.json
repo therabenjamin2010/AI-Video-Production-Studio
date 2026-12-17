@@ -1,6 +1,11 @@
 {
-  "name": "AI Video Production Studio",
+  "name": "AI Video Production Studio + Sculta",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    }
+  },
   "forwardPorts": [8765],
   "portsAttributes": {
     "8765": {
@@ -9,5 +14,6 @@
       "onAutoForward": "openBrowser"
     }
   },
+  "postCreateCommand": "bash .devcontainer/setup-codex-sculta.sh",
   "postAttachCommand": "bash .devcontainer/start-studio.sh"
 }
