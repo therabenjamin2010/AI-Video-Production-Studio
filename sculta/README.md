@@ -50,4 +50,25 @@ This workflow is a cloud modeling worker, not a continuously running MCP server.
 
 ChatGPT custom remote MCP connections are currently available to eligible Business and Enterprise/Edu workspaces on ChatGPT web, not the user's current Free plan or Android app. A direct MCP connection also needs a reachable HTTPS endpoint or a supported secure tunnel. The GitHub-based route therefore remains the practical no-cost way to have ChatGPT prepare models and run them in the cloud.
 
+## Standalone Codex + Sculta agent in Codespaces
+
+The repository's existing Dev Container has been extended with Node.js 20 and a setup script that installs Codex CLI and registers Sculta MCP:
+
+- Dev Container configuration: `.devcontainer/devcontainer.json`
+- Setup script: `.devcontainer/setup-codex-sculta.sh`
+- Agent instructions: `AGENTS.md`
+- Official Sculta skill: `.agents/skills/sculta/SKILL.md`
+
+To use it from a mobile browser:
+
+1. Open the repository on GitHub and create a Codespace from the `main` branch.
+2. Wait for the Dev Container setup to finish.
+3. In the Codespaces terminal, run `codex login --device-auth` and complete the browser/device-code sign-in.
+4. Run `codex`. It should discover the Sculta MCP server and the installed Sculta skill.
+5. Ask Codex to create a model, inspect it, and export the formats you need.
+
+This gives you a separate Codex agent with direct Sculta MCP tools inside the cloud development environment. It is not the same as registering Sculta as a custom MCP app inside the ChatGPT Android app.
+
+GitHub Free personal accounts currently include a limited monthly Codespaces allowance (120 compute hours and 15 GB-month storage); Codex on ChatGPT Free also has limited usage. No payment method is required to use the included Codespaces quota, but use stops when the included allowance is exhausted unless billing is enabled. See [GitHub Codespaces included usage](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and [Codex plan availability](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+
 The standalone Sculta browser Studio can also be used independently. See the official [Sculta agent setup](https://sculta.net/agents) and [Sculta documentation](https://sculta3d.com/documentation/).
