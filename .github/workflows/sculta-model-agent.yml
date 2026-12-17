@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-model:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -27,26 +27,66 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Verify Sculta CLI
-        run: npx --yes sculta-3d@0.4.6 spec
-
-      - name: Build, validate, and render model
+      - name: Verify Sculta CLI and save language specification
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p sculta/output
-          npx --yes sculta-3d@0.4.6 eval --strict --scene \
+          npx --yes sculta-3d@0.4.7 --version
+          npx --yes sculta-3d@0.4.7 spec > sculta/output/sculta-spec.txt
+
+      - name: Lint and validate modeling request
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes sculta-3d@0.4.7 lint --json sculta/jobs/request.pipe > sculta/output/lint.json
+
+      - name: Build GLB and preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes sculta-3d@0.4.7 eval --strict --scene \
             --out sculta/output/model.glb \
             --render sculta/output/preview.png \
             --view iso \
             sculta/jobs/request.pipe
 
-      - name: Upload model and preview
+      - name: Export manufacturing and interchange formats
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes sculta-3d@0.4.7 eval --strict --scene --out sculta/output/model.stl sculta/jobs/request.pipe
+          npx --yes sculta-3d@0.4.7 eval --strict --scene --out sculta/output/model.step sculta/jobs/request.pipe
+          npx --yes sculta-3d@0.4.7 eval --strict --scene --out sculta/output/model.3mf sculta/jobs/request.pipe
+          npx --yes sculta-3d@0.4.7 eval --strict --scene --out sculta/output/model.obj sculta/jobs/request.pipe
+
+      - name: Create dimensioned engineering drawing
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes sculta-3d@0.4.7 draw --out sculta/output/blueprint.svg sculta/jobs/request.pipe
+
+      - name: Inspect exported STL
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes sculta-3d@0.4.7 inspect sculta/output/model.stl > sculta/output/inspection.txt
+          cat sculta/output/inspection.txt
+
+      - name: Upload model, validation, and preview
         uses: actions/upload-artifact@v4
         with:
           name: sculta-3d-model
           path: |
             sculta/output/model.glb
+            sculta/output/model.stl
+            sculta/output/model.step
+            sculta/output/model.3mf
+            sculta/output/model.obj
             sculta/output/preview.png
+            sculta/output/blueprint.svg
+            sculta/output/lint.json
+            sculta/output/inspection.txt
+            sculta/output/sculta-spec.txt
           if-no-files-found: error
           retention-days: 14
