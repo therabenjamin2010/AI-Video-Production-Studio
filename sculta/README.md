@@ -72,3 +72,18 @@ This gives you a separate Codex agent with direct Sculta MCP tools inside the cl
 GitHub Free personal accounts currently include a limited monthly Codespaces allowance (120 compute hours and 15 GB-month storage); Codex on ChatGPT Free also has limited usage. No payment method is required to use the included Codespaces quota, but use stops when the included allowance is exhausted unless billing is enabled. See [GitHub Codespaces included usage](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and [Codex plan availability](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 The standalone Sculta browser Studio can also be used independently. See the official [Sculta agent setup](https://sculta.net/agents) and [Sculta documentation](https://sculta3d.com/documentation/).
+
+## Sculta live editable workspace (new)
+
+The repository now includes a lightweight Sculta-powered editor at `sculta/live-workspace/`:
+
+- `server.mjs` runs Sculta 0.4.7 for each edit and returns a GLB preview.
+- `index.html` provides a mobile-friendly Sculta-Pipe editor and interactive 3D viewport.
+- The workspace polls the public repository's `sculta/jobs/request.pipe` every four seconds. When ChatGPT commits a new modeling request through the connected GitHub integration, the open workspace fetches it and rebuilds the preview automatically.
+- Codespaces exposes this page on private port **8766**, labelled **Sculta Live 3D Workspace**.
+
+### Activate it in an existing Codespace
+
+Rebuild the Codespace container once so the new port and startup command are applied. When it restarts, open the **Ports** tab and open **Sculta Live 3D Workspace (8766)**. The page will load the latest modeling request and show the generated model. Keep the Codespace running and the workspace page open for automatic synchronization.
+
+This is near-live GitHub-mediated synchronization (polling every four seconds plus GitHub commit propagation), not a direct ChatGPT MCP socket or guaranteed instantaneous bidirectional editing. ChatGPT-originated edits arrive when ChatGPT commits the updated `request.pipe`; manual edits in the browser are local to that page until committed back to the repository. The Sculta model is rebuilt in the same viewport from the latest complete script.
