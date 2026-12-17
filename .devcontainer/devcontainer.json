@@ -6,14 +6,22 @@
       "version": "20"
     }
   },
-  "forwardPorts": [8765],
+  "forwardPorts": [
+    8765,
+    8766
+  ],
   "portsAttributes": {
     "8765": {
       "label": "AI Video Production Studio",
       "visibility": "private",
       "onAutoForward": "openBrowser"
+    },
+    "8766": {
+      "label": "Sculta Live 3D Workspace",
+      "visibility": "private",
+      "onAutoForward": "openBrowser"
     }
   },
   "postCreateCommand": "bash .devcontainer/setup-codex-sculta.sh",
-  "postAttachCommand": "bash .devcontainer/start-studio.sh"
+  "postAttachCommand": "bash .devcontainer/start-studio.sh && bash .devcontainer/start-sculta-workspace.sh"
 }
