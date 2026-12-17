@@ -28,11 +28,12 @@ jobs:
       - name: Install Kaggle CLI and required compatibility dependency
         run: |
           set -euo pipefail
-          python -m pip install --upgrade pip setuptools wheel six kaggle
+          python -m pip install --upgrade pip setuptools wheel six kaggle pillow
           python - <<'PY'
           import six
           import kaggle
-          print(f"six {six.__version__}; Kaggle CLI import OK")
+          import PIL
+          print(f"six {six.__version__}; Kaggle CLI import OK; Pillow {PIL.__version__}")
           PY
       - name: Validate Kaggle credentials
         env:
