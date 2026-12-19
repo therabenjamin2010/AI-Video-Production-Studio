@@ -12,7 +12,7 @@ class SVDXTImportTests(unittest.TestCase):
     def test_imports_only_report_verified_mp4_into_standard_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            video = b"\x00\x00\x00\x18ftypisom" + b"test-video-bytes"
+            video = bytes([0, 0, 0, 28]) + b"ftypisom" + b"test-video-bytes"
             digest = hashlib.sha256(video).hexdigest()
             (root / "build/recovered").mkdir(parents=True)
             report = {
