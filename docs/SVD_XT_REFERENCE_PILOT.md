@@ -33,12 +33,12 @@ A successful GitHub submission is not proof of successful inference. The report 
 
 The Studio dashboard includes **Import a completed Kaggle SVD XT clip** in the unified generation workspace.
 
-1. Extract the downloaded evidence artifact on the computer running the Studio.
-2. Place `svd_xt_reference_pilot_bundle.zip` and `svd_xt_pilot_report.json` somewhere inside the Studio project directory, for example `build/recovered/`.
-3. In the dashboard, enter these project-relative paths:
-   - `build/recovered/svd_xt_reference_pilot_bundle.zip`
-   - `build/recovered/svd_xt_pilot_report.json`
-4. Enter the target scene ID and shot ID, then tap **Verify and import SVD XT clip**.
+1. Open the Studio dashboard's **Import a completed Kaggle SVD XT clip** section.
+2. Enter the target scene ID and shot ID.
+3. Select the complete GitHub Actions evidence ZIP from Run #14 (or a later successful run), then tap **Upload, verify and import evidence ZIP**. The dashboard accepts evidence ZIPs up to 8 MB.
+4. The server extracts only the required report and video bundle into `build/recovered/`, verifies them, and imports the clip. No manual extraction or project-relative file paths are needed.
+
+The older **Verify and import SVD XT clip** path remains available if the report and inner bundle have already been placed inside the Studio project folder.
 
 The importer rejects failed reports, wrong model IDs, unsafe ZIP paths, symbolic links, encrypted entries, invalid dimensions/frame rates, oversized videos, mismatched byte counts, incorrect SHA-256 digests and non-MP4 files. It also refuses to overwrite an existing shot file.
 
