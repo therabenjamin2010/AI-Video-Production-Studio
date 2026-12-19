@@ -20,6 +20,10 @@ For the complete operator sequence—from local model readiness and screenplay p
 The scene-to-shot planner connects screenplay breakdown to reviewed image/video generation jobs. Completed local outputs can then be assembled into an ordered film timeline with optional final audio and subtitles, followed by a one-use human-approved FFmpeg render, post-render technical/continuity audit, and a hash-bound scene-by-scene final-film review before release, with hash-bound correction routing, controlled image/video retry preparation, automated technical verification and human acceptance/rejection of candidate repairs. See [Scene-to-shot planning, generation and assembly](docs/SCENE_TO_SHOT_PIPELINE.md).
 
 
+## SVD XT reference-conditioned video pilot
+
+The separate private Kaggle image-to-video pilot uses a gated Stable Video Diffusion XT model. Its four-secret credential handoff, run procedure, evidence artifact and verified import into the Studio are documented in the [SVD XT reference-conditioned pilot guide](docs/SVD_XT_REFERENCE_PILOT.md). A successful inference is still only a candidate clip: technical QC and human visual review are required before assembly.
+
 ## Kaggle output recovery
 
 The existing Wan, Piper and MOSS Kaggle kernels are checked by staggered, bounded recovery jobs. This retrieves completed outputs without starting another GPU run. See the [Kaggle Output Recovery Guide](docs/KAGGLE_OUTPUT_RECOVERY.md) for the UTC/Nigeria schedule, Android artifact retrieval steps and verification criteria.
