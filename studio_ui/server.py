@@ -1115,6 +1115,12 @@ def make_handler(root: Path, token: str):
                     output_manifest.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                     result["output_manifest"] = output_manifest.relative_to(root).as_posix()
                     result["asset_localization"]["output_dir"] = output_dir.relative_to(root).as_posix()
+                elif route == "/api/generation/import-svd-xt-result":
+                    from production.svd_xt_import import import_svd_xt_result
+                    result = import_svd_xt_result(root,
+                        str(body.get("bundle_file", "")), str(body.get("report_file", "")),
+                        str(body.get("project_id", "")), str(body.get("scene_id", "")),
+                        str(body.get("shot_id", "")))
                 elif route == "/api/generation/export-video-manifest":
                     result = export_video_job_manifest(root, str(body.get("output_path", "build/video_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/export-kaggle-video-batch":
