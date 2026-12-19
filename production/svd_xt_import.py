@@ -82,7 +82,7 @@ def import_svd_xt_result(root: str | Path, bundle_file: str, report_file: str,
         for entry in entries:
             name = PurePosixPath(entry.filename)
             mode = entry.external_attr >> 16
-            if name.is_absolute() or ".." in name.parts or "\\\\" in entry.filename:
+            if name.is_absolute() or ".." in name.parts or "\\" in entry.filename:
                 raise ValueError("SVD XT bundle contains an unsafe archive path")
             if entry.flag_bits & 0x1:
                 raise ValueError("SVD XT bundle may not contain encrypted entries")
