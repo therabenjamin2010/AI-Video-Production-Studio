@@ -1120,8 +1120,8 @@ def make_handler(root: Path, token: str):
                     result["asset_localization"]["output_dir"] = output_dir.relative_to(root).as_posix()
                 elif route == "/api/generation/import-svd-xt-upload":
                     encoded = body.get("artifact_base64")
-                    if not isinstance(encoded, str) or len(encoded) > 10 * 1024 * 1024:
-                        raise ValueError("Upload must be a base64-encoded GitHub evidence ZIP under 7.5 MB.")
+                    if not isinstance(encoded, str) or len(encoded) > 11 * 1024 * 1024:
+                        raise ValueError("Upload must be a base64-encoded GitHub evidence ZIP under 8 MB.")
                     try:
                         archive_bytes = base64.b64decode(encoded, validate=True)
                     except Exception as exc:
@@ -1244,7 +1244,7 @@ def make_handler(root: Path, token: str):
                     self._send(404, {"error": "not found"})
                     return
                 self._send(200, result)
-            except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
+            except (ValueError, OSError, RuntimeError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
                 self._send(400, {"error": str(exc)})
 
         def log_message(self, fmt: str, *args: Any) -> None:
