@@ -18,9 +18,9 @@ Use this when you want to open the Studio dashboard in your phone browser withou
 
 1. Open the [Studio repository](https://github.com/therabenjamin2010/AI-Video-Production-Studio) while signed in to GitHub.
 2. Open the green **Code** menu, choose **Codespaces**, then **Create codespace on main**. You can also open the [Codespaces creation page](https://github.com/codespaces/new?repo=1485286265&ref=main).
-3. Wait for the container to build. The dashboard auto-starts and the launcher now waits for its health endpoint before reporting it ready.
+3. Wait for the container to build. The dashboard auto-starts and the launcher waits for its health endpoint before reporting it ready. It binds to loopback (`127.0.0.1`), allowing Codespaces port forwarding without generating a bearer token.
 4. Open the **Ports** tab in the Codespaces panel. Find port `8765`, labelled **AI Video Production Studio**, and open its forwarded address. The port is configured as **Private**; keep it that way.
-5. If the dashboard asks for a token, return to the Codespaces terminal and run `grep -i token /tmp/ai-video-studio-ui.log`. Copy the token value and paste it into the dashboard's **Studio access token** field.
+5. Leave the dashboard's **Studio access token** field empty. The private Codespaces port provides the remote access boundary, while the app remains bound to loopback inside the container.
 6. Tap **Refresh project status**. You can now create a project, load the sample project or run the offline demo.
 
 If the dashboard does not appear, run `bash .devcontainer/start-studio.sh` in the terminal, then refresh the forwarded port. To inspect startup errors, run `tail -n 60 /tmp/ai-video-studio-ui.log`.
