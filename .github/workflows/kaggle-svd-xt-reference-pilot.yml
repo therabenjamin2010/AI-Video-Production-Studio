@@ -47,6 +47,37 @@ jobs:
             echo "::error::Kaggle credentials are missing."
             exit 1
           fi
+      - name: Create or refresh private Hugging Face token dataset
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HF_TOKEN}" ]; then
+            echo "::error::HF_TOKEN GitHub Actions secret is missing."
+            exit 1
+          fi
+          dataset="${KAGGLE_USERNAME}/ai-video-studio-private-secrets"
+          mkdir -p /tmp/hf-private-dataset
+          chmod 700 /tmp/hf-private-dataset
+          printf '%s' "${HF_TOKEN}" > /tmp/hf-private-dataset/hf_token.txt
+          chmod 600 /tmp/hf-private-dataset/hf_token.txt
+          unset HF_TOKEN
+          cat > /tmp/hf-private-dataset/dataset-metadata.json <<EOF
+          {
+            "title": "AI Video Studio Private Secrets",
+            "id": "${dataset}",
+            "licenses": [{"name": "unknown"}]
+          }
+          EOF
+          if kaggle datasets status "${dataset}" >/dev/null 2>&1; then
+            kaggle datasets version -p /tmp/hf-private-dataset -m "Refresh private HF token for SVD XT automation" --delete-old-versions -t -r skip
+          else
+            kaggle datasets create -p /tmp/hf-private-dataset -t -r skip
+          fi
+          echo "Private Kaggle credential dataset is ready."
       - name: Package private SVD XT notebook
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -108,7 +139,8 @@ jobs:
             "kernel_type": "notebook",
             "is_private": true,
             "enable_gpu": true,
-            "enable_internet": true
+            "enable_internet": true,
+            "dataset_sources": ["${KAGGLE_USERNAME}/ai-video-studio-private-secrets"]
           }
           EOF
       - name: Refuse duplicate active Kaggle run
