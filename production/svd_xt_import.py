@@ -126,7 +126,7 @@ def import_svd_xt_result(root: str | Path, bundle_file: str, report_file: str,
     }
     manifest_path = project / "build" / "scene-to-shot" / project_id / "video_manifest_svd_xt.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"status": "imported_for_review", "manifest": manifest,
             "video_file": relative_video,
             "manifest_file": manifest_path.relative_to(project).as_posix(),
