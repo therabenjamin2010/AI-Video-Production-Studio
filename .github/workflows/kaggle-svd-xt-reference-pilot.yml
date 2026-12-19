@@ -69,7 +69,7 @@ jobs:
           {
             "title": "AI Video Studio Private Secrets",
             "id": "${dataset}",
-            "licenses": [{"name": "unknown"}]
+            "licenses": [{"name": "CC0-1.0"}]
           }
           EOF
           if kaggle datasets status "${dataset}" >/dev/null 2>&1; then
