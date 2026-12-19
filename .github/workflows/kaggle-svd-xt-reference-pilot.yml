@@ -7,7 +7,7 @@ on:
         description: "Direct Wikimedia Commons image URL (Special:Redirect/file/...)"
         required: true
         type: string
-        default: "https://commons.wikimedia.org/wiki/Special:Redirect/file/Squirrel_%28PSF%29.png"
+        default: "https://commons.wikimedia.org/wiki/Special:Redirect/file/Squirrel_on_a_Branch.jpg"
 
 permissions:
   contents: read
