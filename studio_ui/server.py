@@ -7,6 +7,9 @@ produced by production.workflow through production.orchestrator.
 from __future__ import annotations
 
 import argparse
+import base64
+import io
+import zipfile
 import json
 import secrets
 import re
@@ -47,7 +50,7 @@ from production.scene_to_shot_pipeline import build_scene_to_shot_plan
 from production.scene_generation_bridge import prepare_scene_generation_jobs
 from production.scene_media_assembler import (build_scene_assembly_plan, prepare_assembly_approval, render_approved_assembly)
 
-MAX_BODY = 2 * 1024 * 1024
+MAX_BODY = 12 * 1024 * 1024
 
 
 def _safe_relative(root: Path, value: str) -> Path:
@@ -663,7 +666,7 @@ def make_handler(root: Path, token: str):
             except ValueError as exc:
                 raise ValueError("invalid Content-Length") from exc
             if length < 1 or length > MAX_BODY:
-                raise ValueError("request body must be between 1 byte and 2 MB")
+                raise ValueError("request body must be between 1 byte and 12 MB")
             value = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(value, dict):
                 raise ValueError("request body must be a JSON object")
@@ -1115,6 +1118,50 @@ def make_handler(root: Path, token: str):
                     output_manifest.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                     result["output_manifest"] = output_manifest.relative_to(root).as_posix()
                     result["asset_localization"]["output_dir"] = output_dir.relative_to(root).as_posix()
+                elif route == "/api/generation/import-svd-xt-upload":
+                    encoded = body.get("artifact_base64")
+                    if not isinstance(encoded, str) or len(encoded) > 10 * 1024 * 1024:
+                        raise ValueError("Upload must be a base64-encoded GitHub evidence ZIP under 7.5 MB.")
+                    try:
+                        archive_bytes = base64.b64decode(encoded, validate=True)
+                    except Exception as exc:
+                        raise ValueError("Artifact upload is not valid base64 data.") from exc
+                    if not archive_bytes or len(archive_bytes) > 8 * 1024 * 1024:
+                        raise ValueError("Evidence ZIP must be between 1 byte and 8 MB.")
+                    required = {"svd_xt_pilot_report.json", "svd_xt_reference_pilot_bundle.zip"}
+                    recovered = root / "build" / "recovered"
+                    recovered.mkdir(parents=True, exist_ok=True)
+                    with zipfile.ZipFile(io.BytesIO(archive_bytes), "r") as archive:
+                        found = {}
+                        for entry in archive.infolist():
+                            name = entry.filename
+                            mode = entry.external_attr >> 16
+                            if (name.startswith("/") or ".." in Path(name).parts or "\\" in name
+                                    or entry.flag_bits & 0x1 or (mode and (mode & 0o170000) == 0o120000)):
+                                raise ValueError("Evidence ZIP contains an unsafe, encrypted or linked entry.")
+                            if name in required:
+                                if name in found or entry.file_size > 8 * 1024 * 1024:
+                                    raise ValueError("Evidence ZIP contains duplicate or oversized required files.")
+                                found[name] = archive.read(entry)
+                    if set(found) != required:
+                        raise ValueError("Evidence ZIP must contain both the SVD XT report and video bundle.")
+                    report_out = recovered / "svd_xt_pilot_report.json"
+                    bundle_out = recovered / "svd_xt_reference_pilot_bundle.zip"
+                    if report_out.exists() or bundle_out.exists():
+                        raise FileExistsError("A recovered SVD XT upload already exists. Move or rename the previous files before uploading again.")
+                    try:
+                        with report_out.open("xb") as stream:
+                            stream.write(found["svd_xt_pilot_report.json"])
+                        with bundle_out.open("xb") as stream:
+                            stream.write(found["svd_xt_reference_pilot_bundle.zip"])
+                    except Exception:
+                        report_out.unlink(missing_ok=True)
+                        bundle_out.unlink(missing_ok=True)
+                        raise
+                    from production.svd_xt_import import import_svd_xt_result
+                    result = import_svd_xt_result(root, "build/recovered/svd_xt_reference_pilot_bundle.zip",
+                        "build/recovered/svd_xt_pilot_report.json", str(body.get("project_id", "")),
+                        str(body.get("scene_id", "")), str(body.get("shot_id", "")))
                 elif route == "/api/generation/import-svd-xt-result":
                     from production.svd_xt_import import import_svd_xt_result
                     result = import_svd_xt_result(root,
