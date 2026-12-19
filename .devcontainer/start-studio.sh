@@ -8,7 +8,7 @@ if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
 else
   rm -f "$PID_FILE"
   : > "$LOG_FILE"
-  nohup python -m studio_ui.server --host 0.0.0.0 --port 8765 >"$LOG_FILE" 2>&1 &
+  nohup python -m studio_ui.server --host 127.0.0.1 --port 8765 >"$LOG_FILE" 2>&1 &
   echo "$!" > "$PID_FILE"
 fi
 
@@ -38,4 +38,4 @@ then
 fi
 
 echo "Open the private forwarded port named: AI Video Production Studio (8765)."
-echo "If prompted for authentication, copy the token with: grep -i token "$LOG_FILE""
+echo "Dashboard is bound to loopback; Codespaces forwards the private port without a bearer token."
