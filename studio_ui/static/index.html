@@ -161,7 +161,10 @@ voices</textarea>
     <div class="actions"><button class="secondary" id="prepareShotManifestJobs" type="button">Prepare all shot prompts as reviewable jobs</button></div><div id="shotManifestJobsStatus" class="notice">This reads build/shot_prompt_manifest.json and prepares one waiting-for-approval job per shot. It does not start image generation.</div><div class="actions"><button class="secondary" id="exportShotJobManifest" type="button">Export completed, verified shot images</button></div><div id="shotJobManifestStatus" class="notice">After image jobs finish, this exports only jobs whose generated image files exist locally. The manifest can then feed the reference-image bridge.</div><div class="actions"><button class="secondary" id="transferShotReferences" type="button">Transfer verified shot images into ComfyUI</button></div><div id="shotReferenceTransferStatus" class="notice">This uploads only verified keyframe images to the configured ComfyUI input folder and saves a shot-to-image reference map.</div><div class="actions"><button class="secondary" id="prepareShotVideoJobs" type="button">Prepare video jobs using shot references</button></div><div id="shotVideoJobsStatus" class="notice">Requires a transferred keyframe for every storyboard shot, an inventoried video model, and a workflow that passed the exact-revision smoke test. This only prepares jobs for approval.</div><div class="actions"><button class="secondary" id="exportVideoJobManifest" type="button">Export completed video clips for QC</button></div><div id="videoJobManifestStatus" class="notice">After approved video jobs finish, this exports only outputs whose local video files exist. Run video QC before assembly.</div><div class="actions"><button class="secondary" id="localizeVideoJobManifest" type="button">Download generated video clips into Studio</button></div><div id="videoLocalizationStatus" class="notice">After exporting completed clips, this copies them from ComfyUI into build/video_assets and registers them in the asset gallery. It does not generate video.</div><div class="actions"><button class="secondary" id="runVideoJobQc" type="button">Run technical video QC (FFprobe)</button></div><div id="videoJobQcStatus" class="notice">Checks that exported clips contain readable video streams and meet basic duration/resolution requirements. It does not judge visual quality or character consistency.</div><div class="actions"><button class="secondary" id="exportKaggleVideoBatch" type="button">Export approved video batch for Kaggle</button></div><div id="kaggleVideoBatchStatus" class="notice">Packages only approved video jobs, exact workflows and localized references. This does not start inference; download the ZIP and add it to a private Kaggle Dataset.</div>
     <div style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px">
      <h4>Import a completed Kaggle SVD XT clip</h4>
-     <p class="note">After downloading the Kaggle workflow artifact, place its ZIP bundle and report JSON inside the Studio project folder. Import verifies the report, MP4 signature, byte count and SHA-256 before registering the clip. Technical QC and human review are still required.</p>
+     <p class="note">On mobile or desktop, select the downloaded GitHub Actions evidence ZIP below. The Studio extracts only the two required evidence files, verifies the report and MP4 SHA-256, then registers the clip. Technical QC and human review are still required.</p>
+     <label for="svdXtArtifactUpload">GitHub Actions evidence ZIP (downloaded from Run #14)</label><input id="svdXtArtifactUpload" type="file" accept=".zip,application/zip">
+     <div class="actions"><button class="secondary" id="uploadSvdXtArtifact" type="button">Upload, verify and import evidence ZIP</button></div>
+     <div class="note">Maximum upload size: 8 MB. The file stays in your Studio workspace; credentials are not included or requested.</div>
      <div class="grid">
       <div><label for="svdXtBundleFile">Bundle ZIP path (project-relative)</label><input id="svdXtBundleFile" placeholder="build/recovered/svd_xt_reference_pilot_bundle.zip"></div>
       <div><label for="svdXtReportFile">Pilot report JSON path (project-relative)</label><input id="svdXtReportFile" placeholder="build/recovered/svd_xt_pilot_report.json"></div>
@@ -664,6 +667,24 @@ el("exportKaggleVideoBatch").onclick=async()=>{
   out.textContent="Created "+d.job_count+" approved video job(s) and "+d.reference_count+" reference image(s) at "+d.output_path+". Inference has not started. ";
   const link=document.createElement("a");link.href="/api/media?path="+encodeURIComponent(d.output_path);link.download="video-batch.zip";link.textContent="Download video-batch.zip";out.append(link);
  }catch(e){out.textContent="Kaggle batch export failed: "+e.message}finally{button.disabled=false}
+};
+el("uploadSvdXtArtifact").onclick=async()=>{
+ const out=el("svdXtImportStatus"),button=el("uploadSvdXtArtifact"),file=el("svdXtArtifactUpload").files[0];
+ if(!file){out.textContent="Choose the downloaded GitHub Actions evidence ZIP first.";return}
+ if(file.size>8*1024*1024){out.textContent="Evidence ZIP is larger than the 8 MB upload limit.";return}
+ button.disabled=true;out.textContent="Reading and verifying the evidence ZIP...";
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
+  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  const artifact_base64=btoa(binary);
+  const d=await api("/api/generation/import-svd-xt-upload",{
+   artifact_base64,project_id:el("projectId").value.trim(),
+   scene_id:el("svdXtSceneId").value.trim(),shot_id:el("svdXtShotId").value.trim()
+  });
+  out.textContent=d.message+" Video: "+d.video_file+" · manifest: "+d.manifest_file+" · SHA-256: "+d.sha256;
+  if(typeof refreshWorkspace==="function")await refreshWorkspace();
+ }catch(e){out.textContent="SVD XT upload/import failed: "+e.message}
+ finally{button.disabled=false}
 };
 el("importSvdXtResult").onclick=async()=>{
  const out=el("svdXtImportStatus"),button=el("importSvdXtResult");button.disabled=true;
