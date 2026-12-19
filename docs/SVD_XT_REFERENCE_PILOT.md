@@ -1,29 +1,59 @@
-# SVD XT reference-conditioned pilot — operator notes
+# SVD XT reference-conditioned video pilot
 
-The isolated pilot consists of:
+This guide covers the Kaggle workflow that tests Stable Video Diffusion XT image-to-video generation and imports a verified clip into the Studio. It is a bounded pilot, not a permanent GPU service.
 
-- `notebooks/kaggle_svd_xt_reference_pilot.ipynb`
-- `.github/workflows/kaggle-svd-xt-reference-pilot.yml`
+## Workflow and credentials
 
-It does not alter or reuse the Wan notebook or its Kaggle kernel. It checks for an input reference image, CUDA, GPU VRAM, disk space and the immutable Hugging Face model revision before installing inference dependencies or downloading weights. It uses image-to-video conditioning, 25 frames, 20 inference steps, a fixed seed, FP16 and CPU offload. A T4 may still fail from memory, time, or dependency incompatibility.
+Run the manually triggered workflow:
 
-## Required reference image
+`https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/workflows/kaggle-svd-xt-reference-pilot.yml`
 
-1. Upload one image you own or have permission to use as a **private Kaggle Dataset**.
-2. Attach that dataset as an input to the Kaggle notebook after it is pushed.
-3. Edit `REFERENCE_IMAGE_PATH` near the top of the notebook to the exact path shown under `/kaggle/input/<dataset-slug>/<filename>`.
-4. Keep the dataset private. Do not upload confidential or third-party personal images without permission.
+It uses four GitHub Actions repository secrets:
 
-The pilot intentionally stops before downloading model weights if the placeholder path has not been replaced or the image is missing.
+- `KAGGLE_USERNAME` — Kaggle account username.
+- `KAGGLE_KEY` — legacy Kaggle API key from the account's `kaggle.json`.
+- `KAGGLE_API_TOKEN` — separate Kaggle API token generated in Kaggle account settings.
+- `HF_TOKEN` — Hugging Face read token with access to the gated SVD XT model.
 
-## Running
+Never put token values in source files, notebook output, issue comments or chat messages. The workflow transfers the Hugging Face token into a private Kaggle dataset for API-submitted notebook execution. The dataset must remain private. Do not publish it or attach it to a public notebook.
 
-After the reference image is attached and the path updated, open GitHub Actions → **Kaggle SVD XT reference-conditioned T4 pilot** → **Run workflow**. This manual trigger is intentional: it prevents a GPU job from starting before the user has attached the reference image. The workflow uses the existing Kaggle credentials stored as GitHub Actions secrets and a dedicated private Kaggle kernel.
+The notebook requires access approval for `stabilityai/stable-video-diffusion-img2vid-xt-1-1`. Accept the model conditions on Hugging Face using the account that owns the token before starting a run.
 
-The workflow waits for a terminal Kaggle status, recovers the report/log/ZIP, and fails unless the report proves that a non-empty video was actually generated. A failed preflight is still useful evidence and must not be described as an inference success.
+## Start and monitor a run
 
-## Output and acceptance
+1. Open the workflow link above.
+2. Tap **Run workflow** and start one run only.
+3. Wait for the Kaggle kernel to reach a terminal state. Do not start a duplicate while it is queued or running.
+4. A completed GitHub workflow should upload the evidence artifact named `svd-xt-reference-conditioned-pilot`.
+5. Download the artifact ZIP from that run's **Artifacts** section. It contains the pilot log, report JSON and output bundle when those files were recovered.
 
-Expected outputs include `svd_xt_pilot_report.json`, `svd_xt_pilot.log`, and `svd_xt_reference_pilot_bundle.zip`. The MP4 is a single short reference-conditioned clip. Review every frame and the complete motion. One successful clip does not prove multi-shot identity continuity or production quality.
+A successful GitHub submission is not proof of successful inference. The report must say `inference_completed_visual_review_required`, and the bundle must contain the MP4 whose SHA-256 and byte count match the report. GPU out-of-memory, dependency errors and other notebook failures must be diagnosed from the recovered log/report before retrying.
 
-The model card and current license must be reviewed separately before any commercial use. The notebook records the model card license tag and immutable revision but cannot grant commercial rights.
+## Import the recovered clip
+
+The Studio dashboard includes **Import a completed Kaggle SVD XT clip** in the unified generation workspace.
+
+1. Extract the downloaded evidence artifact on the computer running the Studio.
+2. Place `svd_xt_reference_pilot_bundle.zip` and `svd_xt_pilot_report.json` somewhere inside the Studio project directory, for example `build/recovered/`.
+3. In the dashboard, enter these project-relative paths:
+   - `build/recovered/svd_xt_reference_pilot_bundle.zip`
+   - `build/recovered/svd_xt_pilot_report.json`
+4. Enter the target scene ID and shot ID, then tap **Verify and import SVD XT clip**.
+
+The importer rejects failed reports, wrong model IDs, unsafe ZIP paths, symbolic links, encrypted entries, invalid dimensions/frame rates, oversized videos, mismatched byte counts, incorrect SHA-256 digests and non-MP4 files. It also refuses to overwrite an existing shot file.
+
+A successful import creates:
+
+- `build/scene-to-shot/<project_id>/svd-xt/<shot_id>.mp4`
+- `build/scene-to-shot/<project_id>/video_manifest_svd_xt.json`
+
+The manifest registers the clip using the Studio shot-video-generation structure. Import status is **imported for review**, not publish-ready.
+
+## Required checks before assembly
+
+1. Run the Studio video technical QC against the imported MP4 and confirm full decode, dimensions, frame rate and duration.
+2. Watch the entire clip and inspect representative frames against the reference image.
+3. Review subject integrity, motion, temporal stability, framing and visual defects using the [production-quality acceptance standard](PRODUCTION_QUALITY_ACCEPTANCE_STANDARD.md).
+4. Only after the clip passes human review should it be used in scene-to-shot assembly.
+
+The pilot does not automatically create dialogue, music or sound effects. The existing Studio audio pipeline remains a separate stage. Kaggle free GPU access is quota-limited and is not guaranteed. Do not silently switch to paid compute.
