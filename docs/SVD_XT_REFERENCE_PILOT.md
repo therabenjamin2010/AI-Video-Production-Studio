@@ -49,6 +49,10 @@ A successful import creates:
 
 The manifest registers the clip using the Studio shot-video-generation structure. Import status is **imported for review**, not publish-ready.
 
+## Multi-shot end-to-end test
+
+The five-shot pilot plan, reference-image requirements, execution gates and acceptance checklist are documented in [SVD XT Five-Shot End-to-End Test](SVD_XT_FIVE_SHOT_END_TO_END_TEST.md). Complete the live dashboard import and review of the existing Run #14 clip before spending additional Kaggle GPU time.
+
 ## Required checks before assembly
 
 1. Run the Studio video technical QC against the imported MP4 and confirm full decode, dimensions, frame rate and duration.
