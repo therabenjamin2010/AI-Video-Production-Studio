@@ -34,7 +34,7 @@ class SVDXTUploadAPITests(unittest.TestCase):
         video = bytes([0, 0, 0, 28]) + b"ftypisom" + b"valid-test-video"
         report = {
             "status": "inference_completed_visual_review_required",
-            "model_id": "stabilityai/stable-video-diffusion-xt-1-1",
+            "model_id": "stabilityai/stable-video-diffusion-img2vid-xt-1-1",
             "video": {
                 "bytes": len(video), "sha256": hashlib.sha256(video).hexdigest(),
                 "frames": 25, "fps": 7, "width": 1024, "height": 576
