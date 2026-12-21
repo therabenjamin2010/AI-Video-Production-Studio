@@ -39,7 +39,7 @@ class ProductionMediaSmokeTests(unittest.TestCase):
             for output, color in ((shot_a, "0x243b63"), (shot_b, "0x8b4b32")):
                 self._run([
                     FFMPEG, "-y", "-f", "lavfi", "-i",
-                    f"color=c={color}:s=320x240:r=24:d=1",
+                    f"color=c={color}:s=640x360:r=24:d=1",
                     "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-movflags", "+faststart", str(output)
                 ])
@@ -83,7 +83,7 @@ class ProductionMediaSmokeTests(unittest.TestCase):
             }
             render_result = render_film(
                 shots, manifest, master, audio_file=str(mix),
-                subtitles_file=str(subtitles), width=320, height=240, fps=24
+                subtitles_file=str(subtitles), width=640, height=360, fps=24
             )
             self.assertEqual(render_result["status"], "rendered")
             self.assertEqual(render_result["metadata"]["shot_count"], 2)
