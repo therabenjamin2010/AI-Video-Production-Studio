@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import os
 import re
 import zipfile
@@ -97,6 +96,9 @@ def import_wan21_two_shot_result(root: str | Path, bundle_file: str, report_file
     if len(seen_hashes) != 2:
         raise ValueError("Wan 2.1 source shots must have distinct SHA-256 hashes")
 
+    manifest_path = project / "build" / "scene-to-shot" / project_id / "video_manifest_wan21.json"
+    if manifest_path.exists():
+        raise FileExistsError(f"Refusing to overwrite an existing Wan 2.1 manifest: {manifest_path}")
     requests: list[dict[str, Any]] = []
     results: list[dict[str, Any]] = []
     with zipfile.ZipFile(bundle, "r") as archive:
@@ -163,10 +165,7 @@ def import_wan21_two_shot_result(root: str | Path, bundle_file: str, report_file
             "Technical video QC and human visual review are required before assembly.",
         ],
     }
-    manifest_path = project / "build" / "scene-to-shot" / project_id / "video_manifest_wan21.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    if manifest_path.exists():
-        raise FileExistsError(f"Refusing to overwrite an existing Wan 2.1 manifest: {manifest_path}")
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {
         "status": "imported_for_review", "manifest": manifest,
