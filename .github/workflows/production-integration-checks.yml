@@ -1,0 +1,61 @@
+name: Production pipeline integration checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "production/**"
+      - "audio/**"
+      - "quality/**"
+      - "continuity/**"
+      - "studio_ui/**"
+      - "tests/**"
+      - ".github/workflows/production-integration-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-integration-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-validation.txt
+      - name: Run end-to-end pipeline regression tests
+        run: |
+          python -m unittest \
+            tests.test_film_assembly \
+            tests.test_delivery_controller \
+            tests.test_audio_package \
+            tests.test_audio_mixer \
+            tests.test_release_qc \
+            tests.test_sequence_continuity \
+            tests.test_vision_continuity_bridge \
+            tests.test_wan_two_shot_notebook \
+            tests.test_independent_wan_assembly \
+            tests.test_studio_ui
+      - name: Upload test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-integration-test-diagnostics
+          path: |
+            build/*qc*.json
+            build/*continuity*.json
+          if-no-files-found: ignore
+          retention-days: 7
