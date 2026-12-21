@@ -1,5 +1,31 @@
 #!/bin/sh
 set -eu
+# Keep an attached Codespace aligned with the latest committed main branch.
+# Fast-forward only: never reset, overwrite, or discard local user changes.
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+if git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "Checking for committed Studio updates on origin/main..."
+  if git -C "$REPO_ROOT" fetch --quiet origin main; then
+    LOCAL_HEAD="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+    REMOTE_HEAD="$(git -C "$REPO_ROOT" rev-parse origin/main)"
+    if [ "$LOCAL_HEAD" != "$REMOTE_HEAD" ]; then
+      if git -C "$REPO_ROOT" merge-base --is-ancestor HEAD origin/main; then
+        if git -C "$REPO_ROOT" merge --ff-only origin/main; then
+          echo "Codespace safely fast-forwarded to the latest main commit."
+        else
+          echo "WARNING: automatic update skipped; local changes prevent a safe fast-forward."
+        fi
+      else
+        echo "WARNING: local branch has diverged from origin/main; no files were overwritten."
+      fi
+    else
+      echo "Codespace is already up to date."
+    fi
+  else
+    echo "WARNING: could not contact origin/main; continuing with the existing checkout."
+  fi
+fi
+
 PID_FILE="/tmp/ai-video-studio-ui.pid"
 LOG_FILE="/tmp/ai-video-studio-ui.log"
 
