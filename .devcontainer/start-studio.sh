@@ -3,14 +3,29 @@ set -eu
 PID_FILE="/tmp/ai-video-studio-ui.pid"
 LOG_FILE="/tmp/ai-video-studio-ui.log"
 
-if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
-  echo "Studio dashboard process is already running (PID $(cat "$PID_FILE"))."
-else
+# Always restart the dashboard on Codespaces attach so newly committed API
+# routes and UI code are loaded together. Only stop the process recorded by
+# this Studio launcher, and verify its command before signalling it.
+if [ -f "$PID_FILE" ]; then
+  OLD_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
+  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+    if tr '\000' ' ' <"/proc/$OLD_PID/cmdline" 2>/dev/null | grep -q 'studio_ui.server'; then
+      kill "$OLD_PID" 2>/dev/null || true
+      for attempt in $(seq 1 10); do
+        kill -0 "$OLD_PID" 2>/dev/null || break
+        sleep 1
+      done
+      if kill -0 "$OLD_PID" 2>/dev/null; then
+        kill -9 "$OLD_PID" 2>/dev/null || true
+      fi
+    fi
+  fi
   rm -f "$PID_FILE"
-  : > "$LOG_FILE"
-  nohup python -m studio_ui.server --host 127.0.0.1 --port 8765 >"$LOG_FILE" 2>&1 &
-  echo "$!" > "$PID_FILE"
 fi
+
+: > "$LOG_FILE"
+nohup python -m studio_ui.server --host 127.0.0.1 --port 8765 >"$LOG_FILE" 2>&1 &
+echo "$!" > "$PID_FILE"
 
 echo "Waiting for the Studio dashboard health check..."
 if ! python - <<'PY'
