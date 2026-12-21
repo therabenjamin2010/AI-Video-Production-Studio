@@ -164,6 +164,9 @@ class ProductionMediaSmokeTests(unittest.TestCase):
                 json.dumps(film_continuity, indent=2), encoding="utf-8")
             (build / "sequence_continuity_report.json").write_text(
                 json.dumps(sequence_continuity, indent=2), encoding="utf-8")
+            workspace = build_workspace(root)
+            self.assertEqual(workspace["film_continuity"]["summary"]["pass_count"], 2)
+            self.assertEqual(workspace["sequence_continuity"]["summary"]["pass_count"], 2)
             build.mkdir(exist_ok=True)
             delivery = {"project": {"project_id": "synthetic-media-smoke"}, "assets": [
                 {"asset_id": "master", "role": "film_master", "path": master.name},
