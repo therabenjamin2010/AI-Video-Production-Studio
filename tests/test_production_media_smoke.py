@@ -11,7 +11,8 @@ from pathlib import Path
 
 from production.assembly import render_film
 from audio.mixer import render_timeline
-from quality.release_qc import build_release_qc_report
+from studio_ui.server import release_qc_snapshot
+from studio_ui.workspace import build_workspace
 
 
 FFMPEG = shutil.which("ffmpeg")
@@ -91,16 +92,44 @@ class ProductionMediaSmokeTests(unittest.TestCase):
             self.assertTrue(render_result["metadata"]["subtitles_included"])
             self.assertGreater(master.stat().st_size, 0)
 
+            # Publish the rendered assets through the same manifests consumed by
+            # the browser workspace, then exercise the dashboard's real QC service.
+            (root / "video_manifest_local.json").write_text(json.dumps({
+                "requests": [
+                    {"job_id": "video-scene-01-shot-01", "shot_id": "scene-01-shot-01"},
+                    {"job_id": "video-scene-01-shot-02", "shot_id": "scene-01-shot-02"},
+                ],
+                "results": [
+                    {"job_id": "video-scene-01-shot-01", "status": "succeeded", "output_path": str(shot_a)},
+                    {"job_id": "video-scene-01-shot-02", "status": "succeeded", "output_path": str(shot_b)},
+                ],
+            }), encoding="utf-8")
+            (root / "dialogue_audio_manifest.json").write_text(json.dumps({
+                "requests": [{"job_id": "dialogue-01", "subject_name": "Smoke-test dialogue"}],
+                "results": [{"job_id": "dialogue-01", "status": "succeeded", "audio_file": str(mix)}],
+            }), encoding="utf-8")
+            workspace = build_workspace(root)
+            workspace_paths = {asset["path"] for asset in workspace["assets"]}
+            self.assertIn(shot_a.name, workspace_paths)
+            self.assertIn(shot_b.name, workspace_paths)
+            self.assertIn(mix.name, workspace_paths)
+
+            build = root / "build"
+            build.mkdir(exist_ok=True)
             delivery = {"project": {"project_id": "synthetic-media-smoke"}, "assets": [
                 {"asset_id": "master", "role": "film_master", "path": master.name},
                 {"asset_id": "audio", "role": "final_audio_mix", "path": mix.name},
                 {"asset_id": "captions", "role": "subtitle_file", "path": subtitles.name},
             ]}
-            qc = build_release_qc_report(delivery, root, ffprobe=FFPROBE, ffmpeg=FFMPEG)
-            (root / "release-qc.json").write_text(json.dumps(qc, indent=2), encoding="utf-8")
+            (build / "delivery_manifest.json").write_text(
+                json.dumps(delivery, indent=2), encoding="utf-8")
+            dashboard_qc = release_qc_snapshot(root, run=True, ffprobe=FFPROBE, ffmpeg=FFMPEG)
+            self.assertEqual(dashboard_qc["status"], "completed")
+            qc = dashboard_qc["report"]
             self.assertEqual(qc["summary"]["asset_count"], 3)
             self.assertEqual(qc["summary"]["failed_count"], 0, qc)
             self.assertEqual(qc["release_qc_status"], "passed", qc)
+            self.assertTrue((build / "qc_report.json").is_file())
 
 
 if __name__ == "__main__":
