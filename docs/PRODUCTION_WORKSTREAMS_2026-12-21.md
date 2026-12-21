@@ -68,7 +68,7 @@ This page consolidates the five production improvements requested for the Studio
 
 - SVD XT Run #14 produced a verified H.264 candidate: 25 frames, 7 FPS, 1024×576, approximately 3.57 seconds. This proves one reference-conditioned clip was generated and decoded; it does not prove a multi-shot film.
 - Earlier real-media integration evidence includes Piper narration and procedural audio, but its video source was a single short Wan clip reused for a pipeline smoke test. It is not an independently generated multi-shot film.
-- The guarded two-shot Wan 2.1 workflow is prepared, but a new GPU inference has not been confirmed as launched or completed.
+- The guarded Wan 2.1 T4 two-shot workflow completed successfully in Actions Run #3. It generated two independent T2V clips and a 34-frame master. Technical inference and decode passed; visual continuity did not. The contact-sheet review found different boat designs, camera angles and environments, so the candidate is not release-approved. A new dashboard importer now verifies both shot hashes and registers the two MP4s as a review-only video manifest; its end-to-end dashboard/API checks are in CI.
 
 ## Acceptance sequence for the next real production test
 
@@ -80,6 +80,13 @@ This page consolidates the five production improvements requested for the Studio
 6. Assemble the master with subtitles where required.
 7. Run per-shot QC, continuity review, audio QC, assembly QC and release QC.
 8. Watch the complete master and listen to the full mix; record explicit human approval.
+
+## Latest evidence-import update
+
+- `production/wan21_two_shot_import.py` verifies the Wan report, exact two-shot count, distinct SHA-256 values, MP4 signatures, archive paths and byte counts before registering the clips.
+- `/api/generation/import-wan21-two-shot-upload` accepts the small GitHub Actions evidence ZIP; the dashboard exposes a matching upload control beside the SVD XT importer.
+- Imported clips are placed under `build/scene-to-shot/<project>/wan21/` and registered in `video_manifest_wan21.json`. The importer explicitly preserves the human visual-review gate and does not claim same-object continuity.
+- This import path only runs when the user uploads the evidence ZIP from the successful Wan 2.1 Actions run. It does not silently download or publish media.
 
 ## What this update does not claim
 
