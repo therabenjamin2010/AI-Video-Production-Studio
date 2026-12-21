@@ -53,7 +53,8 @@ jobs:
             tests.test_vision_continuity_bridge \
             tests.test_wan_two_shot_notebook \
             tests.test_independent_wan_assembly \
-            tests.test_studio_ui \\\n            tests.test_production_media_smoke
+            tests.test_studio_ui \
+            tests.test_production_media_smoke
       - name: Upload test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
