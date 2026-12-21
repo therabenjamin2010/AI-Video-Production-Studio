@@ -1220,11 +1220,15 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/generation/prepare-shot-video-manifest":
                     result = prepare_shot_video_jobs(root, body)
                 elif route == "/api/generation/qc-video-jobs":
-                    # Prefer an imported SVD XT manifest. If the user uploaded the
-                    # evidence ZIP but the import step was interrupted, recover it
-                    # automatically from the verified files in build/recovered.
+                    # Prefer the newly imported Wan 2.1 two-shot manifest. The
+                    # SVD XT fallback remains available for earlier projects.
+                    wan21_manifest_paths = sorted((root / "build" / "scene-to-shot").glob("*/video_manifest_wan21.json"))
                     svd_manifest_paths = sorted((root / "build" / "scene-to-shot").glob("*/video_manifest_svd_xt.json"))
-                    if not svd_manifest_paths:
+                    if wan21_manifest_paths:
+                        selected_manifest_path = wan21_manifest_paths[0]
+                        manifest = json.loads(selected_manifest_path.read_text(encoding="utf-8"))
+                        manifest_path_value = selected_manifest_path.relative_to(root).as_posix()
+                    elif not svd_manifest_paths:
                         recovered_report = root / "build" / "recovered" / "svd_xt_pilot_report.json"
                         recovered_bundle = root / "build" / "recovered" / "svd_xt_reference_pilot_bundle.zip"
                         if recovered_report.is_file() and recovered_bundle.is_file():
