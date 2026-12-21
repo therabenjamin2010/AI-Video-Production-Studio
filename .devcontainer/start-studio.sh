@@ -3,6 +3,7 @@ set -eu
 # Keep an attached Codespace aligned with the latest committed main branch.
 # Fast-forward only: never reset, overwrite, or discard local user changes.
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$REPO_ROOT"
 if git -C "$REPO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "Checking for committed Studio updates on origin/main..."
   if git -C "$REPO_ROOT" fetch --quiet origin main; then
@@ -28,6 +29,13 @@ fi
 
 PID_FILE="/tmp/ai-video-studio-ui.pid"
 LOG_FILE="/tmp/ai-video-studio-ui.log"
+
+# Stop any older Studio server still bound to the dashboard port, including
+# instances launched before the PID-file launcher was introduced.
+if command -v pkill >/dev/null 2>&1; then
+  pkill -f '[s]tudio_ui.server' 2>/dev/null || true
+  sleep 1
+fi
 
 # Always restart the dashboard on Codespaces attach so newly committed API
 # routes and UI code are loaded together. Only stop the process recorded by
