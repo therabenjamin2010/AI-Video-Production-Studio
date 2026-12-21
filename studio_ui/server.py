@@ -1246,7 +1246,7 @@ def make_handler(root: Path, token: str):
                                 str(body.get("scene_id") or "scene-001"),
                                 str(body.get("shot_id") or "shot-001"))
                             svd_manifest_paths = sorted((root / "build" / "scene-to-shot").glob("*/video_manifest_svd_xt.json"))
-                    if svd_manifest_paths:
+                    elif svd_manifest_paths:
                         selected_manifest_path = svd_manifest_paths[0]
                         manifest = json.loads(selected_manifest_path.read_text(encoding="utf-8"))
                         manifest_path_value = selected_manifest_path.relative_to(root).as_posix()
