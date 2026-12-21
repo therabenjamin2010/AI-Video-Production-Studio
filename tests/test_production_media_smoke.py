@@ -23,7 +23,7 @@ class ProductionMediaSmokeTests(unittest.TestCase):
     def _run(self, command):
         result = subprocess.run(command, capture_output=True, text=True, check=False)
         if result.returncode:
-            self.fail(f"Command failed: {' '.join(command)}\\n{result.stderr[-2500:]}")
+            self.fail(f"Command failed: {' '.join(command)}\n{result.stderr[-2500:]}")
 
     def test_two_shots_audio_subtitles_and_release_qc(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -64,7 +64,7 @@ class ProductionMediaSmokeTests(unittest.TestCase):
             self.assertGreater(mix.stat().st_size, 0)
 
             subtitles.write_text(
-                "1\\n00:00:00,200 --> 00:00:01,700\\nIntegration smoke test\\n",
+                "1\n00:00:00,200 --> 00:00:01,700\nIntegration smoke test\n",
                 encoding="utf-8"
             )
             shots = [
