@@ -1092,14 +1092,41 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/generation/prepare-shot-video-manifest":
                     result = prepare_shot_video_jobs(root, body)
                 elif route == "/api/generation/qc-video-jobs":
-                    local_manifest_path = root / "video_manifest_local.json"
-                    if local_manifest_path.is_file():
-                        manifest = json.loads(local_manifest_path.read_text(encoding="utf-8"))
-                        manifest_path_value = "video_manifest_local.json"
+                    # Prefer an imported SVD XT manifest. If the user uploaded the
+                    # evidence ZIP but the import step was interrupted, recover it
+                    # automatically from the verified files in build/recovered.
+                    svd_manifest_paths = sorted((root / "build" / "scene-to-shot").glob("*/video_manifest_svd_xt.json"))
+                    if not svd_manifest_paths:
+                        recovered_report = root / "build" / "recovered" / "svd_xt_pilot_report.json"
+                        recovered_bundle = root / "build" / "recovered" / "svd_xt_reference_pilot_bundle.zip"
+                        if recovered_report.is_file() and recovered_bundle.is_file():
+                            project_config_path = root / "studio-project.json"
+                            project_config = {}
+                            if project_config_path.is_file():
+                                try:
+                                    project_config = json.loads(project_config_path.read_text(encoding="utf-8"))
+                                except (OSError, json.JSONDecodeError):
+                                    project_config = {}
+                            project_id = str(body.get("project_id") or project_config.get("project_id") or "my-first-film")
+                            from production.svd_xt_import import import_svd_xt_result
+                            import_svd_xt_result(root, "build/recovered/svd_xt_reference_pilot_bundle.zip",
+                                "build/recovered/svd_xt_pilot_report.json", project_id,
+                                str(body.get("scene_id") or "scene-001"),
+                                str(body.get("shot_id") or "shot-001"))
+                            svd_manifest_paths = sorted((root / "build" / "scene-to-shot").glob("*/video_manifest_svd_xt.json"))
+                    if svd_manifest_paths:
+                        selected_manifest_path = svd_manifest_paths[0]
+                        manifest = json.loads(selected_manifest_path.read_text(encoding="utf-8"))
+                        manifest_path_value = selected_manifest_path.relative_to(root).as_posix()
                     else:
-                        exported = export_video_job_manifest(root, "build/video_manifest.json", str(body.get("project_id", "")) or None)
-                        manifest = exported["manifest"]
-                        manifest_path_value = exported["output_path"]
+                        local_manifest_path = root / "video_manifest_local.json"
+                        if local_manifest_path.is_file():
+                            manifest = json.loads(local_manifest_path.read_text(encoding="utf-8"))
+                            manifest_path_value = "video_manifest_local.json"
+                        else:
+                            exported = export_video_job_manifest(root, "build/video_manifest.json", str(body.get("project_id", "")) or None)
+                            manifest = exported["manifest"]
+                            manifest_path_value = exported["output_path"]
                     report = build_video_qc_report(manifest, str(body.get("ffprobe", "ffprobe")), root)
                     report_path = root / "build/video_qc_report.json"
                     report_path.parent.mkdir(parents=True, exist_ok=True)
