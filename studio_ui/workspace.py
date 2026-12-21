@@ -182,6 +182,10 @@ def build_workspace(root: Path) -> dict[str, Any]:
                         or _read(root, "shot_correction_plan.json") or None)
     consistency = (_read(root, "build/visual_consistency_report.json")
                    or _read(root, "visual_consistency_report.json") or None)
+    film_continuity = (_read(root, "build/film_continuity_report.json")
+                       or _read(root, "film_continuity_report.json") or None)
+    sequence_continuity = (_read(root, "build/sequence_continuity_report.json")
+                           or _read(root, "sequence_continuity_report.json") or None)
     consistency_assets = consistency.get("assets", []) if isinstance(consistency, dict) else []
     consistency_by_asset = {str(item.get("asset_id")): item for item in consistency_assets
                             if isinstance(item, dict) and item.get("asset_id")}
@@ -193,6 +197,8 @@ def build_workspace(root: Path) -> dict[str, Any]:
             asset["visual_consistency"] = decision
     return {"assets": assets, "voice_cast": voice_assignments,
             "review": review, "visual_consistency": consistency,
+            "film_continuity": film_continuity,
+            "sequence_continuity": sequence_continuity,
             "appearance_candidates": appearance_candidates,
             "character_review": character_review,
             "shot_corrections": shot_corrections,
