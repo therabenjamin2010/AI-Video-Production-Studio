@@ -8,11 +8,17 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import io
-import zipfile
 import json
-import secrets
+import os
 import re
+import secrets
+import shutil
+import subprocess
+import urllib.error
+import urllib.request
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -61,6 +67,128 @@ def _safe_relative(root: Path, value: str) -> Path:
     if not resolved.is_relative_to(root.resolve()):
         raise ValueError("project file path escapes the studio directory")
     return resolved
+
+
+def _github_token() -> str:
+    """Read an existing Codespaces GitHub CLI/environment token without exposing it."""
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        return token.strip()
+    gh = shutil.which("gh")
+    if gh:
+        try:
+            result = subprocess.run([gh, "auth", "token"], capture_output=True, text=True,
+                                    check=True, timeout=10)
+            return result.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    raise RuntimeError("No GitHub CLI login or GITHUB_TOKEN is available in this Codespace. Sign in to GitHub in the Codespace, then retry; do not paste a token into the dashboard.")
+
+
+def _github_json(url: str, token: str) -> dict[str, Any]:
+    request = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "AI-Video-Production-Studio",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            data = json.loads(response.read(4 * 1024 * 1024 + 1))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            raise RuntimeError("GitHub authentication is present but cannot read Actions artifacts. The Codespace token needs Actions: read access.") from exc
+        raise RuntimeError(f"GitHub API request failed (HTTP {exc.code}).") from exc
+    if not isinstance(data, dict):
+        raise ValueError("GitHub returned an unexpected API response.")
+    return data
+
+
+def import_latest_svd_xt_artifact(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """Fetch the newest successful SVD XT Actions artifact and import its verified evidence."""
+    token = _github_token()
+    repo = "therabenjamin2010/AI-Video-Production-Studio"
+    api = "https://api.github.com/repos/" + repo
+    runs = _github_json(api + "/actions/workflows/kaggle-svd-xt-reference-pilot.yml/runs?branch=main&status=completed&per_page=20", token)
+    candidates = sorted((run for run in runs.get("workflow_runs", [])
+                         if run.get("conclusion") == "success" and run.get("head_branch") == "main"),
+                        key=lambda run: run.get("created_at", ""), reverse=True)
+    if not candidates:
+        raise FileNotFoundError("No successful SVD XT workflow run was found on main.")
+    selected = candidates[0]
+    artifacts = _github_json(api + "/actions/runs/" + str(int(selected["id"])) + "/artifacts?per_page=100", token)
+    matches = [item for item in artifacts.get("artifacts", [])
+               if item.get("name") == "svd-xt-reference-conditioned-pilot" and not item.get("expired")]
+    if not matches:
+        raise FileNotFoundError("The newest successful SVD XT run has no unexpired evidence artifact.")
+    artifact = matches[0]
+    size = int(artifact.get("size_in_bytes", 0))
+    if size < 1 or size > 8 * 1024 * 1024:
+        raise ValueError("The GitHub evidence artifact is empty or exceeds the 8 MB Studio transfer limit.")
+    download_url = api + "/actions/artifacts/" + str(int(artifact["id"])) + "/zip"
+    request = urllib.request.Request(download_url, headers={
+        "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "AI-Video-Production-Studio",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            archive_bytes = response.read(8 * 1024 * 1024 + 1)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"GitHub artifact download failed (HTTP {exc.code}).") from exc
+    if not archive_bytes or len(archive_bytes) > 8 * 1024 * 1024:
+        raise ValueError("Downloaded GitHub evidence ZIP is empty or exceeds the 8 MB limit.")
+    expected_digest = str(artifact.get("digest", "")).removeprefix("sha256:")
+    actual_digest = hashlib.sha256(archive_bytes).hexdigest()
+    if expected_digest and actual_digest.lower() != expected_digest.lower():
+        raise ValueError("GitHub artifact ZIP checksum does not match GitHub's artifact digest.")
+
+    required = {"svd_xt_pilot_report.json", "svd_xt_reference_pilot_bundle.zip"}
+    extracted: dict[str, bytes] = {}
+    with zipfile.ZipFile(io.BytesIO(archive_bytes), "r") as archive:
+        for entry in archive.infolist():
+            name = entry.filename
+            mode = entry.external_attr >> 16
+            if (name.startswith("/") or ".." in Path(name).parts or "\\" in name
+                    or entry.flag_bits & 0x1 or (mode and (mode & 0o170000) == 0o120000)):
+                raise ValueError("GitHub evidence ZIP contains an unsafe, encrypted or linked entry.")
+            if name in required:
+                if name in extracted or entry.file_size > 8 * 1024 * 1024:
+                    raise ValueError("GitHub evidence ZIP contains duplicate or oversized required files.")
+                extracted[name] = archive.read(entry)
+    if set(extracted) != required:
+        raise ValueError("GitHub evidence ZIP is missing the required SVD XT report or video bundle.")
+
+    recovered = root / "build" / "recovered"
+    recovered.mkdir(parents=True, exist_ok=True)
+    report_path = recovered / "svd_xt_pilot_report.json"
+    bundle_path = recovered / "svd_xt_reference_pilot_bundle.zip"
+    for path, data in ((report_path, extracted["svd_xt_pilot_report.json"]),
+                       (bundle_path, extracted["svd_xt_reference_pilot_bundle.zip"])):
+        if path.exists():
+            if not path.is_file() or path.read_bytes() != data:
+                raise FileExistsError(f"Refusing to overwrite different recovered evidence: {path.relative_to(root)}")
+        else:
+            with path.open("xb") as stream:
+                stream.write(data)
+
+    config_path = root / "studio-project.json"
+    config = {}
+    if config_path.is_file():
+        try:
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            config = {}
+    project_id = str(payload.get("project_id") or config.get("project_id") or "my-first-film")
+    scene_id = str(payload.get("scene_id") or "scene-001")
+    shot_id = str(payload.get("shot_id") or "shot-001")
+    from production.svd_xt_import import import_svd_xt_result
+    imported = import_svd_xt_result(root, "build/recovered/svd_xt_reference_pilot_bundle.zip",
+                                    "build/recovered/svd_xt_pilot_report.json",
+                                    project_id, scene_id, shot_id)
+    imported["github_run_number"] = selected.get("run_number")
+    imported["github_run_url"] = selected.get("html_url")
+    imported["artifact_id"] = artifact.get("id")
+    imported["artifact_sha256"] = actual_digest
+    imported["message"] = "Automatically retrieved and verified GitHub Actions run #" + str(selected.get("run_number")) + ". " + imported["message"]
+    return imported
 
 
 def load_project_preset(root: Path, preset_id: str) -> dict[str, Any]:
@@ -1145,6 +1273,8 @@ def make_handler(root: Path, token: str):
                     output_manifest.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                     result["output_manifest"] = output_manifest.relative_to(root).as_posix()
                     result["asset_localization"]["output_dir"] = output_dir.relative_to(root).as_posix()
+                elif route == "/api/generation/import-latest-svd-xt":
+                    result = import_latest_svd_xt_artifact(root, body)
                 elif route == "/api/generation/import-svd-xt-upload":
                     encoded = body.get("artifact_base64")
                     if not isinstance(encoded, str) or len(encoded) > 11 * 1024 * 1024:
