@@ -1319,6 +1319,56 @@ def make_handler(root: Path, token: str):
                     result = import_svd_xt_result(root, "build/recovered/svd_xt_reference_pilot_bundle.zip",
                         "build/recovered/svd_xt_pilot_report.json", str(body.get("project_id", "")),
                         str(body.get("scene_id", "")), str(body.get("shot_id", "")))
+                elif route == "/api/generation/import-wan21-two-shot-upload":
+                    encoded = body.get("artifact_base64")
+                    if not isinstance(encoded, str) or len(encoded) > 11 * 1024 * 1024:
+                        raise ValueError("Wan 2.1 evidence upload must be a base64-encoded ZIP under 8 MB.")
+                    try:
+                        archive_bytes = base64.b64decode(encoded, validate=True)
+                    except Exception as exc:
+                        raise ValueError("Wan 2.1 evidence upload is not valid base64 data.") from exc
+                    if not archive_bytes or len(archive_bytes) > 8 * 1024 * 1024:
+                        raise ValueError("Wan 2.1 evidence ZIP must be between 1 byte and 8 MB.")
+                    required = {"studio_wan21_two_shot_film_report.json", "studio_wan21_two_shot_film_bundle.zip"}
+                    found = {}
+                    with zipfile.ZipFile(io.BytesIO(archive_bytes), "r") as archive:
+                        for entry in archive.infolist():
+                            name = entry.filename
+                            mode = entry.external_attr >> 16
+                            if (name.startswith("/") or ".." in Path(name).parts or "\\" in name
+                                    or entry.flag_bits & 0x1 or (mode and (mode & 0o170000) == 0o120000)):
+                                raise ValueError("Wan 2.1 evidence ZIP contains an unsafe archive entry.")
+                            if name in required:
+                                if name in found or entry.file_size > 1024 * 1024 * 1024:
+                                    raise ValueError("Wan 2.1 evidence ZIP contains duplicate or oversized evidence.")
+                                found[name] = archive.read(entry)
+                    if set(found) != required:
+                        raise ValueError("Wan 2.1 evidence ZIP must contain the generation report and shot bundle.")
+                    recovered = root / "build" / "recovered"
+                    recovered.mkdir(parents=True, exist_ok=True)
+                    report_out = recovered / "studio_wan21_two_shot_film_report.json"
+                    bundle_out = recovered / "studio_wan21_two_shot_film_bundle.zip"
+                    if report_out.exists() or bundle_out.exists():
+                        raise FileExistsError("A recovered Wan 2.1 evidence upload already exists; refusing to overwrite it.")
+                    try:
+                        with report_out.open("xb") as stream:
+                            stream.write(found["studio_wan21_two_shot_film_report.json"])
+                        with bundle_out.open("xb") as stream:
+                            stream.write(found["studio_wan21_two_shot_film_bundle.zip"])
+                        from production.wan21_two_shot_import import import_wan21_two_shot_result
+                        result = import_wan21_two_shot_result(
+                            root, "build/recovered/studio_wan21_two_shot_film_bundle.zip",
+                            "build/recovered/studio_wan21_two_shot_film_report.json",
+                            str(body.get("project_id", "")), str(body.get("scene_id", "scene-001")))
+                    except Exception:
+                        report_out.unlink(missing_ok=True)
+                        bundle_out.unlink(missing_ok=True)
+                        raise
+                elif route == "/api/generation/import-wan21-two-shot-result":
+                    from production.wan21_two_shot_import import import_wan21_two_shot_result
+                    result = import_wan21_two_shot_result(
+                        root, str(body.get("bundle_file", "")), str(body.get("report_file", "")),
+                        str(body.get("project_id", "")), str(body.get("scene_id", "scene-001")))
                 elif route == "/api/generation/import-svd-xt-result":
                     from production.svd_xt_import import import_svd_xt_result
                     result = import_svd_xt_result(root,
