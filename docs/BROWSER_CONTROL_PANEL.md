@@ -18,10 +18,12 @@ Use this when you want to open the Studio dashboard in your phone browser withou
 
 1. Open the [Studio repository](https://github.com/therabenjamin2010/AI-Video-Production-Studio) while signed in to GitHub.
 2. Open the green **Code** menu, choose **Codespaces**, then **Create codespace on main**. You can also open the [Codespaces creation page](https://github.com/codespaces/new?repo=1485286265&ref=main).
-3. Wait for the container to build. The dashboard auto-starts and the launcher waits for its health endpoint before reporting it ready. It binds to loopback (`127.0.0.1`), allowing Codespaces port forwarding without generating a bearer token.
-4. Open the **Ports** tab in the Codespaces panel. Find port `8765`, labelled **AI Video Production Studio**, and open its forwarded address. The port is configured as **Private**; keep it that way.
-5. Leave the dashboard's **Studio access token** field empty. The private Codespaces port provides the remote access boundary, while the app remains bound to loopback inside the container.
-6. Tap **Refresh project status**. You can now create a project, load the sample project or run the offline demo.
+3. Before starting the dashboard, configure `STUDIO_ACCESS_TOKEN` as a Codespaces secret/environment variable. Use a strong randomly generated value and never commit it, paste it into source files, or include it in screenshots. The startup script now fails closed if this secret is absent. The server reads the environment variable and does not print its value.
+4. Wait for the container to build and the authenticated health check to pass. The server binds to loopback (`127.0.0.1`) and requires a Bearer token.
+5. Open the **Ports** tab in the Codespaces panel. Find port `8765`, labelled **AI Video Production Studio**, and keep its visibility **Private**.
+6. Enter the same secret in the dashboard's **Studio access token** field, then tap **Refresh project status**.
+
+**Native Android limitation:** a private Codespaces forwarded URL is protected by GitHub's browser-oriented sign-in boundary. Do not assume the native Android app can access it using only an HTTP Bearer header. Do not make the port public to work around this. A separate, verified HTTPS/VPN access path is still required before Android live integration testing.
 
 If the dashboard does not appear, run `bash .devcontainer/start-studio.sh` in the terminal, then refresh the forwarded port. To inspect startup errors, run `tail -n 60 /tmp/ai-video-studio-ui.log`.
 
@@ -53,7 +55,7 @@ The default server binds to `127.0.0.1`, which is safest for local use. To use a
 python -m studio_ui.server --host 0.0.0.0 --port 8765
 ```
 
-When binding to a non-loopback address, the server automatically generates and prints a bearer token. Enter that token in the dashboard's Connection section. Keep the forwarded port private and do not share the token. Stop the server when finished. Do not expose this development server directly to the public internet.
+When binding to a non-loopback address, configure `STUDIO_ACCESS_TOKEN` or pass an explicit `--token`. Automatically generated tokens are printed once; configured credentials are redacted from logs. Do not expose this development server directly to the public internet. Keep the forwarded port private and do not share the token. Stop the server when finished. Do not expose this development server directly to the public internet.
 
 ## Security and limitations
 

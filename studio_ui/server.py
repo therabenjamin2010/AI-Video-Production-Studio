@@ -1471,13 +1471,20 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--token", default="", help="bearer token; generated automatically for non-loopback hosts")
     args = parser.parse_args()
-    token = args.token
+    environment_token = os.environ.get("STUDIO_ACCESS_TOKEN", "").strip()
+    token = args.token.strip() or environment_token
+    generated_token = False
     if args.host not in {"127.0.0.1", "localhost", "::1"} and not token:
-        token = secrets.token_urlsafe(24)
+        token = secrets.token_urlsafe(32)
+        generated_token = True
     server = ThreadingHTTPServer((args.host, args.port), make_handler(args.root.resolve(), token))
     print(f"AI Video Production Studio: http://{args.host}:{args.port}")
-    if token:
+    # Only display an automatically generated token. Explicit CLI/environment
+    # credentials must never be echoed into Codespaces logs or process output.
+    if generated_token:
         print(f"Studio access token: {token}")
+    elif token:
+        print("Studio Bearer authentication: enabled (credential redacted).")
     print("Keep this process running while using the browser panel. Press Ctrl+C to stop.")
     try:
         server.serve_forever()

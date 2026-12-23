@@ -1,0 +1,30 @@
+name: Studio security smoke checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [security/android-bearer-deployment]
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Studio Python package
+        run: python -m compileall -q studio_ui
+      - name: Check Codespaces shell scripts
+        run: |
+          sh -n .devcontainer/start-studio.sh
+          bash -n .devcontainer/start-sculta-workspace.sh
+          bash -n .devcontainer/setup-codex-sculta.sh
+      - name: Validate devcontainer JSON
+        run: python -m json.tool .devcontainer/devcontainer.json >/dev/null
