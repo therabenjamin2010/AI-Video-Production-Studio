@@ -30,13 +30,6 @@ fi
 PID_FILE="/tmp/ai-video-studio-ui.pid"
 LOG_FILE="/tmp/ai-video-studio-ui.log"
 
-# Codespaces must provide this as a Codespaces secret/environment variable.
-# Fail closed: never start the forwarded control plane without Bearer auth.
-if [ -z "${STUDIO_ACCESS_TOKEN:-}" ]; then
-  echo "ERROR: STUDIO_ACCESS_TOKEN is not configured. Add it as a Codespaces secret, then rebuild/restart the Codespace."
-  exit 1
-fi
-
 # Stop any older Studio server still bound to the dashboard port, including
 # instances launched before the PID-file launcher was introduced.
 if command -v pkill >/dev/null 2>&1; then
@@ -62,6 +55,14 @@ if [ -f "$PID_FILE" ]; then
     fi
   fi
   rm -f "$PID_FILE"
+fi
+
+# Codespaces must provide this as a Codespaces secret/environment variable.
+# Check only after stopping any legacy process, so an old unauthenticated
+# server cannot remain running when the new startup fails closed.
+if [ -z "${STUDIO_ACCESS_TOKEN:-}" ]; then
+  echo "ERROR: STUDIO_ACCESS_TOKEN is not configured. Add it as a Codespaces secret, then rebuild/restart the Codespace."
+  exit 1
 fi
 
 : > "$LOG_FILE"
