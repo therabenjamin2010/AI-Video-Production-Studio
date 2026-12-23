@@ -23,5 +23,5 @@
     }
   },
   "postCreateCommand": "bash .devcontainer/setup-codex-sculta.sh",
-  "postAttachCommand": "bash .devcontainer/start-studio.sh && bash .devcontainer/start-sculta-workspace.sh"
+  "postAttachCommand": "bash .devcontainer/start-studio.sh; bash .devcontainer/start-sculta-workspace.sh"
 }
