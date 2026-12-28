@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-018",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 20,
+  "slugline": "INT. GRAND BALLROOM STAGE — THE EXPOSÉ",
+  "summary": "The Silent Ledger and forensic metadata flood the live broadcast screens as Amara makes her dramatic entrance.",
+  "location_id": "gala-ballroom",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "david-mensah",
+    "emeka-nwosu",
+    "tunde-balogun",
+    "zainab-bello"
+  ],
+  "action": "The Silent Ledger and forensic metadata flood the live broadcast screens as Amara makes her dramatic entrance.",
+  "dialogue_blocks": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "What—what is this? Technical team, cut the rear feed right now! Kill the screen!"
+    },
+    {
+      "character_id": "host",
+      "text": "Wait—folks, the auditorium monitors just switched to an unredacted forensic document labeled Exhibit A—Power of Attorney Amendment Fourteen!"
+    },
+    {
+      "character_id": "narrator",
+      "text": "Gasps ripple from row one to the balcony. High above Tunde's frozen shoulders glare the timestamp mismatches: stated signature date October fourteenth; metadata creation date October sixteenth, twenty-three seventeen; signature biometric match: nineteen point four percent."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Beneath it flashes one glowing crimson access badge record: Executive Printer, Eighteenth Floor Lounge—Badge zero-zero-four-two, Z. Bello."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "That's fabricated! Stop broadcasting that—who gave them access to the cloud mirror?!"
+    },
+    {
+      "character_id": "narrator",
+      "text": "At the back of the grand ballroom, the heavy oak doors swing silently open. Conversation collapses to a breathless whisper as three silhouettes step into the center aisle."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Good evening, Lagos. Forgive me for arriving late to my own company's funeral."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Amara... security! Remove her from the summit floor! She is barred from corporate premises!"
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "Gentlemen, keep your hands folded. I am Barrister Emeka Nwosu, Senior Advocate of Nigeria. These are certified Mareva injunctions, forensic preservation notices, and an immediate London High Court conversion order."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "And I am David Mensah, speaking for the senior liquidity syndicate. Thirty seconds ago, Mr. Balogun voluntarily executed a third-party merger instrument without written beneficial consent—activating the Crownhold Meridian cross-default clause."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Show them the ownership table, David."
+    },
+    {
+      "character_id": "narrator",
+      "text": "The golden bar shoots across the massive screen like a blade slicing through silk: Crownhold Meridian Limited — sixty-one point four percent. Tunde Balogun — zero point zero percent."
+    }
+  ],
+  "estimated_duration_seconds": 132.1,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: climax."
+  ],
+  "shot_ids": [
+    "shot-141",
+    "shot-142",
+    "shot-143",
+    "shot-144",
+    "shot-145",
+    "shot-146",
+    "shot-147",
+    "shot-148",
+    "shot-149",
+    "shot-150",
+    "shot-151",
+    "shot-152"
+  ],
+  "status": "storyboarded"
+}

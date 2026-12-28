@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-016",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 18,
+  "slugline": "EXT. ACROSS FROM IKOYI TOWER — RAINY NIGHT",
+  "summary": "Amara watches silently from a dark sedan as the penthouse lights flare and die one by one.",
+  "location_id": "vi-skyline",
+  "time_of_day": "night",
+  "interior_exterior": "EXT",
+  "character_ids": [
+    "amara-okafor",
+    "david-mensah",
+    "emeka-nwosu"
+  ],
+  "action": "Amara watches silently from a dark sedan as the penthouse lights flare and die one by one.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Thirty stories below, parked along the glistening lagoon curb with wipers sweeping rhythmically across the windshield, Amara watches the amber chandelier in her former living room snap off."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "Our courier intercepted Zainab's Zurich transfer request twenty minutes ago. Victor froze it immediately. She just discovered loyalty is only free until the invoice arrives."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Let them pace the marble all night. Exhausted people forget to check the exits."
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "The ballroom AV supervisor is cleared under subpoena, the London custodian bank has our signed trigger packet, and three financial networks are broadcasting Friday's summit live."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Good. Pack my father's gold fountain pen in the briefcase—and pull the crimson suit from the tailor."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "Ready to walk back into the fire, Ms. Okafor?"
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "No, David. I built the furnace. Tomorrow night, I just open the door."
+    }
+  ],
+  "estimated_duration_seconds": 70.7,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: tension."
+  ],
+  "shot_ids": [
+    "shot-127",
+    "shot-128",
+    "shot-129",
+    "shot-130",
+    "shot-131",
+    "shot-132",
+    "shot-133"
+  ],
+  "status": "storyboarded"
+}

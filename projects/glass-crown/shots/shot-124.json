@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-124",
+  "project_id": "glass-crown",
+  "scene_id": "scene-015",
+  "order": 6,
+  "purpose": "ACT V — ZAINAB beat (zainab_betrayal)",
+  "duration_seconds": 12.02,
+  "visual_action": "Display cinematic plate 'zainab_betrayal' with smooth drift camera move; speaker 'ZAINAB'.",
+  "dialogue": [
+    {
+      "character_id": "zainab-bello",
+      "text": "No, darling. You should watch your back. Because if the floor drops on Friday, you're the only one whose signature approves Amendment Fourteen."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "ZAINAB: No, darling. You should watch your back. Because if the floor drops on Friday, you're the only one whose signature approves Amendment Fourteen.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-5-tension score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "ZAINAB spoken neural TTS"
+    }
+  ],
+  "mood": "tension",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "tracking"
+  },
+  "continuity": {
+    "character_ids": [
+      "zainab-bello"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'zainab_betrayal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=zainab_betrayal, mood=tension.",
+    "video_prompt": "Subtle cinematic drift camera drift over plate 'zainab_betrayal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

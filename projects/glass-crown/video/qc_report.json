@@ -1,0 +1,226 @@
+{
+  "schema_version": "1.0.0",
+  "file": "glass_crown_full_film.mp4",
+  "file_bytes": 905343924,
+  "technical_probe": {
+    "container": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration_seconds": 2628.875,
+    "video_codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "frame_rate": "24/1",
+    "frame_count": 63093,
+    "pixel_format": "yuv420p",
+    "audio_streams": 1
+  },
+  "diagnostics": {
+    "black_intervals": [
+      {
+        "start": 0.0,
+        "end": 0.166667,
+        "duration": 0.166667
+      },
+      {
+        "start": 7.875,
+        "end": 8.45833,
+        "duration": 0.583333
+      },
+      {
+        "start": 13.625,
+        "end": 14.125,
+        "duration": 0.5
+      },
+      {
+        "start": 69.2083,
+        "end": 69.3333,
+        "duration": 0.125
+      },
+      {
+        "start": 206.458,
+        "end": 206.583,
+        "duration": 0.125
+      },
+      {
+        "start": 317.917,
+        "end": 318.042,
+        "duration": 0.125
+      },
+      {
+        "start": 448.417,
+        "end": 448.833,
+        "duration": 0.416667
+      },
+      {
+        "start": 454.0,
+        "end": 454.583,
+        "duration": 0.583333
+      },
+      {
+        "start": 509.833,
+        "end": 509.958,
+        "duration": 0.125
+      },
+      {
+        "start": 648.458,
+        "end": 648.583,
+        "duration": 0.125
+      },
+      {
+        "start": 752.583,
+        "end": 752.75,
+        "duration": 0.166667
+      },
+      {
+        "start": 832.375,
+        "end": 832.875,
+        "duration": 0.5
+      },
+      {
+        "start": 837.875,
+        "end": 838.5,
+        "duration": 0.625
+      },
+      {
+        "start": 938.292,
+        "end": 938.417,
+        "duration": 0.125
+      },
+      {
+        "start": 1057.0,
+        "end": 1057.12,
+        "duration": 0.125
+      },
+      {
+        "start": 1153.42,
+        "end": 1153.54,
+        "duration": 0.125
+      },
+      {
+        "start": 1245.58,
+        "end": 1246.04,
+        "duration": 0.458333
+      },
+      {
+        "start": 1251.17,
+        "end": 1251.71,
+        "duration": 0.541667
+      },
+      {
+        "start": 1391.96,
+        "end": 1392.12,
+        "duration": 0.166667
+      },
+      {
+        "start": 1477.88,
+        "end": 1478.0,
+        "duration": 0.125
+      },
+      {
+        "start": 1601.5,
+        "end": 1602.0,
+        "duration": 0.5
+      },
+      {
+        "start": 1607.0,
+        "end": 1607.67,
+        "duration": 0.666667
+      },
+      {
+        "start": 1703.62,
+        "end": 1703.75,
+        "duration": 0.125
+      },
+      {
+        "start": 1820.08,
+        "end": 1820.21,
+        "duration": 0.125
+      },
+      {
+        "start": 1893.75,
+        "end": 1894.21,
+        "duration": 0.458333
+      },
+      {
+        "start": 1899.33,
+        "end": 1899.88,
+        "duration": 0.541667
+      },
+      {
+        "start": 1990.71,
+        "end": 1990.83,
+        "duration": 0.125
+      },
+      {
+        "start": 2146.42,
+        "end": 2146.54,
+        "duration": 0.125
+      },
+      {
+        "start": 2242.17,
+        "end": 2242.54,
+        "duration": 0.375
+      },
+      {
+        "start": 2247.83,
+        "end": 2248.29,
+        "duration": 0.458333
+      },
+      {
+        "start": 2351.25,
+        "end": 2351.38,
+        "duration": 0.125
+      },
+      {
+        "start": 2440.5,
+        "end": 2440.62,
+        "duration": 0.125
+      },
+      {
+        "start": 2516.83,
+        "end": 2516.96,
+        "duration": 0.125
+      },
+      {
+        "start": 2538.75,
+        "end": 2538.88,
+        "duration": 0.125
+      },
+      {
+        "start": 2556.0,
+        "end": 2556.21,
+        "duration": 0.208333
+      },
+      {
+        "start": 2568.46,
+        "end": 2568.58,
+        "duration": 0.125
+      },
+      {
+        "start": 2593.21,
+        "end": 2593.38,
+        "duration": 0.166667
+      },
+      {
+        "start": 2606.88,
+        "end": 2607.0,
+        "duration": 0.125
+      },
+      {
+        "start": 2628.54,
+        "end": 2628.83,
+        "duration": 0.291667
+      }
+    ],
+    "possible_freeze_intervals": []
+  },
+  "warnings": [
+    "black_intervals_detected"
+  ],
+  "status": "technical_review_required",
+  "limitations": [
+    "No semantic subject or character-identity assessment is performed.",
+    "No visual realism, composition, motion aesthetics, or continuity score is inferred.",
+    "Freeze and black-frame detections can flag intentional creative choices.",
+    "A human must watch the complete clip and approve it before publication."
+  ]
+}

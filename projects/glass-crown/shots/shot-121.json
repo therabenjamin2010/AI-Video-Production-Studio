@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-121",
+  "project_id": "glass-crown",
+  "scene_id": "scene-015",
+  "order": 3,
+  "purpose": "ACT V — TUNDE beat (diptych_conspirators)",
+  "duration_seconds": 18.24,
+  "visual_action": "Display cinematic plate 'diptych_conspirators' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "You took sixty thousand dollars a quarter from the man trying to swallow our company while you sat in Amara's living room eating her food?! You weren't helping me take the chair—you were selling both of us!"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: You took sixty thousand dollars a quarter from the man trying to swallow our company while you sat in Amara's living room eating her food?! You weren't helping me take the chair—you were selling both of us!",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-5-tension score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "tension",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'diptych_conspirators' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_conspirators, mood=tension.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'diptych_conspirators', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

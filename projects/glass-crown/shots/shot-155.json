@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-155",
+  "project_id": "glass-crown",
+  "scene_id": "scene-019",
+  "order": 3,
+  "purpose": "ACT VI — AMARA beat (amara_crimson_power)",
+  "duration_seconds": 16.57,
+  "visual_action": "Display cinematic plate 'amara_crimson_power' with smooth zoom_in camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "Oh, Victor—don't sprint toward the fire exit yet. The next slide on the server contains fourteen quarterly advisory wires from your Cayman shell straight to Zainab Bello. Regulators already have the encrypted folder."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: Oh, Victor—don't sprint toward the fire exit yet. The next slide on the server contains fourteen quarterly advisory wires from your Cayman shell straight to Zainab Bello. Regulators already have the encrypted folder.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'amara_crimson_power' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_crimson_power, mood=climax.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_crimson_power', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

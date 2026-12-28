@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-169",
+  "project_id": "glass-crown",
+  "scene_id": "scene-021",
+  "order": 2,
+  "purpose": "ACT VII — DAVID beat (skyline_dawn)",
+  "duration_seconds": 13.7,
+  "visual_action": "Display cinematic plate 'skyline_dawn' with smooth pan_left camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "Morning, Chairman. The markets just opened. OkaforPay's bond spread narrowed ninety basis points on the news of your reinstatement. Even the skeptics in Zurich are calling back."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: Morning, Chairman. The markets just opened. OkaforPay's bond spread narrowed ninety basis points on the news of your reinstatement. Even the skeptics in Zurich are calling back.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'skyline_dawn' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_dawn, mood=finale.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'skyline_dawn', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "location_id": "okafor-boardroom",
+  "project_id": "glass-crown",
+  "display_name": "OkaforPay 28th-Floor Boardroom",
+  "environment_identity": {
+    "reference_prompt": "Prestige Lagos corporate thriller location: Sleek glass-and-walnut corporate conference room overlooking stormy Victoria Island.",
+    "locked_attributes": [
+      "INT",
+      "Victoria Island / Ikoyi / Lekki Lagos",
+      "16:9 anamorphic lighting"
+    ],
+    "interior_exterior": "INT"
+  },
+  "status": "approved"
+}

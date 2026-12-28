@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-022",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 25,
+  "slugline": "INT. PENTHOUSE STUDY — CLIFFHANGER",
+  "summary": "Just as Amara believes the war is over, an encrypted incoming video call hints her father's death was not an accident.",
+  "location_id": "ikoyi-penthouse",
+  "time_of_day": "dawn",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor"
+  ],
+  "action": "Just as Amara believes the war is over, an encrypted incoming video call hints her father's death was not an accident.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "For seven quiet seconds, Amara believes the war is finally finished."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Then her private encrypted desk phone vibrates once against dark glass—no contact name, no carrier trail, routed silently through Zurich."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Who is calling this line? Nobody outside my father's trust has this number."
+    },
+    {
+      "character_id": "narrator",
+      "text": "She hesitates. Then, slowly, her thumb slides across the glowing green icon."
+    },
+    {
+      "character_id": "unknown",
+      "text": "Congratulations, Amara. Taking back OkaforPay from amateurs like Tunde and Victor was impressive. Truly."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Who are you? Show your face."
+    },
+    {
+      "character_id": "unknown",
+      "text": "All in good time. Check page twelve of your father's original Crownhold charter—the missing addendum from the night before his stroke. You think Tunde betrayed you for money. Wait until you find out who really killed your father."
+    },
+    {
+      "character_id": "narrator",
+      "text": "The screen snaps black. Outside the glass tower, morning traffic hums across the bridge—and a far bigger shadow steps out from beneath the crown."
+    }
+  ],
+  "estimated_duration_seconds": 78.6,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: finale."
+  ],
+  "shot_ids": [
+    "shot-179",
+    "shot-180",
+    "shot-181",
+    "shot-182",
+    "shot-183",
+    "shot-184",
+    "shot-185",
+    "shot-186"
+  ],
+  "status": "storyboarded"
+}

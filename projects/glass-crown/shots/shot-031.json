@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-031",
+  "project_id": "glass-crown",
+  "scene_id": "scene-004",
+  "order": 10,
+  "purpose": "ACT I — TUNDE beat (tunde_gala)",
+  "duration_seconds": 16.67,
+  "visual_action": "Display cinematic plate 'tunde_gala' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "To my extraordinary wife, Amara—the soul of this company, the heart of my home, and the last name on a legacy that will outlive us all. May tomorrow morning bring everything you deserve."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: To my extraordinary wife, Amara—the soul of this company, the heart of my home, and the last name on a legacy that will outlive us all. May tomorrow morning bring everything you deserve.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'tunde_gala' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_gala, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'tunde_gala', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

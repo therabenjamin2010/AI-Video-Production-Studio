@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-087",
+  "project_id": "glass-crown",
+  "scene_id": "scene-012",
+  "order": 1,
+  "purpose": "ACT IV — NARRATOR beat (desk_pen_glasses)",
+  "duration_seconds": 15.23,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth zoom_out camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "No cameras are allowed inside the cedar-paneled library behind Bourdillon Road. Men who quietly reshape West African markets do not sit on panels—they sit in leather armchairs beside lukewarm espresso.",
+  "voiceover_language": "en",
+  "subtitle_text": "No cameras are allowed inside the cedar-paneled library behind Bourdillon Road. Men who quietly reshape West African markets do not sit on panels—they sit in leather armchairs beside lukewarm espresso.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_out"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_out camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

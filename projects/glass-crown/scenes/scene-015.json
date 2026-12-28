@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-015",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 17,
+  "slugline": "INT. IKOYI PENTHOUSE — MIDNIGHT",
+  "summary": "A vicious midnight confrontation between Tunde and Zainab fractures their alliance completely.",
+  "location_id": "ikoyi-penthouse",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "tunde-balogun",
+    "zainab-bello"
+  ],
+  "action": "A vicious midnight confrontation between Tunde and Zainab fractures their alliance completely.",
+  "dialogue_blocks": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Sit down, Zainab. Don't walk toward the bar—sit down and tell me why an anonymous compliance officer emailed me a cropped screenshot of a Mauritius advisory invoice with your initials on it!"
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Lower your voice before the security guards downstairs hear you screaming like a panicked intern. If Victor sent a consulting fee to my old firm, that was market intelligence—not theft."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "You took sixty thousand dollars a quarter from the man trying to swallow our company while you sat in Amara's living room eating her food?! You weren't helping me take the chair—you were selling both of us!"
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Oh, spare me the sermon, Tunde! You forged your own wife's signature on an anniversary night because you couldn't bear being second in line to a woman smarter than you! I just priced the room properly."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Watch your mouth. If you leak one syllable of what happened in the study before Friday's signing, I swear I will bury your name right underneath mine."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "No, darling. You should watch your back. Because if the floor drops on Friday, you're the only one whose signature approves Amendment Fourteen."
+    },
+    {
+      "character_id": "narrator",
+      "text": "In the hallway, Zainab slips into her silk shawl and dials Victor Adeyemi from the dark balcony. Across the room, Tunde stares down at the antique crystal glass—and realizes too late that thieves do not hold hands when the water rises."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Victor, it's me. Tunde is spiraling. Move my payout to the Zurich escrow account tonight—before the summit lights turn on—or I hand the audit committee everything."
+    }
+  ],
+  "estimated_duration_seconds": 125.7,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: tension."
+  ],
+  "shot_ids": [
+    "shot-119",
+    "shot-120",
+    "shot-121",
+    "shot-122",
+    "shot-123",
+    "shot-124",
+    "shot-125",
+    "shot-126"
+  ],
+  "status": "storyboarded"
+}

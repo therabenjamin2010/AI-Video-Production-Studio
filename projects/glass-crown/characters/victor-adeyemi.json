@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "character_id": "victor-adeyemi",
+  "project_id": "glass-crown",
+  "display_name": "Victor Adeyemi",
+  "role": "antagonist",
+  "story_description": "Ruthless private equity acquirer operating between London and Lagos, shorting OkaforPay while buying inside information from Zainab.",
+  "personality_traits": [
+    "predatory",
+    "smooth",
+    "opportunistic",
+    "cowardly under exposure"
+  ],
+  "visual_identity": {
+    "reference_prompt": "Sharp 42-year-old corporate raider in crisp Savile Row overcoat and dark navy suit, steel eyes.",
+    "locked_attributes": [
+      "corporate predator",
+      "London-Lagos accent",
+      "minimalist dark wardrobe"
+    ]
+  },
+  "voice_profile_id": "voice-victor-en-gb",
+  "status": "approved"
+}

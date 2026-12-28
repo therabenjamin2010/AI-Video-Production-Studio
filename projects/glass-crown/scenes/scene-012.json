@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-012",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 13,
+  "slugline": "INT. IKOYI PRIVATE MEMBERS LOUNGE — EVENING",
+  "summary": "Amara meets veteran counsel Barrister Emeka Nwosu and enigmatic senior financier David Mensah.",
+  "location_id": "ikoyi-lounge",
+  "time_of_day": "dusk",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "david-mensah",
+    "emeka-nwosu"
+  ],
+  "action": "Amara meets veteran counsel Barrister Emeka Nwosu and enigmatic senior financier David Mensah.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "No cameras are allowed inside the cedar-paneled library behind Bourdillon Road. Men who quietly reshape West African markets do not sit on panels—they sit in leather armchairs beside lukewarm espresso."
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "I told your father ten years ago you had his jawline and none of his patience. Look at you, Amara—soaked in bad news and sitting straighter than half the Supreme Court."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "I don't need sympathy, Barrister. I need to know if this charter survives a cross-border default enforcement in both Lagos and London."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "Before we discuss enforcement, Ms. Okafor, answer one question honestly. Do you want your marriage back, your reputation back, or the company back? Because you only get to keep two if you are lucky—and one if you hesitate."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "The marriage died at eight-fourteen Monday morning. My reputation takes care of itself the moment the truth hits daylight. I want the company, and I want every single architect of that forgery barred from touching public money ever again."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "Good. Hesitation costs too much in my portfolio."
+    },
+    {
+      "character_id": "narrator",
+      "text": "David Mensah slides a thin black folder across the table. Inside are two bank confirmations and a forensic print header matching the eighteenth-floor scanner inside OkaforPay Tower."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "My syndicate bought the secondary tranche of OkaforPay's working capital facility four months ago. We noticed Victor Adeyemi quietly shorting Nigerian payment stocks through a Mauritius broker the same week your husband flew to Abuja."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Wait... Victor wasn't just trying to buy OkaforPay cheaply. He was driving down our valuation while Zainab fed him our internal risk numbers?"
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "Textbook pincer movement. Create a boardroom scandal, force a panicked merger at half valuation, strip the settlement license, and leave Tunde holding the empty legal bag if regulators sniff smoke."
+    }
+  ],
+  "estimated_duration_seconds": 142.8,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: intrigue."
+  ],
+  "shot_ids": [
+    "shot-087",
+    "shot-088",
+    "shot-089",
+    "shot-090",
+    "shot-091",
+    "shot-092",
+    "shot-093",
+    "shot-094",
+    "shot-095",
+    "shot-096"
+  ],
+  "status": "storyboarded"
+}

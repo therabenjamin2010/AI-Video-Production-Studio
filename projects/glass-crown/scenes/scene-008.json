@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-008",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 8,
+  "slugline": "EXT. OKAFORPAY TOWER PLAZA — RAIN",
+  "summary": "Amara is escorted into the pouring rain carrying only her late father's gold fountain pen and a small encrypted drive.",
+  "location_id": "vi-skyline",
+  "time_of_day": "day",
+  "interior_exterior": "EXT",
+  "character_ids": [
+    "amara-okafor"
+  ],
+  "action": "Amara is escorted into the pouring rain carrying only her late father's gold fountain pen and a small encrypted drive.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "At nine-oh-two AM, the glass revolving doors spit the founder of OkaforPay out onto wet marble. Not a single umbrella waits on the curb. The company sedan pulls away without opening its door."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Her banking app blinks red. Personal cards suspended. Joint accounts locked by court-pending injunction. In less than forty-eight minutes, a half-billion-dollar architect is reduced to the cash folded inside her coat pocket."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "They took my desk. They took my name off the masthead. They even took the roof I slept under. Good. Now they think I have nothing left to protect."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Her fingers tighten around two objects inside her soaked blazer pocket: her father's heavy gold fountain pen—and a matte-black encrypted flash drive taped beneath his old desk drawer for seven years."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Rain doesn't scare me, Tunde. It just hides how clearly I can see the lights inside your glass house."
+    }
+  ],
+  "estimated_duration_seconds": 73.9,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: coup."
+  ],
+  "shot_ids": [
+    "shot-054",
+    "shot-055",
+    "shot-056",
+    "shot-057",
+    "shot-058"
+  ],
+  "status": "storyboarded"
+}

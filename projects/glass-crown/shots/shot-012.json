@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-012",
+  "project_id": "glass-crown",
+  "scene_id": "scene-002",
+  "order": 8,
+  "purpose": "ACT I — TUNDE beat (tunde_gala)",
+  "duration_seconds": 15.38,
+  "visual_action": "Display cinematic plate 'tunde_gala' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Come on, Amara. Not tonight. That trip was about licensing easements. Look at me—do you really think I would ever move one inch against the woman who handed me my life?"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: Come on, Amara. Not tonight. That trip was about licensing easements. Look at me—do you really think I would ever move one inch against the woman who handed me my life?",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'tunde_gala' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_gala, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'tunde_gala', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

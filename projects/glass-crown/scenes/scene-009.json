@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-009",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 9,
+  "slugline": "INT. IKOYI PENTHOUSE — NIGHT",
+  "summary": "Tunde and Zainab celebrate moving into Amara's penthouse and rushing the Victor Adeyemi merger.",
+  "location_id": "ikoyi-penthouse",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "tunde-balogun",
+    "zainab-bello"
+  ],
+  "action": "Tunde and Zainab celebrate moving into Amara's penthouse and rushing the Victor Adeyemi merger.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Three weeks is a long time in Lagos gossip—and an eternity in fintech. By day twenty-one, the press calls Tunde Balogun a steady turnaround visionary."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Tell me you didn't put the framed painting back on the hallway wall. That was Amara's mother's watercolor, Tunde. Take it down before Victor arrives for dinner."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Relax. The maids boxed everything downstairs by noon. Pour two glasses of the vintage Macallan—the press release announcing the exclusive merger window hits London at dawn."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Wait. Did the lawyers clear that old maritime bond footnote in the Series-B debt covenant? Something about an offshore holding company called Crownhold Meridian?"
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "That entity has been dormant since nineteen ninety-eight. Chief Okafor parked an old shipping guarantee inside it twenty years ago. Nobody has touched a single filing there in a decade. Stop inventing ghosts."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "I don't invent ghosts. I bury them. And lately I have had the strangest feeling that Amara is far too quiet for a woman who just lost everything."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "She's broke, locked out of her own cap table, and hiding in a rented walk-up across the bridge. Tomorrow we sign the term sheet. By next month, we won't even remember her maiden name."
+    }
+  ],
+  "estimated_duration_seconds": 99.0,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: exile."
+  ],
+  "shot_ids": [
+    "shot-059",
+    "shot-060",
+    "shot-061",
+    "shot-062",
+    "shot-063",
+    "shot-064",
+    "shot-065"
+  ],
+  "status": "storyboarded"
+}

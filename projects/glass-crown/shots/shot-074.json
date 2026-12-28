@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-074",
+  "project_id": "glass-crown",
+  "scene_id": "scene-011b",
+  "order": 1,
+  "purpose": "ACT III — NARRATOR beat (amara_reflection)",
+  "duration_seconds": 16.67,
+  "visual_action": "Display cinematic plate 'amara_reflection' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Memory refuses to obey locked doors. Sitting beside the glowing blue ledger in the dark Lekki apartment, Amara remembers the last quiet night she ever spent inside her father's study before his stroke.",
+  "voiceover_language": "en",
+  "subtitle_text": "Memory refuses to obey locked doors. Sitting beside the glowing blue ledger in the dark Lekki apartment, Amara remembers the last quiet night she ever spent inside her father's study before his stroke.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'amara_reflection' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_reflection, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_reflection', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

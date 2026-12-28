@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-064",
+  "project_id": "glass-crown",
+  "scene_id": "scene-009",
+  "order": 6,
+  "purpose": "ACT III — ZAINAB beat (diptych_conspirators)",
+  "duration_seconds": 14.24,
+  "visual_action": "Display cinematic plate 'diptych_conspirators' with smooth zoom_in camera move; speaker 'ZAINAB'.",
+  "dialogue": [
+    {
+      "character_id": "zainab-bello",
+      "text": "I don't invent ghosts. I bury them. And lately I have had the strangest feeling that Amara is far too quiet for a woman who just lost everything."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "ZAINAB: I don't invent ghosts. I bury them. And lately I have had the strangest feeling that Amara is far too quiet for a woman who just lost everything.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "ZAINAB spoken neural TTS"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "zainab-bello"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'diptych_conspirators' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_conspirators, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'diptych_conspirators', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

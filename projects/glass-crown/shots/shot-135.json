@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-135",
+  "project_id": "glass-crown",
+  "scene_id": "scene-017",
+  "order": 2,
+  "purpose": "ACT VI — NARRATOR beat (desk_pen_glasses)",
+  "duration_seconds": 14.59,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth pan_right camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Cameras flash like summer lightning across five hundred seated investors. Onstage beneath crisp white spotlights sits the mahogany signing table, two crystal glasses, and a black leather executive binder.",
+  "voiceover_language": "en",
+  "subtitle_text": "Cameras flash like summer lightning across five hundred seated investors. Onstage beneath crisp white spotlights sits the mahogany signing table, two crystal glasses, and a black leather executive binder.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=climax.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

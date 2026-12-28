@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-059",
+  "project_id": "glass-crown",
+  "scene_id": "scene-009",
+  "order": 1,
+  "purpose": "ACT III — NARRATOR beat (skyline_night)",
+  "duration_seconds": 12.91,
+  "visual_action": "Display cinematic plate 'skyline_night' with smooth pan_right camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Three weeks is a long time in Lagos gossip—and an eternity in fintech. By day twenty-one, the press calls Tunde Balogun a steady turnaround visionary.",
+  "voiceover_language": "en",
+  "subtitle_text": "Three weeks is a long time in Lagos gossip—and an eternity in fintech. By day twenty-one, the press calls Tunde Balogun a steady turnaround visionary.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'skyline_night' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_night, mood=exile.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'skyline_night', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

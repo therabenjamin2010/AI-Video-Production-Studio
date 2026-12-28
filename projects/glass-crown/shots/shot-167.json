@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-167",
+  "project_id": "glass-crown",
+  "scene_id": "scene-020",
+  "order": 8,
+  "purpose": "ACT VII — EMEKA beat (desk_pen_glasses)",
+  "duration_seconds": 10.79,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth zoom_in camera move; speaker 'EMEKA'.",
+  "dialogue": [
+    {
+      "character_id": "emeka-nwosu",
+      "text": "Mr. Balogun. Ms. Bello. Leave your badges beside the binder. The elevator will take you directly to parking level B-two."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "EMEKA: Mr. Balogun. Ms. Bello. Leave your badges beside the binder. The elevator will take you directly to parking level B-two.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "EMEKA spoken neural TTS"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "emeka-nwosu"
+    ],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=finale.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

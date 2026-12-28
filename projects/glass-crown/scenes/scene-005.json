@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-005",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 5,
+  "slugline": "EXT. OKAFORPAY TOWER — RAINY MORNING",
+  "summary": "Storm clouds blanket Victoria Island as Amara arrives for an unscheduled emergency board session.",
+  "location_id": "vi-skyline",
+  "time_of_day": "day",
+  "interior_exterior": "EXT",
+  "character_ids": [
+    "amara-okafor"
+  ],
+  "action": "Storm clouds blanket Victoria Island as Amara arrives for an unscheduled emergency board session.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Lagos rain does not politely knock on windows. By seven-thirty Monday morning, grey Atlantic sheets hammer the glass facade of OkaforPay Tower, washing out the gold from Friday night."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Amara's executive badge blinks amber before turning reluctantly green. That tiny half-second delay in the lobby elevator should have been her final warning."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Why wasn't I notified about an emergency quorum until seven forty-five? And why are outside security contractors stationed outside the twenty-eighth floor?"
+    },
+    {
+      "character_id": "narrator",
+      "text": "Inside the walnut conference room, seven chairs are already filled. Not a single director stands up when the founder walks through the door."
+    }
+  ],
+  "estimated_duration_seconds": 50.2,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: coup."
+  ],
+  "shot_ids": [
+    "shot-033",
+    "shot-034",
+    "shot-035",
+    "shot-036"
+  ],
+  "status": "storyboarded"
+}

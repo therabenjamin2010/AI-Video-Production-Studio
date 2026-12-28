@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-091",
+  "project_id": "glass-crown",
+  "scene_id": "scene-012",
+  "order": 5,
+  "purpose": "ACT IV — AMARA beat (amara_crimson_power)",
+  "duration_seconds": 19.13,
+  "visual_action": "Display cinematic plate 'amara_crimson_power' with smooth zoom_in camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "The marriage died at eight-fourteen Monday morning. My reputation takes care of itself the moment the truth hits daylight. I want the company, and I want every single architect of that forgery barred from touching public money ever again."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: The marriage died at eight-fourteen Monday morning. My reputation takes care of itself the moment the truth hits daylight. I want the company, and I want every single architect of that forgery barred from touching public money ever again.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'amara_crimson_power' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_crimson_power, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_crimson_power', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

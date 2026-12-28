@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-007",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 7,
+  "slugline": "INT. OKAFORPAY BOARDROOM — MOMENTS LATER",
+  "summary": "Zainab delivers the deciding betrayal vote while wearing the diamond necklace Amara gifted her.",
+  "location_id": "okafor-boardroom",
+  "time_of_day": "day",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "tunde-balogun",
+    "zainab-bello"
+  ],
+  "action": "Zainab delivers the deciding betrayal vote while wearing the diamond necklace Amara gifted her.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "One by one, the non-executive directors lift their pens. Fear of regulatory collapse moves faster than loyalty. Five votes lock in before Amara's breath even steadies."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Wait. Zainab. You haven't voted. Tell them what happened in the study on Friday. Tell them who handed you the binder."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "I am sorry, Amara. Truly, I cried over this all weekend. You are brilliant—you built the engine. But lately you have been too emotional to steer it, and I refuse to watch four hundred employees lose their jobs to your pride."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "I vote aye. For the good of the company."
+    },
+    {
+      "character_id": "narrator",
+      "text": "A single word—aye—cuts deeper than every forged page in the binder. Amara remembers standing beside Zainab at her mother's hospital bed four years ago, paying the bills in silence so nobody would gossip."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Keep that necklace, Zainab. The clasp slips when people stand too close to thieves. And Tunde—when you freeze my accounts this afternoon, remember one thing. You took the chair. You never checked who owns the floor underneath it."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Please return your building badge and corporate phone to security. My lawyers will send the divorce filing and separation agreement to the Lekki annex by Friday."
+    }
+  ],
+  "estimated_duration_seconds": 98.0,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: coup."
+  ],
+  "shot_ids": [
+    "shot-047",
+    "shot-048",
+    "shot-049",
+    "shot-050",
+    "shot-051",
+    "shot-052",
+    "shot-053"
+  ],
+  "status": "storyboarded"
+}

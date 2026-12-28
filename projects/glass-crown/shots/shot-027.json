@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-027",
+  "project_id": "glass-crown",
+  "scene_id": "scene-004",
+  "order": 6,
+  "purpose": "ACT I — TUNDE beat (diptych_conspirators)",
+  "duration_seconds": 17.26,
+  "visual_action": "Display cinematic plate 'diptych_conspirators' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "There will be no forensics once the board accepts my interim appointment on Monday. By Tuesday the merger closes, Victor writes the check, and OkaforPay belongs to people who actually know how to spend power."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: There will be no forensics once the board accepts my interim appointment on Monday. By Tuesday the merger closes, Victor writes the check, and OkaforPay belongs to people who actually know how to spend power.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'diptych_conspirators' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_conspirators, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'diptych_conspirators', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

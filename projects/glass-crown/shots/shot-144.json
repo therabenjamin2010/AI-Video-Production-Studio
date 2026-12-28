@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-144",
+  "project_id": "glass-crown",
+  "scene_id": "scene-018",
+  "order": 4,
+  "purpose": "ACT VI — NARRATOR beat (zainab_betrayal)",
+  "duration_seconds": 9.46,
+  "visual_action": "Display cinematic plate 'zainab_betrayal' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Beneath it flashes one glowing crimson access badge record: Executive Printer, Eighteenth Floor Lounge—Badge zero-zero-four-two, Z. Bello.",
+  "voiceover_language": "en",
+  "subtitle_text": "Beneath it flashes one glowing crimson access badge record: Executive Printer, Eighteenth Floor Lounge—Badge zero-zero-four-two, Z. Bello.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'zainab_betrayal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=zainab_betrayal, mood=climax.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'zainab_betrayal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

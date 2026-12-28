@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-011",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 12,
+  "slugline": "INT. LEKKI STUDIO APARTMENT — LATE NIGHT",
+  "summary": "Amara also discovers secret kickback invoices routed to Zainab's offshore advisory firm and decides to play the long game.",
+  "location_id": "lekki-studio",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor"
+  ],
+  "action": "Amara also discovers secret kickback invoices routed to Zainab's offshore advisory firm and decides to play the long game.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Digging deeper into the folder marked 'Quiet Audits,' Amara finds something even uglier than Tunde's coup. Invoices marked advisory retainers—sixty thousand dollars every quarter for fourteen months."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Wait. Those consulting fees Zainab bragged about at the gala... they weren't from a London client. They came straight through Victor Adeyemi's Cayman holding shell."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Every dinner Amara hosted, every server architecture diagram she trusted her best friend to review, every salary spreadsheet—photographed and priced out months before Friday's toast."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "If I call a press conference tomorrow, Tunde will cry defamation, bury it in five years of Nigerian court adjournments, and bleed the cash reserves dry before the judge reads page one."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "No. When you cut down a rotting palm tree during a storm, you wait until everyone is standing underneath the crown to watch it fall."
+    },
+    {
+      "character_id": "narrator",
+      "text": "She opens her encrypted burner phone and dials a number she hasn't touched since her father's funeral."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Uncle Emeka, it's Amara. I know it's past midnight. Tell me—does David Mensah still collect debt nobody else dares to call?"
+    }
+  ],
+  "estimated_duration_seconds": 88.3,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: exile."
+  ],
+  "shot_ids": [
+    "shot-080",
+    "shot-081",
+    "shot-082",
+    "shot-083",
+    "shot-084",
+    "shot-085",
+    "shot-086"
+  ],
+  "status": "storyboarded"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-025",
+  "project_id": "glass-crown",
+  "scene_id": "scene-004",
+  "order": 4,
+  "purpose": "ACT I — TUNDE beat (desk_pen_glasses)",
+  "duration_seconds": 12.61,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth pan_left camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Good. Slip Amendment Fourteen between pages forty-one and forty-three. Make sure the scanned specimen signature from the June lease sits straight above the ink date."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: Good. Slip Amendment Fourteen between pages forty-one and forty-three. Make sure the scanned specimen signature from the June lease sits straight above the ink date.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=gala.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

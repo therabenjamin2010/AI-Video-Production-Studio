@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-046",
+  "project_id": "glass-crown",
+  "scene_id": "scene-006",
+  "order": 10,
+  "purpose": "ACT II — TUNDE beat (ui_board_vote)",
+  "duration_seconds": 14.24,
+  "visual_action": "Display cinematic plate 'ui_board_vote' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "The secretary will now call the roll on Emergency Resolution Zero-Four-B. Immediate suspension of executive signing authority, interim CEO appointment to myself, and an internal freeze pending investigation."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: The secretary will now call the roll on Emergency Resolution Zero-Four-B. Immediate suspension of executive signing authority, interim CEO appointment to myself, and an internal freeze pending investigation.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'ui_board_vote' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_board_vote, mood=coup.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'ui_board_vote', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-090",
+  "project_id": "glass-crown",
+  "scene_id": "scene-012",
+  "order": 4,
+  "purpose": "ACT IV — DAVID beat (skyline_tower_zoom)",
+  "duration_seconds": 18.59,
+  "visual_action": "Display cinematic plate 'skyline_tower_zoom' with smooth zoom_in camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "Before we discuss enforcement, Ms. Okafor, answer one question honestly. Do you want your marriage back, your reputation back, or the company back? Because you only get to keep two if you are lucky—and one if you hesitate."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: Before we discuss enforcement, Ms. Okafor, answer one question honestly. Do you want your marriage back, your reputation back, or the company back? Because you only get to keep two if you are lucky—and one if you hesitate.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'skyline_tower_zoom' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_tower_zoom, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'skyline_tower_zoom', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

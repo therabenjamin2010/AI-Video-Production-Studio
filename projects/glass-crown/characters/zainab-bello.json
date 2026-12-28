@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "character_id": "zainab-bello",
+  "project_id": "glass-crown",
+  "display_name": "Zainab Bello",
+  "role": "antagonist",
+  "story_description": "31-year-old VP of Strategy and Amara's best friend of ten years who casts the deciding betrayal vote while secretly taking Cayman kickbacks from Victor.",
+  "personality_traits": [
+    "polished",
+    "manipulative",
+    "calculating",
+    "pragmatic"
+  ],
+  "visual_identity": {
+    "reference_prompt": "Glamorous 31-year-old Nigerian woman, sleek dark hair updo, emerald green satin gown, diamond tennis necklace, subtle unreadable smile.",
+    "locked_attributes": [
+      "31yo Nigerian woman",
+      "elegant updo",
+      "emerald satin palette",
+      "diamond necklace/bracelet"
+    ]
+  },
+  "voice_profile_id": "voice-zainab-en-ke",
+  "status": "approved"
+}

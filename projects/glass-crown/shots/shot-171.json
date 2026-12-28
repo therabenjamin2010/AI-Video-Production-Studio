@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-171",
+  "project_id": "glass-crown",
+  "scene_id": "scene-021",
+  "order": 4,
+  "purpose": "ACT VII — DAVID beat (amara_dawn_resolve)",
+  "duration_seconds": 10.49,
+  "visual_action": "Display cinematic plate 'amara_dawn_resolve' with smooth pan_right camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "Already underway. You know, most people in your chair celebrate revenge with champagne. You just asked for a ledger audit."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: Already underway. You know, most people in your chair celebrate revenge with champagne. You just asked for a ledger audit.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'amara_dawn_resolve' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_dawn_resolve, mood=finale.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'amara_dawn_resolve', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

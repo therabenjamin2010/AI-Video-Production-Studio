@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-154",
+  "project_id": "glass-crown",
+  "scene_id": "scene-019",
+  "order": 2,
+  "purpose": "ACT VI — VICTOR beat (tunde_cold_coup)",
+  "duration_seconds": 13.94,
+  "visual_action": "Display cinematic plate 'tunde_cold_coup' with smooth pan_right camera move; speaker 'VICTOR'.",
+  "dialogue": [
+    {
+      "character_id": "victor-adeyemi",
+      "text": "Hold on—Ms. Okafor, I want it on the live record that Adeyemi Capital had no knowledge of any forged proxy. We are terminating this term sheet effective immediately!"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "VICTOR: Hold on—Ms. Okafor, I want it on the live record that Adeyemi Capital had no knowledge of any forged proxy. We are terminating this term sheet effective immediately!",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "VICTOR spoken neural TTS"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "victor-adeyemi"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'tunde_cold_coup' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_cold_coup, mood=climax.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'tunde_cold_coup', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

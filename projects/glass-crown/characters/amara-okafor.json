@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "character_id": "amara-okafor",
+  "project_id": "glass-crown",
+  "display_name": "Amara Okafor",
+  "role": "protagonist",
+  "story_description": "32-year-old brilliant founder & CEO of OkaforPay; betrayed by her husband and best friend, she uncovers her late father's Crownhold Meridian bond and reclaims her dynasty.",
+  "personality_traits": [
+    "composed",
+    "razor-sharp",
+    "loyal",
+    "relentless"
+  ],
+  "visual_identity": {
+    "reference_prompt": "Poised 32-year-old Nigerian woman, sleek shoulder-length braided hair, ivory silk gown or sharp crimson power suit, calm intelligent eyes, prestige Lagos drama.",
+    "locked_attributes": [
+      "32yo Nigerian woman",
+      "shoulder-length braids",
+      "gold earrings",
+      "calm regal composure"
+    ]
+  },
+  "voice_profile_id": "voice-amara-en-ng",
+  "status": "approved"
+}

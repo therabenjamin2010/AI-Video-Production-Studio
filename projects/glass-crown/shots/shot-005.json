@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-005",
+  "project_id": "glass-crown",
+  "scene_id": "scene-002",
+  "order": 1,
+  "purpose": "ACT I — AMARA beat (amara_gala)",
+  "duration_seconds": 17.26,
+  "visual_action": "Display cinematic plate 'amara_gala' with smooth zoom_in camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "My father used to stand right here every rainy Friday and count the cargo ships crossing the channel. He told me money makes a terrible husband, but a loyal servant if you keep the keys."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: My father used to stand right here every rainy Friday and count the cargo ships crossing the channel. He told me money makes a terrible husband, but a loyal servant if you keep the keys.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'amara_gala' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_gala, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_gala', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

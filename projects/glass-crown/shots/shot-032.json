@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-032",
+  "project_id": "glass-crown",
+  "scene_id": "scene-004",
+  "order": 11,
+  "purpose": "ACT I — NARRATOR beat (diptych_rival_leads)",
+  "duration_seconds": 18.16,
+  "visual_action": "Display cinematic plate 'diptych_rival_leads' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Amara lifts her glass. Across the crystal rim, Tunde locks eyes with Zainab for half a heartbeat too long. The crown on Amara's head is already made of glass—and the first fracture has just begun.",
+  "voiceover_language": "en",
+  "subtitle_text": "Amara lifts her glass. Across the crystal rim, Tunde locks eyes with Zainab for half a heartbeat too long. The crown on Amara's head is already made of glass—and the first fracture has just begun.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'diptych_rival_leads' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_rival_leads, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'diptych_rival_leads', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

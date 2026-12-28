@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-163",
+  "project_id": "glass-crown",
+  "scene_id": "scene-020",
+  "order": 4,
+  "purpose": "ACT VII — TUNDE beat (tunde_cornered)",
+  "duration_seconds": 18.24,
+  "visual_action": "Display cinematic plate 'tunde_cornered' with smooth drift camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "I was tired of being introduced as Chief Okafor's son-in-law. Every room we walked into, people saw your brilliance and asked me to fetch the coffee. I just wanted one win that had my name on it!"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: I was tired of being introduced as Chief Okafor's son-in-law. Every room we walked into, people saw your brilliance and asked me to fetch the coffee. I just wanted one win that had my name on it!",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "tracking"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'tunde_cornered' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_cornered, mood=finale.",
+    "video_prompt": "Subtle cinematic drift camera drift over plate 'tunde_cornered', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

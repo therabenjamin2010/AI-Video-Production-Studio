@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-051",
+  "project_id": "glass-crown",
+  "scene_id": "scene-007",
+  "order": 5,
+  "purpose": "ACT II — NARRATOR beat (diptych_conspirators)",
+  "duration_seconds": 16.47,
+  "visual_action": "Display cinematic plate 'diptych_conspirators' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "A single word—aye—cuts deeper than every forged page in the binder. Amara remembers standing beside Zainab at her mother's hospital bed four years ago, paying the bills in silence so nobody would gossip.",
+  "voiceover_language": "en",
+  "subtitle_text": "A single word—aye—cuts deeper than every forged page in the binder. Amara remembers standing beside Zainab at her mother's hospital bed four years ago, paying the bills in silence so nobody would gossip.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'diptych_conspirators' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_conspirators, mood=coup.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'diptych_conspirators', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

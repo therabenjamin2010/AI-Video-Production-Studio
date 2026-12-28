@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-014",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 16,
+  "slugline": "INT. OKAFORPAY EXECUTIVE FLOOR — DAY",
+  "summary": "With two liquidity lines frozen and auditors circling, Tunde's public façade starts splintering.",
+  "location_id": "okafor-boardroom",
+  "time_of_day": "day",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "tunde-balogun",
+    "victor-adeyemi"
+  ],
+  "action": "With two liquidity lines frozen and auditors circling, Tunde's public façade starts splintering.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Power stolen in the dark rarely survives fluorescent light. Six weeks into Tunde Balogun's reign, the glass corridor that once buzzed with applause smells of cold coffee and quiet panic."
+    },
+    {
+      "character_id": "host",
+      "text": "Breaking business news out of Victoria Island: shares of OkaforPay's secondary credit notes dipped twelve percent this morning after a syndicate compliance inquiry paused two cross-border settlement lines."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Turn that television off! I told investor relations to issue a stability memo before noon—why is every major bank asking about Crownhold Meridian all of a sudden?"
+    },
+    {
+      "character_id": "victor-adeyemi",
+      "text": "Because somebody just whispered the magic words 'change-of-control covenant' to your audit committee, Tunde. If we don't sign this merger onstage at Friday's summit and push it past the headlines, London walks away."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "I need twenty-four more hours to verify the old shipping guarantee. Every time I ask the registry for the trustee name, the answer bounces back sealed behind a private Cayman proxy."
+    },
+    {
+      "character_id": "victor-adeyemi",
+      "text": "You don't have twenty-four hours. You have forty-eight hours until your quarterly settlement float expires. Smile for the press, sign on Friday, and stop sweating through a four-thousand-dollar shirt."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Outside the boardroom window, rain begins again—tapping steadily against the glass like a finger keeping time."
+    }
+  ],
+  "estimated_duration_seconds": 97.7,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: tension."
+  ],
+  "shot_ids": [
+    "shot-112",
+    "shot-113",
+    "shot-114",
+    "shot-115",
+    "shot-116",
+    "shot-117",
+    "shot-118"
+  ],
+  "status": "storyboarded"
+}

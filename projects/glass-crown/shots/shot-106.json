@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-106",
+  "project_id": "glass-crown",
+  "scene_id": "scene-013",
+  "order": 5,
+  "purpose": "ACT IV — EMEKA beat (desk_pen_glasses)",
+  "duration_seconds": 19.68,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth zoom_in camera move; speaker 'EMEKA'.",
+  "dialogue": [
+    {
+      "character_id": "emeka-nwosu",
+      "text": "My digital forensics team pulled the printer's unencrypted server backup from the offsite cloud mirror—signed by your own administrative key before they locked you out. Every badge swipe, every timestamp mismatch, every ink-density variance is locked in chain of custody."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "EMEKA: My digital forensics team pulled the printer's unencrypted server backup from the offsite cloud mirror—signed by your own administrative key before they locked you out. Every badge swipe, every timestamp mismatch, every ink-density variance is locked in chain of custody.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "EMEKA spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "emeka-nwosu"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

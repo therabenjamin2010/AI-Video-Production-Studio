@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-069",
+  "project_id": "glass-crown",
+  "scene_id": "scene-010",
+  "order": 4,
+  "purpose": "ACT III — NARRATOR beat (ui_ledger_origin)",
+  "duration_seconds": 15.09,
+  "visual_action": "Display cinematic plate 'ui_ledger_origin' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "The terminal flashes green. Forty-seven PDF deeds, signed bank guarantees, and handwritten audio transcripts tumble across the screen. Right at the top sits one gold-sealed charter: Crownhold Meridian Limited.",
+  "voiceover_language": "en",
+  "subtitle_text": "The terminal flashes green. Forty-seven PDF deeds, signed bank guarantees, and handwritten audio transcripts tumble across the screen. Right at the top sits one gold-sealed charter: Crownhold Meridian Limited.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "lekki-studio",
+    "wardrobe_notes": "Locked visual plate 'ui_ledger_origin' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_ledger_origin, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'ui_ledger_origin', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

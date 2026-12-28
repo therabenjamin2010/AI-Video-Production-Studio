@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-093",
+  "project_id": "glass-crown",
+  "scene_id": "scene-012",
+  "order": 7,
+  "purpose": "ACT IV — NARRATOR beat (ui_forensic_reveal)",
+  "duration_seconds": 13.9,
+  "visual_action": "Display cinematic plate 'ui_forensic_reveal' with smooth pan_left camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "David Mensah slides a thin black folder across the table. Inside are two bank confirmations and a forensic print header matching the eighteenth-floor scanner inside OkaforPay Tower.",
+  "voiceover_language": "en",
+  "subtitle_text": "David Mensah slides a thin black folder across the table. Inside are two bank confirmations and a forensic print header matching the eighteenth-floor scanner inside OkaforPay Tower.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'ui_forensic_reveal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_forensic_reveal, mood=intrigue.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'ui_forensic_reveal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

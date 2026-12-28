@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-001",
+  "project_id": "glass-crown",
+  "scene_id": "scene-001",
+  "order": 1,
+  "purpose": "ACT I — NARRATOR beat (skyline_night)",
+  "duration_seconds": 12.22,
+  "visual_action": "Display cinematic plate 'skyline_night' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "In Lagos, glass towers do not survive because they are tall. They survive because nobody looks at the concrete buried beneath the lagoon.",
+  "voiceover_language": "en",
+  "subtitle_text": "In Lagos, glass towers do not survive because they are tall. They survive because nobody looks at the concrete buried beneath the lagoon.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'skyline_night' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_night, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'skyline_night', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

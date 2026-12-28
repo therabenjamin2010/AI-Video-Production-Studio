@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-170",
+  "project_id": "glass-crown",
+  "scene_id": "scene-021",
+  "order": 3,
+  "purpose": "ACT VII — AMARA beat (amara_dawn_resolve)",
+  "duration_seconds": 11.92,
+  "visual_action": "Display cinematic plate 'amara_dawn_resolve' with smooth zoom_in camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "Thank you, David. Truly. Tell the board we reinstate full payroll today—and audit every single vendor contract signed in the last six weeks."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: Thank you, David. Truly. Tell the board we reinstate full payroll today—and audit every single vendor contract signed in the last six weeks.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'amara_dawn_resolve' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_dawn_resolve, mood=finale.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_dawn_resolve', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

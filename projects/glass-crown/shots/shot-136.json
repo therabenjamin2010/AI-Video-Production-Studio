@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-136",
+  "project_id": "glass-crown",
+  "scene_id": "scene-017",
+  "order": 3,
+  "purpose": "ACT VI — TUNDE beat (tunde_gala)",
+  "duration_seconds": 12.27,
+  "visual_action": "Display cinematic plate 'tunde_gala' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Thank you all for believing in stability over noise. Tonight we turn the page from a fragile founder era into an institutional global powerhouse."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: Thank you all for believing in stability over noise. Tonight we turn the page from a fragile founder era into an institutional global powerhouse.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'tunde_gala' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_gala, mood=climax.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'tunde_gala', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

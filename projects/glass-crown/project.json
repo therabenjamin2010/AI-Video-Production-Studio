@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "glass-crown",
+  "title": "GLASS CROWN",
+  "logline": "When her husband and best friend forge her signature to steal her half-billion-dollar Lagos fintech empire, Amara Okafor activates a dormant bond hidden by her late father—and burns their glass crown live on television.",
+  "format": "feature_film",
+  "status": "production",
+  "created_at": "2026-12-28T02:35:00Z",
+  "language": "en",
+  "creative_brief": {
+    "genre": [
+      "drama",
+      "thriller",
+      "corporate_revenge"
+    ],
+    "premise": "A 7-act prestige Lagos betrayal and revenge microdrama movie featuring forged corporate governance, an offshore debt-to-equity trigger, a televised Investor Summit reckoning, and a jaw-dropping cliffhanger.",
+    "themes": [
+      "betrayal",
+      "legacy",
+      "resilience",
+      "accountability",
+      "hidden power"
+    ],
+    "tone": "Prestige, suspenseful, emotionally charged, razor-sharp.",
+    "audience": "Adult drama and microdrama fans",
+    "target_duration_seconds": 2492,
+    "content_rating": "PG-13"
+  },
+  "production": {
+    "aspect_ratio": "16:9",
+    "frame_rate": 24,
+    "resolution": "720p",
+    "visual_style": "Photorealistic cinematic 35mm anamorphic Lagos corporate thriller with color-graded narrative plates and sleek evidence overlays.",
+    "audio_language": "en"
+  },
+  "references": [
+    "projects/glass-crown/assets/stills/amara_hero.jpg",
+    "projects/glass-crown/assets/stills/tunde_hero.jpg",
+    "projects/glass-crown/assets/stills/zainab_hero.jpg",
+    "projects/glass-crown/assets/stills/lagos_skyline_gala.jpg"
+  ],
+  "script_ids": [
+    "glass-crown-script-v1"
+  ],
+  "character_ids": [
+    "amara-okafor",
+    "tunde-balogun",
+    "zainab-bello",
+    "emeka-nwosu",
+    "david-mensah",
+    "victor-adeyemi"
+  ],
+  "location_ids": [
+    "vi-skyline",
+    "ikoyi-penthouse",
+    "gala-ballroom",
+    "okafor-boardroom",
+    "lekki-studio",
+    "ikoyi-lounge"
+  ],
+  "scene_ids": [
+    "scene-001",
+    "scene-002",
+    "scene-003",
+    "scene-004",
+    "scene-005",
+    "scene-006",
+    "scene-007",
+    "scene-008",
+    "scene-009",
+    "scene-010",
+    "scene-011b",
+    "scene-011",
+    "scene-012",
+    "scene-013b",
+    "scene-013",
+    "scene-014",
+    "scene-015",
+    "scene-016",
+    "scene-017",
+    "scene-018",
+    "scene-019",
+    "scene-020",
+    "scene-021",
+    "scene-021b",
+    "scene-022"
+  ],
+  "asset_ids": [],
+  "tags": [
+    "microdrama",
+    "lagos",
+    "betrayal",
+    "revenge",
+    "16:9",
+    "feature-length"
+  ]
+}

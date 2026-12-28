@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-180",
+  "project_id": "glass-crown",
+  "scene_id": "scene-022",
+  "order": 2,
+  "purpose": "ACT VII — NARRATOR beat (ui_encrypted_call)",
+  "duration_seconds": 11.29,
+  "visual_action": "Display cinematic plate 'ui_encrypted_call' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Then her private encrypted desk phone vibrates once against dark glass—no contact name, no carrier trail, routed silently through Zurich.",
+  "voiceover_language": "en",
+  "subtitle_text": "Then her private encrypted desk phone vibrates once against dark glass—no contact name, no carrier trail, routed silently through Zurich.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'ui_encrypted_call' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_encrypted_call, mood=finale.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'ui_encrypted_call', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

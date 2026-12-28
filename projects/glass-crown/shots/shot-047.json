@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-047",
+  "project_id": "glass-crown",
+  "scene_id": "scene-007",
+  "order": 1,
+  "purpose": "ACT II — NARRATOR beat (ui_board_vote)",
+  "duration_seconds": 13.06,
+  "visual_action": "Display cinematic plate 'ui_board_vote' with smooth pan_left camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "One by one, the non-executive directors lift their pens. Fear of regulatory collapse moves faster than loyalty. Five votes lock in before Amara's breath even steadies.",
+  "voiceover_language": "en",
+  "subtitle_text": "One by one, the non-executive directors lift their pens. Fear of regulatory collapse moves faster than loyalty. Five votes lock in before Amara's breath even steadies.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'ui_board_vote' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_board_vote, mood=coup.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'ui_board_vote', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

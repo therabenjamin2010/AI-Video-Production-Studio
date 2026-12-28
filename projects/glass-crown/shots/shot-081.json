@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-081",
+  "project_id": "glass-crown",
+  "scene_id": "scene-011",
+  "order": 2,
+  "purpose": "ACT III — AMARA beat (amara_closeup)",
+  "duration_seconds": 12.71,
+  "visual_action": "Display cinematic plate 'amara_closeup' with smooth zoom_in camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "Wait. Those consulting fees Zainab bragged about at the gala... they weren't from a London client. They came straight through Victor Adeyemi's Cayman holding shell."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: Wait. Those consulting fees Zainab bragged about at the gala... they weren't from a London client. They came straight through Victor Adeyemi's Cayman holding shell.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "lekki-studio",
+    "wardrobe_notes": "Locked visual plate 'amara_closeup' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_closeup, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_closeup', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

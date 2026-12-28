@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-021",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 23,
+  "slugline": "INT. PENTHOUSE TERRACE — GOLDEN DAWN",
+  "summary": "Golden morning light rises over the Lagos lagoon as Amara reclaims the penthouse and releases the weight of betrayal.",
+  "location_id": "ikoyi-penthouse",
+  "time_of_day": "dawn",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "david-mensah"
+  ],
+  "action": "Golden morning light rises over the Lagos lagoon as Amara reclaims the penthouse and releases the weight of betrayal.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "By six-oh-two AM, the Atlantic storm has spent itself completely. Pale amber light climbs behind the bridge cables, painting the Lagos lagoon like hammered brass."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "Morning, Chairman. The markets just opened. OkaforPay's bond spread narrowed ninety basis points on the news of your reinstatement. Even the skeptics in Zurich are calling back."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Thank you, David. Truly. Tell the board we reinstate full payroll today—and audit every single vendor contract signed in the last six weeks."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "Already underway. You know, most people in your chair celebrate revenge with champagne. You just asked for a ledger audit."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Champagne disappears in an hour. Clean concrete holds for a generation."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Alone once more on the sunlit balcony, Amara sets the forged copy of Amendment Fourteen beside her father's gold fountain pen. A soft golden breeze curls the torn corner into stillness."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Rest easy, Daddy. The chair is back where it belongs. And nobody touches the keys again."
+    }
+  ],
+  "estimated_duration_seconds": 81.2,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: finale."
+  ],
+  "shot_ids": [
+    "shot-168",
+    "shot-169",
+    "shot-170",
+    "shot-171",
+    "shot-172",
+    "shot-173",
+    "shot-174"
+  ],
+  "status": "storyboarded"
+}

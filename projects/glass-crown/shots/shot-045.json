@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-045",
+  "project_id": "glass-crown",
+  "scene_id": "scene-006",
+  "order": 9,
+  "purpose": "ACT II — AMARA beat (diptych_rival_leads)",
+  "duration_seconds": 14.93,
+  "visual_action": "Display cinematic plate 'diptych_rival_leads' with smooth zoom_in camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "You forged my name while I was thanking you for five years of marriage. Tunde, look me in the eye and tell this board who really accessed the eighteenth-floor printer."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: You forged my name while I was thanking you for five years of marriage. Tunde, look me in the eye and tell this board who really accessed the eighteenth-floor printer.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'diptych_rival_leads' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_rival_leads, mood=coup.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'diptych_rival_leads', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

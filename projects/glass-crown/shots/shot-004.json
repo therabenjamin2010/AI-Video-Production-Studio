@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-004",
+  "project_id": "glass-crown",
+  "scene_id": "scene-001",
+  "order": 4,
+  "purpose": "ACT I — NARRATOR beat (skyline_tower_zoom)",
+  "duration_seconds": 14.2,
+  "visual_action": "Display cinematic plate 'skyline_tower_zoom' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "And they call Zainab Bello her sister in everything except blood. By Monday morning, only one of those three names will still be allowed inside the building.",
+  "voiceover_language": "en",
+  "subtitle_text": "And they call Zainab Bello her sister in everything except blood. By Monday morning, only one of those three names will still be allowed inside the building.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'skyline_tower_zoom' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_tower_zoom, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'skyline_tower_zoom', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

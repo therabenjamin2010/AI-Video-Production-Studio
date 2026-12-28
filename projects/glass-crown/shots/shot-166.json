@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-166",
+  "project_id": "glass-crown",
+  "scene_id": "scene-020",
+  "order": 7,
+  "purpose": "ACT VII — AMARA beat (amara_reflection)",
+  "duration_seconds": 8.91,
+  "visual_action": "Display cinematic plate 'amara_reflection' with smooth pan_right camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "No. Strangers don't know where I hide my father's pen. Keep the necklace, Zainab—it's evidence anyway."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: No. Strangers don't know where I hide my father's pen. Keep the necklace, Zainab—it's evidence anyway.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'amara_reflection' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_reflection, mood=finale.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'amara_reflection', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

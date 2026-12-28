@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "location_id": "vi-skyline",
+  "project_id": "glass-crown",
+  "display_name": "Victoria Island Skyline & Plaza",
+  "environment_identity": {
+    "reference_prompt": "Prestige Lagos corporate thriller location: Aerial gleaming glass towers beside the dark Lagos lagoon and illuminated cable-stayed bridge.",
+    "locked_attributes": [
+      "EXT",
+      "Victoria Island / Ikoyi / Lekki Lagos",
+      "16:9 anamorphic lighting"
+    ],
+    "interior_exterior": "EXT"
+  },
+  "status": "approved"
+}

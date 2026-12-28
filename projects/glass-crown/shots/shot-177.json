@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-177",
+  "project_id": "glass-crown",
+  "scene_id": "scene-021b",
+  "order": 3,
+  "purpose": "ACT VII — NARRATOR beat (ui_board_vote)",
+  "duration_seconds": 18.34,
+  "visual_action": "Display cinematic plate 'ui_board_vote' with smooth pan_left camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "By six-thirty, the legal courier confirms both formal indictments are filed. Tunde Balogun's name is stripped from every registry. Zainab Bello's advisory firm is frozen pending international tracing. And Victor Adeyemi's London partners suspend him before breakfast.",
+  "voiceover_language": "en",
+  "subtitle_text": "By six-thirty, the legal courier confirms both formal indictments are filed. Tunde Balogun's name is stripped from every registry. Zainab Bello's advisory firm is frozen pending international tracing. And Victor Adeyemi's London partners suspend him before breakfast.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'ui_board_vote' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_board_vote, mood=finale.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'ui_board_vote', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

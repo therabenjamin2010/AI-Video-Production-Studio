@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-026",
+  "project_id": "glass-crown",
+  "scene_id": "scene-004",
+  "order": 5,
+  "purpose": "ACT I — ZAINAB beat (zainab_betrayal)",
+  "duration_seconds": 11.72,
+  "visual_action": "Display cinematic plate 'zainab_betrayal' with smooth zoom_in camera move; speaker 'ZAINAB'.",
+  "dialogue": [
+    {
+      "character_id": "zainab-bello",
+      "text": "It is already scanned through the eighteenth-floor printer. Wait—if forensics ever checks the timestamp metadata, both our badge logs are inside that hallway."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "ZAINAB: It is already scanned through the eighteenth-floor printer. Wait—if forensics ever checks the timestamp metadata, both our badge logs are inside that hallway.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "ZAINAB spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "zainab-bello"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'zainab_betrayal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=zainab_betrayal, mood=gala.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'zainab_betrayal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

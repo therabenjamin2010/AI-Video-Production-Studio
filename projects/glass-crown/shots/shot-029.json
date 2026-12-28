@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-029",
+  "project_id": "glass-crown",
+  "scene_id": "scene-004",
+  "order": 8,
+  "purpose": "ACT I — TUNDE beat (tunde_gala)",
+  "duration_seconds": 9.16,
+  "visual_action": "Display cinematic plate 'tunde_gala' with smooth pan_right camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Never. Go back to the floor and smile beside my wife. I have a toast to make."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: Never. Go back to the floor and smile beside my wife. I have a toast to make.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'tunde_gala' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_gala, mood=gala.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'tunde_gala', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

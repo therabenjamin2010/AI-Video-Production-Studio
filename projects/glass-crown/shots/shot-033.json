@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-033",
+  "project_id": "glass-crown",
+  "scene_id": "scene-005",
+  "order": 1,
+  "purpose": "ACT II — NARRATOR beat (skyline_rain)",
+  "duration_seconds": 14.89,
+  "visual_action": "Display cinematic plate 'skyline_rain' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Lagos rain does not politely knock on windows. By seven-thirty Monday morning, grey Atlantic sheets hammer the glass facade of OkaforPay Tower, washing out the gold from Friday night.",
+  "voiceover_language": "en",
+  "subtitle_text": "Lagos rain does not politely knock on windows. By seven-thirty Monday morning, grey Atlantic sheets hammer the glass facade of OkaforPay Tower, washing out the gold from Friday night.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    },
+    {
+      "kind": "ambience",
+      "description": "rain on glass ambience"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'skyline_rain' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_rain, mood=coup.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'skyline_rain', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

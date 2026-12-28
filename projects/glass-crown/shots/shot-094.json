@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-094",
+  "project_id": "glass-crown",
+  "scene_id": "scene-012",
+  "order": 8,
+  "purpose": "ACT IV — DAVID beat (ui_ledger_origin)",
+  "duration_seconds": 17.36,
+  "visual_action": "Display cinematic plate 'ui_ledger_origin' with smooth zoom_in camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "My syndicate bought the secondary tranche of OkaforPay's working capital facility four months ago. We noticed Victor Adeyemi quietly shorting Nigerian payment stocks through a Mauritius broker the same week your husband flew to Abuja."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: My syndicate bought the secondary tranche of OkaforPay's working capital facility four months ago. We noticed Victor Adeyemi quietly shorting Nigerian payment stocks through a Mauritius broker the same week your husband flew to Abuja.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'ui_ledger_origin' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_ledger_origin, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'ui_ledger_origin', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

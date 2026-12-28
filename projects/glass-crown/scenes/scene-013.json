@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-013",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 15,
+  "slugline": "INT. IKOYI PRIVATE MEMBERS LOUNGE — LATER",
+  "summary": "The trio designs the legal trap: let Tunde trigger the cross-default clause publicly at the televised Investor Summit.",
+  "location_id": "ikoyi-lounge",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "david-mensah",
+    "emeka-nwosu"
+  ],
+  "action": "The trio designs the legal trap: let Tunde trigger the cross-default clause publicly at the televised Investor Summit.",
+  "dialogue_blocks": [
+    {
+      "character_id": "amara-okafor",
+      "text": "So how do we hit all three of them in one breath without giving Victor an escape hatch?"
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "We do nothing until the night of the televised Investor Summit. Under Crownhold Meridian's bond deed, the debt-to-equity conversion becomes legally automatic only if Tunde executes a third-party merger instrument without written beneficial consent."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "The second his pen touches paper on stage, I notify the London custodian bank and execute the cross-default sweep. Sixty-one point four percent of OkaforPay equity converts straight into Crownhold Meridian before the applause even ends."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "What about Zainab and the forged Amendment Fourteen?"
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "My digital forensics team pulled the printer's unencrypted server backup from the offsite cloud mirror—signed by your own administrative key before they locked you out. Every badge swipe, every timestamp mismatch, every ink-density variance is locked in chain of custody."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "And here is the sharpest edge of the blade: when Tunde thinks the merger is failing two weeks before the summit, let him panic. Watch how quickly two thieves start fighting over the only parachute."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "How do we make him sweat before the cameras turn on?"
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "Tomorrow morning, my syndicate freezes two liquidity lines pending compliance confirmation—and sends one quiet question to his board audit chair: 'Who authorized the change of beneficial control?'"
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "Wait until you see the expression on Mr. Balogun's face when he realizes the trap has been open for six weeks—and he built the door himself."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Glasses click silently on mahogany. No champagne. Just cold water, sharp ink, and a countdown clock ticking toward the grandest stage in Lagos."
+    }
+  ],
+  "estimated_duration_seconds": 132.2,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: intrigue."
+  ],
+  "shot_ids": [
+    "shot-102",
+    "shot-103",
+    "shot-104",
+    "shot-105",
+    "shot-106",
+    "shot-107",
+    "shot-108",
+    "shot-109",
+    "shot-110",
+    "shot-111"
+  ],
+  "status": "storyboarded"
+}

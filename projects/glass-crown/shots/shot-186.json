@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-186",
+  "project_id": "glass-crown",
+  "scene_id": "scene-022",
+  "order": 8,
+  "purpose": "ACT VII — NARRATOR beat (skyline_night)",
+  "duration_seconds": 13.47,
+  "visual_action": "Display cinematic plate 'skyline_night' with smooth zoom_out camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "The screen snaps black. Outside the glass tower, morning traffic hums across the bridge—and a far bigger shadow steps out from beneath the crown.",
+  "voiceover_language": "en",
+  "subtitle_text": "The screen snaps black. Outside the glass tower, morning traffic hums across the bridge—and a far bigger shadow steps out from beneath the crown.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_out"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'skyline_night' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_night, mood=finale.",
+    "video_prompt": "Subtle cinematic zoom_out camera drift over plate 'skyline_night', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

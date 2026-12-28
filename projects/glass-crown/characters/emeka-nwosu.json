@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "character_id": "emeka-nwosu",
+  "project_id": "glass-crown",
+  "display_name": "Barrister Emeka Nwosu",
+  "role": "supporting",
+  "story_description": "Veteran Senior Advocate of Nigeria and longtime friend of Chief Adewale Okafor who secures the forensic chain of custody and court injunctions.",
+  "personality_traits": [
+    "measured",
+    "authoritative",
+    "protective",
+    "strategic"
+  ],
+  "visual_identity": {
+    "reference_prompt": "Distinguished 58-year-old Nigerian senior lawyer in tailored dark charcoal suit with crisp white pocket square and silver spectacles.",
+    "locked_attributes": [
+      "senior Nigerian counsel",
+      "measured calm tone",
+      "gold-rimmed glasses"
+    ]
+  },
+  "voice_profile_id": "voice-emeka-en-ke",
+  "status": "approved"
+}

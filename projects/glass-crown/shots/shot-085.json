@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-085",
+  "project_id": "glass-crown",
+  "scene_id": "scene-011",
+  "order": 6,
+  "purpose": "ACT III — NARRATOR beat (amara_exile_rain)",
+  "duration_seconds": 9.06,
+  "visual_action": "Display cinematic plate 'amara_exile_rain' with smooth pan_right camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "She opens her encrypted burner phone and dials a number she hasn't touched since her father's funeral.",
+  "voiceover_language": "en",
+  "subtitle_text": "She opens her encrypted burner phone and dials a number she hasn't touched since her father's funeral.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "ambience",
+      "description": "rain on glass ambience"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "lekki-studio",
+    "wardrobe_notes": "Locked visual plate 'amara_exile_rain' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_exile_rain, mood=exile.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'amara_exile_rain', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

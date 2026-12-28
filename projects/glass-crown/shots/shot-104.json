@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-104",
+  "project_id": "glass-crown",
+  "scene_id": "scene-013",
+  "order": 3,
+  "purpose": "ACT IV — DAVID beat (ui_forensic_reveal)",
+  "duration_seconds": 18.0,
+  "visual_action": "Display cinematic plate 'ui_forensic_reveal' with smooth zoom_in camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "The second his pen touches paper on stage, I notify the London custodian bank and execute the cross-default sweep. Sixty-one point four percent of OkaforPay equity converts straight into Crownhold Meridian before the applause even ends."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: The second his pen touches paper on stage, I notify the London custodian bank and execute the cross-default sweep. Sixty-one point four percent of OkaforPay equity converts straight into Crownhold Meridian before the applause even ends.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'ui_forensic_reveal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_forensic_reveal, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'ui_forensic_reveal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

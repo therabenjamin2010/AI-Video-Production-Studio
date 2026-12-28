@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-013",
+  "project_id": "glass-crown",
+  "scene_id": "scene-002",
+  "order": 9,
+  "purpose": "ACT I — NARRATOR beat (diptych_rival_leads)",
+  "duration_seconds": 16.67,
+  "visual_action": "Display cinematic plate 'diptych_rival_leads' with smooth drift camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "His smile is effortless. It is the exact smile that convinced skeptical Zurich analysts to wire sixty million dollars over lunch. Amara wants to believe it. That is the oldest mistake in Lagos.",
+  "voiceover_language": "en",
+  "subtitle_text": "His smile is effortless. It is the exact smile that convinced skeptical Zurich analysts to wire sixty million dollars over lunch. Amara wants to believe it. That is the oldest mistake in Lagos.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "tracking"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'diptych_rival_leads' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_rival_leads, mood=gala.",
+    "video_prompt": "Subtle cinematic drift camera drift over plate 'diptych_rival_leads', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

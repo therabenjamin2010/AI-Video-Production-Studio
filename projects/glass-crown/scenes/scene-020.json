@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-020",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 22,
+  "slugline": "INT. OKAFORPAY BOARDROOM — LATE NIGHT",
+  "summary": "After the cameras turn off, Tunde and Zainab are stripped of authority in the exact room where they voted Amara out.",
+  "location_id": "okafor-boardroom",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "emeka-nwosu",
+    "tunde-balogun",
+    "zainab-bello"
+  ],
+  "action": "After the cameras turn off, Tunde and Zainab are stripped of authority in the exact room where they voted Amara out.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "By midnight, the ballroom chandeliers are dark and the walnut conference room on the twenty-eighth floor holds only silence, spilled ice water, and three stunned architects of their own collapse."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Amara, clear the room for five minutes. Five minutes! After five years of marriage, I deserve to talk to my wife without lawyers staring at my hands."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "You forfeited the word wife the moment you locked me in the rain without a card or a coat. Say whatever you have left right here."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "I was tired of being introduced as Chief Okafor's son-in-law. Every room we walked into, people saw your brilliance and asked me to fetch the coffee. I just wanted one win that had my name on it!"
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Then you should have built something, Tunde. Not stolen mine while I slept beside you. The financial crimes unit waits in the lobby basement for both of you and Victor."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Amara... ten years. We survived university broke together. Don't look at me like I'm a stranger."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "No. Strangers don't know where I hide my father's pen. Keep the necklace, Zainab—it's evidence anyway."
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "Mr. Balogun. Ms. Bello. Leave your badges beside the binder. The elevator will take you directly to parking level B-two."
+    }
+  ],
+  "estimated_duration_seconds": 103.8,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: finale."
+  ],
+  "shot_ids": [
+    "shot-160",
+    "shot-161",
+    "shot-162",
+    "shot-163",
+    "shot-164",
+    "shot-165",
+    "shot-166",
+    "shot-167"
+  ],
+  "status": "storyboarded"
+}

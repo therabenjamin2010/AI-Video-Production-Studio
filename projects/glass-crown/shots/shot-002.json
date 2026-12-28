@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-002",
+  "project_id": "glass-crown",
+  "scene_id": "scene-001",
+  "order": 2,
+  "purpose": "ACT I — NARRATOR beat (skyline_tower_zoom)",
+  "duration_seconds": 13.8,
+  "visual_action": "Display cinematic plate 'skyline_tower_zoom' with smooth tilt_up camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Tonight, on the thirty-second floor of OkaforPay Tower, four hundred bankers, ministers, and founders are raising crystal flutes to a love story worth half a billion dollars.",
+  "voiceover_language": "en",
+  "subtitle_text": "Tonight, on the thirty-second floor of OkaforPay Tower, four hundred bankers, ministers, and founders are raising crystal flutes to a love story worth half a billion dollars.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "tilt"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'skyline_tower_zoom' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_tower_zoom, mood=gala.",
+    "video_prompt": "Subtle cinematic tilt_up camera drift over plate 'skyline_tower_zoom', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

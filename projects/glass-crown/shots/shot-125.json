@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-125",
+  "project_id": "glass-crown",
+  "scene_id": "scene-015",
+  "order": 7,
+  "purpose": "ACT V — NARRATOR beat (diptych_conspirators)",
+  "duration_seconds": 20.22,
+  "visual_action": "Display cinematic plate 'diptych_conspirators' with smooth pan_right camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "In the hallway, Zainab slips into her silk shawl and dials Victor Adeyemi from the dark balcony. Across the room, Tunde stares down at the antique crystal glass—and realizes too late that thieves do not hold hands when the water rises.",
+  "voiceover_language": "en",
+  "subtitle_text": "In the hallway, Zainab slips into her silk shawl and dials Victor Adeyemi from the dark balcony. Across the room, Tunde stares down at the antique crystal glass—and realizes too late that thieves do not hold hands when the water rises.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-5-tension score bed"
+    }
+  ],
+  "mood": "tension",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'diptych_conspirators' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=diptych_conspirators, mood=tension.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'diptych_conspirators', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "character_id": "david-mensah",
+  "project_id": "glass-crown",
+  "display_name": "David Mensah",
+  "role": "supporting",
+  "story_description": "Enigmatic senior liquidity syndicate financier who holds secondary OkaforPay debt and backs Amara's Crownhold Meridian cross-default trap.",
+  "personality_traits": [
+    "stoic",
+    "precise",
+    "discerning",
+    "unsentimental"
+  ],
+  "visual_identity": {
+    "reference_prompt": "Composed 44-year-old West African financier in matte black bespoke suit, understated luxury watch, calm watchful expression.",
+    "locked_attributes": [
+      "composed financier",
+      "dark bespoke tailoring",
+      "quiet authority"
+    ]
+  },
+  "voice_profile_id": "voice-david-en-za",
+  "status": "approved"
+}

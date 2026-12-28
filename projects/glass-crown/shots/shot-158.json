@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-158",
+  "project_id": "glass-crown",
+  "scene_id": "scene-019",
+  "order": 6,
+  "purpose": "ACT VI — AMARA beat (amara_crimson_power)",
+  "duration_seconds": 15.78,
+  "visual_action": "Display cinematic plate 'amara_crimson_power' with smooth drift camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "Listen to both of them. That is the sound of a glass crown hitting marble. Thank you for testifying on live television—the court stenographer won't even have to wait until Monday."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: Listen to both of them. That is the sound of a glass crown hitting marble. Thank you for testifying on live television—the court stenographer won't even have to wait until Monday.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "tracking"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'amara_crimson_power' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_crimson_power, mood=climax.",
+    "video_prompt": "Subtle cinematic drift camera drift over plate 'amara_crimson_power', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

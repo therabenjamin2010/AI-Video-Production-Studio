@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-019",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 21,
+  "slugline": "INT. GRAND BALLROOM STAGE — CONFRONTATION",
+  "summary": "Amara faces Tunde, Zainab, and Victor beneath the live cameras and reclaims OkaforPay.",
+  "location_id": "gala-ballroom",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "tunde-balogun",
+    "victor-adeyemi",
+    "zainab-bello"
+  ],
+  "action": "Amara faces Tunde, Zainab, and Victor beneath the live cameras and reclaims OkaforPay.",
+  "dialogue_blocks": [
+    {
+      "character_id": "amara-okafor",
+      "text": "For six weeks you told the press I was too emotional to protect what my father built. You never bothered reading the charter written before I even knew your name."
+    },
+    {
+      "character_id": "victor-adeyemi",
+      "text": "Hold on—Ms. Okafor, I want it on the live record that Adeyemi Capital had no knowledge of any forged proxy. We are terminating this term sheet effective immediately!"
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Oh, Victor—don't sprint toward the fire exit yet. The next slide on the server contains fourteen quarterly advisory wires from your Cayman shell straight to Zainab Bello. Regulators already have the encrypted folder."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Amara—please! Turn off the microphone! It was Tunde's idea! He promised me he'd protect my seat if I slipped the page into your binder! I never meant for you to lose everything!"
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Zainab, shut up! You took Victor's money for over a year before I even touched that printer!"
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Listen to both of them. That is the sound of a glass crown hitting marble. Thank you for testifying on live television—the court stenographer won't even have to wait until Monday."
+    },
+    {
+      "character_id": "host",
+      "text": "Unbelievable scenes inside the Grand Ballroom tonight—OkaforPay's founder has just executed a historic sovereign debt-to-equity reversal live on air!"
+    }
+  ],
+  "estimated_duration_seconds": 96.9,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: climax."
+  ],
+  "shot_ids": [
+    "shot-153",
+    "shot-154",
+    "shot-155",
+    "shot-156",
+    "shot-157",
+    "shot-158",
+    "shot-159"
+  ],
+  "status": "storyboarded"
+}

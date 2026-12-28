@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-004",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 4,
+  "slugline": "INT. PRIVATE STUDY OFF BALLROOM — NIGHT",
+  "summary": "While the gala applause swells outside, the conspirators swap Amendment #14 into the executive binder using Amara's father's fountain pen.",
+  "location_id": "gala-ballroom",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "tunde-balogun",
+    "zainab-bello"
+  ],
+  "action": "While the gala applause swells outside, the conspirators swap Amendment #14 into the executive binder using Amara's father's fountain pen.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Ten minutes later, while the jazz quartet switches to brass and champagne corks pop like distant gunfire, the study door clicks shut without a sound."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Did she buy the notary story?"
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "She suspects the wind is shifting, Tunde, not who is turning the fan. She left her father's pen right beside the glasses—just like she always does before a speech."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Good. Slip Amendment Fourteen between pages forty-one and forty-three. Make sure the scanned specimen signature from the June lease sits straight above the ink date."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "It is already scanned through the eighteenth-floor printer. Wait—if forensics ever checks the timestamp metadata, both our badge logs are inside that hallway."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "There will be no forensics once the board accepts my interim appointment on Monday. By Tuesday the merger closes, Victor writes the check, and OkaforPay belongs to people who actually know how to spend power."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Don't forget my eight percent equity slice, darling. You didn't win this room by yourself."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Never. Go back to the floor and smile beside my wife. I have a toast to make."
+    },
+    {
+      "character_id": "host",
+      "text": "Ladies and gentlemen, please welcome our Chief Operating Officer, Mr. Tunde Balogun, to propose the fifth-anniversary toast!"
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "To my extraordinary wife, Amara—the soul of this company, the heart of my home, and the last name on a legacy that will outlive us all. May tomorrow morning bring everything you deserve."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Amara lifts her glass. Across the crystal rim, Tunde locks eyes with Zainab for half a heartbeat too long. The crown on Amara's head is already made of glass—and the first fracture has just begun."
+    }
+  ],
+  "estimated_duration_seconds": 134.3,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: gala."
+  ],
+  "shot_ids": [
+    "shot-022",
+    "shot-023",
+    "shot-024",
+    "shot-025",
+    "shot-026",
+    "shot-027",
+    "shot-028",
+    "shot-029",
+    "shot-030",
+    "shot-031",
+    "shot-032"
+  ],
+  "status": "storyboarded"
+}

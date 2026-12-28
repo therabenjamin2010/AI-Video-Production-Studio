@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-082",
+  "project_id": "glass-crown",
+  "scene_id": "scene-011",
+  "order": 3,
+  "purpose": "ACT III — NARRATOR beat (zainab_betrayal)",
+  "duration_seconds": 12.81,
+  "visual_action": "Display cinematic plate 'zainab_betrayal' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Every dinner Amara hosted, every server architecture diagram she trusted her best friend to review, every salary spreadsheet—photographed and priced out months before Friday's toast.",
+  "voiceover_language": "en",
+  "subtitle_text": "Every dinner Amara hosted, every server architecture diagram she trusted her best friend to review, every salary spreadsheet—photographed and priced out months before Friday's toast.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "lekki-studio",
+    "wardrobe_notes": "Locked visual plate 'zainab_betrayal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=zainab_betrayal, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'zainab_betrayal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

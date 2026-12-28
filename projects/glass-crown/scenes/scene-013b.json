@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-013b",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 14,
+  "slugline": "INT. IKOYI PRIVATE MEMBERS LOUNGE — RAIN OUTSIDE",
+  "summary": "Amara insists the revenge strike spare OkaforPay's four hundred ordinary workers and sets the moral stakes against Tunde's recklessness.",
+  "location_id": "ikoyi-lounge",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "david-mensah",
+    "emeka-nwosu"
+  ],
+  "action": "Amara insists the revenge strike spare OkaforPay's four hundred ordinary workers and sets the moral stakes against Tunde's recklessness.",
+  "dialogue_blocks": [
+    {
+      "character_id": "david-mensah",
+      "text": "Before we execute the default trigger on Friday night, understand the blast radius. Any hostile reversal triggers a forty-eight-hour press storm. Your board can stabilize within seventy-two hours—if we lock in bridge liquidity tonight."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Then lock it in. Put my personal Crownhold reserve behind the payroll account before Monday morning. Not one engineer, not one customer support agent, not one security guard misses a single naira because three arrogant people in suits forgot how to act like adults."
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "You could easily wipe the float, liquidate the Lagos office, and retire to Lisbon tomorrow morning richer than both of them combined. Why carry the headache of rebuilding a wounded company?"
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Because running away lets Tunde keep the story. If I sell the tower, people whisper that the founder broke under pressure and cashed out. If I walk back through the front lobby, protect every worker's paycheck, and keep the lights on—nobody in this city ever questions who built OkaforPay again."
+    },
+    {
+      "character_id": "david-mensah",
+      "text": "That is the difference between a predator and a builder, Barrister. Predators eat the furniture. Builders own the land."
+    }
+  ],
+  "estimated_duration_seconds": 88.3,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: intrigue."
+  ],
+  "shot_ids": [
+    "shot-097",
+    "shot-098",
+    "shot-099",
+    "shot-100",
+    "shot-101"
+  ],
+  "status": "storyboarded"
+}

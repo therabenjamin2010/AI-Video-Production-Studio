@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-003",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 3,
+  "slugline": "INT. GRAND BALLROOM LOUNGE — NIGHT",
+  "summary": "Zainab flatters Amara while subtly fishing for the location of her father's gold fountain pen and closing binder.",
+  "location_id": "gala-ballroom",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "zainab-bello"
+  ],
+  "action": "Zainab flatters Amara while subtly fishing for the location of her father's gold fountain pen and closing binder.",
+  "dialogue_blocks": [
+    {
+      "character_id": "zainab-bello",
+      "text": "Stop everything and look at my best friend. Ivory silk against the Lagos lagoon—half the room is praying for your fall, and the other half wants to know who tailored that dress."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Just tell me the truth, Zainab. How bad was the board's reaction when I rejected Victor's term sheet?"
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Honest sister talk? They looked rattled. Kalejaiye kept muttering about dilution risk, and Tunde spent an hour calming down the London desk. Honestly, Amara, maybe you need a weekend off after tonight."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "And maybe you need to stop calling Tunde every morning before six to talk about board sentiment without copying me."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Wait—are you seriously questioning me? After ten years of holding your coat while everyone doubted your code? Amara, I am the one keeping those sharks from circling your chair."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Forgive me. Stress makes me hear shadows inside compliments. Here—look at that diamond bracelet. I barely saw it sparkle under the chandelier."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Oh, this old thing? A little bonus from my consulting advisory before I joined you. Speaking of which, the notary dropped off the revised closing binder in the study. He needs the signature page tucked in before nine."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Leave it closed on the mahogany desk. I will read every single paragraph after the toast. No signature leaves my hand tonight without my eyes on the annex."
+    }
+  ],
+  "estimated_duration_seconds": 109.3,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: gala."
+  ],
+  "shot_ids": [
+    "shot-014",
+    "shot-015",
+    "shot-016",
+    "shot-017",
+    "shot-018",
+    "shot-019",
+    "shot-020",
+    "shot-021"
+  ],
+  "status": "storyboarded"
+}

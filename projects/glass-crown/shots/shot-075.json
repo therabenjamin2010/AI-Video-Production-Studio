@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-075",
+  "project_id": "glass-crown",
+  "scene_id": "scene-011b",
+  "order": 2,
+  "purpose": "ACT III — EMEKA beat (desk_pen_glasses)",
+  "duration_seconds": 21.56,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth pan_right camera move; speaker 'EMEKA'.",
+  "dialogue": [
+    {
+      "character_id": "emeka-nwosu",
+      "text": "I remember the exact evening Chief Okafor handed me the sealed envelope in Ikoyi. He told me: 'Emeka, my daughter builds things with her hands and trusts people with her heart. Keep this instrument invisible until the day someone mistakes her kindness for weakness.'"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "EMEKA: I remember the exact evening Chief Okafor handed me the sealed envelope in Ikoyi. He told me: 'Emeka, my daughter builds things with her hands and trusts people with her heart. Keep this instrument invisible until the day someone mistakes her kindness for weakness.'",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "EMEKA spoken neural TTS"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "emeka-nwosu"
+    ],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=exile.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

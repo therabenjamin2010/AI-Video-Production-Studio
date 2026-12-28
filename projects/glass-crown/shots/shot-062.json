@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-062",
+  "project_id": "glass-crown",
+  "scene_id": "scene-009",
+  "order": 4,
+  "purpose": "ACT III — ZAINAB beat (zainab_betrayal)",
+  "duration_seconds": 12.27,
+  "visual_action": "Display cinematic plate 'zainab_betrayal' with smooth zoom_in camera move; speaker 'ZAINAB'.",
+  "dialogue": [
+    {
+      "character_id": "zainab-bello",
+      "text": "Wait. Did the lawyers clear that old maritime bond footnote in the Series-B debt covenant? Something about an offshore holding company called Crownhold Meridian?"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "ZAINAB: Wait. Did the lawyers clear that old maritime bond footnote in the Series-B debt covenant? Something about an offshore holding company called Crownhold Meridian?",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "ZAINAB spoken neural TTS"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "zainab-bello"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'zainab_betrayal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=zainab_betrayal, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'zainab_betrayal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

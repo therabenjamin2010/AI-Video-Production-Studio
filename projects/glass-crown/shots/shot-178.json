@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-178",
+  "project_id": "glass-crown",
+  "scene_id": "scene-021b",
+  "order": 4,
+  "purpose": "ACT VII — NARRATOR beat (skyline_dawn)",
+  "duration_seconds": 15.53,
+  "visual_action": "Display cinematic plate 'skyline_dawn' with smooth zoom_out camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "In the lobby below, four hundred employees walk through the glass doors to find one calm note waiting on every desk: 'Payroll is protected. The founder is back. Welcome home.'",
+  "voiceover_language": "en",
+  "subtitle_text": "In the lobby below, four hundred employees walk through the glass doors to find one calm note waiting on every desk: 'Payroll is protected. The founder is back. Welcome home.'",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_out"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'skyline_dawn' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_dawn, mood=finale.",
+    "video_prompt": "Subtle cinematic zoom_out camera drift over plate 'skyline_dawn', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-020",
+  "project_id": "glass-crown",
+  "scene_id": "scene-003",
+  "order": 7,
+  "purpose": "ACT I — ZAINAB beat (zainab_betrayal)",
+  "duration_seconds": 18.59,
+  "visual_action": "Display cinematic plate 'zainab_betrayal' with smooth drift camera move; speaker 'ZAINAB'.",
+  "dialogue": [
+    {
+      "character_id": "zainab-bello",
+      "text": "Oh, this old thing? A little bonus from my consulting advisory before I joined you. Speaking of which, the notary dropped off the revised closing binder in the study. He needs the signature page tucked in before nine."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "ZAINAB: Oh, this old thing? A little bonus from my consulting advisory before I joined you. Speaking of which, the notary dropped off the revised closing binder in the study. He needs the signature page tucked in before nine.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-1-gala score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "ZAINAB spoken neural TTS"
+    }
+  ],
+  "mood": "gala",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "tracking"
+  },
+  "continuity": {
+    "character_ids": [
+      "zainab-bello"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'zainab_betrayal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=zainab_betrayal, mood=gala.",
+    "video_prompt": "Subtle cinematic drift camera drift over plate 'zainab_betrayal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

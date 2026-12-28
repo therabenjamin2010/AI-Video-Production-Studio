@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-066",
+  "project_id": "glass-crown",
+  "scene_id": "scene-010",
+  "order": 1,
+  "purpose": "ACT III — NARRATOR beat (amara_exile_rain)",
+  "duration_seconds": 14.0,
+  "visual_action": "Display cinematic plate 'amara_exile_rain' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Six kilometers east, in a single-bedroom walk-up whose window rattles whenever a truck splashes past, Amara sits beside a glowing laptop screen and a humming battery inverter.",
+  "voiceover_language": "en",
+  "subtitle_text": "Six kilometers east, in a single-bedroom walk-up whose window rattles whenever a truck splashes past, Amara sits beside a glowing laptop screen and a humming battery inverter.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "ambience",
+      "description": "rain on glass ambience"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "lekki-studio",
+    "wardrobe_notes": "Locked visual plate 'amara_exile_rain' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_exile_rain, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_exile_rain', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

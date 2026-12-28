@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-036",
+  "project_id": "glass-crown",
+  "scene_id": "scene-005",
+  "order": 4,
+  "purpose": "ACT II — NARRATOR beat (ui_board_vote)",
+  "duration_seconds": 12.22,
+  "visual_action": "Display cinematic plate 'ui_board_vote' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Inside the walnut conference room, seven chairs are already filled. Not a single director stands up when the founder walks through the door.",
+  "voiceover_language": "en",
+  "subtitle_text": "Inside the walnut conference room, seven chairs are already filled. Not a single director stands up when the founder walks through the door.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'ui_board_vote' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_board_vote, mood=coup.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'ui_board_vote', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

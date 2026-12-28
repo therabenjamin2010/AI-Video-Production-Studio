@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-043",
+  "project_id": "glass-crown",
+  "scene_id": "scene-006",
+  "order": 7,
+  "purpose": "ACT II — TUNDE beat (tunde_cold_coup)",
+  "duration_seconds": 16.27,
+  "visual_action": "Display cinematic plate 'tunde_cold_coup' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Here is the certified copy, stamped and witnessed. Your fountain pen ink matches the executive signature record. My heart breaks watching you deny it in front of people who defended you for years."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: Here is the certified copy, stamped and witnessed. Your fountain pen ink matches the executive signature record. My heart breaks watching you deny it in front of people who defended you for years.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'tunde_cold_coup' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_cold_coup, mood=coup.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'tunde_cold_coup', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

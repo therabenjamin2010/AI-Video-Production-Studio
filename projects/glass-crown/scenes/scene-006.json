@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-006",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 6,
+  "slugline": "INT. OKAFORPAY BOARDROOM — DAY",
+  "summary": "Tunde presents falsified audit discrepancies and Amendment #14, calling for Amara's immediate removal as CEO.",
+  "location_id": "okafor-boardroom",
+  "time_of_day": "day",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "tunde-balogun",
+    "victor-adeyemi"
+  ],
+  "action": "Tunde presents falsified audit discrepancies and Amendment #14, calling for Amara's immediate removal as CEO.",
+  "dialogue_blocks": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Thank you for joining us promptly, Amara. Please sit. This morning's agenda concerns fiduciary governance, undisclosed related-party transfers, and the stability of our Series-C banking license."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Skip the boardroom theater, Tunde. Whose audit firm signed this packet? Our external auditors completed a clean review ten days ago."
+    },
+    {
+      "character_id": "victor-adeyemi",
+      "text": "Actually, Ms. Okafor, our diligence partners flagged an anomalous four-million-dollar escrow movement tied to an older trust account bearing your late father's name."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Victor Adeyemi. What is a rival acquirer doing inside a closed statutory board meeting? Security—remove him immediately."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "They are under my instruction, Amara. And Mr. Adeyemi is here as the interim liquidity guarantor—authorized under Power of Attorney Amendment Fourteen, signed by you on Friday evening."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "That is a lie. I never signed Amendment Fourteen. I locked my binder inside the study before the toast and I did not touch a pen all night."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Here is the certified copy, stamped and witnessed. Your fountain pen ink matches the executive signature record. My heart breaks watching you deny it in front of people who defended you for years."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Silence drops over the table like wet concrete. Amara flips through the binder—her stomach turns cold when she recognizes the watermark spacing on page forty-two. Someone lifted her June lease signature and bent the margins by hand."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "You forged my name while I was thanking you for five years of marriage. Tunde, look me in the eye and tell this board who really accessed the eighteenth-floor printer."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "The secretary will now call the roll on Emergency Resolution Zero-Four-B. Immediate suspension of executive signing authority, interim CEO appointment to myself, and an internal freeze pending investigation."
+    }
+  ],
+  "estimated_duration_seconds": 136.4,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: coup."
+  ],
+  "shot_ids": [
+    "shot-037",
+    "shot-038",
+    "shot-039",
+    "shot-040",
+    "shot-041",
+    "shot-042",
+    "shot-043",
+    "shot-044",
+    "shot-045",
+    "shot-046"
+  ],
+  "status": "storyboarded"
+}

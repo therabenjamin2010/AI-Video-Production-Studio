@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-080",
+  "project_id": "glass-crown",
+  "scene_id": "scene-011",
+  "order": 1,
+  "purpose": "ACT III — NARRATOR beat (desk_pen_glasses)",
+  "duration_seconds": 13.6,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth pan_left camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Digging deeper into the folder marked 'Quiet Audits,' Amara finds something even uglier than Tunde's coup. Invoices marked advisory retainers—sixty thousand dollars every quarter for fourteen months.",
+  "voiceover_language": "en",
+  "subtitle_text": "Digging deeper into the folder marked 'Quiet Audits,' Amara finds something even uglier than Tunde's coup. Invoices marked advisory retainers—sixty thousand dollars every quarter for fourteen months.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "lekki-studio",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=exile.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-092",
+  "project_id": "glass-crown",
+  "scene_id": "scene-012",
+  "order": 6,
+  "purpose": "ACT IV — DAVID beat (skyline_night)",
+  "duration_seconds": 5.06,
+  "visual_action": "Display cinematic plate 'skyline_night' with smooth drift camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "Good. Hesitation costs too much in my portfolio."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: Good. Hesitation costs too much in my portfolio.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "tracking"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'skyline_night' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_night, mood=intrigue.",
+    "video_prompt": "Subtle cinematic drift camera drift over plate 'skyline_night', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

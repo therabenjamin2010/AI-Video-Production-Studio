@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-113",
+  "project_id": "glass-crown",
+  "scene_id": "scene-014",
+  "order": 2,
+  "purpose": "ACT V — HOST beat (skyline_tower_zoom)",
+  "duration_seconds": 14.04,
+  "visual_action": "Display cinematic plate 'skyline_tower_zoom' with smooth pan_right camera move; speaker 'HOST'.",
+  "dialogue": [
+    {
+      "character_id": "host",
+      "text": "Breaking business news out of Victoria Island: shares of OkaforPay's secondary credit notes dipped twelve percent this morning after a syndicate compliance inquiry paused two cross-border settlement lines."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "HOST: Breaking business news out of Victoria Island: shares of OkaforPay's secondary credit notes dipped twelve percent this morning after a syndicate compliance inquiry paused two cross-border settlement lines.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-5-tension score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "HOST spoken neural TTS"
+    }
+  ],
+  "mood": "tension",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'skyline_tower_zoom' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_tower_zoom, mood=tension.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'skyline_tower_zoom', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

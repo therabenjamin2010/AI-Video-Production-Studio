@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-103",
+  "project_id": "glass-crown",
+  "scene_id": "scene-013",
+  "order": 2,
+  "purpose": "ACT IV — EMEKA beat (ui_ledger_origin)",
+  "duration_seconds": 16.91,
+  "visual_action": "Display cinematic plate 'ui_ledger_origin' with smooth pan_left camera move; speaker 'EMEKA'.",
+  "dialogue": [
+    {
+      "character_id": "emeka-nwosu",
+      "text": "We do nothing until the night of the televised Investor Summit. Under Crownhold Meridian's bond deed, the debt-to-equity conversion becomes legally automatic only if Tunde executes a third-party merger instrument without written beneficial consent."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "EMEKA: We do nothing until the night of the televised Investor Summit. Under Crownhold Meridian's bond deed, the debt-to-equity conversion becomes legally automatic only if Tunde executes a third-party merger instrument without written beneficial consent.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    },
+    {
+      "kind": "dialogue",
+      "description": "EMEKA spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "emeka-nwosu"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'ui_ledger_origin' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_ledger_origin, mood=intrigue.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'ui_ledger_origin', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

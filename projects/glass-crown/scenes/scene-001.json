@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-001",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 1,
+  "slugline": "EXT. VICTORIA ISLAND SKYLINE — NIGHT",
+  "summary": "Aerial establishing over the Lagos lagoon and the illuminated OkaforPay Tower during its fifth-anniversary gala.",
+  "location_id": "vi-skyline",
+  "time_of_day": "night",
+  "interior_exterior": "EXT",
+  "character_ids": [],
+  "action": "Aerial establishing over the Lagos lagoon and the illuminated OkaforPay Tower during its fifth-anniversary gala.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "In Lagos, glass towers do not survive because they are tall. They survive because nobody looks at the concrete buried beneath the lagoon."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Tonight, on the thirty-second floor of OkaforPay Tower, four hundred bankers, ministers, and founders are raising crystal flutes to a love story worth half a billion dollars."
+    },
+    {
+      "character_id": "narrator",
+      "text": "They call Amara Okafor the architect of the continent's quietest banking miracle. They call her husband, Tunde Balogun, the charm that sold it to the world."
+    },
+    {
+      "character_id": "narrator",
+      "text": "And they call Zainab Bello her sister in everything except blood. By Monday morning, only one of those three names will still be allowed inside the building."
+    }
+  ],
+  "estimated_duration_seconds": 53.4,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: gala."
+  ],
+  "shot_ids": [
+    "shot-001",
+    "shot-002",
+    "shot-003",
+    "shot-004"
+  ],
+  "status": "storyboarded"
+}

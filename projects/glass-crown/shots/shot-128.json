@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-128",
+  "project_id": "glass-crown",
+  "scene_id": "scene-016",
+  "order": 2,
+  "purpose": "ACT V — DAVID beat (skyline_rain)",
+  "duration_seconds": 12.71,
+  "visual_action": "Display cinematic plate 'skyline_rain' with smooth pan_right camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "Our courier intercepted Zainab's Zurich transfer request twenty minutes ago. Victor froze it immediately. She just discovered loyalty is only free until the invoice arrives."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: Our courier intercepted Zainab's Zurich transfer request twenty minutes ago. Victor froze it immediately. She just discovered loyalty is only free until the invoice arrives.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-5-tension score bed"
+    },
+    {
+      "kind": "ambience",
+      "description": "rain on glass ambience"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "tension",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'skyline_rain' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_rain, mood=tension.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'skyline_rain', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

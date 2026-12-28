@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-017",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 19,
+  "slugline": "INT. GRAND BALLROOM STAGE — NIGHT",
+  "summary": "Tunde steps onto the dazzling Investor Summit stage to sign the merger deal live on television.",
+  "location_id": "gala-ballroom",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "tunde-balogun",
+    "victor-adeyemi",
+    "zainab-bello"
+  ],
+  "action": "Tunde steps onto the dazzling Investor Summit stage to sign the merger deal live on television.",
+  "dialogue_blocks": [
+    {
+      "character_id": "host",
+      "text": "Good evening, Lagos, London, and Johannesburg! Welcome live to the West African Fintech Summit, culminating tonight in the landmark strategic merger of OkaforPay Holdings and Adeyemi Capital!"
+    },
+    {
+      "character_id": "narrator",
+      "text": "Cameras flash like summer lightning across five hundred seated investors. Onstage beneath crisp white spotlights sits the mahogany signing table, two crystal glasses, and a black leather executive binder."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Thank you all for believing in stability over noise. Tonight we turn the page from a fragile founder era into an institutional global powerhouse."
+    },
+    {
+      "character_id": "zainab-bello",
+      "text": "Right on cue, smile for the front row. Once the ink dries, we disappear to Lisbon for a month."
+    },
+    {
+      "character_id": "victor-adeyemi",
+      "text": "Go ahead, Tunde. Sign page three and make history."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Tunde leans forward. His silver pen hovers one inch above the signature line. Downstairs at the London custodian desk, a silent red timer reaches zero."
+    },
+    {
+      "character_id": "narrator",
+      "text": "The nib touches paper. The ink spreads. And across the forty-foot LED screen behind the stage—every corporate slide dies at once."
+    }
+  ],
+  "estimated_duration_seconds": 80.9,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: climax."
+  ],
+  "shot_ids": [
+    "shot-134",
+    "shot-135",
+    "shot-136",
+    "shot-137",
+    "shot-138",
+    "shot-139",
+    "shot-140"
+  ],
+  "status": "storyboarded"
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-011b",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 11,
+  "slugline": "INT. LEKKI STUDIO — MEMORY FLASHBACK (THREE YEARS EARLIER)",
+  "summary": "Amara recalls her late father's final lesson about why he built Crownhold Meridian and trusted her with his fountain pen.",
+  "location_id": "okafor-boardroom",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "emeka-nwosu"
+  ],
+  "action": "Amara recalls her late father's final lesson about why he built Crownhold Meridian and trusted her with his fountain pen.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Memory refuses to obey locked doors. Sitting beside the glowing blue ledger in the dark Lekki apartment, Amara remembers the last quiet night she ever spent inside her father's study before his stroke."
+    },
+    {
+      "character_id": "emeka-nwosu",
+      "text": "I remember the exact evening Chief Okafor handed me the sealed envelope in Ikoyi. He told me: 'Emeka, my daughter builds things with her hands and trusts people with her heart. Keep this instrument invisible until the day someone mistakes her kindness for weakness.'"
+    },
+    {
+      "character_id": "narrator",
+      "text": "On the rainy veranda three years ago, Chief Adewale Okafor had pressed the antique gold-and-black fountain pen into Amara's palm—the exact pen Tunde would later use to stage a forgery."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "I laughed when he told me a marriage certificate should never sit above a corporate charter. I told him Tunde carried my laptop bags when no investor would even return my emails. I told him loyalty doesn't need armor."
+    },
+    {
+      "character_id": "narrator",
+      "text": "In her memory, her father had only smiled softly, tapped the mahogany desk twice, and looked out over the dark lagoon lights."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "And now I finally understand why you didn't argue with me, Daddy. Some lessons cannot be borrowed. You only learn the weight of a crown the night somebody tries to lift it off your head."
+    }
+  ],
+  "estimated_duration_seconds": 101.9,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: exile."
+  ],
+  "shot_ids": [
+    "shot-074",
+    "shot-075",
+    "shot-076",
+    "shot-077",
+    "shot-078",
+    "shot-079"
+  ],
+  "status": "storyboarded"
+}

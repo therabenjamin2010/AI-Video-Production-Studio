@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-002",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 2,
+  "slugline": "INT. PENTHOUSE BALCONY SUITE — NIGHT",
+  "summary": "Amara quietly reflects before the gala toast, noticing a subtle flaw in Tunde's timing and remembering her late father's warning.",
+  "location_id": "ikoyi-penthouse",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor",
+    "tunde-balogun"
+  ],
+  "action": "Amara quietly reflects before the gala toast, noticing a subtle flaw in Tunde's timing and remembering her late father's warning.",
+  "dialogue_blocks": [
+    {
+      "character_id": "amara-okafor",
+      "text": "My father used to stand right here every rainy Friday and count the cargo ships crossing the channel. He told me money makes a terrible husband, but a loyal servant if you keep the keys."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Amara has not slept a full night in six weeks. The Series-C regulatory clearance is finally signed, the settlement rails are live across twelve countries, and yet something behind her ribs refuses to settle."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Five years, Tunde. We started with three cracked laptops and a borrowed generator in Surulere. Tonight I just want one hour where nobody asks me to sign anything."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Then stop staring at the bridge like it owes you a speech, Mrs. CEO. The governor just walked past the champagne wall, and half the press corps thinks you are hiding from the merger rumors."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "There are no merger rumors I approved. I told Victor Adeyemi on Thursday that OkaforPay is not for sale—not in pieces, and definitely not to a private equity desk in London."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Of course. You are the visionary, love. I only keep the boardroom lights on. Still, when you turn down a two-hundred-million-dollar liquidity event, people start whispering that the founder is tired."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Tired of explaining why you took that meeting in Abuja without putting it on my calendar? Yes. Tired of building what my father died defending? Never."
+    },
+    {
+      "character_id": "tunde-balogun",
+      "text": "Come on, Amara. Not tonight. That trip was about licensing easements. Look at me—do you really think I would ever move one inch against the woman who handed me my life?"
+    },
+    {
+      "character_id": "narrator",
+      "text": "His smile is effortless. It is the exact smile that convinced skeptical Zurich analysts to wire sixty million dollars over lunch. Amara wants to believe it. That is the oldest mistake in Lagos."
+    }
+  ],
+  "estimated_duration_seconds": 140.8,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: gala."
+  ],
+  "shot_ids": [
+    "shot-005",
+    "shot-006",
+    "shot-007",
+    "shot-008",
+    "shot-009",
+    "shot-010",
+    "shot-011",
+    "shot-012",
+    "shot-013"
+  ],
+  "status": "storyboarded"
+}

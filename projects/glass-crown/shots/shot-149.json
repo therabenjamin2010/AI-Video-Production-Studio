@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-149",
+  "project_id": "glass-crown",
+  "scene_id": "scene-018",
+  "order": 9,
+  "purpose": "ACT VI — EMEKA beat (desk_pen_glasses)",
+  "duration_seconds": 15.13,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth pan_left camera move; speaker 'EMEKA'.",
+  "dialogue": [
+    {
+      "character_id": "emeka-nwosu",
+      "text": "Gentlemen, keep your hands folded. I am Barrister Emeka Nwosu, Senior Advocate of Nigeria. These are certified Mareva injunctions, forensic preservation notices, and an immediate London High Court conversion order."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "EMEKA: Gentlemen, keep your hands folded. I am Barrister Emeka Nwosu, Senior Advocate of Nigeria. These are certified Mareva injunctions, forensic preservation notices, and an immediate London High Court conversion order.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "EMEKA spoken neural TTS"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "emeka-nwosu"
+    ],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=climax.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

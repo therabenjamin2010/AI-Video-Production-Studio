@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-160",
+  "project_id": "glass-crown",
+  "scene_id": "scene-020",
+  "order": 1,
+  "purpose": "ACT VII — NARRATOR beat (skyline_night)",
+  "duration_seconds": 15.23,
+  "visual_action": "Display cinematic plate 'skyline_night' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "By midnight, the ballroom chandeliers are dark and the walnut conference room on the twenty-eighth floor holds only silence, spilled ice water, and three stunned architects of their own collapse.",
+  "voiceover_language": "en",
+  "subtitle_text": "By midnight, the ballroom chandeliers are dark and the walnut conference room on the twenty-eighth floor holds only silence, spilled ice water, and three stunned architects of their own collapse.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'skyline_night' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_night, mood=finale.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'skyline_night', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

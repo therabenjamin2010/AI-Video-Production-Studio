@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-098",
+  "project_id": "glass-crown",
+  "scene_id": "scene-013b",
+  "order": 2,
+  "purpose": "ACT IV — AMARA beat (amara_crimson_power)",
+  "duration_seconds": 21.36,
+  "visual_action": "Display cinematic plate 'amara_crimson_power' with smooth pan_left camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "Then lock it in. Put my personal Crownhold reserve behind the payroll account before Monday morning. Not one engineer, not one customer support agent, not one security guard misses a single naira because three arrogant people in suits forgot how to act like adults."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: Then lock it in. Put my personal Crownhold reserve behind the payroll account before Monday morning. Not one engineer, not one customer support agent, not one security guard misses a single naira because three arrogant people in suits forgot how to act like adults.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'amara_crimson_power' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_crimson_power, mood=intrigue.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'amara_crimson_power', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

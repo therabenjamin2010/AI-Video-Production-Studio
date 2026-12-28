@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-057",
+  "project_id": "glass-crown",
+  "scene_id": "scene-008",
+  "order": 4,
+  "purpose": "ACT II — NARRATOR beat (desk_pen_glasses)",
+  "duration_seconds": 15.88,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Her fingers tighten around two objects inside her soaked blazer pocket: her father's heavy gold fountain pen—and a matte-black encrypted flash drive taped beneath his old desk drawer for seven years.",
+  "voiceover_language": "en",
+  "subtitle_text": "Her fingers tighten around two objects inside her soaked blazer pocket: her father's heavy gold fountain pen—and a matte-black encrypted flash drive taped beneath his old desk drawer for seven years.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-2-coup score bed"
+    }
+  ],
+  "mood": "coup",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=coup.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-119",
+  "project_id": "glass-crown",
+  "scene_id": "scene-015",
+  "order": 1,
+  "purpose": "ACT V — TUNDE beat (tunde_cornered)",
+  "duration_seconds": 15.92,
+  "visual_action": "Display cinematic plate 'tunde_cornered' with smooth zoom_in camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Sit down, Zainab. Don't walk toward the bar—sit down and tell me why an anonymous compliance officer emailed me a cropped screenshot of a Mauritius advisory invoice with your initials on it!"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: Sit down, Zainab. Don't walk toward the bar—sit down and tell me why an anonymous compliance officer emailed me a cropped screenshot of a Mauritius advisory invoice with your initials on it!",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-5-tension score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "tension",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'tunde_cornered' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_cornered, mood=tension.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'tunde_cornered', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

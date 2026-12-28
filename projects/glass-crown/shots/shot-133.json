@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-133",
+  "project_id": "glass-crown",
+  "scene_id": "scene-016",
+  "order": 7,
+  "purpose": "ACT V — AMARA beat (amara_crimson_power)",
+  "duration_seconds": 7.98,
+  "visual_action": "Display cinematic plate 'amara_crimson_power' with smooth drift camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "No, David. I built the furnace. Tomorrow night, I just open the door."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: No, David. I built the furnace. Tomorrow night, I just open the door.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-5-tension score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "tension",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "tracking"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "vi-skyline",
+    "wardrobe_notes": "Locked visual plate 'amara_crimson_power' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_crimson_power, mood=tension.",
+    "video_prompt": "Subtle cinematic drift camera drift over plate 'amara_crimson_power', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

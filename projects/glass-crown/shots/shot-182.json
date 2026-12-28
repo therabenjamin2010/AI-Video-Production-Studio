@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-182",
+  "project_id": "glass-crown",
+  "scene_id": "scene-022",
+  "order": 4,
+  "purpose": "ACT VII — NARRATOR beat (ui_encrypted_call)",
+  "duration_seconds": 7.33,
+  "visual_action": "Display cinematic plate 'ui_encrypted_call' with smooth pan_right camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "She hesitates. Then, slowly, her thumb slides across the glowing green icon.",
+  "voiceover_language": "en",
+  "subtitle_text": "She hesitates. Then, slowly, her thumb slides across the glowing green icon.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-7-finale score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "finale",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'ui_encrypted_call' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_encrypted_call, mood=finale.",
+    "video_prompt": "Subtle cinematic pan_right camera drift over plate 'ui_encrypted_call', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-102",
+  "project_id": "glass-crown",
+  "scene_id": "scene-013",
+  "order": 1,
+  "purpose": "ACT IV — AMARA beat (amara_gala)",
+  "duration_seconds": 9.4,
+  "visual_action": "Display cinematic plate 'amara_gala' with smooth zoom_in camera move; speaker 'AMARA'.",
+  "dialogue": [
+    {
+      "character_id": "amara-okafor",
+      "text": "So how do we hit all three of them in one breath without giving Victor an escape hatch?"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "AMARA: So how do we hit all three of them in one breath without giving Victor an escape hatch?",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "AMARA spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "amara-okafor"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'amara_gala' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=amara_gala, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'amara_gala', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

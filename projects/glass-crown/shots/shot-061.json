@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-061",
+  "project_id": "glass-crown",
+  "scene_id": "scene-009",
+  "order": 3,
+  "purpose": "ACT III — TUNDE beat (tunde_gala)",
+  "duration_seconds": 13.06,
+  "visual_action": "Display cinematic plate 'tunde_gala' with smooth pan_left camera move; speaker 'TUNDE'.",
+  "dialogue": [
+    {
+      "character_id": "tunde-balogun",
+      "text": "Relax. The maids boxed everything downstairs by noon. Pour two glasses of the vintage Macallan—the press release announcing the exclusive merger window hits London at dawn."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "TUNDE: Relax. The maids boxed everything downstairs by noon. Pour two glasses of the vintage Macallan—the press release announcing the exclusive merger window hits London at dawn.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "TUNDE spoken neural TTS"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "medium_close_up",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [
+      "tunde-balogun"
+    ],
+    "location_id": "ikoyi-penthouse",
+    "wardrobe_notes": "Locked visual plate 'tunde_gala' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=tunde_gala, mood=exile.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'tunde_gala', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-143",
+  "project_id": "glass-crown",
+  "scene_id": "scene-018",
+  "order": 3,
+  "purpose": "ACT VI — NARRATOR beat (ui_forensic_reveal)",
+  "duration_seconds": 18.1,
+  "visual_action": "Display cinematic plate 'ui_forensic_reveal' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "Gasps ripple from row one to the balcony. High above Tunde's frozen shoulders glare the timestamp mismatches: stated signature date October fourteenth; metadata creation date October sixteenth, twenty-three seventeen; signature biometric match: nineteen point four percent.",
+  "voiceover_language": "en",
+  "subtitle_text": "Gasps ripple from row one to the balcony. High above Tunde's frozen shoulders glare the timestamp mismatches: stated signature date October fourteenth; metadata creation date October sixteenth, twenty-three seventeen; signature biometric match: nineteen point four percent.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'ui_forensic_reveal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_forensic_reveal, mood=climax.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'ui_forensic_reveal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "character_id": "tunde-balogun",
+  "project_id": "glass-crown",
+  "display_name": "Tunde Balogun",
+  "role": "antagonist",
+  "story_description": "35-year-old charismatic COO and Amara's husband who secretly engineers a forged power-of-attorney coup to seize OkaforPay.",
+  "personality_traits": [
+    "charming",
+    "ambitious",
+    "insecure",
+    "reckless"
+  ],
+  "visual_identity": {
+    "reference_prompt": "Handsome 35-year-old Nigerian executive, crisp trimmed beard, bespoke midnight-navy tuxedo or charcoal three-piece suit, luxury silver watch.",
+    "locked_attributes": [
+      "35yo Nigerian man",
+      "trimmed beard",
+      "tailored dark navy/charcoal suit",
+      "silver wristwatch"
+    ]
+  },
+  "voice_profile_id": "voice-tunde-en-ng",
+  "status": "approved"
+}

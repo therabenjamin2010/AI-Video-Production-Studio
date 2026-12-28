@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-010",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 10,
+  "slugline": "INT. LEKKI STUDIO APARTMENT — THUNDERSTORM",
+  "summary": "Alone during a power outage, Amara unlocks her father's encrypted drive and uncovers the true owner of Crownhold Meridian.",
+  "location_id": "lekki-studio",
+  "time_of_day": "night",
+  "interior_exterior": "INT",
+  "character_ids": [
+    "amara-okafor"
+  ],
+  "action": "Alone during a power outage, Amara unlocks her father's encrypted drive and uncovers the true owner of Crownhold Meridian.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Six kilometers east, in a single-bedroom walk-up whose window rattles whenever a truck splashes past, Amara sits beside a glowing laptop screen and a humming battery inverter."
+    },
+    {
+      "character_id": "narrator",
+      "text": "She has spent fourteen sleepless days reconstructing every settlement line, vendor invoice, and shareholder covenant written since OkaforPay's first line of code."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "My father hated shortcuts. He refused to write a password on paper—he used the date my mother opened her first dispensary in Enugu. Let's see what you hid before the stroke, Daddy."
+    },
+    {
+      "character_id": "narrator",
+      "text": "The terminal flashes green. Forty-seven PDF deeds, signed bank guarantees, and handwritten audio transcripts tumble across the screen. Right at the top sits one gold-sealed charter: Crownhold Meridian Limited."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Wait... no. This isn't a dormant shipping guarantee. He restructured the entire Series-B infrastructure bond through Crownhold Meridian two years before I even hired Tunde."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "Sole beneficial owner: Amara Chidinma Okafor. Collateral face value: forty-eight point two billion naira equivalent senior note. Trigger clause: unauthorized executive removal or third-party merger without written consent."
+    },
+    {
+      "character_id": "narrator",
+      "text": "Lightning splits the lagoon outside. For the first time in twenty-one days, the cold ache behind Amara's ribs dissolves into crystal clarity."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "They didn't steal a company, Daddy. They stole a mortgage—and handed me the foreclosure switch."
+    }
+  ],
+  "estimated_duration_seconds": 103.9,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: exile."
+  ],
+  "shot_ids": [
+    "shot-066",
+    "shot-067",
+    "shot-068",
+    "shot-069",
+    "shot-070",
+    "shot-071",
+    "shot-072",
+    "shot-073"
+  ],
+  "status": "storyboarded"
+}

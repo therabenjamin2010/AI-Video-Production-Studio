@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "location_id": "lekki-studio",
+  "project_id": "glass-crown",
+  "display_name": "Lekki Phase 1 Studio Apartment",
+  "environment_identity": {
+    "reference_prompt": "Prestige Lagos corporate thriller location: Modest dimly lit one-bedroom apartment with rain-streaked window, battery inverter, and glowing laptop.",
+    "locked_attributes": [
+      "INT",
+      "Victoria Island / Ikoyi / Lekki Lagos",
+      "16:9 anamorphic lighting"
+    ],
+    "interior_exterior": "INT"
+  },
+  "status": "approved"
+}

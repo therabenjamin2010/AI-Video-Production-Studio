@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "scene_id": "scene-021b",
+  "project_id": "glass-crown",
+  "script_id": "glass-crown-script-v1",
+  "scene_number": 24,
+  "slugline": "EXT. VICTORIA ISLAND WATERFRONT — EARLY MORNING",
+  "summary": "Amara pauses in silence before the dawn skyline, sending a quiet directive that begins OkaforPay's next chapter.",
+  "location_id": "vi-skyline",
+  "time_of_day": "dawn",
+  "interior_exterior": "EXT",
+  "character_ids": [
+    "amara-okafor"
+  ],
+  "action": "Amara pauses in silence before the dawn skyline, sending a quiet directive that begins OkaforPay's next chapter.",
+  "dialogue_blocks": [
+    {
+      "character_id": "narrator",
+      "text": "Beneath the rising sun, Victoria Island wakes slowly—delivery trucks humming past gleaming glass, joggers tracing the waterfront walkway, fishermen pushing wooden canoes across molten gold ripples."
+    },
+    {
+      "character_id": "amara-okafor",
+      "text": "My mother used to say that when you scrub a burnt pot clean, the metal underneath shines harder than the day you bought it. Maybe five years of peace was never meant to teach me how to trust. Maybe it was meant to teach me what is worth defending."
+    },
+    {
+      "character_id": "narrator",
+      "text": "By six-thirty, the legal courier confirms both formal indictments are filed. Tunde Balogun's name is stripped from every registry. Zainab Bello's advisory firm is frozen pending international tracing. And Victor Adeyemi's London partners suspend him before breakfast."
+    },
+    {
+      "character_id": "narrator",
+      "text": "In the lobby below, four hundred employees walk through the glass doors to find one calm note waiting on every desk: 'Payroll is protected. The founder is back. Welcome home.'"
+    }
+  ],
+  "estimated_duration_seconds": 71.4,
+  "continuity_notes": [
+    "Maintain locked character styling across all 16:9 plates.",
+    "Act mood palette: finale."
+  ],
+  "shot_ids": [
+    "shot-175",
+    "shot-176",
+    "shot-177",
+    "shot-178"
+  ],
+  "status": "storyboarded"
+}

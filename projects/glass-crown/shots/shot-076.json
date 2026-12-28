@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-076",
+  "project_id": "glass-crown",
+  "scene_id": "scene-011b",
+  "order": 3,
+  "purpose": "ACT III — NARRATOR beat (desk_pen_glasses)",
+  "duration_seconds": 15.13,
+  "visual_action": "Display cinematic plate 'desk_pen_glasses' with smooth zoom_in camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "On the rainy veranda three years ago, Chief Adewale Okafor had pressed the antique gold-and-black fountain pen into Amara's palm—the exact pen Tunde would later use to stage a forgery.",
+  "voiceover_language": "en",
+  "subtitle_text": "On the rainy veranda three years ago, Chief Adewale Okafor had pressed the antique gold-and-black fountain pen into Amara's palm—the exact pen Tunde would later use to stage a forgery.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-3-exile score bed"
+    }
+  ],
+  "mood": "exile",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "close_up",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "okafor-boardroom",
+    "wardrobe_notes": "Locked visual plate 'desk_pen_glasses' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=desk_pen_glasses, mood=exile.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'desk_pen_glasses', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-134",
+  "project_id": "glass-crown",
+  "scene_id": "scene-017",
+  "order": 1,
+  "purpose": "ACT VI — HOST beat (skyline_tower_zoom)",
+  "duration_seconds": 13.8,
+  "visual_action": "Display cinematic plate 'skyline_tower_zoom' with smooth zoom_in camera move; speaker 'HOST'.",
+  "dialogue": [
+    {
+      "character_id": "host",
+      "text": "Good evening, Lagos, London, and Johannesburg! Welcome live to the West African Fintech Summit, culminating tonight in the landmark strategic merger of OkaforPay Holdings and Adeyemi Capital!"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "HOST: Good evening, Lagos, London, and Johannesburg! Welcome live to the West African Fintech Summit, culminating tonight in the landmark strategic merger of OkaforPay Holdings and Adeyemi Capital!",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "HOST spoken neural TTS"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'skyline_tower_zoom' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_tower_zoom, mood=climax.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'skyline_tower_zoom', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-152",
+  "project_id": "glass-crown",
+  "scene_id": "scene-018",
+  "order": 12,
+  "purpose": "ACT VI — NARRATOR beat (ui_forensic_reveal)",
+  "duration_seconds": 14.99,
+  "visual_action": "Display cinematic plate 'ui_forensic_reveal' with smooth pan_left camera move; speaker 'NARRATOR'.",
+  "dialogue": [],
+  "voiceover_text": "The golden bar shoots across the massive screen like a blade slicing through silk: Crownhold Meridian Limited — sixty-one point four percent. Tunde Balogun — zero point zero percent.",
+  "voiceover_language": "en",
+  "subtitle_text": "The golden bar shoots across the massive screen like a blade slicing through silk: Crownhold Meridian Limited — sixty-one point four percent. Tunde Balogun — zero point zero percent.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "sound_effect",
+      "description": "dramatic tension sting"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "insert",
+    "angle": "eye_level",
+    "movement": "pan"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'ui_forensic_reveal' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=ui_forensic_reveal, mood=climax.",
+    "video_prompt": "Subtle cinematic pan_left camera drift over plate 'ui_forensic_reveal', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

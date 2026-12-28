@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-159",
+  "project_id": "glass-crown",
+  "scene_id": "scene-019",
+  "order": 7,
+  "purpose": "ACT VI — HOST beat (skyline_tower_zoom)",
+  "duration_seconds": 10.44,
+  "visual_action": "Display cinematic plate 'skyline_tower_zoom' with smooth zoom_out camera move; speaker 'HOST'.",
+  "dialogue": [
+    {
+      "character_id": "host",
+      "text": "Unbelievable scenes inside the Grand Ballroom tonight—OkaforPay's founder has just executed a historic sovereign debt-to-equity reversal live on air!"
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "HOST: Unbelievable scenes inside the Grand Ballroom tonight—OkaforPay's founder has just executed a historic sovereign debt-to-equity reversal live on air!",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-6-climax score bed"
+    },
+    {
+      "kind": "dialogue",
+      "description": "HOST spoken neural TTS"
+    }
+  ],
+  "mood": "climax",
+  "transition_intent": "crossfade",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_out"
+  },
+  "continuity": {
+    "character_ids": [],
+    "location_id": "gala-ballroom",
+    "wardrobe_notes": "Locked visual plate 'skyline_tower_zoom' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_tower_zoom, mood=climax.",
+    "video_prompt": "Subtle cinematic zoom_out camera drift over plate 'skyline_tower_zoom', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}

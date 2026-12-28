@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "shot_id": "shot-097",
+  "project_id": "glass-crown",
+  "scene_id": "scene-013b",
+  "order": 1,
+  "purpose": "ACT IV — DAVID beat (skyline_rain)",
+  "duration_seconds": 16.91,
+  "visual_action": "Display cinematic plate 'skyline_rain' with smooth zoom_in camera move; speaker 'DAVID'.",
+  "dialogue": [
+    {
+      "character_id": "david-mensah",
+      "text": "Before we execute the default trigger on Friday night, understand the blast radius. Any hostile reversal triggers a forty-eight-hour press storm. Your board can stabilize within seventy-two hours—if we lock in bridge liquidity tonight."
+    }
+  ],
+  "voiceover_text": "",
+  "voiceover_language": "en",
+  "subtitle_text": "DAVID: Before we execute the default trigger on Friday night, understand the blast radius. Any hostile reversal triggers a forty-eight-hour press storm. Your board can stabilize within seventy-two hours—if we lock in bridge liquidity tonight.",
+  "sound": [
+    {
+      "kind": "music",
+      "description": "act-4-intrigue score bed"
+    },
+    {
+      "kind": "ambience",
+      "description": "rain on glass ambience"
+    },
+    {
+      "kind": "dialogue",
+      "description": "DAVID spoken neural TTS"
+    }
+  ],
+  "mood": "intrigue",
+  "transition_intent": "fade_in",
+  "camera": {
+    "shot_size": "wide",
+    "angle": "eye_level",
+    "movement": "dolly_in"
+  },
+  "continuity": {
+    "character_ids": [
+      "david-mensah"
+    ],
+    "location_id": "ikoyi-lounge",
+    "wardrobe_notes": "Locked visual plate 'skyline_rain' (16:9)."
+  },
+  "generation": {
+    "image_prompt": "GLASS CROWN 16:9 prestige Lagos corporate thriller still, plate=skyline_rain, mood=intrigue.",
+    "video_prompt": "Subtle cinematic zoom_in camera drift over plate 'skyline_rain', moody lighting, steady 24fps film motion."
+  },
+  "status": "storyboard_generated"
+}
