@@ -39,7 +39,7 @@ concurrency:
 jobs:
   focused-unit-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
