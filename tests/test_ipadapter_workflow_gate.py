@@ -100,6 +100,13 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("downstream model input" in item for item in result["blockers"]))
 
+    def test_duplicate_reference_filenames_are_not_multireference(self):
+        workflow = {key: dict(value) for key, value in self.workflow.items()}
+        workflow["4"]["inputs"] = {"image": "reference-a.png"}
+        result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("different reference image filenames" in item for item in result["blockers"]))
+
     def test_imagebatch_requires_two_connected_images(self):
         workflow = {key: dict(value) for key, value in self.workflow.items()}
         workflow["5"]["inputs"] = {"image1": ["2", 0], "image2": "unconnected"}
