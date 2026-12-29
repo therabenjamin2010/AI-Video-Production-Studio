@@ -126,7 +126,10 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
     engine = payload.get("engine")
     if engine not in {"image", "video"}:
         raise ValueError("engine must be image or video")
-    server = _comfy_server_url(str(payload.get("server", "http://127.0.0.1:8188")))
+    backend = str(payload.get("video_backend", "comfyui-workflow")) if engine == "video" else "comfyui"
+    if engine == "video" and backend not in {"comfyui-workflow", "svd-xt-diffusers"}:
+        raise ValueError("video_backend must be comfyui-workflow or svd-xt-diffusers")
+    server = _comfy_server_url(str(payload.get("server", "http://127.0.0.1:8188"))) if backend != "svd-xt-diffusers" else ""
     model_path = str(payload.get("model_path", "")).strip()
     prompt = payload.get("prompt")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 5000:
@@ -147,80 +150,80 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
         model_name = model.get("path", model_path)
         request["checkpoint_name"] = checkpoint_name
     else:
-        model = _inventory_model(project, model_path, {"video_model"})
-        template_rel = str(payload.get("workflow_template_path", "")).strip()
-        template_file = _safe_path(project, template_rel, "workflow template")
-        if not template_file.is_file() or template_file.stat().st_size > 2 * 1024 * 1024:
-            raise ValueError("workflow template must exist inside the project and be at most 2 MB")
-        template = json.loads(template_file.read_text(encoding="utf-8"))
-        if not isinstance(template, dict) or not isinstance(template.get("workflow"), dict):
-            raise ValueError("workflow template must contain an API workflow object")
-        template_sha256 = hashlib.sha256(template_file.read_bytes()).hexdigest()
-        template_path = template_rel
-        width, height = int(payload.get("width", 512)), int(payload.get("height", 288))
-        fps, duration = int(payload.get("fps", 8)), float(payload.get("duration_seconds", 1))
-        request = {"width": width, "height": height, "fps": fps, "duration_seconds": duration,
-                   "negative_prompt": str(payload.get("negative_prompt", "")), "seed": _seed_value(payload.get("seed"))}
-        reference_image_path = str(payload.get("reference_image_path", "")).strip()
-        reference_image_filename = str(payload.get("reference_image_filename", "")).strip()
-        if reference_image_path:
-            image_file = _safe_path(project, reference_image_path, "reference image")
-            if not image_file.is_file() or image_file.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"} or image_file.stat().st_size > 25 * 1024 * 1024:
-                raise ValueError("reference image must be an existing project-relative PNG/JPG/JPEG/WebP file no larger than 25 MiB")
-            request["reference_image_path"] = reference_image_path
-        if reference_image_filename:
-            if Path(reference_image_filename).name != reference_image_filename or "/" in reference_image_filename or "\\\\" in reference_image_filename:
-                raise ValueError("reference_image_filename must be a ComfyUI input filename, not a path")
-            request["reference_image_filename"] = reference_image_filename
-        if template.get("task") == "image-to-video" and not (reference_image_path or reference_image_filename):
-            raise ValueError("this image-to-video workflow requires a reference image file or pre-uploaded ComfyUI input filename")
-        if not 64 <= width <= 4096 or not 64 <= height <= 4096 or not 1 <= fps <= 120 or not 0.1 <= duration <= 600:
-            raise ValueError("video dimensions, FPS or duration are outside supported limits")
         quality_mode = str(payload.get("quality_mode", "balanced"))
         if quality_mode not in {"balanced", "maximum"}:
             raise ValueError("quality_mode must be balanced or maximum")
-        readiness = assess_pre_generation_readiness(project, template_rel, server)
-        if readiness["status"] != "smoke_test_passed":
-            raise ValueError("video job blocked: pre-generation readiness must be smoke_test_passed; current status is " + readiness["status"])
-        if quality_mode == "maximum":
-            stages = readiness.get("stages", {})
-            if (stages.get("workflow_validation", {}).get("status") != "passed"
-                    or stages.get("model_matching", {}).get("status") != "compatible"
-                    or stages.get("hardware_advice", {}).get("status") != "measured_gpu_heuristic"):
-                raise ValueError("Maximum Quality is blocked: validated workflow, exact model matching and measured GPU readiness are required")
-        # Validate the exact bound graph during preparation, before human approval.
-        # This catches unsupported quality modes, missing bindings and frame caps
-        # before an approval can be consumed by a job that cannot run.
-        validation_request = VideoGenerationRequest(
-            job_id=job_id, project_id=str(payload.get("project_id", "studio-project")),
-            scene_id=str(payload.get("scene_id", "scene-1")),
-            shot_id=str(payload.get("shot_id", job_id)), prompt=prompt.strip(),
-            negative_prompt=request["negative_prompt"], duration_seconds=duration,
-            width=width, height=height, fps=fps, seed=request["seed"],
-            reference_image_filename=request.get("reference_image_filename"),
-            quality_mode=quality_mode,
-        )
-        build_bound_workflow(template, validation_request)
-        if readiness["workflow_template_sha256"] != template_sha256:
-            raise ValueError("workflow template changed during readiness assessment; rerun the check")
-        matching = readiness.get("stages", {}).get("model_matching", {})
-        selected_name = Path(model_path).name
-        selector_matches = [selector for selector in matching.get("selectors", [])
-            if selector.get("workflow_value") == selected_name or any(
-                match.get("path") == model_path or Path(str(match.get("path", ""))).name == selected_name
-                for match in selector.get("inventory_matches", []))]
-        if not selector_matches:
-            raise ValueError("selected video model is not an exact model selector in the validated workflow")
-        smoke = readiness.get("stages", {}).get("video_smoke_test", {})
-        if smoke.get("model_path") != model_path:
-            raise ValueError("the successful smoke test used a different model path; rerun it with the selected model")
-        model_name = model.get("path", model_path)
+        width, height = int(payload.get("width", 1024)), int(payload.get("height", 576))
+        fps, duration = int(payload.get("fps", 7)), float(payload.get("duration_seconds", 25 / 7))
+        request = {"width": width, "height": height, "fps": fps, "duration_seconds": duration,
+                   "negative_prompt": str(payload.get("negative_prompt", "")), "seed": _seed_value(payload.get("seed"))}
+        reference_image_path = str(payload.get("reference_image_path", "")).strip()
+        if not reference_image_path:
+            raise ValueError("video generation requires a reference image.")
+        image_file = _safe_path(project, reference_image_path, "reference image")
+        if not image_file.is_file() or image_file.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"} or image_file.stat().st_size > 25 * 1024 * 1024:
+            raise ValueError("reference image must be an existing project-relative PNG/JPG/JPEG/WebP file no larger than 25 MiB")
+        request["reference_image_path"] = reference_image_path
+        if backend == "svd-xt-diffusers":
+            if quality_mode != "balanced":
+                raise ValueError("SVD XT currently supports Balanced Quality & Speed only.")
+            if (width, height, fps) != (1024, 576, 7) or abs(duration - (25 / 7)) > 0.01:
+                raise ValueError("SVD XT uses its verified fixed profile: 1024×576, 25 frames, 7 FPS (3.57 seconds).")
+            if not model_path:
+                model_path = "stabilityai/stable-video-diffusion-img2vid-xt-1-1 (local cache only)"
+            model_name = model_path
+            template_path, template_sha256 = None, None
+            request["duration_seconds"] = 25 / 7
+        else:
+            if not model_path:
+                raise ValueError("an exact inventoried video model_path is required")
+            model = _inventory_model(project, model_path, {"video_model"})
+            template_rel = str(payload.get("workflow_template_path", "")).strip()
+            template_file = _safe_path(project, template_rel, "workflow template")
+            if not template_file.is_file() or template_file.stat().st_size > 2 * 1024 * 1024:
+                raise ValueError("workflow template must exist inside the project and be at most 2 MB")
+            template = json.loads(template_file.read_text(encoding="utf-8"))
+            if not isinstance(template, dict) or not isinstance(template.get("workflow"), dict):
+                raise ValueError("workflow template must contain an API workflow object")
+            template_sha256 = hashlib.sha256(template_file.read_bytes()).hexdigest()
+            template_path = template_rel
+            readiness = assess_pre_generation_readiness(project, template_rel, server)
+            if readiness["status"] != "smoke_test_passed":
+                raise ValueError("video job blocked: pre-generation readiness must be smoke_test_passed; current status is " + readiness["status"])
+            if quality_mode == "maximum":
+                stages = readiness.get("stages", {})
+                if (stages.get("workflow_validation", {}).get("status") != "passed"
+                        or stages.get("model_matching", {}).get("status") != "compatible"
+                        or stages.get("hardware_advice", {}).get("status") != "measured_gpu_heuristic"):
+                    raise ValueError("Maximum Quality is blocked: validated workflow, exact model matching and measured GPU readiness are required")
+            validation_request = VideoGenerationRequest(
+                job_id=job_id, project_id=str(payload.get("project_id", "studio-project")),
+                scene_id=str(payload.get("scene_id", "scene-1")), shot_id=str(payload.get("shot_id", job_id)),
+                prompt=prompt.strip(), negative_prompt=request["negative_prompt"], duration_seconds=duration,
+                width=width, height=height, fps=fps, seed=request["seed"],
+                reference_image_path=str(image_file), quality_mode=quality_mode)
+            build_bound_workflow(template, validation_request)
+            if readiness["workflow_template_sha256"] != template_sha256:
+                raise ValueError("workflow template changed during readiness assessment; rerun the check")
+            matching = readiness.get("stages", {}).get("model_matching", {})
+            selected_name = Path(model_path).name
+            selector_matches = [selector for selector in matching.get("selectors", [])
+                if selector.get("workflow_value") == selected_name or any(
+                    match.get("path") == model_path or Path(str(match.get("path", ""))).name == selected_name
+                    for match in selector.get("inventory_matches", []))]
+            if not selector_matches:
+                raise ValueError("selected video model is not an exact model selector in the validated workflow")
+            smoke = readiness.get("stages", {}).get("video_smoke_test", {})
+            if smoke.get("model_path") != model_path:
+                raise ValueError("the successful smoke test used a different model path; rerun it with the selected model")
+            model_name = model.get("path", model_path)
     record = {
         "schema_version": "1.0.0", "job_id": job_id, "engine": engine,
         "status": "awaiting_approval", "created_at": _now(), "updated_at": _now(),
         "server": server, "model_path": model_path, "model_name": model_name,
         "prompt": prompt.strip(), "project_id": str(payload.get("project_id", "studio-project")),
         "scene_id": str(payload.get("scene_id", "scene-1")), "shot_id": str(payload.get("shot_id", job_id)),
+        "video_backend": backend if engine == "video" else None,
         "workflow_template_path": template_path, "workflow_template_sha256": template_sha256,
         "quality_mode": quality_mode if engine == "video" else None,
         "request": request, "shot_metadata": payload.get("shot_metadata") if isinstance(payload.get("shot_metadata"), dict) else {}, "approval": None, "attempts": 0, "result": None,
@@ -297,10 +300,13 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                                     project / "build/generated_images" / job_id)
             result["local_output"] = local
         else:
-            template_file = _safe_path(project, record["workflow_template_path"], "workflow template")
-            if hashlib.sha256(template_file.read_bytes()).hexdigest() != record["workflow_template_sha256"]:
-                raise ValueError("workflow template changed after approval; create a new job and approval")
-            template = json.loads(template_file.read_text(encoding="utf-8"))
+            backend = record.get("video_backend", "comfyui-workflow")
+            template = None
+            if backend == "comfyui-workflow":
+                template_file = _safe_path(project, record["workflow_template_path"], "workflow template")
+                if hashlib.sha256(template_file.read_bytes()).hexdigest() != record["workflow_template_sha256"]:
+                    raise ValueError("workflow template changed after approval; create a new job and approval")
+                template = json.loads(template_file.read_text(encoding="utf-8"))
             video_request = VideoGenerationRequest(
                 job_id=job_id, project_id=record["project_id"], scene_id=record["scene_id"],
                 shot_id=record["shot_id"], prompt=record["prompt"],
@@ -312,21 +318,29 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 reference_image_asset_id=record.get("shot_metadata", {}).get("selected_reference_asset_id"),
                 reference_image_path=str(_safe_path(project, request_data["reference_image_path"], "reference image")) if request_data.get("reference_image_path") else None,
                 quality_mode=record.get("quality_mode", "balanced"))
-            adapter = ComfyUIWorkflowVideoAdapter(template, server=record["server"],
-                timeout=1800, poll_interval=2, model_name=record["model_name"],
-                progress_callback=lambda event: _record_progress(project, job_id, event))
-            result = adapter.generate(video_request).to_dict()
-            if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
-                raise RuntimeError(result.get("message", "ComfyUI video generation did not return an output"))
-            _record_progress(project, job_id, {"stage": "localizing_output", "message": "Downloading the generated video into the project workspace."})
-            manifest = {"project_id": record["project_id"], "requests": [video_request.to_dict()],
-                        "results": [result]}
-            localized = localize_video_manifest(manifest, record["server"],
-                project / "build/generated_video", timeout=300)
-            item = next((x for x in localized["results"] if x.get("job_id") == job_id), None)
-            if not item or not item.get("downloaded_locally"):
-                raise RuntimeError("ComfyUI video output could not be localized")
-            result["local_output"] = item.get("output_uri")
+            if backend == "svd-xt-diffusers":
+                from generation.svd_xt_adapter import StableVideoDiffusionXTAdapter
+                adapter = StableVideoDiffusionXTAdapter(
+                    output_dir=project / "build/generated_video",
+                    progress_callback=lambda event: _record_progress(project, job_id, event))
+                result = adapter.generate(video_request).to_dict()
+                result["local_output"] = {"path": str(Path(result["output_uri"]).relative_to(project))}
+            else:
+                adapter = ComfyUIWorkflowVideoAdapter(template, server=record["server"],
+                    timeout=1800, poll_interval=2, model_name=record["model_name"],
+                    progress_callback=lambda event: _record_progress(project, job_id, event))
+                result = adapter.generate(video_request).to_dict()
+                if result.get("status") not in {"succeeded", "success"} or not result.get("output_uri"):
+                    raise RuntimeError(result.get("message", "ComfyUI video generation did not return an output"))
+                _record_progress(project, job_id, {"stage": "localizing_output", "message": "Downloading the generated video into the project workspace."})
+                manifest = {"project_id": record["project_id"], "requests": [video_request.to_dict()],
+                            "results": [result]}
+                localized = localize_video_manifest(manifest, record["server"],
+                    project / "build/generated_video", timeout=300)
+                item = next((x for x in localized["results"] if x.get("job_id") == job_id), None)
+                if not item or not item.get("downloaded_locally"):
+                    raise RuntimeError("ComfyUI video output could not be localized")
+                result["local_output"] = item.get("output_uri")
         record["result"] = result
         record["status"] = "succeeded"
         record["progress"] = {"stage": "completed", "message": "Generation completed and output saved locally."}
@@ -363,7 +377,7 @@ def execute_approved_generation_job(root: str | Path, job_id: str) -> dict[str, 
             raise ValueError("approval does not belong to this job")
         if approval.get("job_sha256") != _job_fingerprint(record):
             raise ValueError("job request changed after approval; prepare and approve a new job")
-        if record["engine"] == "video":
+        if record["engine"] == "video" and record.get("video_backend", "comfyui-workflow") == "comfyui-workflow":
             template = _safe_path(project, record["workflow_template_path"], "workflow template")
             if hashlib.sha256(template.read_bytes()).hexdigest() != record["workflow_template_sha256"]:
                 raise ValueError("workflow template changed after approval; create a new job")
