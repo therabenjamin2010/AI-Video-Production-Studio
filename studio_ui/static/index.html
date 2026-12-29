@@ -140,7 +140,7 @@ voices</textarea>
    </div>
    <label for="comfySmokePrompt">Short image / video test prompt (max 500 characters)</label>
    <input id="comfySmokePrompt" value="A cinematic close-up of a red apple on a wooden table, natural studio lighting." maxlength="500">
-   <div class="actions"><button class="secondary" id="inspectComfyUI" type="button">Inspect local ComfyUI</button><button class="secondary" id="imageReadiness" type="button">Check image-generation readiness</button><button class="secondary" id="validateComfyWorkflow" type="button">Validate video workflow</button></div><div id="imageReadinessReport" class="notice">Select an inventoried image checkpoint in the generation launcher, then check whether ComfyUI can see it. This inspection never starts generation.</div><div id="comfyWorkflowValidation" class="notice">Select a workflow template, then validate its installed nodes, inputs, model choices and bindings before running a video test.</div><div class="actions"><button class="secondary" id="matchWorkflowModels" type="button">Find compatible models</button></div><div id="workflowModelMatch" class="notice">After scanning local model folders, compare this workflow’s exact model selectors with the inventory and installed ComfyUI choices.</div><div class="actions"><button class="secondary" id="recommendWorkflowSettings" type="button">Recommend settings for my hardware</button></div><div id="hardwareWorkflowAdvice" class="notice">Uses the latest local hardware scan and selected workflow profile. Recommendations are conservative and never alter the workflow automatically.</div>
+   <div class="actions"><button class="secondary" id="inspectComfyUI" type="button">Inspect local ComfyUI</button><button class="secondary" id="saveComfyInspection" type="button">Inspect and save report</button><button class="secondary" id="imageReadiness" type="button">Check image-generation readiness</button><button class="secondary" id="validateComfyWorkflow" type="button">Validate video workflow</button></div><div id="imageReadinessReport" class="notice">Select an inventoried image checkpoint in the generation launcher, then check whether ComfyUI can see it. This inspection never starts generation.</div><div id="comfyWorkflowValidation" class="notice">Select a workflow template, then validate its installed nodes, inputs, model choices and bindings before running a video test.</div><div class="actions"><button class="secondary" id="matchWorkflowModels" type="button">Find compatible models</button></div><div id="workflowModelMatch" class="notice">After scanning local model folders, compare this workflow’s exact model selectors with the inventory and installed ComfyUI choices.</div><div class="actions"><button class="secondary" id="recommendWorkflowSettings" type="button">Recommend settings for my hardware</button></div><div id="hardwareWorkflowAdvice" class="notice">Uses the latest local hardware scan and selected workflow profile. Recommendations are conservative and never alter the workflow automatically.</div>
    <div class="actions"><button id="preGenerationReadiness" type="button">Run pre-generation readiness check</button></div><div id="preGenerationReadinessReport" class="notice">Combines workflow validation, exact model matching, hardware advice and the latest smoke test for this exact workflow revision. This check never starts generation.</div>
    <div style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px">
     <h4>Unified generation launcher</h4>
@@ -210,6 +210,7 @@ voices</textarea>
     <div id="workflowBuildStatus" class="notice">Choose your source API workflow, inspect its inputs, and map the required bindings.</div>
    </div>
    <div id="comfyStatus" class="notice">ComfyUI has not been inspected yet.</div>
+   <div id="comfyInspectionSavedReport" class="notice">A saved runtime report will appear here after you run “Inspect and save report”.</div>
    <p class="note">Image tests submit a 512×512, 4-step generation using an inventoried checkpoint. Video tests require your own ComfyUI API workflow JSON, its matching custom nodes and a model reference. Both create real local media only after you press the relevant test button.</p>
    <div class="actions"><button class="secondary" id="loadResourceConfig" type="button">Load scan folders</button><button class="secondary" id="saveResourceConfig" type="button">Save scan folders</button><button id="scanResources" type="button">Scan models and hardware</button><button class="secondary" id="refreshResources" type="button">Refresh inventory</button></div>
    <div id="resourceSummary" class="notice">No local resource scan has been run yet.</div>
@@ -603,6 +604,22 @@ el("saveDeliveryConfig").onclick=async()=>{try{const config=collectDeliveryConfi
 loadDeliveryConfig();
 async function inspectComfyUI(){const out=el("comfyStatus");out.textContent="Checking local ComfyUI API…";try{const server=encodeURIComponent(el("comfyServer").value);const d=await api("/api/comfyui/inspect?server="+server);out.textContent="Connected · ComfyUI "+(d.comfyui_version||"version unknown")+" · CheckpointLoaderSimple "+(d.checkpoint_loader_available?"available":"missing")+" · "+(d.installed_checkpoints||[]).length+" checkpoint(s) listed · "+(d.devices||[]).map(x=>x.name+" ("+x.type+")").join(", ");}catch(e){out.textContent="ComfyUI unavailable: "+e.message}}
 el("inspectComfyUI").onclick=inspectComfyUI;
+async function saveComfyInspection(){
+ const out=el("comfyInspectionSavedReport"),button=el("saveComfyInspection");
+ button.disabled=true;out.textContent="Inspecting local ComfyUI and saving the report…";
+ try{
+  const d=await api("/api/comfyui/inspect/save",{server:el("comfyServer").value.trim()});
+  out.replaceChildren();
+  const heading=document.createElement("strong");
+  heading.textContent=d.runtime_verified?"Runtime inspection saved":"Inspection failed; failure report saved";
+  out.append(heading);
+  const path=document.createElement("div");path.className="note";path.textContent="Project report: "+d.report_path;out.append(path);
+  const summary=document.createElement("pre");summary.style.whiteSpace="pre-wrap";summary.style.overflowWrap="anywhere";summary.textContent=JSON.stringify(d.report,null,2);out.append(summary);
+  el("comfyStatus").textContent=d.message;
+ }catch(e){out.textContent="Could not save runtime inspection: "+e.message}
+ finally{button.disabled=false}
+}
+el("saveComfyInspection").onclick=saveComfyInspection;
  async function checkImageReadiness(){
   const out=el("imageReadinessReport"),button=el("imageReadiness");
   const model=el("genModelPath").value.trim();
