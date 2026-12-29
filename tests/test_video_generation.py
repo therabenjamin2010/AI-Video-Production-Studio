@@ -94,6 +94,7 @@ class VideoGenerationTests(unittest.TestCase):
         template = {
             "task": "image-to-video",
             "frame_count_constraint": {"multiple": 4, "offset": 1},
+            "frame_count_constraint": {"multiple": 4, "offset": 1},
             "workflow": {
                 "7": {"class_type": "LoadImage", "inputs": {"image": ""}},
                 "8": {"class_type": "SVDImageToVideo", "inputs": {"init_image": ["7", 0]}},
