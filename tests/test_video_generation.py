@@ -104,10 +104,20 @@ class VideoGenerationTests(unittest.TestCase):
             {"prompt_id": "p-123"},
             {"p-123": {"outputs": {"99": {"videos": [{"filename": "clip.mp4", "subfolder": "clips", "type": "output"}]}}}},
         ])
-        result = adapter.generate(VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
+        request = VideoGenerationRequest(
+            "j", "p", "s", "sh", "prompt",
+            reference_asset_ids=("character-ref", "environment-ref"),
+            reference_image_filename="character.png",
+            reference_image_asset_id="character-ref")
+        result = adapter.generate(request)
         self.assertEqual(result.status, "succeeded")
         self.assertIn("clip.mp4", result.output_uri)
         self.assertEqual(result.model_name, "test-video-model")
+        submission = adapter._request.call_args_list[0].args[1]
+        self.assertEqual(submission["extra_data"]["reference_asset_ids"],
+                         ["character-ref", "environment-ref"])
+        self.assertEqual(submission["extra_data"]["selected_reference_asset_id"],
+                         "character-ref")
 
     def test_comfyui_adapter_never_accepts_still_image_as_video(self):
         template = {"workflow": {"1": {"inputs": {"text": ""}}},
