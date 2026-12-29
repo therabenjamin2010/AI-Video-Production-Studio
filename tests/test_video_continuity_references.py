@@ -49,7 +49,7 @@ class VideoContinuityReferenceTests(unittest.TestCase):
             reference_map={"character-a": "characters/character-a.png"},
         )[0]
         self.assertEqual(request.reference_image_filename, "approved/final.png")
-        self.assertEqual(request.reference_image_source, "shot_keyframe")
+        self.assertEqual(request.reference_image_source, "explicit_shot")
 
     def test_missing_reference_is_left_visible_for_i2v_preflight(self):
         request = build_video_requests([self.shot()])[0]
