@@ -135,15 +135,32 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
         # Ensure the adapted model is actually used downstream; otherwise the adapter node is an orphan.
         if model_link:
             consumers = []
+            apply_schema = node_info.get("IPAdapterAdvanced", {})
+            apply_outputs = apply_schema.get("output", []) if isinstance(apply_schema, dict) else []
+            if not isinstance(apply_outputs, list) or not apply_outputs or apply_outputs[0] != "MODEL":
+                blockers.append("IPAdapterAdvanced output slot 0 is not declared as MODEL by the installed schema.")
             for consumer_id, consumer in nodes.items():
                 if consumer_id == apply_ids[0]:
                     continue
                 for input_name, value in _node_inputs(consumer).items():
-                    if isinstance(value, list) and len(value) >= 2 and str(value[0]) == apply_ids[0]:
-                        if input_name == "model":
-                            consumers.append((consumer_id, consumer.get("class_type")))
+                    if (input_name == "model" and isinstance(value, list) and len(value) >= 2
+                            and str(value[0]) == apply_ids[0]):
+                        if value[1] != 0:
+                            blockers.append("Downstream model consumer must use IPAdapterAdvanced output slot 0.")
+                            continue
+                        consumer_class = consumer.get("class_type")
+                        consumer_schema = node_info.get(consumer_class, {})
+                        consumer_inputs = consumer_schema.get("input", {}) if isinstance(consumer_schema, dict) else {}
+                        declared_model = any(
+                            isinstance(consumer_inputs.get(group), dict) and "model" in consumer_inputs[group]
+                            for group in ("required", "optional")
+                        )
+                        if not declared_model:
+                            blockers.append(f"Downstream node {consumer_id} does not declare a model input in the live schema.")
+                        else:
+                            consumers.append((consumer_id, consumer_class))
             if not consumers:
-                blockers.append("IPAdapterAdvanced model output is not connected to a downstream model input.")
+                blockers.append("IPAdapterAdvanced model output is not connected to a schema-verified downstream model input.")
 
     loader_schema = node_info.get("IPAdapterUnifiedLoader", {})
     loader_inputs = loader_schema.get("input", {}) if isinstance(loader_schema, dict) else {}
