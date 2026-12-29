@@ -159,6 +159,31 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         profile = quality_profiles[request.quality_mode]
         if not isinstance(profile, dict):
             raise ValueError("workflow quality profile must be an object")
+        # A quality profile is an execution policy, not merely a validation ceiling.
+        # Apply its target envelope while retaining the shot's requested aspect ratio.
+        target_width = profile.get("width")
+        target_height = profile.get("height")
+        if isinstance(target_width, int) and isinstance(target_height, int):
+            requested_ratio = request.width / request.height
+            target_ratio = target_width / target_height
+            if abs(requested_ratio - target_ratio) > 0.01:
+                if requested_ratio >= target_ratio:
+                    width = target_width
+                    height = max(64, int(round((width / requested_ratio) / 8) * 8))
+                    if height > target_height:
+                        height = target_height
+                        width = max(64, int(round((height * requested_ratio) / 8) * 8))
+                else:
+                    height = target_height
+                    width = max(64, int(round((height * requested_ratio) / 8) * 8))
+                    if width > target_width:
+                        width = target_width
+                        height = max(64, int(round((width / requested_ratio) / 8) * 8))
+                values["width"], values["height"] = width, height
+            else:
+                values["width"], values["height"] = target_width, target_height
+        if isinstance(profile.get("fps"), int):
+            values["fps"] = profile["fps"]
         for field in ("width", "height", "fps"):
             maximum = profile.get(f"max_{field}")
             if maximum is not None and values[field] > maximum:
