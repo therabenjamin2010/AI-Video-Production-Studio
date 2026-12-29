@@ -1,10 +1,12 @@
 import os
+import sys
+from types import SimpleNamespace
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from generation.svd_xt_readiness import CACHE_REPO, _inspect_cache
+from generation.svd_xt_readiness import CACHE_REPO, _inspect_cache, assess_svd_xt_readiness
 
 
 class SvdXtReadinessTests(unittest.TestCase):
@@ -41,6 +43,38 @@ class SvdXtReadinessTests(unittest.TestCase):
         self.assertTrue(result["complete"])
         self.assertEqual(result["revision"], revision)
         self.assertTrue(all(result["checks"].values()))
+
+    def test_missing_huggingface_hub_blocks_readiness(self):
+        versions = {
+            "torch": "2.9.0", "diffusers": "0.32.2", "transformers": "4.47.1",
+            "accelerate": "1.2.1", "Pillow": "11.0.0", "huggingface-hub": None,
+        }
+        fake_torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False))
+        with patch("generation.svd_xt_readiness._package_version",
+                   side_effect=lambda name: versions[name]), \
+             patch("generation.svd_xt_readiness._inspect_cache",
+                   return_value={"complete": True, "checks": {}, "revision": "a" * 40}), \
+             patch.dict(sys.modules, {"torch": fake_torch}):
+            result = assess_svd_xt_readiness()
+        self.assertFalse(result["dependencies_ready"])
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("One or more required Python packages are missing.", result["blockers"])
+
+    def test_cuda_unavailable_blocks_readiness_even_with_dependencies_and_cache(self):
+        versions = {
+            "torch": "2.9.0", "diffusers": "0.32.2", "transformers": "4.47.1",
+            "accelerate": "1.2.1", "Pillow": "11.0.0", "huggingface-hub": "0.27.0",
+        }
+        fake_torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False))
+        with patch("generation.svd_xt_readiness._package_version",
+                   side_effect=lambda name: versions[name]), \
+             patch("generation.svd_xt_readiness._inspect_cache",
+                   return_value={"complete": True, "checks": {}, "revision": "a" * 40}), \
+             patch.dict(sys.modules, {"torch": fake_torch}):
+            result = assess_svd_xt_readiness()
+        self.assertTrue(result["dependencies_ready"])
+        self.assertFalse(result["ready"])
+        self.assertIn("No usable CUDA GPU is available in this runtime.", result["blockers"])
 
 
 if __name__ == "__main__":
