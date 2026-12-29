@@ -206,7 +206,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("build/video_manifest.json"))
     args = parser.parse_args()
     shots = json.loads(args.shots.read_text(encoding="utf-8"))
-    reference_map = json.loads(args.reference_map.read_text(encoding="utf-8")) if args.reference_map else None
+    reference_doc = json.loads(args.reference_map.read_text(encoding="utf-8")) if args.reference_map else None
+    reference_map = reference_doc.get("reference_map", reference_doc) if reference_doc else None
     shot_reference_doc = json.loads(args.shot_reference_map.read_text(encoding="utf-8")) if args.shot_reference_map else None
     shot_reference_map = shot_reference_doc.get("reference_map", shot_reference_doc) if shot_reference_doc else None
     character_bibles = json.loads(args.character_bibles.read_text(encoding="utf-8")) if args.character_bibles else None
