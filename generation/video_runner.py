@@ -22,7 +22,8 @@ def _slug(value: str) -> str:
 def build_video_requests(shots_document: Any, width: int = 832, height: int = 480,
                          fps: int = 24, seed: int | None = None,
                          reference_map: dict[str, str] | None = None,
-                         shot_reference_map: dict[str, str] | None = None) -> list[VideoGenerationRequest]:
+                         shot_reference_map: dict[str, str] | None = None,
+                         quality_mode: str = "balanced") -> list[VideoGenerationRequest]:
     """Create deterministic clip jobs from the project's shots.json array."""
     shots = shots_document.get("shots") if isinstance(shots_document, dict) else shots_document
     if not isinstance(shots, list):
@@ -63,7 +64,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             width=width, height=height, fps=fps,
             seed=generation.get("seed", seed),
             reference_asset_ids=tuple(refs), reference_image_filename=ref_filename,
-            consistency_profile_id=generation.get("consistency_profile_id"),
+            consistency_profile_id=generation.get("consistency_profile_id"), quality_mode=quality_mode,
         ))
         requests[-1].validate()
     return requests
@@ -88,6 +89,7 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
         "simulated_count": sum(item["status"] == "simulated" for item in results),
         "failed_count": sum(item["status"] == "failed" for item in results),
         "requests": [request.to_dict() for request in requests], "results": results,
+        "quality_mode": requests[0].quality_mode if requests else None,
         "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes.",
     }
 
@@ -129,6 +131,7 @@ def main() -> None:
     manifest = run_video_generation(
         shots, adapter, width=profiled["width"], height=profiled["height"], fps=profiled["fps"],
         seed=args.seed, reference_map=reference_map, shot_reference_map=shot_reference_map,
+        quality_mode=args.quality_mode,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
