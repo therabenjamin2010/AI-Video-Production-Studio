@@ -156,11 +156,21 @@ def build_model_workflow_template(root: str | Path, payload: dict[str, Any]) -> 
                      if isinstance(node, dict) and node.get("class_type") == "HunyuanVideo15ImageToVideo"]
         if len(i2v_nodes) != 1:
             raise ValueError("source API workflow must contain exactly one HunyuanVideo15ImageToVideo node")
-        _, i2v_node = i2v_nodes[0]
-        start_image = i2v_node.get("inputs", {}).get("start_image")
+        i2v_node_id, i2v_node = i2v_nodes[0]
+        i2v_inputs = i2v_node.get("inputs", {})
+        start_image = i2v_inputs.get("start_image")
         if not (isinstance(start_image, list) and len(start_image) == 2
                 and str(start_image[0]) == image_node_id and start_image[1] == 0):
             raise ValueError("LoadImage output must connect directly to HunyuanVideo15ImageToVideo.start_image")
+        for input_name in ("positive", "negative", "vae"):
+            connection = i2v_inputs.get(input_name)
+            if not (isinstance(connection, list) and len(connection) == 2
+                    and str(connection[0]) in workflow
+                    and isinstance(workflow[str(connection[0])], dict)):
+                raise ValueError(f"HunyuanVideo15ImageToVideo.{input_name} must be connected to an existing workflow node")
+        for variable, input_name in (("width", "width"), ("height", "height"), ("frames", "length")):
+            if normalized[variable] != f"{i2v_node_id}.inputs.{input_name}":
+                raise ValueError(f"HunyuanVideo {variable} binding must target HunyuanVideo15ImageToVideo.inputs.{input_name}")
     profile = dict(FAMILIES[family])
     fps = int(payload.get("fps", profile["fps"]))
     duration = float(payload.get("duration_seconds", profile["duration_seconds"]))
