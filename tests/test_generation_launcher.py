@@ -62,11 +62,45 @@ class GenerationLauncherTests(unittest.TestCase):
             prepare_generation_job(self.root, self.video_payload())
         readiness.return_value = {"status": "smoke_test_passed",
             "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest(),
-            "stages": {"model_matching": {"selectors": [{"workflow_value": "wan.safetensors",
+            "stages": {"workflow_validation": {"status": "passed"},
+                "model_matching": {"status": "compatible", "selectors": [{"workflow_value": "wan.safetensors",
                 "inventory_matches": [{"path": "models/wan.safetensors"}]}]},
+                "hardware_advice": {"status": "measured_gpu_heuristic"},
                 "video_smoke_test": {"model_path": "models/wan.safetensors"}}}
         result = prepare_generation_job(self.root, self.video_payload())
         self.assertEqual(result["job"]["status"], "awaiting_approval")
+
+    @patch("production.generation_launcher.assess_pre_generation_readiness")
+    @patch("production.generation_launcher._inventory_model")
+    def test_maximum_quality_requires_measured_gpu_readiness(self, inventory, readiness):
+        inventory.return_value = self.model
+        readiness.return_value = {"status": "smoke_test_passed",
+            "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest(),
+            "stages": {"workflow_validation": {"status": "passed"},
+                "model_matching": {"status": "compatible", "selectors": [{"workflow_value": "wan.safetensors",
+                    "inventory_matches": [{"path": "models/wan.safetensors"}]}]},
+                "hardware_advice": {"status": "unknown"},
+                "video_smoke_test": {"model_path": "models/wan.safetensors"}}}
+        payload = self.video_payload("vid-max-blocked")
+        payload["quality_mode"] = "maximum"
+        with self.assertRaisesRegex(ValueError, "measured GPU readiness"):
+            prepare_generation_job(self.root, payload)
+
+    @patch("production.generation_launcher.assess_pre_generation_readiness")
+    @patch("production.generation_launcher._inventory_model")
+    def test_selected_quality_mode_is_saved_with_video_job(self, inventory, readiness):
+        inventory.return_value = self.model
+        readiness.return_value = {"status": "smoke_test_passed",
+            "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest(),
+            "stages": {"workflow_validation": {"status": "passed"},
+                "model_matching": {"status": "compatible", "selectors": [{"workflow_value": "wan.safetensors",
+                    "inventory_matches": [{"path": "models/wan.safetensors"}]}]},
+                "hardware_advice": {"status": "measured_gpu_heuristic"},
+                "video_smoke_test": {"model_path": "models/wan.safetensors"}}}
+        payload = self.video_payload("vid-max-mode")
+        payload["quality_mode"] = "maximum"
+        result = prepare_generation_job(self.root, payload)
+        self.assertEqual(result["job"]["quality_mode"], "maximum")
 
     @patch("production.generation_launcher.localize_video_manifest")
     @patch("production.generation_launcher.ComfyUIWorkflowVideoAdapter")
@@ -76,8 +110,10 @@ class GenerationLauncherTests(unittest.TestCase):
         inventory.return_value = self.model
         readiness.return_value = {"status": "smoke_test_passed",
             "workflow_template_sha256": __import__("hashlib").sha256(self.template.read_bytes()).hexdigest(),
-            "stages": {"model_matching": {"selectors": [{"workflow_value": "wan.safetensors",
+            "stages": {"workflow_validation": {"status": "passed"},
+                "model_matching": {"status": "compatible", "selectors": [{"workflow_value": "wan.safetensors",
                 "inventory_matches": [{"path": "models/wan.safetensors"}]}]},
+                "hardware_advice": {"status": "measured_gpu_heuristic"},
                 "video_smoke_test": {"model_path": "models/wan.safetensors"}}}
         adapter = adapter_cls.return_value
         adapter.generate.return_value.to_dict.return_value = {"job_id": "vid-ref", "backend": "comfyui-workflow",
