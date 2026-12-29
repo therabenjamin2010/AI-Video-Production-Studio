@@ -90,10 +90,13 @@ def _ipadapter_multireference_readiness(root: Path, server: str) -> dict[str, An
     if not isinstance(workflow, dict) or not isinstance(review, dict):
         return {"status": "blocked", "blockers": ["Candidate workflow and compatibility review must be JSON objects."],
                 "generation_started": False, "workflow_submitted": False}
-    node_info = {
-        name: _optional_comfy_node_info(server, name)
-        for name in ("IPAdapterUnifiedLoader", "IPAdapterAdvanced", "LoadImage", "ImageBatch", "CheckpointLoaderSimple")
-    }
+    node_names = {"IPAdapterUnifiedLoader", "IPAdapterAdvanced", "LoadImage", "ImageBatch", "CheckpointLoaderSimple"}
+    node_names.update(
+        node.get("class_type")
+        for node in workflow.values()
+        if isinstance(node, dict) and isinstance(node.get("class_type"), str)
+    )
+    node_info = {name: _optional_comfy_node_info(server, name) for name in sorted(node_names)}
     inventory = inspect_comfyui(server).get("reference_conditioning", {}).get("ipadapter", {}).get("model_inventory", {})
     return assess_ipadapter_candidate(workflow, node_info, inventory, review)
 
