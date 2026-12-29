@@ -131,6 +131,9 @@ class ComfyUISmokeTestTests(unittest.TestCase):
         self.assertEqual(report["missing_nodes"], [])
         self.assertIn("does not add VRAM", report["hardware_requirement_note"])
         self.assertIn("No files were downloaded", report["scope"])
+        self.assertEqual(report["workflow_validation_status"], "not_validated")
+        self.assertIn("720p_i2v_fp16", report["workflow_validation_note"])
+        self.assertIn("not a validated API workflow", report["workflow_validation_note"])
 
     def test_hunyuan_video15_readiness_reports_missing_runtime_dependencies(self):
         from production.smoke_tests import _hunyuan_video15_capabilities
