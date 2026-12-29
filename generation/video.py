@@ -131,6 +131,32 @@ def _constrain_frame_count(frame_count: int, constraint: dict[str, Any] | None) 
     return frame_count if remainder == 0 else frame_count + (multiple - remainder)
 
 
+def _validate_i2v_reference_connection(template: dict[str, Any], workflow: dict[str, Any]) -> None:
+    """Fail closed unless the declared reference image reaches the I2V latent input."""
+    if template.get("task") != "image-to-video":
+        return
+    bindings = template.get("bindings") or {}
+    image_binding = bindings.get("reference_image_filename")
+    if not isinstance(image_binding, str):
+        raise ValueError("image-to-video workflow must bind reference_image_filename")
+    parts = image_binding.split(".")
+    if len(parts) != 3 or parts[1:] != ["inputs", "image"]:
+        raise ValueError("image-to-video reference binding must target a LoadImage.inputs.image field")
+    loader_id = parts[0]
+    loader = workflow.get(loader_id)
+    if not isinstance(loader, dict) or loader.get("class_type") != "LoadImage":
+        raise ValueError("image-to-video reference binding does not target a LoadImage node")
+    connected = any(
+        isinstance(node, dict)
+        and node.get("class_type") == "Wan22ImageToVideoLatent"
+        and isinstance(node.get("inputs"), dict)
+        and node["inputs"].get("start_image") == [loader_id, 0]
+        for node in workflow.values()
+    )
+    if not connected:
+        raise ValueError("image-to-video reference LoadImage node is not connected to Wan22ImageToVideoLatent.start_image")
+
+
 def build_bound_workflow(template: dict[str, Any], request: VideoGenerationRequest) -> dict[str, Any]:
     """Copy an API workflow and set values using explicit dotted-path bindings."""
     request.validate()
@@ -217,6 +243,7 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         if not isinstance(path, str) or not path.strip():
             raise ValueError(f"binding path for {variable} must be a non-empty string")
         _set_path(result, path, values[variable])
+    _validate_i2v_reference_connection(template, result)
     return result
 
 
