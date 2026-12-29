@@ -68,6 +68,7 @@ def prepare_shot_video_jobs(root: str | Path, payload: dict[str, Any]) -> dict[s
         metadata = {
             "reference_image_filename": request.reference_image_filename,
             "reference_asset_ids": list(request.reference_asset_ids),
+            "selected_reference_asset_id": request.reference_image_asset_id,
             "duration_seconds": request.duration_seconds,
             "camera": {},
             "reference_map_path": "build/shot_reference_map.json",
