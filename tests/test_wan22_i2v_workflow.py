@@ -34,6 +34,7 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         workflow = build_bound_workflow(TEMPLATE, request)
         self.assertEqual(workflow["8"]["inputs"]["steps"], 20)
         self.assertEqual(workflow["10"]["inputs"]["fps"], 24)
+        self.assertEqual(workflow["7"]["inputs"]["length"], 25)
         width, height = workflow["7"]["inputs"]["width"], workflow["7"]["inputs"]["height"]
         self.assertLessEqual(width, 1280)
         self.assertLessEqual(height, 704)
