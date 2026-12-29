@@ -74,7 +74,7 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
         "warnings": warnings,
         "required_node_classes": sorted(REQUIRED_NODE_CLASSES),
         "workflow_node_classes": sorted(str(value) for value in classes if isinstance(value, str)),
-        "selected_model_files": {key: review.get(key) for key in REQUIRED_MODEL_FOLDERS},
+        "selected_model_files": {folder: review.get(folder + "_file") for folder in REQUIRED_MODEL_FOLDERS.values()},
         "generation_started": False,
         "workflow_submitted": False,
         "limitations": [
