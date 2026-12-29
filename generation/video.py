@@ -15,6 +15,8 @@ from dataclasses import asdict, dataclass, replace as dataclass_replace
 from pathlib import Path, PurePosixPath
 from typing import Any, Protocol
 
+from production.video_quality import get_video_quality_profile
+
 
 @dataclass(frozen=True)
 class VideoGenerationRequest:
@@ -153,6 +155,15 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
     }
     result = json.loads(json.dumps(workflow))
     quality_profiles = template.get("quality_profiles")
+    if quality_profiles is None:
+        # Generic workflows still honour the user's selected effort level when
+        # they expose an explicit sampling-steps binding. Never silently claim
+        # Maximum Quality when the graph cannot accept that setting.
+        generic_profile = get_video_quality_profile(request.quality_mode)
+        if "steps" in bindings:
+            values["steps"] = generic_profile["inference_steps"]
+        elif request.quality_mode == "maximum":
+            raise ValueError("Maximum Quality is unavailable for this workflow: it has no sampling-steps binding or declared quality profile")
     if quality_profiles is not None:
         if not isinstance(quality_profiles, dict) or request.quality_mode not in quality_profiles:
             raise ValueError(f"workflow does not declare quality mode: {request.quality_mode}")
