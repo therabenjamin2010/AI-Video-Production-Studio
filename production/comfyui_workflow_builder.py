@@ -100,7 +100,7 @@ def build_model_workflow_template(root: str | Path, payload: dict[str, Any]) -> 
     project = Path(root).resolve()
     family = str(payload.get("model_family", "generic"))
     if family not in FAMILIES:
-        raise ValueError("unsupported model family; choose wan, ltx_video, hunyuanvideo or generic")
+        raise ValueError("unsupported model family; choose wan, ltx_video, hunyuanvideo, hunyuanvideo15_i2v_step_distilled or generic")
     source_rel = str(payload.get("source_workflow_path", "")).strip()
     output_rel = str(payload.get("output_template_path", "")).strip()
     source = _safe_file(project, source_rel)
