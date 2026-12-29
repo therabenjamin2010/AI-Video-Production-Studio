@@ -150,6 +150,7 @@ voices</textarea>
      <div><label for="genJobId">Unique job ID</label><input id="genJobId" placeholder="scene01-shot01-v1"></div>
      <div><label for="genModelPath">Exact model path from inventory</label><input id="genModelPath" placeholder="ComfyUI/models/checkpoints/model.safetensors"></div>
      <div><label for="genWorkflowPath">Video workflow template path</label><input id="genWorkflowPath" placeholder="workflows/video-api-template.json"></div>
+     <div><label for="genQualityMode">Video quality mode</label><select id="genQualityMode"><option value="balanced" selected>Balanced Quality &amp; Speed</option><option value="maximum">Maximum Quality</option></select><p class="note">Balanced: 832×480 at 16 fps. Maximum: 1280×720 at 24 fps; requires a compatible model, workflow and GPU.</p></div>
      <div><label for="genWidth">Width</label><input id="genWidth" type="number" min="64" max="4096" value="1024"></div>
      <div><label for="genHeight">Height</label><input id="genHeight" type="number" min="64" max="4096" value="1024"></div>
      <div><label for="genFps">Video FPS</label><input id="genFps" type="number" min="1" max="120" value="8"></div>
@@ -844,7 +845,9 @@ el("prepareGenerationJob").onclick=prepareGenerationJobUi;
 el("approveGenerationJob").onclick=approveGenerationJobUi;
 el("executeGenerationJob").onclick=executeGenerationJobUi;
 el("refreshGenerationJobs").onclick=refreshGenerationJobsUi;
-el("genEngine").onchange=()=>{const video=el("genEngine").value==="video";el("genWidth").value=video?512:1024;el("genHeight").value=video?288:1024;el("genWorkflowPath").disabled=!video;el("genFps").disabled=!video;el("genDuration").disabled=!video};
+function applyVideoQualityMode(){const maximum=el("genQualityMode").value==="maximum";el("genWidth").value=maximum?1280:832;el("genHeight").value=maximum?720:480;el("genFps").value=maximum?24:16;}
+el("genQualityMode").onchange=applyVideoQualityMode;
+el("genEngine").onchange=()=>{const video=el("genEngine").value==="video";el("genWidth").value=video?832:1024;el("genHeight").value=video?480:1024;el("genWorkflowPath").disabled=!video;el("genFps").disabled=!video;el("genDuration").disabled=!video;el("genQualityMode").disabled=!video;if(video)applyVideoQualityMode()};
 el("genEngine").dispatchEvent(new Event("change"));
 
 
