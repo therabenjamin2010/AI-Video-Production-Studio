@@ -214,5 +214,11 @@
     "No model weights are downloaded by the Studio template.",
     "This I2V graph requires a user-supplied local PNG/JPG/JPEG/WebP image. The ComfyUI adapter uploads it to /upload/image before queueing the graph. A pre-uploaded ComfyUI input filename may also be supplied.",
     "The Wan22ImageToVideoLatent node accepts a start_image input. This graph is based on the official Comfy-Org Wan 2.2 TI2V-5B workflow topology."
-  ]
+  ],
+  "reference_conditioning": {
+    "mode": "single_start_frame",
+    "max_reference_images": 1,
+    "multi_reference_supported": false,
+    "note": "Wan22ImageToVideoLatent exposes one start_image input. Do not pass multiple character master references as though they are independently conditioned. Use a reviewed multi-subject shot keyframe as the single start frame."
+  }
 }
