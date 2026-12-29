@@ -19,6 +19,39 @@ class Wan22ImageToVideoTests(unittest.TestCase):
             reference_image_filename=filename, quality_mode="balanced",
         )
 
+    def test_character_reference_is_not_overridden_by_shared_fallback_path(self):
+        from generation.video_runner import build_video_requests
+        shots = {"shots": [{
+            "shot_id": "shot-character", "project_id": "p1", "scene_id": "s1",
+            "visual_action": "The character walks forward.",
+            "continuity": {"character_ids": ["hero"], "location_id": "room"},
+            "generation": {"reference_image_path": "build/keyframes/shot.png"}
+        }]}
+        request = build_video_requests(
+            shots, reference_map={"hero": "hero-master.png", "room": "room-master.png"},
+            reference_image_path="build/fallback.png"
+        )[0]
+        self.assertEqual(request.reference_image_filename, "hero-master.png")
+        self.assertIsNone(request.reference_image_path)
+        self.assertEqual(request.reference_image_source, "character_master")
+
+    def test_shot_keyframe_filename_keeps_priority_over_master_and_fallback(self):
+        from generation.video_runner import build_video_requests
+        shots = {"shots": [{
+            "shot_id": "shot-keyframe", "project_id": "p1", "scene_id": "s1",
+            "visual_action": "A character turns.",
+            "continuity": {"character_ids": ["hero"], "location_id": "room"},
+            "generation": {}
+        }]}
+        request = build_video_requests(
+            shots, reference_map={"hero": "hero-master.png", "room": "room-master.png"},
+            shot_reference_map={"shot-keyframe": "approved-keyframe.png"},
+            reference_image_path="build/fallback.png"
+        )[0]
+        self.assertEqual(request.reference_image_filename, "approved-keyframe.png")
+        self.assertIsNone(request.reference_image_path)
+        self.assertEqual(request.reference_image_source, "shot_keyframe")
+
     def test_reference_image_is_bound_to_load_image_node(self):
         workflow = build_bound_workflow(TEMPLATE, self.request("uploads/portrait.png"))
         self.assertEqual(workflow["12"]["inputs"]["image"], "uploads/portrait.png")
