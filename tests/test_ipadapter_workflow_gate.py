@@ -100,6 +100,23 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("downstream model input" in item for item in result["blockers"]))
 
+    def test_imagebatch_requires_two_connected_images(self):
+        workflow = {key: dict(value) for key, value in self.workflow.items()}
+        workflow["5"]["inputs"] = {"image1": ["2", 0], "image2": "unconnected"}
+        result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("ImageBatch.image2" in item for item in result["blockers"]))
+
+    def test_adapted_model_output_must_use_declared_model_slot(self):
+        nodes = dict(self.nodes)
+        nodes["IPAdapterAdvanced"] = {
+            "input": {"required": {"model": ["MODEL"], "ipadapter": ["IPADAPTER"], "image": ["IMAGE"]}},
+            "output": ["LATENT"],
+        }
+        result = assess_ipadapter_candidate(self.workflow, nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("output slot 0 is not declared as MODEL" in item for item in result["blockers"]))
+
     def test_loader_preset_must_match_live_schema(self):
         workflow = {key: dict(value) for key, value in self.workflow.items()}
         workflow["1"]["inputs"] = {"preset": "UNSUPPORTED", "model": ["0", 0]}
