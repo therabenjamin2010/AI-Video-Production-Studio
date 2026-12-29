@@ -137,12 +137,13 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         template = project.get("video_workflow_template")
         if template:
             video_cmd += ["--workflow-template", template, "--server", server,
-                          "--shot-reference-map", p("shot_reference_map.json")]
+                          "--shot-reference-map", p("shot_reference_map.json"),
+                          "--reference-map", p("character_reference_map.json")]
         else:
             video_cmd = None
     add("video_clips", "Generate shot video clips using reference-conditioned workflow",
         video_cmd, [p("storyboard/shots.json")] +
-        ([p("shot_reference_map.json")] if video_backend == "comfyui-workflow" else []),
+        ([p("shot_reference_map.json"), p("character_reference_map.json")] if video_backend == "comfyui-workflow" else []),
         [p("video_manifest.json")] if video_cmd else [],
         ["shot_visual_qc"])
     add("video_localize", "Download successful generated clips into local project storage",
