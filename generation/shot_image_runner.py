@@ -130,14 +130,43 @@ def build_shot_image_plan(shots_document: Any, width: int = 1024, height: int = 
         continuity_text = _shot_continuity_guidance(shot, characters_by_id, environments_by_id)
         if continuity_text:
             prompt = f"{prompt} Preserve these approved visual continuity locks exactly: {continuity_text}."
-        ref_filename = generation.get("reference_image_filename")
-        if not ref_filename:
-            for subject_id in continuity.get("character_ids", []):
-                if subject_id in reference_map:
-                    ref_filename = reference_map[subject_id]
-                    break
-            if not ref_filename and continuity.get("location_id") in reference_map:
-                ref_filename = reference_map[continuity["location_id"]]
+        character_ids = continuity.get("character_ids", []) or []
+        if not isinstance(character_ids, list) or any(not isinstance(item, str) or not item.strip() for item in character_ids):
+            raise ValueError(f"shot {shot_id} continuity.character_ids must be a list of non-empty IDs")
+        location_id = continuity.get("location_id")
+        explicit_reference = generation.get("reference_image_filename")
+        character_candidates = [
+            {"subject_id": subject_id, "filename": reference_map[subject_id]}
+            for subject_id in character_ids if subject_id in reference_map
+        ]
+        environment_candidate = (
+            {"subject_id": location_id, "filename": reference_map[location_id]}
+            if isinstance(location_id, str) and location_id in reference_map else None
+        )
+        ref_filename = explicit_reference
+        reference_source = "explicit_shot" if explicit_reference else None
+        if not ref_filename and character_candidates:
+            ref_filename = character_candidates[0]["filename"]
+            reference_source = "character_master"
+        if not ref_filename and environment_candidate:
+            ref_filename = environment_candidate["filename"]
+            reference_source = "environment_master"
+        missing_character_ids = [subject_id for subject_id in character_ids if subject_id not in reference_map]
+        multi_character_conditioning = len(character_ids) > 1
+        reference_audit = {
+            "shot_id": shot_id,
+            "character_ids": character_ids,
+            "available_character_references": character_candidates,
+            "missing_character_reference_ids": missing_character_ids,
+            "environment_reference": environment_candidate,
+            "selected_reference_filename": ref_filename,
+            "selected_reference_source": reference_source,
+            "requires_multi_image_conditioning": multi_character_conditioning and len(character_candidates) > 1,
+            "status": "missing_character_references" if missing_character_ids else (
+                "multi_character_single_reference_limit" if multi_character_conditioning and len(character_candidates) > 1
+                else ("ready" if ref_filename else "no_reference_available")
+            ),
+        }
         assets.append({
             "asset_id": f"keyframe-{shot_id}",
             "subject_type": "shot",
@@ -146,9 +175,21 @@ def build_shot_image_plan(shots_document: Any, width: int = 1024, height: int = 
             "negative_prompt": generation.get("negative_prompt", ""),
             "input_reference_asset_ids": list(generation.get("reference_asset_ids", [])),
             "reference_image_filename": ref_filename,
+            "reference_image_source": reference_source,
+            "reference_audit": reference_audit,
             "consistency_profile_id": generation.get("consistency_profile_id"),
         })
-    return {"project_id": project_id or "empty-project", "assets": assets}
+    return {
+        "project_id": project_id or "empty-project",
+        "assets": assets,
+        "reference_audit": [asset["reference_audit"] for asset in assets],
+        "reference_audit_summary": {
+            "shot_count": len(assets),
+            "shots_missing_character_references": sum(bool(asset["reference_audit"]["missing_character_reference_ids"]) for asset in assets),
+            "shots_requiring_multi_image_conditioning": sum(bool(asset["reference_audit"]["requires_multi_image_conditioning"]) for asset in assets),
+            "shots_without_any_reference": sum(not asset["reference_audit"]["selected_reference_filename"] for asset in assets),
+        },
+    }
 
 
 def run_shot_image_generation(shots_document: Any, adapter: ImageGenerationAdapter,
