@@ -10,6 +10,7 @@ from typing import Any
 from production.comfyui_validator import validate_comfyui_workflow
 from production.comfyui_model_matcher import match_workflow_models
 from production.hardware_workflow_advisor import recommend_workflow_settings
+from production.smoke_tests import inspect_comfyui
 
 
 def _template_identity(root: Path, workflow_template_path: str) -> tuple[Path, str]:
@@ -80,6 +81,7 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
         ("workflow_validation", lambda: validate_comfyui_workflow(project, workflow_template_path, server)),
         ("model_matching", lambda: match_workflow_models(project, workflow_template_path, server)),
         ("hardware_advice", lambda: recommend_workflow_settings(project, workflow_template_path)),
+        ("reference_conditioning", lambda: {"status": "inspected", **inspect_comfyui(server).get("reference_conditioning", {})}),
     ):
         try:
             stages[key] = operation()
@@ -94,6 +96,7 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
     matching = stages["model_matching"].get("status")
     hardware = stages["hardware_advice"].get("status")
     smoke_status = smoke.get("status")
+    reference_status = stages["reference_conditioning"].get("status")
     blockers: list[str] = []
     next_actions: list[str] = []
 
@@ -115,6 +118,15 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
     elif hardware != "measured_gpu_heuristic":
         next_actions.append("Treat hardware capacity as uncertain; inspect available GPU/runtime and monitor memory during a smoke test.")
 
+    if reference_status != "inspected":
+        next_actions.append("Reference-conditioning capability inspection is unavailable; do not assume multi-reference support.")
+    else:
+        wan_reference = stages["reference_conditioning"].get("wan22_i2v", {})
+        ipadapter_reference = stages["reference_conditioning"].get("ipadapter", {})
+        if wan_reference.get("supports_multiple_reference_images") is not True:
+            next_actions.append("Wan 2.2 I2V is single-start-image only; use a reviewed shot keyframe or a separately validated multi-reference-compatible image workflow.")
+        if ipadapter_reference.get("nodes_available") and "unverified" in ipadapter_reference.get("status", ""):
+            next_actions.append("IPAdapter nodes are present, but verify checkpoint-family compatibility and adapter/CLIP Vision weights before enabling them.")
     if smoke_status in {"failed", "error"}:
         blockers.append("The latest matching video inference smoke test failed.")
         next_actions.append("Inspect the smoke-test error and correct the workflow/runtime before retrying.")
@@ -145,6 +157,7 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
             "workflow_validation": validation or "unavailable",
             "model_matching": matching or "unavailable",
             "hardware_advice": hardware or "unavailable",
+            "reference_conditioning": reference_status or "unavailable",
             "video_smoke_test": smoke_status or "not_tested",
         },
         "runtime_verified": smoke_status == "smoke_test_passed",
@@ -153,6 +166,7 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
         "limitations": [
             "This is a pre-generation evidence gate, not production approval or a quality assessment.",
             "A passing smoke test proves one short inference produced a video container with a video stream; it does not prove visual quality, identity continuity, audio, sustained stability or production-resolution performance.",
+            "Reference-node discovery is structural only. IPAdapter node presence does not prove compatibility with the selected checkpoint or Wan video models.",
             "Hardware advice is heuristic and only detects NVIDIA VRAM through the saved inventory.",
             "Only smoke-test reports carrying the exact current workflow-template SHA-256 are eligible; older or unattributed reports are not treated as current evidence.",
         ],
