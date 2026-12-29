@@ -86,7 +86,7 @@ class Wan22ImageToVideoTests(unittest.TestCase):
 
     def test_maximum_quality_requires_measured_gpu_and_model_readiness(self):
         readiness = {
-            "status": "ready_for_smoke_test",
+            "status": "smoke_test_passed",
             "stages": {
                 "workflow_validation": {"status": "passed"},
                 "model_matching": {"status": "compatible"},
