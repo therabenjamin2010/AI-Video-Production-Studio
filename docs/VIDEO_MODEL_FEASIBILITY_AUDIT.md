@@ -16,6 +16,8 @@ Official ComfyUI image-to-video workflow: https://github.com/Comfy-Org/workflow_
 
 The published package includes a 480p I2V FP8 diffusion checkpoint of about 8.33 GB, a 480p I2V FP16 checkpoint of about 16.65 GB, a Qwen 2.5 VL 7B FP8 text encoder of about 9.38 GB, a ByT5 encoder of about 0.44 GB, SigCLIP vision of about 0.86 GB, and a VAE of about 2.52 GB. The FP8 route therefore still needs roughly 21.5 GB of these core files before optional models and runtime overhead. The 720p workflow is also available, but it is not a sensible first test on the currently documented free T4 environment.
 
+The first-pilot checkpoint candidate is the exact step-distilled FP8 file `hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors` (about 8.34 GB). The official step-distilled I2V guidance recommends 8 or 12 sampling steps, CFG 1, and flow shift 7. These are candidate workflow settings, not settings already validated in this repository. The existing read-only inspector checks this exact filename and the associated text/vision/VAE dependencies.
+
 Important integration facts:
 - The upstream workflow is a ComfyUI visual-editor workflow (nodes / links), not the API-prompt object consumed by this repository's ComfyUIWorkflowVideoAdapter.
 - It uses Hunyuan-specific nodes such as HunyuanVideo15ImageToVideo, plus model selectors and text/vision encoders that must be present in the target ComfyUI runtime.
