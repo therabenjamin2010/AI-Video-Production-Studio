@@ -26,6 +26,7 @@ on:
       - "tests/test_ipadapter_readiness_stage.py"
       - "tests/test_wan22_i2v_workflow.py"
       - "tests/test_generation_launcher.py"
+      - "tests/test_video_quality_ui.py"
       - ".github/workflows/video-quality-reference-gates.yml"
   workflow_dispatch:
 
@@ -59,4 +60,5 @@ jobs:
             tests.test_ipadapter_workflow_gate \
             tests.test_ipadapter_readiness_stage \
             tests.test_wan22_i2v_workflow \
-            tests.test_generation_launcher -v
+            tests.test_generation_launcher \
+            tests.test_video_quality_ui -v
