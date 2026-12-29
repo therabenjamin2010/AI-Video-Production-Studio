@@ -143,16 +143,23 @@
     "Six sampling steps are intentionally used for a short pipeline smoke test, not production quality.",
     "The graph expects the three named Wan 2.1 model files in the standard ComfyUI model folders.",
     "This API graph has not been executed on the project's Kaggle Tesla T4 runtime.",
-    "Studio quality modes bind the workflow's KSampler steps: balanced=6, maximum=12. These are provisional compute profiles, not verified visual-quality guarantees."
+    "Studio quality modes bind the workflow's KSampler steps: balanced=6, maximum=12. These are provisional compute profiles, not verified visual-quality guarantees.",
+    "The current profile is capped at 33 frames (about 2.0 seconds at 16 fps); longer shots are rejected rather than silently exceeding the unbenchmarked memory envelope."
   ],
   "quality_profiles": {
     "balanced": {
       "steps": 6,
-      "description": "Fast smoke-test sampling; not production quality."
+      "description": "Fast smoke-test sampling; not production quality.",
+      "max_frames": 33
     },
     "maximum": {
       "steps": 12,
-      "description": "Higher sampling effort; provisional and not benchmarked."
+      "description": "Higher sampling effort; provisional and not benchmarked.",
+      "max_frames": 33
     }
+  },
+  "frame_count_constraint": {
+    "multiple": 4,
+    "offset": 1
   }
 }
