@@ -70,7 +70,9 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             if location_id in reference_map:
                 ref_filename = reference_map[location_id]
                 reference_source = "environment_master"
-        if not ref_filename and reference_image_path:
+        if not ref_filename and generation.get("reference_image_path"):
+            reference_source = "shot_local_image"
+        elif not ref_filename and reference_image_path:
             reference_source = "shared_fallback"
         requests.append(VideoGenerationRequest(
             job_id=f"video-{_slug(shot_id)}", project_id=project_id, scene_id=scene_id,
