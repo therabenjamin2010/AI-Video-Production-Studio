@@ -80,7 +80,7 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertEqual(audit["source"], "character_master")
         self.assertEqual(audit["filename"], "hero-master.png")
         self.assertEqual(audit["reference_asset_ids"], ["asset-hero"])
-        self.assertEqual(audit["asset_id_resolution"], "not_resolved_by_runner")
+        self.assertEqual(audit["asset_id_resolution"], "declared_but_not_selected")
         self.assertEqual(manifest["reference_audit_summary"]["conditioning_images_per_shot"], 1)
 
     def test_reference_image_is_bound_to_load_image_node(self):
