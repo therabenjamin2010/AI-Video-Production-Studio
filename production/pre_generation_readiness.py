@@ -45,8 +45,11 @@ def _load_saved_runtime_inspection(root: Path, server: str) -> dict[str, Any]:
     if age < -60 or age > RUNTIME_INSPECTION_MAX_AGE_SECONDS:
         return {"status": "stale", "reason": "Saved inspection is older than 30 minutes or has a future timestamp. Inspect and save again."}
     conditioning = report.get("reference_conditioning")
-    if not isinstance(conditioning, dict) or not isinstance(conditioning.get("ipadapter"), dict):
-        return {"status": "incomplete", "reason": "Saved report does not contain IPAdapter node and model inventory evidence."}
+    if not isinstance(conditioning, dict):
+        return {"status": "incomplete", "reason": "Saved report does not contain reference-conditioning evidence."}
+    ipadapter = conditioning.get("ipadapter")
+    if not isinstance(ipadapter, dict) or not isinstance(ipadapter.get("model_inventory"), dict):
+        return {"status": "incomplete", "reason": "Saved report does not contain IPAdapter node and structured model inventory evidence."}
     return {"status": "fresh", "report": report, "age_seconds": max(0, int(age))}
 
 
