@@ -184,6 +184,12 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
                 values["width"], values["height"] = target_width, target_height
         if isinstance(profile.get("fps"), int):
             values["fps"] = profile["fps"]
+        # Recompute temporal length at the profile's output frame rate so the
+        # requested shot duration does not silently shrink or expand.
+        values["frames"] = _constrain_frame_count(
+            max(1, round(request.duration_seconds * values["fps"])),
+            template.get("frame_count_constraint"),
+        )
         for field in ("width", "height", "fps"):
             maximum = profile.get(f"max_{field}")
             if maximum is not None and values[field] > maximum:
