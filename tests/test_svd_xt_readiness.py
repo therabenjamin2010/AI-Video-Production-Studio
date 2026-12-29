@@ -45,6 +45,31 @@ class SvdXtReadinessTests(unittest.TestCase):
         self.assertEqual(result["revision"], revision)
         self.assertTrue(all(result["checks"].values()))
 
+    def test_missing_scheduler_config_marks_cached_model_incomplete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory) / CACHE_REPO
+            revision = "b" * 40
+            snapshot = repo / "snapshots" / revision
+            (repo / "refs").mkdir(parents=True)
+            (repo / "refs" / "main").write_text(revision, encoding="utf-8")
+            for relative in (
+                "model_index.json",
+                "feature_extractor/preprocessor_config.json",
+                "image_encoder/config.json",
+                "image_encoder/model.safetensors",
+                "unet/config.json",
+                "unet/diffusion_pytorch_model.fp16.safetensors",
+                "vae/config.json",
+                "vae/diffusion_pytorch_model.fp16.safetensors",
+            ):
+                path = snapshot / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("{}", encoding="utf-8")
+            with patch.dict(os.environ, {"HF_HUB_CACHE": directory}):
+                result = _inspect_cache()
+        self.assertFalse(result["complete"])
+        self.assertFalse(result["checks"]["scheduler_config"])
+
     def test_malformed_main_ref_is_rejected_before_snapshot_lookup(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory) / CACHE_REPO
