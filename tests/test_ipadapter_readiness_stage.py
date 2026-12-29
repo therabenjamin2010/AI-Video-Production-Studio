@@ -27,10 +27,6 @@ class IPAdapterReadinessStageTests(unittest.TestCase):
         self.assertFalse(result["workflow_submitted"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class SavedRuntimeInspectionTests(unittest.TestCase):
     def test_saved_inspection_requires_fresh_exact_endpoint(self):
         import json
@@ -62,3 +58,7 @@ class SavedRuntimeInspectionTests(unittest.TestCase):
                       "reference_conditioning": {"ipadapter": {"model_inventory": {}}}}
             report_path.write_text(json.dumps(report), encoding="utf-8")
             self.assertEqual(_load_saved_runtime_inspection(root, "http://127.0.0.1:8188")["status"], "stale")
+
+
+if __name__ == "__main__":
+    unittest.main()
