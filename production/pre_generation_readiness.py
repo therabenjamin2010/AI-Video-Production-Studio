@@ -16,6 +16,39 @@ from production.smoke_tests import inspect_comfyui, _optional_comfy_node_info
 IPADAPTER_CANDIDATE_PATH = "workflows/ipadapter_multireference_still_api.json"
 IPADAPTER_REVIEW_PATH = "build/ipadapter_compatibility_review.json"
 
+RUNTIME_INSPECTION_PATH = "build/runtime-inspection/comfyui-runtime-report.json"
+RUNTIME_INSPECTION_MAX_AGE_SECONDS = 1800
+
+
+def _load_saved_runtime_inspection(root: Path, server: str) -> dict[str, Any]:
+    """Load only a recent, successful report for the exact configured ComfyUI endpoint."""
+    path = root / RUNTIME_INSPECTION_PATH
+    if not path.is_file():
+        return {"status": "not_found", "reason": "Run Inspect and save report in the Studio dashboard first."}
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return {"status": "invalid", "reason": f"Saved runtime report is unreadable: {exc}"}
+    if not isinstance(report, dict):
+        return {"status": "invalid", "reason": "Saved runtime report must be a JSON object."}
+    if report.get("runtime_verified") is not True or report.get("status") != "connected":
+        return {"status": "unverified", "reason": "The saved inspection did not verify a connected ComfyUI runtime."}
+    if report.get("server") != server:
+        return {"status": "wrong_server", "reason": "The saved report belongs to a different ComfyUI endpoint. Inspect and save the currently configured endpoint."}
+    try:
+        inspected_at = datetime.fromisoformat(str(report.get("inspected_at", "")).replace("Z", "+00:00"))
+        if inspected_at.tzinfo is None:
+            raise ValueError("timestamp has no timezone")
+        age = (datetime.now(timezone.utc) - inspected_at.astimezone(timezone.utc)).total_seconds()
+    except (TypeError, ValueError):
+        return {"status": "invalid_timestamp", "reason": "Saved report has no valid timezone-aware inspection timestamp."}
+    if age < -60 or age > RUNTIME_INSPECTION_MAX_AGE_SECONDS:
+        return {"status": "stale", "reason": "Saved inspection is older than 30 minutes or has a future timestamp. Inspect and save again."}
+    conditioning = report.get("reference_conditioning")
+    if not isinstance(conditioning, dict) or not isinstance(conditioning.get("ipadapter"), dict):
+        return {"status": "incomplete", "reason": "Saved report does not contain IPAdapter node and model inventory evidence."}
+    return {"status": "fresh", "report": report, "age_seconds": max(0, int(age))}
+
 
 def _template_identity(root: Path, workflow_template_path: str) -> tuple[Path, str]:
     supplied = Path(workflow_template_path)
@@ -65,7 +98,7 @@ def _latest_video_smoke(root: Path, workflow_template_path: str,
     }
 
 
-def _ipadapter_multireference_readiness(root: Path, server: str) -> dict[str, Any]:
+def _ipadapter_multireference_readiness(root: Path, server: str, runtime_report: dict[str, Any] | None = None) -> dict[str, Any]:
     """Evaluate an explicitly configured candidate; never synthesize or submit one."""
     workflow_path = root / IPADAPTER_CANDIDATE_PATH
     review_path = root / IPADAPTER_REVIEW_PATH
@@ -97,9 +130,27 @@ def _ipadapter_multireference_readiness(root: Path, server: str) -> dict[str, An
         if isinstance(node, dict) and isinstance(node.get("class_type"), str)
     )
     node_info = {name: _optional_comfy_node_info(server, name) for name in sorted(node_names)}
-    inventory = inspect_comfyui(server).get("reference_conditioning", {}).get("ipadapter", {}).get("model_inventory", {})
-    return assess_ipadapter_candidate(workflow, node_info, inventory, review)
+    if runtime_report is None:
+        saved = _load_saved_runtime_inspection(root, server)
+        if saved.get("status") != "fresh":
+            return {"status": "blocked", "blockers": [saved.get("reason", "A fresh saved runtime inspection is required.")],
+                    "generation_started": False, "workflow_submitted": False}
+        runtime_report = saved["report"]
+    inventory = runtime_report["reference_conditioning"]["ipadapter"].get("model_inventory", {})
+    result = assess_ipadapter_candidate(workflow, node_info, inventory, review)
+    result["runtime_inspection"] = {"status": "fresh_saved_report", "report_path": RUNTIME_INSPECTION_PATH}
+    return result
 
+
+def _saved_reference_conditioning(root: Path, server: str) -> dict[str, Any]:
+    saved = _load_saved_runtime_inspection(root, server)
+    if saved.get("status") != "fresh":
+        return {"status": "unavailable", "inspection_status": saved.get("status"),
+                "reason": saved.get("reason"), "report_path": RUNTIME_INSPECTION_PATH}
+    report = saved["report"]
+    return {"status": "inspected", **report["reference_conditioning"],
+            "inspection_status": "fresh_saved_report", "report_path": RUNTIME_INSPECTION_PATH,
+            "age_seconds": saved["age_seconds"]}
 
 def assess_pre_generation_readiness(root: str | Path, workflow_template_path: str,
                                     server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
@@ -115,7 +166,7 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
         ("workflow_validation", lambda: validate_comfyui_workflow(project, workflow_template_path, server)),
         ("model_matching", lambda: match_workflow_models(project, workflow_template_path, server)),
         ("hardware_advice", lambda: recommend_workflow_settings(project, workflow_template_path)),
-        ("reference_conditioning", lambda: {"status": "inspected", **inspect_comfyui(server).get("reference_conditioning", {})}),
+        ("reference_conditioning", lambda: _saved_reference_conditioning(project, server)),
         ("ipadapter_multireference", lambda: _ipadapter_multireference_readiness(project, server)),
     ):
         try:
