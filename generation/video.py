@@ -136,7 +136,7 @@ def _constrain_frame_count(frame_count: int, constraint: dict[str, Any] | None) 
 
 
 def _validate_i2v_reference_connection(template: dict[str, Any], workflow: dict[str, Any]) -> None:
-    """Fail closed unless the declared reference image reaches the I2V latent input."""
+    """Fail closed unless the bound reference image reaches the declared I2V input."""
     if template.get("task") != "image-to-video":
         return
     bindings = template.get("bindings") or {}
@@ -150,15 +150,37 @@ def _validate_i2v_reference_connection(template: dict[str, Any], workflow: dict[
     loader = workflow.get(loader_id)
     if not isinstance(loader, dict) or loader.get("class_type") != "LoadImage":
         raise ValueError("image-to-video reference binding does not target a LoadImage node")
+
+    # Model-specific graph topology belongs to the workflow template, not this
+    # provider-neutral adapter. Keep the Wan topology as a legacy fallback.
+    conditioning = template.get("reference_conditioning") or {}
+    target = conditioning.get("workflow_input") or {
+        "node_class": "Wan22ImageToVideoLatent",
+        "input": "start_image",
+        "output_index": 0,
+    }
+    if not isinstance(target, dict):
+        raise ValueError("reference_conditioning.workflow_input must be an object")
+    node_class = target.get("node_class")
+    input_name = target.get("input")
+    output_index = target.get("output_index", 0)
+    if (not isinstance(node_class, str) or not node_class.strip()
+            or not isinstance(input_name, str) or not input_name.strip()
+            or isinstance(output_index, bool) or not isinstance(output_index, int) or output_index < 0):
+        raise ValueError("reference_conditioning.workflow_input requires node_class, input and a non-negative output_index")
+
     connected = any(
         isinstance(node, dict)
-        and node.get("class_type") == "Wan22ImageToVideoLatent"
+        and node.get("class_type") == node_class
         and isinstance(node.get("inputs"), dict)
-        and node["inputs"].get("start_image") == [loader_id, 0]
+        and node["inputs"].get(input_name) == [loader_id, output_index]
         for node in workflow.values()
     )
     if not connected:
-        raise ValueError("image-to-video reference LoadImage node is not connected to Wan22ImageToVideoLatent.start_image")
+        raise ValueError(
+            f"image-to-video reference LoadImage node is not connected to "
+            f"{node_class}.{input_name}"
+        )
 
 
 def build_bound_workflow(template: dict[str, Any], request: VideoGenerationRequest) -> dict[str, Any]:
