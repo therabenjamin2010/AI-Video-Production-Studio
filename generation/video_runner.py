@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from production.video_quality import apply_video_quality_profile
+
 from generation.video import (
     ComfyUIWorkflowVideoAdapter, MockVideoAdapter, VideoGenerationAdapter,
     VideoGenerationRequest,
@@ -98,9 +100,10 @@ def main() -> None:
     parser.add_argument("--server", default="http://127.0.0.1:8188")
     parser.add_argument("--timeout", type=float, default=1800)
     parser.add_argument("--poll-interval", type=float, default=2)
-    parser.add_argument("--width", type=int, default=832)
-    parser.add_argument("--height", type=int, default=480)
-    parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--quality-mode", choices=("balanced", "maximum"), default="balanced")
+    parser.add_argument("--width", type=int)
+    parser.add_argument("--height", type=int)
+    parser.add_argument("--fps", type=int)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--reference-map", type=Path, help="JSON object mapping character IDs to ComfyUI input filenames")
     parser.add_argument("--shot-reference-map", type=Path, help="JSON object mapping shot IDs to ComfyUI input filenames")
@@ -119,8 +122,12 @@ def main() -> None:
         adapter = ComfyUIWorkflowVideoAdapter(
             template, server=args.server, timeout=args.timeout, poll_interval=args.poll_interval
         )
+    profiled = apply_video_quality_profile(
+        {key: value for key, value in {"width": args.width, "height": args.height, "fps": args.fps}.items() if value is not None},
+        args.quality_mode,
+    )
     manifest = run_video_generation(
-        shots, adapter, width=args.width, height=args.height, fps=args.fps,
+        shots, adapter, width=profiled["width"], height=profiled["height"], fps=profiled["fps"],
         seed=args.seed, reference_map=reference_map, shot_reference_map=shot_reference_map,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
