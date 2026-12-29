@@ -60,6 +60,8 @@ class StableVideoDiffusionXTAdapter:
             raise ValueError(
                 "SVD XT Maximum Quality is not enabled: only the 20-step balanced pilot profile has been verified."
             )
+        if (request.width, request.height, request.fps) != (1024, 576, 7) or abs(request.duration_seconds - (25 / 7)) > 0.01:
+            raise ValueError("SVD XT requires its verified fixed profile: 1024×576, 25 frames, 7 FPS (3.57 seconds).")
         if not request.reference_image_path:
             raise ValueError("SVD XT is image-to-video only and requires reference_image_path.")
         image_path = Path(request.reference_image_path)
