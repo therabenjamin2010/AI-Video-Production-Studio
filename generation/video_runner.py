@@ -51,8 +51,9 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             prompt = f"{prompt} Camera direction: {camera_text}."
         character_ids = continuity.get("character_ids", [])
         refs = list(generation.get("reference_asset_ids", []))
-        ref_filename = generation.get("reference_image_filename") or shot_reference_map.get(shot_id)
-        reference_source = "shot_keyframe" if ref_filename else None
+        explicit_reference = generation.get("reference_image_filename")
+        ref_filename = explicit_reference or shot_reference_map.get(shot_id)
+        reference_source = "explicit_shot" if explicit_reference else ("shot_keyframe" if ref_filename else None)
         if not ref_filename:
             for subject_id in character_ids:
                 if subject_id in reference_map:
