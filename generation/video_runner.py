@@ -81,6 +81,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             reference_asset_ids=tuple(refs), reference_image_filename=ref_filename,
             consistency_profile_id=generation.get("consistency_profile_id"), quality_mode=quality_mode,
             reference_image_path=generation.get("reference_image_path") or reference_image_path,
+            reference_image_source=reference_source,
         ))
         requests[-1].validate()
     return requests
