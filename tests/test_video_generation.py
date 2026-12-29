@@ -27,6 +27,26 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertEqual(requests[0].reference_image_filename, "mara-approved.png")
         self.assertIn("tracking", requests[0].prompt)
 
+    def test_related_shots_receive_same_repeatable_continuity_seed(self):
+        shots = [dict(self.shots[0], shot_id="scene-01-shot-01"),
+                 dict(self.shots[0], shot_id="scene-01-shot-02")]
+        first = build_video_requests(shots)[0].seed
+        second = build_video_requests(shots)[1].seed
+        self.assertIsInstance(first, int)
+        self.assertEqual(first, second)
+        self.assertEqual(first, build_video_requests(shots)[0].seed)
+
+    def test_different_continuity_groups_receive_different_seeds(self):
+        other = dict(self.shots[0], shot_id="scene-02-shot-01", scene_id="scene-02")
+        requests = build_video_requests(self.shots + [other])
+        self.assertNotEqual(requests[0].seed, requests[1].seed)
+
+    def test_explicit_shot_seed_overrides_continuity_seed(self):
+        shot = dict(self.shots[0])
+        shot["generation"] = dict(shot["generation"], seed=98765)
+        request = build_video_requests([shot])[0]
+        self.assertEqual(request.seed, 98765)
+
     def test_shot_keyframe_reference_takes_priority(self):
         requests = build_video_requests(self.shots, reference_map={"mara": "mara.png"},
                                         shot_reference_map={"scene-01-shot-01": "shot-keyframe.png"})
