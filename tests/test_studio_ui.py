@@ -134,6 +134,14 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertEqual(stage["error"], "test failure")
         self.assertEqual(stage["last_finished_at"], "2026-12-29T08:01:00+00:00")
 
+    def test_dashboard_surfaces_hunyuan_video15_readiness_from_existing_comfyui_inspection(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        self.assertIn("d.hunyuan_video15_i2v", html)
+        self.assertIn("HunyuanVideo 1.5 I2V:", html)
+        self.assertIn("missingNodes", html)
+        self.assertIn("missingFiles", html)
+        self.assertIn("Presence is not proof of generation.", html)
+
     def test_dashboard_exposes_workflow_progress_and_retry_diagnostics(self):
         html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
         self.assertIn('id="stageProgress"', html)
