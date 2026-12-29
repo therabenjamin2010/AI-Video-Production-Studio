@@ -222,6 +222,7 @@ class VideoGenerationTests(unittest.TestCase):
                 "4": {"class_type": "CFGGuider", "inputs": {"cfg": 1}},
                 "5": {"class_type": "ModelSamplingSD3", "inputs": {"shift": 7}},
             },
+            "frame_count_constraint": {"multiple": 4, "offset": 1},
             "bindings": {
                 "reference_image_filename": "1.inputs.image",
                 "width": "2.inputs.width", "height": "2.inputs.height",
