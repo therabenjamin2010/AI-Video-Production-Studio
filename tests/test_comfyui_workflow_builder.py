@@ -87,5 +87,63 @@ class ComfyUIWorkflowBuilderTests(unittest.TestCase):
             build_model_workflow_template(self.root, payload)
 
 
+    def test_builds_guarded_hunyuanvideo15_step_distilled_i2v_template(self):
+        model = "hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors"
+        workflow = {
+            "1": {"class_type": "LoadImage", "inputs": {"image": "start.png"}},
+            "2": {"class_type": "UNETLoader", "inputs": {"unet_name": model}},
+            "3": {"class_type": "HunyuanVideo15ImageToVideo", "inputs": {
+                "start_image": ["1", 0], "width": 848, "height": 480, "length": 33}},
+            "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "A cinematic scene"}},
+            "5": {"class_type": "BasicScheduler", "inputs": {"steps": 8}},
+            "6": {"class_type": "CFGGuider", "inputs": {"cfg": 1}},
+            "7": {"class_type": "ModelSamplingSD3", "inputs": {"shift": 7}},
+        }
+        self.source.write_text(json.dumps(workflow), encoding="utf-8")
+        result = build_model_workflow_template(self.root, {
+            "model_family": "hunyuanvideo15_i2v_step_distilled", "model_name": model,
+            "source_workflow_path": "workflows/exported-api.json",
+            "output_template_path": "workflows/hunyuan15-template.json",
+            "bindings": {
+                "prompt": "4.inputs.text", "width": "3.inputs.width",
+                "height": "3.inputs.height", "frames": "3.inputs.length",
+                "reference_image_filename": "1.inputs.image", "steps": "5.inputs.steps",
+                "cfg": "6.inputs.cfg", "flow_shift": "7.inputs.shift",
+            },
+        })
+        saved = json.loads((self.root / result["template_path"]).read_text())
+        self.assertEqual(saved["task"], "image-to-video")
+        self.assertEqual(saved["quality_profiles"]["balanced"]["steps"], 8)
+        self.assertEqual(saved["quality_profiles"]["maximum"]["steps"], 12)
+        self.assertEqual(saved["reference_conditioning"]["workflow_input"]["input"], "start_image")
+
+    def test_hunyuan15_rejects_disconnected_reference_image(self):
+        model = "hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors"
+        workflow = {
+            "1": {"class_type": "LoadImage", "inputs": {"image": "start.png"}},
+            "2": {"class_type": "UNETLoader", "inputs": {"unet_name": model}},
+            "3": {"class_type": "HunyuanVideo15ImageToVideo", "inputs": {
+                "start_image": ["9", 0], "width": 848, "height": 480, "length": 33}},
+            "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "prompt"}},
+            "5": {"class_type": "BasicScheduler", "inputs": {"steps": 8}},
+            "6": {"class_type": "CFGGuider", "inputs": {"cfg": 1}},
+            "7": {"class_type": "ModelSamplingSD3", "inputs": {"shift": 7}},
+        }
+        self.source.write_text(json.dumps(workflow), encoding="utf-8")
+        payload = {
+            "model_family": "hunyuanvideo15_i2v_step_distilled", "model_name": model,
+            "source_workflow_path": "workflows/exported-api.json",
+            "output_template_path": "workflows/hunyuan15-template.json",
+            "bindings": {
+                "prompt": "4.inputs.text", "width": "3.inputs.width",
+                "height": "3.inputs.height", "frames": "3.inputs.length",
+                "reference_image_filename": "1.inputs.image", "steps": "5.inputs.steps",
+                "cfg": "6.inputs.cfg", "flow_shift": "7.inputs.shift",
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "must connect directly"):
+            build_model_workflow_template(self.root, payload)
+
+
 if __name__ == "__main__":
     unittest.main()
