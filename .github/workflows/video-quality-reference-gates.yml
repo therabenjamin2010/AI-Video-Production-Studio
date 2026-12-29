@@ -13,6 +13,7 @@ on:
       - "production/pre_generation_readiness.py"
       - "production/ipadapter_workflow_gate.py"
       - "production/smoke_tests.py"
+      - "production/comfyui_workflow_builder.py"
       - "generation/video.py"
       - "generation/video_runner.py"
       - "production/generation_launcher.py"
@@ -33,6 +34,7 @@ on:
       - "tests/test_video_quality_ui.py"
       - "tests/test_studio_ui.py"
       - "tests/test_smoke_tests.py"
+      - "tests/test_comfyui_workflow_builder.py"
       - ".github/workflows/video-quality-reference-gates.yml"
   workflow_dispatch:
 
@@ -71,4 +73,5 @@ jobs:
             tests.test_generation_launcher \
             tests.test_video_quality_ui \
             tests.test_studio_ui \
-            tests.test_smoke_tests -v
+            tests.test_smoke_tests \
+            tests.test_comfyui_workflow_builder -v
