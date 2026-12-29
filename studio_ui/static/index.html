@@ -832,7 +832,7 @@ async function approveGenerationJobUi(){
 }
 async function executeGenerationJobUi(){
  const out=el("generationJobStatus"),job=activeGenerationJobId||el("genJobId").value.trim();
- if(!confirm("Start local ComfyUI generation for approved job "+job+"? The one-use approval will be consumed."))return;
+ const backendLabel=videoBackend==="svd-xt-diffusers"?"local SVD XT":"local ComfyUI";if(!confirm("Start "+backendLabel+" generation for approved job "+job+"? The one-use approval will be consumed."))return;
  try{const d=await api("/api/generation/execute",{job_id:job});activeGenerationJobId=job;out.textContent=d.message;await refreshGenerationJobsUi()}catch(e){out.textContent="Execution could not start: "+e.message}
 }
 let generationJobsPollTimer=null;
@@ -851,7 +851,7 @@ async function refreshGenerationJobsUi(){
    row.append(approve);
   }
   if(job.status==="approved"){
-   const execute=document.createElement("button");execute.type="button";execute.textContent="Execute approved job";execute.onclick=async()=>{if(!confirm("Start local ComfyUI generation for "+job.job_id+"? This consumes its one-use approval."))return;try{execute.disabled=true;const started=await api("/api/generation/execute",{job_id:job.job_id});activeGenerationJobId=job.job_id;el("genJobId").value=job.job_id;el("generationJobStatus").textContent=started.message;await refreshGenerationJobsUi()}catch(e){execute.disabled=false;el("generationJobStatus").textContent="Execution could not start: "+e.message}};
+   const execute=document.createElement("button");execute.type="button";execute.textContent="Execute approved job";execute.onclick=async()=>{const backendLabel=job.video_backend==="svd-xt-diffusers"?"local SVD XT":"local ComfyUI";if(!confirm("Start "+backendLabel+" generation for "+job.job_id+"? This consumes its one-use approval."))return;try{execute.disabled=true;const started=await api("/api/generation/execute",{job_id:job.job_id});activeGenerationJobId=job.job_id;el("genJobId").value=job.job_id;el("generationJobStatus").textContent=started.message;await refreshGenerationJobsUi()}catch(e){execute.disabled=false;el("generationJobStatus").textContent="Execution could not start: "+e.message}};
    row.append(execute);
   }
   host.append(row)
