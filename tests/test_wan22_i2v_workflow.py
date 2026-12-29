@@ -24,6 +24,18 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertEqual(workflow["12"]["inputs"]["image"], "uploads/portrait.png")
         self.assertEqual(workflow["7"]["inputs"]["start_image"], ["12", 0])
 
+    def test_i2v_reference_must_reach_latent_start_image(self):
+        broken = json.loads(json.dumps(TEMPLATE))
+        broken["workflow"]["7"]["inputs"]["start_image"] = ["3", 0]
+        with self.assertRaisesRegex(ValueError, "not connected"):
+            build_bound_workflow(broken, self.request())
+
+    def test_i2v_reference_binding_must_target_load_image(self):
+        broken = json.loads(json.dumps(TEMPLATE))
+        broken["bindings"]["reference_image_filename"] = "5.inputs.text"
+        with self.assertRaisesRegex(ValueError, "LoadImage.inputs.image"):
+            build_bound_workflow(broken, self.request())
+
     def test_maximum_profile_is_applied_to_real_workflow_inputs(self):
         request = VideoGenerationRequest(
             job_id="wan22-max-test", project_id="test-project", scene_id="scene-1",
