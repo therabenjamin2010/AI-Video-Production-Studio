@@ -10,7 +10,11 @@ from typing import Any
 from production.comfyui_validator import validate_comfyui_workflow
 from production.comfyui_model_matcher import match_workflow_models
 from production.hardware_workflow_advisor import recommend_workflow_settings
-from production.smoke_tests import inspect_comfyui
+from production.ipadapter_workflow_gate import assess_ipadapter_candidate
+from production.smoke_tests import inspect_comfyui, _optional_comfy_node_info
+
+IPADAPTER_CANDIDATE_PATH = "workflows/ipadapter_multireference_still_api.json"
+IPADAPTER_REVIEW_PATH = "build/ipadapter_compatibility_review.json"
 
 
 def _template_identity(root: Path, workflow_template_path: str) -> tuple[Path, str]:
@@ -42,10 +46,7 @@ def _latest_video_smoke(root: Path, workflow_template_path: str,
         report_template = report.get("workflow_template_path", report.get("workflow_template"))
         if report_template != workflow_template_path:
             continue
-        if not report.get("workflow_template_sha256"):
-            stale = True
-            continue
-        if report.get("workflow_template_sha256") != template_sha256:
+        if not report.get("workflow_template_sha256") or report.get("workflow_template_sha256") != template_sha256:
             stale = True
             continue
         matches.append((str(report.get("completed_at", "")), report))
@@ -56,14 +57,45 @@ def _latest_video_smoke(root: Path, workflow_template_path: str,
     matches.sort(key=lambda item: item[0])
     report = matches[-1][1]
     return {
-        "status": report.get("status", "unknown"),
-        "model_path": report.get("model_path"),
-        "output_path": report.get("output_path"),
-        "completed_at": report.get("completed_at"),
+        "status": report.get("status", "unknown"), "model_path": report.get("model_path"),
+        "output_path": report.get("output_path"), "completed_at": report.get("completed_at"),
         "workflow_template_sha256": report.get("workflow_template_sha256"),
         "runtime_verified": bool(report.get("runtime_verified")),
         "reason": "Latest report matching the exact workflow path and SHA-256 revision.",
     }
+
+
+def _ipadapter_multireference_readiness(root: Path, server: str) -> dict[str, Any]:
+    """Evaluate an explicitly configured candidate; never synthesize or submit one."""
+    workflow_path = root / IPADAPTER_CANDIDATE_PATH
+    review_path = root / IPADAPTER_REVIEW_PATH
+    if not workflow_path.is_file() or not review_path.is_file():
+        return {
+            "status": "not_configured",
+            "workflow_path": IPADAPTER_CANDIDATE_PATH,
+            "compatibility_review_path": IPADAPTER_REVIEW_PATH,
+            "blockers": ["A candidate API workflow and its operator-reviewed compatibility record are both required."],
+            "generation_started": False,
+            "workflow_submitted": False,
+        }
+    if workflow_path.stat().st_size > 2 * 1024 * 1024 or review_path.stat().st_size > 256 * 1024:
+        return {"status": "blocked", "blockers": ["Candidate workflow or compatibility review exceeds its safety limit."],
+                "generation_started": False, "workflow_submitted": False}
+    try:
+        workflow = json.loads(workflow_path.read_text(encoding="utf-8"))
+        review = json.loads(review_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return {"status": "blocked", "blockers": [f"Candidate configuration is invalid JSON: {exc}"],
+                "generation_started": False, "workflow_submitted": False}
+    if not isinstance(workflow, dict) or not isinstance(review, dict):
+        return {"status": "blocked", "blockers": ["Candidate workflow and compatibility review must be JSON objects."],
+                "generation_started": False, "workflow_submitted": False}
+    node_info = {
+        name: _optional_comfy_node_info(server, name)
+        for name in ("IPAdapterUnifiedLoader", "IPAdapterAdvanced", "LoadImage")
+    }
+    inventory = inspect_comfyui(server).get("reference_conditioning", {}).get("ipadapter", {}).get("model_inventory", {})
+    return assess_ipadapter_candidate(workflow, node_info, inventory, review)
 
 
 def assess_pre_generation_readiness(root: str | Path, workflow_template_path: str,
@@ -76,12 +108,12 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
     template_path, template_sha256 = _template_identity(project, workflow_template_path)
     stages: dict[str, Any] = {}
     errors: list[str] = []
-
     for key, operation in (
         ("workflow_validation", lambda: validate_comfyui_workflow(project, workflow_template_path, server)),
         ("model_matching", lambda: match_workflow_models(project, workflow_template_path, server)),
         ("hardware_advice", lambda: recommend_workflow_settings(project, workflow_template_path)),
         ("reference_conditioning", lambda: {"status": "inspected", **inspect_comfyui(server).get("reference_conditioning", {})}),
+        ("ipadapter_multireference", lambda: _ipadapter_multireference_readiness(project, server)),
     ):
         try:
             stages[key] = operation()
@@ -91,33 +123,29 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
 
     smoke = _latest_video_smoke(project, workflow_template_path, template_sha256)
     stages["video_smoke_test"] = smoke
-
     validation = stages["workflow_validation"].get("status")
     matching = stages["model_matching"].get("status")
     hardware = stages["hardware_advice"].get("status")
     smoke_status = smoke.get("status")
     reference_status = stages["reference_conditioning"].get("status")
+    ipadapter_candidate_status = stages["ipadapter_multireference"].get("status")
     blockers: list[str] = []
     next_actions: list[str] = []
-
     if validation in {"failed", "unavailable"}:
         blockers.append("Workflow validation failed or could not be completed.")
         next_actions.append("Resolve ComfyUI node, input and binding errors, then rerun validation.")
     elif validation == "review":
         next_actions.append("Review model-choice warnings reported by workflow validation.")
-
     if matching in {"missing_model", "missing_nodes", "unavailable"}:
         blockers.append("One or more workflow model selectors or required nodes are missing.")
         next_actions.append("Install or select the exact required model/node dependencies, rescan, and rerun matching.")
     elif matching != "compatible":
         next_actions.append("Resolve model selector evidence gaps and rerun exact model matching.")
-
     if hardware == "high_memory_risk":
         blockers.append("The hardware advisor detected a high system-memory risk.")
         next_actions.append("Reduce the workload or use a machine with more memory before attempting inference.")
     elif hardware != "measured_gpu_heuristic":
         next_actions.append("Treat hardware capacity as uncertain; inspect available GPU/runtime and monitor memory during a smoke test.")
-
     if reference_status != "inspected":
         next_actions.append("Reference-conditioning capability inspection is unavailable; do not assume multi-reference support.")
     else:
@@ -129,17 +157,24 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
         if ipadapter_status == "nodes_detected_model_inventory_incomplete":
             next_actions.append("IPAdapter nodes are present, but one or more model-folder listings are unavailable; inspect ComfyUI model paths before deciding whether a workflow can run.")
         elif ipadapter_status == "nodes_detected_required_model_files_missing":
-            next_actions.append("IPAdapter nodes are present, but the read-only inventory found no candidate file in at least one required folder (checkpoint, IPAdapter, CLIP Vision); do not enable the path yet.")
+            next_actions.append("IPAdapter nodes are present, but the read-only inventory found no candidate file in at least one required folder; do not enable the path yet.")
         elif ipadapter_status == "candidate_files_detected_compatibility_unverified":
-            next_actions.append("Candidate checkpoint, IPAdapter and CLIP Vision files are listed, but their exact architecture/weight pairing is unverified; validate the actual node graph and one generated image before enabling multi-reference.")
+            next_actions.append("Candidate model files are listed, but exact checkpoint/adapter/CLIP Vision pairing and multi-image semantics remain unverified.")
         elif ipadapter_status == "nodes_detected_model_and_weight_compatibility_unverified":
-            next_actions.append("IPAdapter nodes are present, but model inventory was not supplied; verify checkpoint-family compatibility and adapter/CLIP Vision weights before enabling them.")
+            next_actions.append("IPAdapter nodes are present, but model inventory was not supplied; verify compatibility before enabling multi-reference.")
+    if ipadapter_candidate_status == "not_configured":
+        next_actions.append("Multi-reference still-image generation remains disabled until a candidate API graph and operator-reviewed compatibility record are supplied.")
+    elif ipadapter_candidate_status == "blocked":
+        next_actions.append("Resolve the IPAdapter candidate graph, installed schema, model inventory and explicit compatibility-review blockers.")
+    elif ipadapter_candidate_status == "eligible_for_manual_smoke_test":
+        next_actions.append("Candidate is eligible only for a bounded manual still-image smoke test; review the output before enabling it.")
+    elif ipadapter_candidate_status == "unavailable":
+        next_actions.append("IPAdapter candidate readiness could not be inspected; keep multi-reference generation disabled.")
     if smoke_status in {"failed", "error"}:
         blockers.append("The latest matching video inference smoke test failed.")
         next_actions.append("Inspect the smoke-test error and correct the workflow/runtime before retrying.")
     elif smoke_status != "smoke_test_passed":
         next_actions.append("Run the explicit short video smoke test and review the generated clip.")
-
     if blockers:
         status = "blocked"
     elif smoke_status == "smoke_test_passed" and validation == "passed" and matching == "compatible" and hardware != "high_memory_risk":
@@ -148,33 +183,27 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
         status = "ready_for_smoke_test"
     else:
         status = "review_required"
-
     if not next_actions and status == "smoke_test_passed":
         next_actions.append("Review the clip's visual quality and motion manually; this gate does not approve production use.")
-
     return {
-        "status": status,
-        "workflow_template_path": workflow_template_path,
+        "status": status, "workflow_template_path": workflow_template_path,
         "workflow_template_sha256": template_sha256,
-        "assessed_at": datetime.now(timezone.utc).isoformat(),
-        "stages": stages,
-        "blockers": blockers,
-        "next_actions": list(dict.fromkeys(next_actions)),
+        "assessed_at": datetime.now(timezone.utc).isoformat(), "stages": stages,
+        "blockers": blockers, "next_actions": list(dict.fromkeys(next_actions)),
         "summary": {
-            "workflow_validation": validation or "unavailable",
-            "model_matching": matching or "unavailable",
-            "hardware_advice": hardware or "unavailable",
-            "reference_conditioning": reference_status or "unavailable",
+            "workflow_validation": validation or "unavailable", "model_matching": matching or "unavailable",
+            "hardware_advice": hardware or "unavailable", "reference_conditioning": reference_status or "unavailable",
+            "ipadapter_multireference": ipadapter_candidate_status or "unavailable",
             "video_smoke_test": smoke_status or "not_tested",
         },
         "runtime_verified": smoke_status == "smoke_test_passed",
-        "workflow_modified": False,
-        "generation_started": False,
+        "workflow_modified": False, "generation_started": False,
         "limitations": [
             "This is a pre-generation evidence gate, not production approval or a quality assessment.",
-            "A passing smoke test proves one short inference produced a video container with a video stream; it does not prove visual quality, identity continuity, audio, sustained stability or production-resolution performance.",
-            "Reference-node discovery is structural only. IPAdapter node presence does not prove compatibility with the selected checkpoint or Wan video models.",
+            "A passing smoke test confirms a video stream but does not prove visual quality, temporal consistency, audio or production stability.",
+            "Reference-node discovery is structural only. IPAdapter presence does not prove checkpoint or Wan compatibility.",
+            "Multi-reference eligibility is separate from Wan 2.2 I2V, which remains single-start-image only.",
             "Hardware advice is heuristic and only detects NVIDIA VRAM through the saved inventory.",
-            "Only smoke-test reports carrying the exact current workflow-template SHA-256 are eligible; older or unattributed reports are not treated as current evidence.",
+            "Only smoke-test reports carrying the exact current workflow-template SHA-256 are eligible.",
         ],
     }
