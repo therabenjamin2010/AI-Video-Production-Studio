@@ -110,3 +110,16 @@ The read-only ComfyUI inspection now captures the actual input schema and enumer
 ### Opt-in multi-reference still-image workflow gate
 
 Added production/ipadapter_workflow_gate.py as a conservative eligibility gate for a proposed IPAdapter API graph. It requires both installed node classes, the exact selected checkpoint/IPAdapter/CLIP Vision files to appear in the current ComfyUI inventory, and an explicit operator review of checkpoint-adapter pairing, CLIP Vision pairing and multi-image batch semantics. An eligible result means only that a bounded manual still-image smoke test may be considered; it does not submit a workflow, generate an image, or approve visual quality. This is deliberately separate from Wan 2.2 I2V, which remains single-start-image only. Tests are authored but have not been executed against a live ComfyUI server.
+
+### Strict IPAdapter multi-reference candidate preflight
+
+The pre-generation readiness report now includes a separate `ipadapter_multireference` stage. It stays `not_configured` unless both of these project-local files exist:
+
+- `workflows/ipadapter_multireference_still_api.json`: an API-format ComfyUI graph.
+- `build/ipadapter_compatibility_review.json`: an operator-reviewed JSON record.
+
+When configured, the gate checks that the graph contains exactly one `IPAdapterUnifiedLoader` and one `IPAdapterAdvanced`; the loader's model input comes from `CheckpointLoaderSimple`; the checkpoint filename matches the reviewed filename; the loader preset is offered by the installed schema and matches the review; the adapter and model outputs are distinct and connected to the correct apply-node inputs; and the reference image is connected from a node whose live schema declares an `IMAGE` output. It also checks the exact checkpoint, IPAdapter and CLIP Vision filenames against the live ComfyUI inventory.
+
+The review record must include `checkpoint_file`, `ipadapter_file`, `clip_vision_file`, `loader_preset`, and explicit true values for `checkpoint_adapter_pairing_verified`, `clip_vision_pairing_verified`, `multi_image_batch_semantics_verified` and `reviewed_by_operator`. The operator is responsible for confirming the evidence; the gate does not infer compatibility from names or file presence.
+
+A passing result is only `eligible_for_manual_smoke_test`. It does not generate an image, submit a workflow, enable the feature in the UI, or prove that a multi-image batch is combined correctly. The next step must be a manually supervised, low-resolution still-image test on the exact connected ComfyUI runtime, followed by visual inspection. No candidate workflow is bundled because no live ComfyUI schema/model inventory has yet been supplied for this project. The readiness stage is read-only and does not install nodes or download weights.
