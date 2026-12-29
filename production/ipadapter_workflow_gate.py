@@ -1,6 +1,6 @@
 """Conservative opt-in gate for IPAdapter multi-reference still-image workflows.
 
-This module validates supplied evidence only. It never builds or submits a graph.
+This module validates supplied evidence and graph wiring only. It never submits a graph.
 """
 from __future__ import annotations
 
@@ -10,21 +10,105 @@ REQUIRED_NODE_CLASSES = {"IPAdapterUnifiedLoader", "IPAdapterAdvanced"}
 REQUIRED_MODEL_FOLDERS = {"checkpoint": "checkpoints", "ipadapter": "ipadapter", "clip_vision": "clip_vision"}
 
 
+def _node_inputs(node: dict[str, Any]) -> dict[str, Any]:
+    value = node.get("inputs", {})
+    return value if isinstance(value, dict) else {}
+
+
+def _link(value: Any, workflow: dict[str, Any], label: str, blockers: list[str]) -> tuple[str, int] | None:
+    if not isinstance(value, list) or len(value) < 2:
+        blockers.append(f"Workflow input {label} must be connected to another node.")
+        return None
+    source, output_index = value[0], value[1]
+    source_id = str(source)
+    if source_id not in workflow or not isinstance(workflow[source_id], dict):
+        blockers.append(f"Workflow input {label} points to missing source node {source_id}.")
+        return None
+    if isinstance(output_index, bool) or not isinstance(output_index, int) or output_index < 0:
+        blockers.append(f"Workflow input {label} has an invalid source output index.")
+        return None
+    return source_id, output_index
+
+
+def _declared_output(node_info: dict[str, Any], index: int) -> str | None:
+    outputs = node_info.get("output", [])
+    if isinstance(outputs, list) and 0 <= index < len(outputs):
+        value = outputs[index]
+        return value if isinstance(value, str) else None
+    return None
+
+
 def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
                                model_inventory: dict[str, Any],
                                compatibility_review: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Return blockers for a proposed graph; never equate node presence with compatibility."""
+    """Check graph wiring, live node schemas, installed files and operator review."""
     blockers: list[str] = []
     warnings: list[str] = []
     if not isinstance(workflow, dict) or not workflow:
         blockers.append("A non-empty ComfyUI API workflow graph is required.")
         workflow = {}
-    classes = {node.get("class_type") for node in workflow.values() if isinstance(node, dict)}
+
+    nodes = {str(key): value for key, value in workflow.items() if isinstance(value, dict)}
+    classes = {node.get("class_type") for node in nodes.values()}
     for required in sorted(REQUIRED_NODE_CLASSES):
         if required not in classes:
             blockers.append(f"Workflow graph is missing required node class: {required}.")
         if not isinstance(node_info.get(required), dict) or not node_info.get(required):
             blockers.append(f"Installed ComfyUI does not expose {required} through /object_info.")
+
+    loader_ids = [key for key, node in nodes.items() if node.get("class_type") == "IPAdapterUnifiedLoader"]
+    apply_ids = [key for key, node in nodes.items() if node.get("class_type") == "IPAdapterAdvanced"]
+    if len(loader_ids) != 1:
+        blockers.append("Workflow must contain exactly one IPAdapterUnifiedLoader node.")
+    if len(apply_ids) != 1:
+        blockers.append("Workflow must contain exactly one IPAdapterAdvanced node.")
+
+    if len(apply_ids) == 1:
+        apply = nodes[apply_ids[0]]
+        apply_inputs = _node_inputs(apply)
+        for name in ("model", "ipadapter", "image"):
+            if name not in apply_inputs:
+                blockers.append(f"IPAdapterAdvanced graph node is missing its {name} input.")
+        links = {name: _link(apply_inputs.get(name), nodes, f"IPAdapterAdvanced.{name}", blockers)
+                 for name in ("model", "ipadapter", "image")}
+        model_link, adapter_link, image_link = links["model"], links["ipadapter"], links["image"]
+        if model_link and adapter_link:
+            if model_link[0] != adapter_link[0]:
+                blockers.append("IPAdapterAdvanced model and ipadapter inputs must come from the same loader node.")
+            elif nodes[model_link[0]].get("class_type") != "IPAdapterUnifiedLoader":
+                blockers.append("IPAdapterAdvanced model and ipadapter inputs must originate from IPAdapterUnifiedLoader.")
+            else:
+                model_type = _declared_output(node_info.get("IPAdapterUnifiedLoader", {}), model_link[1])
+                adapter_type = _declared_output(node_info.get("IPAdapterUnifiedLoader", {}), adapter_link[1])
+                if model_type and model_type != "MODEL":
+                    blockers.append("Unified loader model connection does not use a MODEL output.")
+                if adapter_type and adapter_type != "IPADAPTER":
+                    blockers.append("Unified loader adapter connection does not use an IPADAPTER output.")
+                if model_link[1] == adapter_link[1]:
+                    blockers.append("Unified loader model and IPAdapter connections must use distinct outputs.")
+                if not model_type or not adapter_type:
+                    blockers.append("Live UnifiedLoader output schema is incomplete; output indices cannot be verified.")
+        if image_link:
+            image_source = nodes[image_link[0]]
+            source_class = image_source.get("class_type")
+            source_schema = node_info.get(source_class, {})
+            image_type = _declared_output(source_schema, image_link[1]) if isinstance(source_class, str) else None
+            if image_type and image_type != "IMAGE":
+                blockers.append("IPAdapterAdvanced image connection does not originate from an IMAGE output.")
+            if not image_type:
+                blockers.append("Live source-node output schema is missing; image connection type cannot be verified.")
+
+    loader_schema = node_info.get("IPAdapterUnifiedLoader", {})
+    loader_inputs = loader_schema.get("input", {}) if isinstance(loader_schema, dict) else {}
+    preset_spec = loader_inputs.get("required", {}).get("preset") if isinstance(loader_inputs.get("required", {}), dict) else None
+    if len(loader_ids) == 1:
+        preset_value = _node_inputs(nodes[loader_ids[0]]).get("preset")
+        choices = preset_spec[0] if isinstance(preset_spec, list) and preset_spec and isinstance(preset_spec[0], list) else None
+        if preset_value is None:
+            blockers.append("IPAdapterUnifiedLoader must explicitly select a preset.")
+        elif choices is not None and preset_value not in choices:
+            blockers.append("Selected IPAdapter preset is not offered by the installed node schema.")
+
     advanced = node_info.get("IPAdapterAdvanced", {})
     inputs = advanced.get("input", {}) if isinstance(advanced, dict) else {}
     declared = {}
@@ -32,21 +116,24 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
         values = inputs.get(group, {}) if isinstance(inputs, dict) else {}
         if isinstance(values, dict):
             declared.update(values)
-    if "image" not in declared:
-        blockers.append("Installed IPAdapterAdvanced schema does not expose an image input.")
-    else:
+    for name in ("model", "ipadapter", "image"):
+        if name not in declared:
+            blockers.append(f"Installed IPAdapterAdvanced schema does not expose {name}.")
+    if "image" in declared:
         spec = declared["image"]
         kind = spec[0] if isinstance(spec, list) and spec else None
         if kind != "IMAGE":
             blockers.append("IPAdapterAdvanced image input is not declared as IMAGE by this server.")
         else:
             warnings.append("IMAGE input type alone does not prove multi-image batching or embedding-combination semantics.")
+
     for label, folder in REQUIRED_MODEL_FOLDERS.items():
         listing = model_inventory.get(folder, {}) if isinstance(model_inventory, dict) else {}
         if listing.get("status") != "listed":
             blockers.append(f"ComfyUI {folder} model inventory is unavailable.")
         elif not listing.get("files"):
             blockers.append(f"No candidate {label} file is installed in ComfyUI {folder}.")
+
     review = compatibility_review if isinstance(compatibility_review, dict) else {}
     for key, description in (
         ("checkpoint_file", "exact checkpoint filename"),
@@ -60,27 +147,31 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
             blockers.append(f"Compatibility review must identify the {description}.")
         elif value not in files:
             blockers.append(f"Reviewed {description} is not present in the current ComfyUI inventory.")
-    if review.get("checkpoint_adapter_pairing_verified") is not True:
-        blockers.append("Checkpoint-to-IPAdapter architecture and weight pairing has not been explicitly verified.")
-    if review.get("clip_vision_pairing_verified") is not True:
-        blockers.append("CLIP Vision pairing has not been explicitly verified.")
-    if review.get("multi_image_batch_semantics_verified") is not True:
-        blockers.append("Multi-image batch semantics have not been verified for this exact node/model combination.")
-    if review.get("reviewed_by_operator") is not True:
-        blockers.append("An operator has not explicitly approved this exact compatibility review.")
+
+    for key, description in (
+        ("checkpoint_adapter_pairing_verified", "Checkpoint-to-IPAdapter architecture and weight pairing"),
+        ("clip_vision_pairing_verified", "CLIP Vision pairing"),
+        ("multi_image_batch_semantics_verified", "Multi-image batch semantics for this exact node/model combination"),
+        ("reviewed_by_operator", "Operator approval of this exact compatibility review"),
+    ):
+        if review.get(key) is not True:
+            blockers.append(f"{description} has not been explicitly verified.")
+
     return {
         "status": "blocked" if blockers else "eligible_for_manual_smoke_test",
         "blockers": blockers,
         "warnings": warnings,
         "required_node_classes": sorted(REQUIRED_NODE_CLASSES),
         "workflow_node_classes": sorted(str(value) for value in classes if isinstance(value, str)),
-        "selected_model_files": {folder: review.get(folder + "_file") for folder in REQUIRED_MODEL_FOLDERS.values()},
+        "selected_model_files": {
+            folder: review.get(next(key for key, value in REQUIRED_MODEL_FOLDERS.items() if value == folder) + "_file")
+            for folder in REQUIRED_MODEL_FOLDERS.values()
+        },
         "generation_started": False,
         "workflow_submitted": False,
         "limitations": [
-            "This gate does not create a workflow or infer compatibility from filenames.",
+            "This gate validates graph structure and supplied evidence; it does not prove visual quality.",
             "Eligibility requires operator-supplied evidence for exact checkpoint, adapter, CLIP Vision and multi-image semantics.",
-            "Eligible means only that a bounded manual still-image smoke test may be considered; it is not runtime or visual-quality approval.",
+            "Eligible means only that a bounded manual still-image smoke test may be considered.",
         ],
     }
-
