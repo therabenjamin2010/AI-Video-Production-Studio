@@ -335,10 +335,15 @@ def main() -> None:
         adapter = ComfyUIWorkflowVideoAdapter(
             template, server=args.server, timeout=args.timeout, poll_interval=args.poll_interval
         )
-    profiled = apply_video_quality_profile(
-        {key: value for key, value in {"width": args.width, "height": args.height, "fps": args.fps}.items() if value is not None},
-        args.quality_mode,
-    )
+    if args.backend == "svd-xt-diffusers":
+        if any(value is not None for value in (args.width, args.height, args.fps)) and (args.width, args.height, args.fps) != (1024, 576, 7):
+            parser.error("SVD XT pilot profile is fixed at 1024x576 / 7 fps; omit custom dimensions and FPS.")
+        profiled = {"width": 1024, "height": 576, "fps": 7, "quality_mode": args.quality_mode}
+    else:
+        profiled = apply_video_quality_profile(
+            {key: value for key, value in {"width": args.width, "height": args.height, "fps": args.fps}.items() if value is not None},
+            args.quality_mode,
+        )
     manifest = run_video_generation(
         shots, adapter, width=profiled["width"], height=profiled["height"], fps=profiled["fps"],
         seed=args.seed, reference_map=reference_map, shot_reference_map=shot_reference_map,
