@@ -192,13 +192,32 @@ def build_shot_image_plan(shots_document: Any, width: int = 1024, height: int = 
     }
 
 
+def validate_reference_audit(audit: dict[str, Any]) -> list[str]:
+    """Return actionable continuity blockers without pretending to verify image identity."""
+    blockers = []
+    for item in audit.get("reference_audit", []):
+        shot_id = item.get("shot_id", "unknown-shot")
+        missing = item.get("missing_character_reference_ids", [])
+        if missing:
+            blockers.append(f"{shot_id}: missing character references: {', '.join(missing)}")
+        if item.get("requires_multi_image_conditioning"):
+            blockers.append(f"{shot_id}: multiple character references are available, but this backend accepts one image")
+        if not item.get("selected_reference_filename"):
+            blockers.append(f"{shot_id}: no conditioning reference image is available")
+    return blockers
+
+
 def run_shot_image_generation(shots_document: Any, adapter: ImageGenerationAdapter,
                               width: int = 1024, height: int = 576,
                               reference_map: dict[str, str] | None = None,
                               character_bibles: Any = None,
-                              environment_bibles: Any = None) -> dict[str, Any]:
+                              environment_bibles: Any = None,
+                              strict_continuity: bool = False) -> dict[str, Any]:
     plan = build_shot_image_plan(shots_document, width, height, reference_map,
                                  character_bibles, environment_bibles)
+    blockers = validate_reference_audit(plan)
+    if strict_continuity and blockers:
+        raise ValueError("strict continuity preflight failed: " + " | ".join(blockers))
     manifest = run_image_generation(plan, adapter, width, height)
     manifest["reference_audit"] = plan["reference_audit"]
     manifest["reference_audit_summary"] = plan["reference_audit_summary"]
@@ -218,6 +237,7 @@ def main() -> None:
     parser.add_argument("--reference-map", type=Path)
     parser.add_argument("--character-bibles", type=Path, help="Character bible JSON from the storyboard stage")
     parser.add_argument("--environment-bibles", type=Path, help="Environment bible JSON from the storyboard stage")
+    parser.add_argument("--strict-continuity", action="store_true", help="Stop before generation when references are missing or multi-image conditioning is required")
     parser.add_argument("--output", type=Path, default=Path("build/keyframe_manifest.json"))
     args = parser.parse_args()
     shots = json.loads(args.shots.read_text(encoding="utf-8"))
@@ -230,7 +250,7 @@ def main() -> None:
     )
     manifest = run_shot_image_generation(
         shots, adapter, args.width, args.height, reference_map,
-        character_bibles, environment_bibles
+        character_bibles, environment_bibles, args.strict_continuity
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
