@@ -52,11 +52,25 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
         character_ids = continuity.get("character_ids", [])
         refs = list(generation.get("reference_asset_ids", []))
         ref_filename = generation.get("reference_image_filename") or shot_reference_map.get(shot_id)
+        reference_source = "shot_keyframe" if ref_filename else None
         if not ref_filename:
             for subject_id in character_ids:
                 if subject_id in reference_map:
                     ref_filename = reference_map[subject_id]
+                    reference_source = "character_master"
                     break
+        if not ref_filename:
+            location_id = continuity.get("location_id")
+            if not location_id:
+                # Some storyboard formats keep the location at scene level only.
+                scene_record = next((item for item in (shots_document.get("scenes", []) if isinstance(shots_document, dict) else [])
+                                     if item.get("scene_id") == scene_id), {})
+                location_id = scene_record.get("location_id")
+            if location_id in reference_map:
+                ref_filename = reference_map[location_id]
+                reference_source = "environment_master"
+        if not ref_filename and reference_image_path:
+            reference_source = "shared_fallback"
         requests.append(VideoGenerationRequest(
             job_id=f"video-{_slug(shot_id)}", project_id=project_id, scene_id=scene_id,
             shot_id=shot_id, prompt=prompt,
