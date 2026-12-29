@@ -48,6 +48,24 @@ class ShotVideoLauncherTests(unittest.TestCase):
         self.assertEqual(payload['fps'], 16)
         self.assertIn('Camera direction: medium, eye-level, tracking.', payload['prompt'])
 
+    @patch('production.shot_video_launcher.prepare_generation_job')
+    def test_persists_selected_master_reference_asset_id(self, prepare):
+        prepare.side_effect = lambda root, payload: {'job': {
+            'job_id': payload['job_id'], 'status': 'awaiting_approval'}}
+        (self.root / 'build/shot_reference_map.json').write_text(json.dumps({
+            'reference_map': {'hero': 'hero-master.png'}
+        }))
+        shots = json.loads((self.root / 'storyboard/shots.json').read_text())
+        shots['shots'][0]['generation']['reference_asset_ids'] = ['hero']
+        (self.root / 'storyboard/shots.json').write_text(json.dumps(shots))
+        prepare_shot_video_jobs(self.root, {
+            'model_path': 'models/wan.safetensors',
+            'workflow_template_path': 'workflows/wan-api.json'})
+        metadata = prepare.call_args.args[1]['shot_metadata']
+        self.assertEqual(metadata['reference_image_filename'], 'hero-master.png')
+        self.assertEqual(metadata['selected_reference_asset_id'], 'hero')
+        self.assertEqual(metadata['reference_asset_ids'], ['hero'])
+
     def test_requires_reference_map_before_preparing_video(self):
         (self.root / 'build/shot_reference_map.json').unlink()
         with self.assertRaisesRegex(FileNotFoundError, 'transfer verified shot images'):
