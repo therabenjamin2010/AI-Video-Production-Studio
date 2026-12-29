@@ -55,7 +55,7 @@ def _read_job(root: Path, job_id: str) -> tuple[Path, dict[str, Any]]:
 
 def _job_fingerprint(record: dict[str, Any]) -> str:
     immutable = {key: record.get(key) for key in ("job_id", "engine", "server", "model_path", "prompt",
-        "project_id", "scene_id", "shot_id", "workflow_template_path", "workflow_template_sha256", "request", "shot_metadata")}
+        "project_id", "scene_id", "shot_id", "workflow_template_path", "workflow_template_sha256", "request", "quality_mode", "shot_metadata")}
     return hashlib.sha256(json.dumps(immutable, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -176,9 +176,18 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
             raise ValueError("this image-to-video workflow requires a reference image file or pre-uploaded ComfyUI input filename")
         if not 64 <= width <= 4096 or not 64 <= height <= 4096 or not 1 <= fps <= 120 or not 0.1 <= duration <= 600:
             raise ValueError("video dimensions, FPS or duration are outside supported limits")
+        quality_mode = str(payload.get("quality_mode", "balanced"))
+        if quality_mode not in {"balanced", "maximum"}:
+            raise ValueError("quality_mode must be balanced or maximum")
         readiness = assess_pre_generation_readiness(project, template_rel, server)
         if readiness["status"] != "smoke_test_passed":
             raise ValueError("video job blocked: pre-generation readiness must be smoke_test_passed; current status is " + readiness["status"])
+        if quality_mode == "maximum":
+            stages = readiness.get("stages", {})
+            if (stages.get("workflow_validation", {}).get("status") != "passed"
+                    or stages.get("model_matching", {}).get("status") != "compatible"
+                    or stages.get("hardware_advice", {}).get("status") != "measured_gpu_heuristic"):
+                raise ValueError("Maximum Quality is blocked: validated workflow, exact model matching and measured GPU readiness are required")
         if readiness["workflow_template_sha256"] != template_sha256:
             raise ValueError("workflow template changed during readiness assessment; rerun the check")
         matching = readiness.get("stages", {}).get("model_matching", {})
@@ -200,6 +209,7 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
         "prompt": prompt.strip(), "project_id": str(payload.get("project_id", "studio-project")),
         "scene_id": str(payload.get("scene_id", "scene-1")), "shot_id": str(payload.get("shot_id", job_id)),
         "workflow_template_path": template_path, "workflow_template_sha256": template_sha256,
+        "quality_mode": quality_mode if engine == "video" else None,
         "request": request, "shot_metadata": payload.get("shot_metadata") if isinstance(payload.get("shot_metadata"), dict) else {}, "approval": None, "attempts": 0, "result": None,
         "progress": {"stage": "awaiting_human_approval", "message": "No generation has started."},
         "history": [{"at": _now(), "status": "awaiting_approval"}],
@@ -286,7 +296,8 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 height=request_data["height"], fps=request_data["fps"], seed=request_data["seed"],
                 reference_asset_ids=tuple(record.get("shot_metadata", {}).get("reference_asset_ids", [])),
                 reference_image_filename=request_data.get("reference_image_filename") or record.get("shot_metadata", {}).get("reference_image_filename"),
-                reference_image_path=str(_safe_path(project, request_data["reference_image_path"], "reference image")) if request_data.get("reference_image_path") else None)
+                reference_image_path=str(_safe_path(project, request_data["reference_image_path"], "reference image")) if request_data.get("reference_image_path") else None,
+                quality_mode=record.get("quality_mode", "balanced"))
             adapter = ComfyUIWorkflowVideoAdapter(template, server=record["server"],
                 timeout=1800, poll_interval=2, model_name=record["model_name"],
                 progress_callback=lambda event: _record_progress(project, job_id, event))
