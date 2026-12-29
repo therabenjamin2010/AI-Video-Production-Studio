@@ -116,6 +116,7 @@ class ComfyUIWorkflowBuilderTests(unittest.TestCase):
         self.assertEqual(saved["quality_profiles"]["balanced"]["steps"], 8)
         self.assertEqual(saved["quality_profiles"]["maximum"]["steps"], 12)
         self.assertEqual(saved["reference_conditioning"]["workflow_input"]["input"], "start_image")
+        self.assertEqual(saved["frame_count_constraint"], {"multiple": 4, "offset": 1})
 
     def test_hunyuan15_rejects_disconnected_reference_image(self):
         model = "hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors"
