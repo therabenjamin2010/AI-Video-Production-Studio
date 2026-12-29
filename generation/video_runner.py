@@ -108,7 +108,7 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
         "failed_count": sum(item["status"] == "failed" for item in results),
         "requests": [request.to_dict() for request in requests], "results": results,
         "quality_mode": requests[0].quality_mode if requests else None,
-        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes.",
+        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes. Reference selection precedence: explicit shot reference, shot keyframe, first available character master, environment master, then optional shared reference image. Each request records reference_image_source.",
     }
 
 
