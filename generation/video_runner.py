@@ -149,17 +149,20 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
         refs = list(generation.get("reference_asset_ids", []))
         explicit_reference = generation.get("reference_image_filename")
         ref_filename = explicit_reference or shot_reference_map.get(shot_id)
+        selected_reference_asset_id = None
         reference_source = "explicit_shot" if explicit_reference else ("shot_keyframe" if ref_filename else None)
         if not ref_filename:
             for asset_id in refs:
                 if asset_id in reference_map:
                     ref_filename = reference_map[asset_id]
+                    selected_reference_asset_id = asset_id
                     reference_source = "shot_asset_id"
                     break
         if not ref_filename:
             for subject_id in character_ids:
                 if subject_id in reference_map:
                     ref_filename = reference_map[subject_id]
+                    selected_reference_asset_id = subject_id
                     reference_source = "character_master"
                     break
         if not ref_filename:
@@ -171,6 +174,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
                 location_id = scene_record.get("location_id")
             if location_id in reference_map:
                 ref_filename = reference_map[location_id]
+                selected_reference_asset_id = location_id
                 reference_source = "environment_master"
         # Local paths are fallback candidates, never overrides for a higher-priority
         # shot keyframe or character/environment master already selected by filename.
@@ -189,6 +193,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             width=width, height=height, fps=fps,
             seed=_continuity_seed(project_id, scene_id, continuity, generation, seed),
             reference_asset_ids=tuple(refs), reference_image_filename=ref_filename,
+            reference_image_asset_id=selected_reference_asset_id,
             consistency_profile_id=generation.get("consistency_profile_id"), quality_mode=quality_mode,
             reference_image_path=selected_reference_path,
             reference_image_source=reference_source,
@@ -233,12 +238,22 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
     reference_audit = []
     for request in requests:
         has_selected_reference = bool(request.reference_image_filename or request.reference_image_path)
+        selected_asset_id = request.reference_image_asset_id
+        unselected_asset_ids = [asset_id for asset_id in request.reference_asset_ids if asset_id != selected_asset_id]
         reference_audit.append({
             "shot_id": request.shot_id,
             "selected": has_selected_reference,
             "source": request.reference_image_source,
             "filename": request.reference_image_filename,
             "local_path": request.reference_image_path,
+            "selected_reference_asset_id": selected_asset_id,
+            "unselected_reference_asset_ids": unselected_asset_ids,
+            "reference_selection_status": (
+                "all_declared_assets_selected" if request.reference_asset_ids and not unselected_asset_ids
+                else "some_declared_assets_not_conditioned" if unselected_asset_ids and has_selected_reference
+                else "no_declared_asset_selected" if request.reference_asset_ids
+                else "no_asset_ids_declared"
+            ),
             "reference_asset_ids": list(request.reference_asset_ids),
             "asset_id_resolution": (
                 "resolved_to_selected_reference"
@@ -262,6 +277,7 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
             "shot_count": len(requests),
             "shots_with_selected_reference": sum(item["selected"] for item in reference_audit),
             "shots_without_selected_reference": sum(not item["selected"] for item in reference_audit),
+            "shots_with_unselected_reference_assets": sum(bool(item["unselected_reference_asset_ids"]) for item in reference_audit),
             "asset_ids_resolved": sum(item["asset_id_resolution"] == "resolved_to_selected_reference" for item in reference_audit),
             "conditioning_images_per_shot": 1,
         },
@@ -271,7 +287,7 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
         "failed_count": sum(item["status"] == "failed" for item in results),
         "requests": [request.to_dict() for request in requests], "results": results,
         "quality_mode": requests[0].quality_mode if requests else None,
-        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes. Reference selection precedence: explicit shot reference, shot keyframe, first available character master, environment master, shot-local image, then optional shared reference image. The reference audit resolves the first mapped shot reference_asset_id when no higher-priority reference exists; it does not prove visual identity similarity. One conditioning image per shot is supported; character and environment references are not simultaneously conditioned.",
+        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes. Reference selection precedence: explicit shot reference, shot keyframe, first available character master, environment master, shot-local image, then optional shared reference image. The reference audit resolves the first mapped shot reference_asset_id when no higher-priority reference exists; it does not prove visual identity similarity. One conditioning image per shot is supported; the audit records the selected asset ID and any declared asset IDs not conditioned. Character and environment references are not simultaneously conditioned.",
     }
 
 
