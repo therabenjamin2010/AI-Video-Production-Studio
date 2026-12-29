@@ -54,3 +54,17 @@ This is reference routing, not a guarantee of identical faces or wardrobe. Wan T
 The production workflow also supplies `storyboard/characters.json` and `storyboard/environments.json` to the video runner. For each shot, the runner adds concise visual constraints from the matching bible records only when their status is `approved`. Character constraints may include approved face, hair, build, age appearance, baseline wardrobe, palette and locked traits. Environment constraints may include approved architecture, layout, materials, lighting, weather, palette and locked traits. Unapproved or incomplete records are not promoted into prompt facts.
 
 These prompt locks supplement the shot keyframe and reference image; they do not replace them or guarantee visual identity. The shot request manifest retains the resulting prompt and records which reference-image source was selected. The tests for this behavior have been added but have not yet been executed in a repository runtime.
+
+### Approved continuity locks during keyframe generation
+
+The integrated workflow now passes `storyboard/characters.json` and
+`storyboard/environments.json` into the shot-keyframe stage and declares both
+files as storyboard outputs. For each shot, the keyframe prompt includes
+visual-identity and environment details only from bible records whose
+`status` is `approved`. For multi-character shots, approved locks for every
+listed character are included in text even though the current image adapter
+still selects only one conditioning reference image (the first available
+character master, then the environment master). This improves prompt-level
+consistency but does not provide simultaneous multi-image identity conditioning
+or guarantee identical faces and wardrobe. The added unit tests are authored
+but have not been executed in this environment.
