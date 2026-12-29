@@ -70,26 +70,40 @@ def load_config(path: Path) -> dict[str, Any]:
     return config
 
 
-def _assert_acyclic(stages: list[dict[str, Any]]) -> None:
-    graph = {s["id"]: s.get("depends_on", []) for s in stages}
-    visiting, visited = set(), set()
-    def visit(node: str) -> None:
-        if node in visiting:
-            raise ValueError(f"dependency cycle includes {node}")
-        if node in visited:
+def _topological_stages(stages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return a stable dependency-first ordering without changing display order."""
+    by_id = {stage["id"]: stage for stage in stages}
+    ordered: list[dict[str, Any]] = []
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(stage_id: str) -> None:
+        if stage_id in visiting:
+            raise ValueError(f"dependency cycle includes {stage_id}")
+        if stage_id in visited:
             return
-        visiting.add(node)
-        for dep in graph[node]:
-            visit(dep)
-        visiting.remove(node)
-        visited.add(node)
-    for node in graph:
-        visit(node)
+        if stage_id not in by_id:
+            raise ValueError(f"unknown dependency: {stage_id}")
+        visiting.add(stage_id)
+        for dependency in by_id[stage_id].get("depends_on", []):
+            visit(dependency)
+        visiting.remove(stage_id)
+        visited.add(stage_id)
+        ordered.append(by_id[stage_id])
+
+    for stage in stages:
+        visit(stage["id"])
+    return ordered
+
+
+def _assert_acyclic(stages: list[dict[str, Any]]) -> None:
+    _topological_stages(stages)
 
 
 def assess_stages(config: dict[str, Any], root: Path = Path(".")) -> list[dict[str, Any]]:
-    records, statuses = [], {}
-    for stage in config["stages"]:
+    records_by_id: dict[str, dict[str, Any]] = {}
+    statuses: dict[str, str] = {}
+    for stage in _topological_stages(config["stages"]):
         sid = stage["id"]
         missing_deps = [d for d in stage.get("depends_on", []) if statuses.get(d) != "completed"]
         missing_inputs = [p for p in stage.get("inputs", [])
@@ -111,14 +125,14 @@ def assess_stages(config: dict[str, Any], root: Path = Path(".")) -> list[dict[s
         else:
             status = "needs_configuration"
         statuses[sid] = status
-        records.append({
+        records_by_id[sid] = {
             "id": sid, "name": stage.get("name", sid), "status": status,
             "depends_on": stage.get("depends_on", []), "missing_dependencies": missing_deps,
             "missing_inputs": missing_inputs, "outputs": stage.get("outputs", []),
             "has_command": bool(stage.get("command")), "approval_file": approval_file,
             "approval_missing": approval_missing,
-        })
-    return records
+        }
+    return [records_by_id[stage["id"]] for stage in config["stages"]]
 
 
 def create_state(config: dict[str, Any], root: Path = Path(".")) -> dict[str, Any]:
@@ -131,8 +145,8 @@ def create_state(config: dict[str, Any], root: Path = Path(".")) -> dict[str, An
 
 def run_ready_stages(config: dict[str, Any], state: dict[str, Any], root: Path = Path("."),
                      retry_failed: bool = False, force: bool = False) -> dict[str, Any]:
-    """Run ready argv commands without a shell; never bypass approval or missing inputs."""
-    for stage in config["stages"]:
+    """Run ready argv commands in dependency order without a shell."""
+    for stage in _topological_stages(config["stages"]):
         sid = stage["id"]
         record = state["stages"].setdefault(sid, {"attempts": 0})
         assessment = next(x for x in assess_stages(config, root) if x["id"] == sid)
@@ -176,7 +190,7 @@ def run_ready_stages(config: dict[str, Any], state: dict[str, Any], root: Path =
             detail = f"Stage exceeded its {stage.get('timeout_seconds', 1800)}-second timeout."
             partial = _tail(exc.stderr)
             if partial:
-                detail += "\\nPartial stderr: " + partial
+                detail += "\nPartial stderr: " + partial
             record.update(status="failed", exit_code=None, last_finished_at=_now(), error=detail,
                           stdout=_tail(exc.stdout))
         except OSError as exc:
