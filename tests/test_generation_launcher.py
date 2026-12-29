@@ -171,6 +171,37 @@ class GenerationLauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fixed profile"):
             prepare_generation_job(self.root, payload)
 
+    @patch("generation.svd_xt_adapter.StableVideoDiffusionXTAdapter")
+    def test_approved_svd_xt_job_uses_local_adapter_and_saves_output(self, adapter_cls):
+        reference = self.root / "build/reference.png"
+        reference.write_bytes(b"placeholder")
+        output = self.root / "build/generated_video/svd-worker-svd-xt.mp4"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(b"fake-mp4")
+        adapter = adapter_cls.return_value
+        adapter.generate.return_value.to_dict.return_value = {
+            "job_id": "svd-worker", "backend": "svd-xt-diffusers", "status": "succeeded",
+            "output_uri": str(output), "model_name": "stabilityai/stable-video-diffusion-img2vid-xt-1-1"}
+        payload = {"engine": "video", "video_backend": "svd-xt-diffusers",
+            "job_id": "svd-worker", "prompt": "A cinematic test shot",
+            "reference_image_path": "build/reference.png", "quality_mode": "balanced",
+            "width": 1024, "height": 576, "fps": 7, "duration_seconds": 25 / 7}
+        prepare_generation_job(self.root, payload)
+        approve_generation_job(self.root, "svd-worker", "Director", "approval-svd-worker")
+        execute_approved_generation_job(self.root, "svd-worker")
+        for _ in range(100):
+            status = get_generation_job(self.root, "svd-worker")
+            if status["status"] in {"succeeded", "failed"}:
+                break
+            time.sleep(0.01)
+        self.assertEqual(status["status"], "succeeded")
+        self.assertEqual(status["result"]["local_output"]["path"],
+                         "build/generated_video/svd-worker-svd-xt.mp4")
+        video_request = adapter.generate.call_args.args[0]
+        self.assertEqual(video_request.reference_image_path, str(reference))
+        self.assertEqual(video_request.fps, 7)
+        self.assertEqual(video_request.width, 1024)
+
     @patch("production.generation_launcher._inventory_model")
     def test_duplicate_job_id_is_rejected(self, inventory):
         inventory.return_value = self.model
