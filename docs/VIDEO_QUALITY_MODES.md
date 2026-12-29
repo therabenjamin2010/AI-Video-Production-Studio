@@ -21,3 +21,14 @@ Required ComfyUI model files (download separately; Studio does not download them
 - `text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors` (~6.27 GB)
 
 The official ComfyUI guide says the 5B workflow should fit on 8 GB VRAM with native offloading. This is guidance, not a guarantee for every runtime. The maximum profile requests 1280×704 at 24 FPS and 20 sampling steps; the balanced profile requests 832×480 at 16 FPS and 12 steps. Both are capped at 33 frames (approximately 1.3 seconds at 24 FPS or 2 seconds at 16 FPS). Run local ComfyUI workflow validation, exact model matching, hardware advice and the pre-generation readiness gate before starting a job. The Studio does not claim runtime success or visual quality until an actual clip is generated and reviewed.
+
+
+## Wan 2.2 image-to-video
+
+The Studio includes `workflows/wan2.2_ti2v_5b_i2v_api.json`. In the unified generation launcher, choose **Wan 2.2 TI2V 5B · Image-to-video** and provide a project-relative reference image path (PNG, JPG/JPEG or WebP; maximum 25 MiB). The file must already exist inside the Studio project directory. The launcher rejects missing files, unsupported extensions, oversized files and paths that escape the project.
+
+After the approved job starts, the ComfyUI adapter uploads the reference image to the configured ComfyUI server's `/upload/image` endpoint, then binds the returned input filename to the graph's `LoadImage` node. The graph connects that image to `Wan22ImageToVideoLatent.start_image`. The CLI runner also accepts `--reference-image /path/to/image.png`; in that path the adapter uploads the file directly.
+
+A pre-uploaded ComfyUI input filename can alternatively be supplied to the generation API. This first implementation uses one start image, not multi-reference character conditioning, first/last-frame control or a guarantee of identity preservation. The actual degree of subject consistency must be assessed from generated clips.
+
+The same Wan 2.2 model files are required as the TI2V-5B text-to-video workflow. Local workflow validation, exact model matching and a successful smoke test for the selected I2V workflow revision are still mandatory before job approval and execution. No model weights are bundled or downloaded by the Studio.
