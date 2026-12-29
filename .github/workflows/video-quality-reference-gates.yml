@@ -18,7 +18,9 @@ on:
       - "generation/video.py"
       - "generation/video_runner.py"
       - "generation/svd_xt_adapter.py"
+      - "generation/svd_xt_readiness.py"
       - "tests/test_svd_xt_adapter.py"
+      - "tests/test_svd_xt_readiness.py"
       - "production/generation_launcher.py"
       - "generation/shot_image_runner.py"
       - "workflows/wan2.2_ti2v_5b_i2v_api.json"
@@ -78,4 +80,5 @@ jobs:
             tests.test_studio_ui \
             tests.test_smoke_tests \
             tests.test_comfyui_workflow_builder \
-            tests.test_svd_xt_adapter -v
+            tests.test_svd_xt_adapter \
+            tests.test_svd_xt_readiness -v
