@@ -725,6 +725,11 @@ def project_status(root: Path) -> dict[str, Any]:
             record["status"] = item["status"]
         item["status"] = record.get("status", item["status"])
         item["error"] = record.get("error")
+        item["attempts"] = record.get("attempts", 0)
+        item["last_started_at"] = record.get("last_started_at")
+        item["last_finished_at"] = record.get("last_finished_at")
+        item["exit_code"] = record.get("exit_code")
+        item["stdout"] = record.get("stdout", "")
     return {"configured": True, "project": project, "stages": assessments,
             "state": state, "stage_count": len(assessments)}
 
