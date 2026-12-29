@@ -125,8 +125,15 @@ def assess_pre_generation_readiness(root: str | Path, workflow_template_path: st
         ipadapter_reference = stages["reference_conditioning"].get("ipadapter", {})
         if wan_reference.get("supports_multiple_reference_images") is not True:
             next_actions.append("Wan 2.2 I2V is single-start-image only; use a reviewed shot keyframe or a separately validated multi-reference-compatible image workflow.")
-        if ipadapter_reference.get("nodes_available") and "unverified" in ipadapter_reference.get("status", ""):
-            next_actions.append("IPAdapter nodes are present, but verify checkpoint-family compatibility and adapter/CLIP Vision weights before enabling them.")
+        ipadapter_status = ipadapter_reference.get("status", "")
+        if ipadapter_status == "nodes_detected_model_inventory_incomplete":
+            next_actions.append("IPAdapter nodes are present, but one or more model-folder listings are unavailable; inspect ComfyUI model paths before deciding whether a workflow can run.")
+        elif ipadapter_status == "nodes_detected_required_model_files_missing":
+            next_actions.append("IPAdapter nodes are present, but the read-only inventory found no candidate file in at least one required folder (checkpoint, IPAdapter, CLIP Vision); do not enable the path yet.")
+        elif ipadapter_status == "candidate_files_detected_compatibility_unverified":
+            next_actions.append("Candidate checkpoint, IPAdapter and CLIP Vision files are listed, but their exact architecture/weight pairing is unverified; validate the actual node graph and one generated image before enabling multi-reference.")
+        elif ipadapter_status == "nodes_detected_model_and_weight_compatibility_unverified":
+            next_actions.append("IPAdapter nodes are present, but model inventory was not supplied; verify checkpoint-family compatibility and adapter/CLIP Vision weights before enabling them.")
     if smoke_status in {"failed", "error"}:
         blockers.append("The latest matching video inference smoke test failed.")
         next_actions.append("Inspect the smoke-test error and correct the workflow/runtime before retrying.")
