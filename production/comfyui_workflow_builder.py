@@ -17,7 +17,12 @@ FAMILIES = {
     "ltx_video": {"label": "LTX-Video", "width": 768, "height": 512, "fps": 24, "duration_seconds": 2,
                   "note": "Starting smoke-test values only; confirm the exact LTX model and workflow requirements."},
     "hunyuanvideo": {"label": "HunyuanVideo", "width": 640, "height": 360, "fps": 24, "duration_seconds": 2,
-                     "note": "Conservative low-resolution smoke-test values only; confirm model requirements."},
+                     "note": "Generic HunyuanVideo label only; it does not select a HunyuanVideo 1.5 checkpoint."},
+    "hunyuanvideo15_i2v_step_distilled": {
+        "label": "HunyuanVideo 1.5 480p I2V Step-Distilled",
+        "width": 848, "height": 480, "fps": 24, "duration_seconds": 1.333,
+        "note": "480p image-to-video step-distilled profile; 8 steps balanced, 12 steps maximum, CFG 1, flow shift 7, maximum 33 frames.",
+    },
     "generic": {"label": "Generic ComfyUI video", "width": 512, "height": 512, "fps": 8, "duration_seconds": 1,
                 "note": "Generic test values; adapt to the selected workflow."},
 }
@@ -31,6 +36,9 @@ VARIABLE_HINTS = {
     "duration_seconds": ("duration", "seconds"),
     "frames": ("frames", "frame_count", "length"),
     "reference_image_filename": ("image", "reference", "init_image"),
+    "steps": ("steps", "step_count", "num_steps"),
+    "cfg": ("cfg", "guidance"),
+    "flow_shift": ("shift", "flow_shift"),
 }
 
 
@@ -130,6 +138,29 @@ def build_model_workflow_template(root: str | Path, payload: dict[str, Any]) -> 
         raise ValueError("prompt, width and height bindings are required")
     if "frames" not in normalized and not {"duration_seconds", "fps"}.issubset(normalized):
         raise ValueError("bind frames, or bind both duration_seconds and fps")
+    if family == "hunyuanvideo15_i2v_step_distilled":
+        required_hunyuan = {"reference_image_filename", "steps", "cfg", "flow_shift", "frames"}
+        if not required_hunyuan.issubset(normalized):
+            raise ValueError("HunyuanVideo 1.5 step-distilled I2V requires reference image, frame count, steps, CFG and flow-shift bindings")
+        expected_model = "hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors"
+        if str(payload.get("model_name", "")).strip() != expected_model:
+            raise ValueError("HunyuanVideo 1.5 step-distilled profile requires the exact 480p FP8 checkpoint name")
+        if expected_model not in json.dumps(workflow, ensure_ascii=False):
+            raise ValueError("source API workflow does not reference the required 480p step-distilled checkpoint")
+        image_binding = normalized["reference_image_filename"]
+        image_node_id, _, image_input = image_binding.partition(".inputs.")
+        image_node = workflow.get(image_node_id, {})
+        if image_node.get("class_type") != "LoadImage" or image_input != "image":
+            raise ValueError("HunyuanVideo reference image must bind to a LoadImage.image input")
+        i2v_nodes = [(node_id, node) for node_id, node in workflow.items()
+                     if isinstance(node, dict) and node.get("class_type") == "HunyuanVideo15ImageToVideo"]
+        if len(i2v_nodes) != 1:
+            raise ValueError("source API workflow must contain exactly one HunyuanVideo15ImageToVideo node")
+        _, i2v_node = i2v_nodes[0]
+        start_image = i2v_node.get("inputs", {}).get("start_image")
+        if not (isinstance(start_image, list) and len(start_image) == 2
+                and str(start_image[0]) == image_node_id and start_image[1] == 0):
+            raise ValueError("LoadImage output must connect directly to HunyuanVideo15ImageToVideo.start_image")
     profile = dict(FAMILIES[family])
     fps = int(payload.get("fps", profile["fps"]))
     duration = float(payload.get("duration_seconds", profile["duration_seconds"]))
@@ -143,9 +174,26 @@ def build_model_workflow_template(root: str | Path, payload: dict[str, Any]) -> 
             raise ValueError("frames must be between 1 and 3600")
     else:
         frames = max(1, round(duration * fps) + 1)
+    quality_profiles = None
+    reference_conditioning = None
+    task = "text-to-video"
+    if family == "hunyuanvideo15_i2v_step_distilled":
+        task = "image-to-video"
+        reference_conditioning = {"workflow_input": {
+            "node_class": "HunyuanVideo15ImageToVideo", "input": "start_image", "output_index": 0,
+        }}
+        quality_profiles = {
+            "balanced": {"width": 848, "height": 480, "fps": 24, "steps": 8,
+                         "cfg": 1, "flow_shift": 7, "max_frames": 33},
+            "maximum": {"width": 848, "height": 480, "fps": 24, "steps": 12,
+                        "cfg": 1, "flow_shift": 7, "max_frames": 33},
+        }
     template = {
         "template_version": "1.0.0",
         "model_family": family,
+        "task": task,
+        "quality_profiles": quality_profiles,
+        "reference_conditioning": reference_conditioning,
         "model_name": str(payload.get("model_name", "")).strip() or None,
         "source_workflow_path": source_rel,
         "profile": {"width": width, "height": height, "fps": fps,
