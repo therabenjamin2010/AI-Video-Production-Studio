@@ -188,9 +188,11 @@ def _node_input_schema(node: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(entries, dict):
             continue
         for name, spec in entries.items():
-            choices = spec[0] if isinstance(spec, list) and spec and isinstance(spec[0], list) else None
+            first = spec[0] if isinstance(spec, list) and spec else None
+            choices = first if isinstance(first, list) else None
+            input_kind = first if isinstance(first, str) else None
             options = spec[1] if isinstance(spec, list) and len(spec) > 1 and isinstance(spec[1], dict) else {}
-            summary[name] = {"group": group, "choices": choices, "type": options}
+            summary[name] = {"group": group, "input_kind": input_kind, "choices": choices, "options": options}
     return summary
 
 def _reference_conditioning_capabilities(server: str) -> dict[str, Any]:
