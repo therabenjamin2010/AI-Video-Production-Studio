@@ -1,6 +1,6 @@
 import unittest
 
-from generation.shot_image_runner import build_shot_image_plan
+from generation.shot_image_runner import build_shot_image_plan, run_shot_image_generation, validate_reference_audit
 
 
 class ShotReferenceAuditTests(unittest.TestCase):
@@ -58,6 +58,27 @@ class ShotReferenceAuditTests(unittest.TestCase):
         self.assertEqual(audit["selected_reference_filename"], "approved-shot.png")
         self.assertEqual(audit["selected_reference_source"], "explicit_shot")
         self.assertTrue(audit["requires_multi_image_conditioning"])
+
+    def test_strict_preflight_stops_before_generation_on_multi_character_limit(self):
+        class NeverRunAdapter:
+            name = "never-run"
+            def generate(self, request):
+                raise AssertionError("generation must not start after a failed preflight")
+        with self.assertRaisesRegex(ValueError, "strict continuity preflight failed"):
+            run_shot_image_generation(
+                [self.shot(["mara", "jon"])], NeverRunAdapter(),
+                reference_map={"mara": "mara.png", "jon": "jon.png"},
+                strict_continuity=True,
+            )
+
+    def test_non_strict_audit_returns_actionable_blockers(self):
+        plan = build_shot_image_plan(
+            [self.shot(["mara", "jon"])],
+            reference_map={"mara": "mara.png", "jon": "jon.png"},
+        )
+        blockers = validate_reference_audit(plan)
+        self.assertEqual(len(blockers), 1)
+        self.assertIn("multiple character references", blockers[0])
 
     def test_rejects_malformed_character_id_list(self):
         shot = self.shot(["mara"])
