@@ -116,6 +116,33 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertTrue((self.root / "build/studio-workflow.json").is_file())
         self.assertEqual(project_status(self.root)["project"]["title"], "UI Test Film")
 
+    def test_project_status_exposes_stage_execution_diagnostics(self):
+        save_project(self.root, self.payload())
+        workflow_path = self.root / "build/studio-workflow.json"
+        workflow = json.loads(workflow_path.read_text(encoding="utf-8"))
+        stage_id = workflow["stages"][0]["id"]
+        state = {"stages": {stage_id: {
+            "status": "failed", "attempts": 2, "last_started_at": "2026-12-29T08:00:00+00:00",
+            "last_finished_at": "2026-12-29T08:01:00+00:00", "exit_code": 1,
+            "error": "test failure", "stdout": "diagnostic output"}}}
+        (self.root / "build/studio-state.json").write_text(json.dumps(state), encoding="utf-8")
+        result = project_status(self.root)
+        stage = next(item for item in result["stages"] if item["id"] == stage_id)
+        self.assertEqual(stage["attempts"], 2)
+        self.assertEqual(stage["exit_code"], 1)
+        self.assertEqual(stage["stdout"], "diagnostic output")
+        self.assertEqual(stage["error"], "test failure")
+        self.assertEqual(stage["last_finished_at"], "2026-12-29T08:01:00+00:00")
+
+    def test_dashboard_exposes_workflow_progress_and_retry_diagnostics(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        self.assertIn('id="stageProgress"', html)
+        self.assertIn('id="retryFailed"', html)
+        self.assertIn('s.attempts', html)
+        self.assertIn('s.stdout', html)
+        self.assertIn('Last run output', html)
+        self.assertIn('missing_dependencies', html)
+
     def test_custom_aspect_ratio_is_saved_and_validated(self):
         payload = self.payload()
         payload["config"].update({"aspect_ratio": "custom", "aspect_width": 1080, "aspect_height": 1920})
