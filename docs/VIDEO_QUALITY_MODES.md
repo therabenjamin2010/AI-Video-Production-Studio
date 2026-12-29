@@ -87,3 +87,17 @@ required custom nodes. Tests are authored but have not been executed.
 ### Strict keyframe continuity preflight
 
 The shot-keyframe CLI supports optional `--strict-continuity`. When enabled, it evaluates the structural reference audit before submitting any image-generation request and stops if a shot has missing character references, requires multiple simultaneous reference images (unsupported by the current single-image backend), or has no conditioning image. Without the flag, generation remains permissive and the audit is still written to the manifest. This is a prevention gate, not visual identity verification. Tests have been authored but not executed.
+
+
+### Runtime discovery of multi-reference capabilities
+
+The ComfyUI inspection report now probes `/object_info` for `IPAdapterUnifiedLoader`, `IPAdapterAdvanced` and `Wan22ImageToVideoLatent`. It reports whether the IPAdapter nodes are present, but deliberately labels that result as **node presence only**: compatible checkpoint family, IPAdapter weights and CLIP Vision encoder must still be verified. The IPAdapter documentation describes image conditioning and model-loader requirements; it does not establish compatibility with Wan 2.2.
+
+For Wan 2.2 I2V, the inspected Studio graph uses `Wan22ImageToVideoLatent.start_image`, a single start-frame input. The Studio therefore reports this path as single-reference-only and does not route multiple character masters into it or imply that IPAdapter can patch a Wan model. The next supported route is to validate a separate multi-reference still-image workflow on a compatible image checkpoint, use its reviewed composite shot keyframe as the single Wan start frame, and keep the limitation explicit until an end-to-end clip is visually reviewed.
+
+Capability inspection is read-only: it does not install custom nodes, download adapter weights, or submit a generation job. Tests for the report logic have been authored but not executed.
+
+References:
+- ComfyUI IPAdapter Plus node overview: https://github.com/Comfy-Org/workflow_templates/blob/main/site/knowledge/custom-nodes/comfyui-ipadapter-plus.md
+- ComfyUI IPAdapter Plus implementation and compatibility notes: https://github.com/cubiq/ComfyUI_IPAdapter_plus
+- ComfyUI built-in Set Reference Latent documentation (multiple references only when the model supports it): https://docs.comfy.org/built-in-nodes/ReferenceLatent
