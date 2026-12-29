@@ -694,7 +694,7 @@ async function checkSvdXtReadinessUi(){
   lines.push("Cached model snapshot: "+(d.model_cache.complete?"complete":"incomplete"),"Revision: "+(d.model_cache.revision||"main revision not cached"));
   for(const blocker of d.blockers||[])lines.push("BLOCKER: "+blocker);
   lines.push("No generation started; no weights downloaded; no network access.");
-  out.textContent=lines.join("\\n");
+  out.textContent=lines.join("\n");
  }catch(e){out.textContent="SVD XT readiness check failed: "+e.message}
  finally{button.disabled=false}
 }
