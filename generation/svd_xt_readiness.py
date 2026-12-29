@@ -29,8 +29,13 @@ def _weight_present(folder: Path) -> bool:
 
 
 def _inspect_cache() -> dict[str, Any]:
-    configured = (os.environ.get("HF_HUB_CACHE") or os.environ.get("HUGGINGFACE_HUB_CACHE"))
-    cache_root = Path(configured).expanduser() if configured else Path.home() / ".cache" / "huggingface" / "hub"
+    configured = os.environ.get("HF_HUB_CACHE") or os.environ.get("HUGGINGFACE_HUB_CACHE")
+    if configured:
+        cache_root = Path(configured).expanduser()
+    elif os.environ.get("HF_HOME"):
+        cache_root = Path(os.environ["HF_HOME"]).expanduser() / "hub"
+    else:
+        cache_root = Path.home() / ".cache" / "huggingface" / "hub"
     repo_root = cache_root / CACHE_REPO
     refs_main = repo_root / "refs" / "main"
     revision = refs_main.read_text(encoding="utf-8").strip() if refs_main.is_file() else None
