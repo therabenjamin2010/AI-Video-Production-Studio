@@ -135,12 +135,24 @@
     "width": "40.inputs.width",
     "height": "40.inputs.height",
     "frames": "40.inputs.length",
-    "fps": "49.inputs.fps"
+    "fps": "49.inputs.fps",
+    "steps": "3.inputs.steps"
   },
   "notes": [
     "Derived from the official ComfyUI Wan 2.1 Text to Video API workflow.",
     "Six sampling steps are intentionally used for a short pipeline smoke test, not production quality.",
     "The graph expects the three named Wan 2.1 model files in the standard ComfyUI model folders.",
-    "This API graph has not been executed on the project's Kaggle Tesla T4 runtime."
-  ]
+    "This API graph has not been executed on the project's Kaggle Tesla T4 runtime.",
+    "Studio quality modes bind the workflow's KSampler steps: balanced=6, maximum=12. These are provisional compute profiles, not verified visual-quality guarantees."
+  ],
+  "quality_profiles": {
+    "balanced": {
+      "steps": 6,
+      "description": "Fast smoke-test sampling; not production quality."
+    },
+    "maximum": {
+      "steps": 12,
+      "description": "Higher sampling effort; provisional and not benchmarked."
+    }
+  }
 }
