@@ -174,7 +174,7 @@ def _assert_maximum_quality_readiness(readiness: dict[str, Any]) -> None:
     validation = stages.get("workflow_validation", {}).get("status")
     matching = stages.get("model_matching", {}).get("status")
     hardware = stages.get("hardware_advice", {}).get("status")
-    if readiness.get("status") not in {"ready_for_smoke_test", "smoke_test_passed"}:
+    if readiness.get("status") != "smoke_test_passed":
         reasons = readiness.get("blockers") or readiness.get("next_actions") or []
         detail = "; ".join(str(item) for item in reasons[:3])
         raise RuntimeError("Maximum Quality is blocked until local workflow readiness passes"
