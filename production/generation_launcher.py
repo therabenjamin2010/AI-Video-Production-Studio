@@ -404,13 +404,19 @@ def get_generation_job(root: str | Path, job_id: str) -> dict[str, Any]:
     path, record = _read_job(project, job_id)
     if record.get("status") == "running":
         with _LOCK:
-            worker = _ACTIVE.get(job_id)
-            if worker is None or not worker.is_alive():
-                record["status"] = "interrupted"
-                record["progress"] = {"stage": "interrupted", "message": "The server restarted or worker ended before a final status was saved. Do not replay the consumed approval."}
-                record["updated_at"] = _now()
-                record["history"].append({"at": _now(), "status": "interrupted"})
-                _write(path, record)
+            # Re-read after acquiring the lock. The worker may have persisted a
+            # terminal result between our first read and this lock acquisition;
+            # using the stale snapshot here could overwrite "failed"/"succeeded"
+            # with "interrupted".
+            path, record = _read_job(project, job_id)
+            if record.get("status") == "running":
+                worker = _ACTIVE.get(job_id)
+                if worker is None or not worker.is_alive():
+                    record["status"] = "interrupted"
+                    record["progress"] = {"stage": "interrupted", "message": "The server restarted or worker ended before a final status was saved. Do not replay the consumed approval."}
+                    record["updated_at"] = _now()
+                    record["history"].append({"at": _now(), "status": "interrupted"})
+                    _write(path, record)
     return record
 
 
