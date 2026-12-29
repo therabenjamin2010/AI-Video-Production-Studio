@@ -44,6 +44,16 @@ class SvdXtReadinessTests(unittest.TestCase):
         self.assertEqual(result["revision"], revision)
         self.assertTrue(all(result["checks"].values()))
 
+    def test_malformed_main_ref_is_rejected_before_snapshot_lookup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory) / CACHE_REPO
+            (repo / "refs").mkdir(parents=True)
+            (repo / "refs" / "main").write_text("../../outside", encoding="utf-8")
+            result = _inspect_cache()
+        self.assertFalse(result["complete"])
+        self.assertIsNone(result["revision"])
+        self.assertIsNone(result["snapshot_path"])
+
     def test_missing_huggingface_hub_blocks_readiness(self):
         versions = {
             "torch": "2.9.0", "diffusers": "0.32.2", "transformers": "4.47.1",
