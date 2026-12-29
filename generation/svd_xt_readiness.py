@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.metadata
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,10 @@ def _inspect_cache() -> dict[str, Any]:
     repo_root = cache_root / CACHE_REPO
     refs_main = repo_root / "refs" / "main"
     revision = refs_main.read_text(encoding="utf-8").strip() if refs_main.is_file() else None
+    # Hugging Face commit revisions are 40-character hexadecimal SHAs. Validate
+    # before joining the value into a filesystem path to reject corrupt refs.
+    if revision and not re.fullmatch(r"[0-9a-fA-F]{40}", revision):
+        revision = None
     snapshot = repo_root / "snapshots" / revision if revision else None
     checks: dict[str, bool] = {}
     if snapshot and snapshot.is_dir():
