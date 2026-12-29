@@ -1445,6 +1445,40 @@ def make_handler(root: Path, token: str):
                         destination.write_bytes(image_bytes)
                     result = {"status": "uploaded", "path": destination.relative_to(root).as_posix(),
                               "size_bytes": len(image_bytes), "message": "Reference image saved inside the Studio project."}
+                elif route == "/api/generation/quality-profile":
+                    template_rel = str(body.get("workflow_template_path", "")).strip()
+                    template_path = _safe_relative(root, template_rel)
+                    if not template_path.is_file():
+                        raise ValueError("workflow template does not exist")
+                    template = json.loads(template_path.read_text(encoding="utf-8"))
+                    if not isinstance(template, dict):
+                        raise ValueError("workflow template must contain a JSON object")
+                    mode = str(body.get("quality_mode", "balanced"))
+                    from production.video_quality import get_video_quality_profile
+                    generic = get_video_quality_profile(mode)
+                    profiles = template.get("quality_profiles")
+                    profile = profiles.get(mode, {}) if isinstance(profiles, dict) else {}
+                    if not isinstance(profile, dict):
+                        raise ValueError("workflow quality profile must be an object")
+                    fps = profile.get("fps", profile.get("max_fps", generic["fps"]))
+                    width = profile.get("width", profile.get("max_width", generic["width"]))
+                    height = profile.get("height", profile.get("max_height", generic["height"]))
+                    max_frames = profile.get("max_frames")
+                    if not isinstance(fps, int) or fps < 1:
+                        raise ValueError("workflow quality profile has an invalid FPS value")
+                    if max_frames is not None and (not isinstance(max_frames, int) or max_frames < 1):
+                        raise ValueError("workflow quality profile has an invalid frame limit")
+                    result = {
+                        "workflow_template_path": template_rel,
+                        "quality_mode": mode,
+                        "width": width,
+                        "height": height,
+                        "fps": fps,
+                        "steps": profile.get("steps", generic["inference_steps"]),
+                        "max_frames": max_frames,
+                        "max_seconds": max_frames / fps if max_frames is not None else None,
+                        "description": profile.get("description", generic["description"]),
+                    }
                 elif route == "/api/generation/prepare":
                     result = prepare_generation_job(root, body)
                 elif route == "/api/generation/approve":
