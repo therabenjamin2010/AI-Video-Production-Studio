@@ -166,9 +166,14 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             if location_id in reference_map:
                 ref_filename = reference_map[location_id]
                 reference_source = "environment_master"
+        # Local paths are fallback candidates, never overrides for a higher-priority
+        # shot keyframe or character/environment master already selected by filename.
+        selected_reference_path = None
         if not ref_filename and generation.get("reference_image_path"):
+            selected_reference_path = generation["reference_image_path"]
             reference_source = "shot_local_image"
         elif not ref_filename and reference_image_path:
+            selected_reference_path = reference_image_path
             reference_source = "shared_fallback"
         requests.append(VideoGenerationRequest(
             job_id=f"video-{_slug(shot_id)}", project_id=project_id, scene_id=scene_id,
@@ -179,7 +184,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             seed=_continuity_seed(project_id, scene_id, continuity, generation, seed),
             reference_asset_ids=tuple(refs), reference_image_filename=ref_filename,
             consistency_profile_id=generation.get("consistency_profile_id"), quality_mode=quality_mode,
-            reference_image_path=generation.get("reference_image_path") or reference_image_path,
+            reference_image_path=selected_reference_path,
             reference_image_source=reference_source,
         ))
         # Local reference paths are resolved by the execution adapter, not by planning.
