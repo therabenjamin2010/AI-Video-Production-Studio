@@ -219,6 +219,11 @@
     "mode": "single_start_frame",
     "max_reference_images": 1,
     "multi_reference_supported": false,
-    "note": "Wan22ImageToVideoLatent exposes one start_image input. Do not pass multiple character master references as though they are independently conditioned. Use a reviewed multi-subject shot keyframe as the single start frame."
+    "note": "Wan22ImageToVideoLatent exposes one start_image input. Do not pass multiple character master references as though they are independently conditioned. Use a reviewed multi-subject shot keyframe as the single start frame.",
+    "workflow_input": {
+      "node_class": "Wan22ImageToVideoLatent",
+      "input": "start_image",
+      "output_index": 0
+    }
   }
 }
