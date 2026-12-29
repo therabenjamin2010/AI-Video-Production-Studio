@@ -7,7 +7,7 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
     def setUp(self):
         self.nodes = {
             "IPAdapterUnifiedLoader": {
-                "input": {"required": {"preset": [["STANDARD", "PLUS"]]}},
+                "input": {"required": {"preset": [["STANDARD", "PLUS"]], "model": ["MODEL"]}},
                 "output": ["MODEL", "IPADAPTER"],
             },
             "IPAdapterAdvanced": {
@@ -15,6 +15,7 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
                 "output": ["MODEL"],
             },
             "LoadImage": {"input": {"required": {"image": ["STRING"]}}, "output": ["IMAGE", "MASK"]},
+            "CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["sdxl.safetensors"]]}}, "output": ["MODEL", "CLIP", "VAE"]},
         }
         self.inventory = {
             "checkpoints": {"status": "listed", "files": ["sdxl.safetensors"]},
@@ -30,6 +31,7 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
         }
         self.review = {
             "checkpoint_file": "sdxl.safetensors",
+            "loader_preset": "PLUS",
             "ipadapter_file": "ip-adapter-plus.safetensors",
             "clip_vision_file": "clip-vit-h.safetensors",
             "checkpoint_adapter_pairing_verified": True,
