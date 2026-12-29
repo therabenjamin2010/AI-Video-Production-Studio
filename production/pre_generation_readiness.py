@@ -92,7 +92,7 @@ def _ipadapter_multireference_readiness(root: Path, server: str) -> dict[str, An
                 "generation_started": False, "workflow_submitted": False}
     node_info = {
         name: _optional_comfy_node_info(server, name)
-        for name in ("IPAdapterUnifiedLoader", "IPAdapterAdvanced", "LoadImage", "CheckpointLoaderSimple")
+        for name in ("IPAdapterUnifiedLoader", "IPAdapterAdvanced", "LoadImage", "ImageBatch", "CheckpointLoaderSimple")
     }
     inventory = inspect_comfyui(server).get("reference_conditioning", {}).get("ipadapter", {}).get("model_inventory", {})
     return assess_ipadapter_candidate(workflow, node_info, inventory, review)
