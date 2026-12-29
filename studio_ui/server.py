@@ -1400,9 +1400,9 @@ def make_handler(root: Path, token: str):
                     suffix = Path(filename).suffix.lower()
                     if suffix not in {".png", ".jpg", ".jpeg", ".webp"} or not image_bytes or len(image_bytes) > 25 * 1024 * 1024:
                         raise ValueError("Reference image must be a non-empty PNG/JPG/JPEG/WebP file no larger than 25 MiB.")
-                    signatures = {".png": image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
-                                  ".jpg": image_bytes.startswith(b"\\xff\\xd8\\xff"),
-                                  ".jpeg": image_bytes.startswith(b"\\xff\\xd8\\xff"),
+                    signatures = {".png": image_bytes.startswith(b"\x89PNG\r\n\x1a\n"),
+                                  ".jpg": image_bytes.startswith(b"\xff\xd8\xff"),
+                                  ".jpeg": image_bytes.startswith(b"\xff\xd8\xff"),
                                   ".webp": len(image_bytes) >= 12 and image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP"}
                     if not signatures[suffix]:
                         raise ValueError("Reference image bytes do not match the filename extension.")
