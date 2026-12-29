@@ -68,3 +68,17 @@ character master, then the environment master). This improves prompt-level
 consistency but does not provide simultaneous multi-image identity conditioning
 or guarantee identical faces and wardrobe. The added unit tests are authored
 but have not been executed in this environment.
+
+### Per-shot reference coverage audit
+
+The keyframe manifest now includes `reference_audit` and
+`reference_audit_summary`. Each shot records all available character-master
+references, missing character IDs, the environment fallback, the selected
+reference and its source, and whether multiple available character references
+are being reduced to one conditioning image. The audit distinguishes missing
+character references from the multi-character/single-reference limitation.
+This is a structural coverage check, not visual face-recognition or identity
+verification. It does not claim that the generated image matches the reference.
+The image backend remains standard single-image ComfyUI img2img; true
+multi-image conditioning requires a separately validated workflow and its
+required custom nodes. Tests are authored but have not been executed.
