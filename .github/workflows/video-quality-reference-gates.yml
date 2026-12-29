@@ -1,4 +1,5 @@
 name: Video quality and reference safety gates
+# Includes HunyuanVideo 1.5 frame-alignment and workflow-builder safety regressions.
 
 on:
   push:
