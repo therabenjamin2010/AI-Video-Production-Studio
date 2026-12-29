@@ -1,0 +1,54 @@
+name: Video quality and reference safety gates
+
+on:
+  push:
+    branches:
+      - feature/video-quality-modes
+    paths:
+      - "production/video_quality.py"
+      - "production/pre_generation_readiness.py"
+      - "production/ipadapter_workflow_gate.py"
+      - "production/smoke_tests.py"
+      - "generation/video_runner.py"
+      - "generation/shot_image_runner.py"
+      - "workflows/wan2.2_ti2v_5b_i2v_api.json"
+      - "tests/test_video_quality.py"
+      - "tests/test_video_continuity_references.py"
+      - "tests/test_shot_image_continuity.py"
+      - "tests/test_shot_reference_audit.py"
+      - "tests/test_reference_conditioning_capabilities.py"
+      - "tests/test_ipadapter_workflow_gate.py"
+      - "tests/test_ipadapter_readiness_stage.py"
+      - "tests/test_wan22_i2v_workflow.py"
+      - ".github/workflows/video-quality-reference-gates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video-quality-reference-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  focused-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run quality and reference safety tests
+        run: |
+          python -m unittest \
+            tests.test_video_quality \
+            tests.test_video_continuity_references \
+            tests.test_shot_image_continuity \
+            tests.test_shot_reference_audit \
+            tests.test_reference_conditioning_capabilities \
+            tests.test_ipadapter_workflow_gate \
+            tests.test_ipadapter_readiness_stage \
+            tests.test_wan22_i2v_workflow -v
