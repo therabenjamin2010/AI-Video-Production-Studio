@@ -32,6 +32,7 @@ on:
       - "tests/test_generation_launcher.py"
       - "tests/test_video_quality_ui.py"
       - "tests/test_studio_ui.py"
+      - "tests/test_smoke_tests.py"
       - ".github/workflows/video-quality-reference-gates.yml"
   workflow_dispatch:
 
@@ -69,4 +70,5 @@ jobs:
             tests.test_wan22_i2v_workflow \
             tests.test_generation_launcher \
             tests.test_video_quality_ui \
-            tests.test_studio_ui -v
+            tests.test_studio_ui \
+            tests.test_smoke_tests -v
