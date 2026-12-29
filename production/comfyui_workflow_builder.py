@@ -194,6 +194,7 @@ def build_model_workflow_template(root: str | Path, payload: dict[str, Any]) -> 
         "task": task,
         "quality_profiles": quality_profiles,
         "reference_conditioning": reference_conditioning,
+        "frame_count_constraint": {"multiple": 4, "offset": 1} if family == "hunyuanvideo15_i2v_step_distilled" else None,
         "model_name": str(payload.get("model_name", "")).strip() or None,
         "source_workflow_path": source_rel,
         "profile": {"width": width, "height": height, "fps": fps,
