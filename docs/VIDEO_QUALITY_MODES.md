@@ -9,7 +9,17 @@ These combine request settings with a workflow-declared model profile. A ComfyUI
 
 The selector does not install/download a model, automatically select a model, start generation, or bypass exact-workflow readiness checks. Use Maximum only when the selected model, workflow and hardware pass readiness. Explicit per-job width, height and FPS overrides take precedence. Balanced is the default.
 
-The current Wan 2.1 1.3B maximum mode is not a claim of hyper-realism or maximum possible model quality. It only increases sampling effort. No T4 runtime benchmark or generated-clip visual review has been completed.
+The current Wan 2.1 1.3B maximum mode is not a claim of hyper-realism or maximum possible model quality. It only increases sampling effort.
+
+### Observed Wan 2.1 T4 smoke evidence (29 December 2026)
+
+A live ComfyUI generation completed on a Kaggle session with 2 × Tesla T4 GPUs, using the Wan 2.1 T2V 1.3B FP16 checkpoint, FP8-scaled UMT5 encoder and Wan VAE. The run completed in 351.89 seconds and produced a valid H.264 MP4: 480×320, 16 FPS, 17 frames, 1.0625 seconds. The ComfyUI API graph was validated against the live node schema and the protected Python/CUDA package stack remained unchanged.
+
+A visual review of sampled frames found a stylized illustration rather than photorealistic output, with visible frame-to-frame foreground changes/artifacts. This is a successful **execution smoke test only**, not a quality benchmark, production acceptance, or proof of character continuity. The clip used the 1.3B text-to-video model and is not image-conditioned.
+
+Evidence is retained in GitHub Actions run [52474220238](https://github.com/therabenjamin2010/AI-Video-Production-Studio/actions/runs/52474220238), artifact `kaggle-wan21-t4-verified-video-smoke`. MP4 SHA-256: `07acc201e6afe2b5736edc6679cac1da8b4132dd6d10629e62bd23e3fc9d3a39`.
+
+Do not use this result to enable Maximum Quality as production-ready. The next visual feasibility gate remains the separately running reference-conditioned SVD XT pilot; no output is accepted until its artifact is recovered and reviewed.
 
 ## Wan 2.2 TI2V-5B ComfyUI pathway
 
