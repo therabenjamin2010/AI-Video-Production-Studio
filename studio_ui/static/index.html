@@ -815,7 +815,7 @@ async function prepareGenerationJobUi(){
   workflow_template_path:el("genWorkflowPath").value.trim()||el("comfyVideoTemplate").value.trim(),
   server:el("comfyServer").value,prompt:el("genPrompt").value,
   width:Number(el("genWidth").value),height:Number(el("genHeight").value),
-  fps:Number(el("genFps").value),duration_seconds:Number(el("genDuration").value),reference_image_path:el("genReferenceImagePath").value.trim()};
+  fps:Number(el("genFps").value),duration_seconds:Number(el("genDuration").value),quality_mode:el("genQualityMode").value,reference_image_path:el("genReferenceImagePath").value.trim()};
  try{const d=await api("/api/generation/prepare",payload);activeGenerationJobId=d.job.job_id;out.textContent="Prepared "+d.job.job_id+" · "+d.job.engine+" · "+d.job.status+". "+d.message;await refreshGenerationJobsUi()}catch(e){out.textContent="Could not prepare job: "+e.message}
 }
 async function approveGenerationJobUi(){
