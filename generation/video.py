@@ -32,6 +32,7 @@ class VideoGenerationRequest:
     reference_asset_ids: tuple[str, ...] = ()
     reference_image_filename: str | None = None
     consistency_profile_id: str | None = None
+    quality_mode: str = "balanced"
 
     def validate(self) -> None:
         for field in ("job_id", "project_id", "scene_id", "shot_id", "prompt"):
@@ -137,8 +138,19 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         "duration_seconds": request.duration_seconds,
         "frames": _constrain_frame_count(request.frame_count, template.get("frame_count_constraint")),
         "reference_image_filename": request.reference_image_filename or "",
+        "steps": None,
     }
     result = json.loads(json.dumps(workflow))
+    quality_profiles = template.get("quality_profiles")
+    if quality_profiles is not None:
+        if not isinstance(quality_profiles, dict) or request.quality_mode not in quality_profiles:
+            raise ValueError(f"workflow does not declare quality mode: {request.quality_mode}")
+        profile = quality_profiles[request.quality_mode]
+        if not isinstance(profile, dict):
+            raise ValueError("workflow quality profile must be an object")
+        values.update({key: profile[key] for key in ("steps",) if key in profile})
+        if "steps" in profile and "steps" not in bindings:
+            raise ValueError("workflow quality profile declares steps but has no steps binding")
     for variable, path in bindings.items():
         if variable not in values:
             raise ValueError(f"unsupported workflow binding variable: {variable}")
