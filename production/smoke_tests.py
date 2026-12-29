@@ -147,14 +147,52 @@ def _comfy_get(server: str, path: str, timeout: int = COMFYUI_TIMEOUT_SECONDS) -
         raise RuntimeError(f"ComfyUI returned invalid JSON for {path}.") from exc
 
 
+def _optional_comfy_node_info(server: str, node_name: str) -> dict[str, Any]:
+    """Return one node's /object_info entry, or an empty object if it is not installed."""
+    try:
+        payload, _ = _comfy_get(server, "/object_info/" + node_name)
+    except RuntimeError:
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    node = payload.get(node_name, {})
+    return node if isinstance(node, dict) else {}
+
+
+def _reference_conditioning_capabilities(server: str) -> dict[str, Any]:
+    unified = _optional_comfy_node_info(server, "IPAdapterUnifiedLoader")
+    advanced = _optional_comfy_node_info(server, "IPAdapterAdvanced")
+    wan_i2v = _optional_comfy_node_info(server, "Wan22ImageToVideoLatent")
+    wan_inputs = wan_i2v.get("input", {})
+    wan_input_names = set(wan_inputs.get("required", {})) | set(wan_inputs.get("optional", {}))
+    ipadapter_nodes = bool(unified and advanced)
+    return {
+        "ipadapter": {
+            "nodes_available": ipadapter_nodes,
+            "unified_loader_available": bool(unified),
+            "advanced_apply_available": bool(advanced),
+            "status": "nodes_detected_model_and_weight_compatibility_unverified" if ipadapter_nodes else "required_custom_nodes_not_detected",
+            "scope": "Potential multi-reference still-image conditioning only; verify the selected checkpoint family, adapter weights and CLIP Vision encoder before use. Node presence alone is not proof of compatibility.",
+        },
+        "wan22_i2v": {
+            "node_available": bool(wan_i2v),
+            "start_image_input_available": "start_image" in wan_input_names,
+            "supports_multiple_reference_images": False,
+            "status": "single_start_image_only" if wan_i2v and "start_image" in wan_input_names else "node_or_start_image_input_not_detected",
+            "scope": "The inspected Wan 2.2 I2V node exposes one start_image input. IPAdapter node presence does not establish Wan model compatibility.",
+        },
+    }
+
+
 def inspect_comfyui(server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
-    """Inspect a local ComfyUI instance and its standard checkpoint loader."""
+    """Inspect a local ComfyUI instance, model loader and reference-conditioning capabilities."""
     server = _comfy_server_url(server)
     stats, _ = _comfy_get(server, "/system_stats")
     node_info, _ = _comfy_get(server, "/object_info/CheckpointLoaderSimple")
     loader = node_info.get("CheckpointLoaderSimple", {}) if isinstance(node_info, dict) else {}
     inputs = loader.get("input", {}).get("required", {})
     checkpoint_options = inputs.get("ckpt_name", [[]])[0] if inputs else []
+    reference_conditioning = _reference_conditioning_capabilities(server)
     devices = stats.get("devices", []) if isinstance(stats, dict) else []
     return {
         "status": "connected",
@@ -166,10 +204,12 @@ def inspect_comfyui(server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
                     for item in devices],
         "checkpoint_loader_available": bool(loader),
         "installed_checkpoints": checkpoint_options if isinstance(checkpoint_options, list) else [],
+        "reference_conditioning": reference_conditioning,
         "runtime_verified": True,
         "limitations": [
             "This confirms the local ComfyUI API and standard checkpoint loader respond.",
-            "It does not prove a checkpoint can load or that custom video nodes are installed.",
+            "Reference-node detection is structural only; it does not validate adapter weights, checkpoint-family compatibility, or generated identity consistency.",
+            "The Wan 2.2 I2V node currently exposes one start_image input; no multi-image Wan I2V support is claimed.",
         ],
     }
 
