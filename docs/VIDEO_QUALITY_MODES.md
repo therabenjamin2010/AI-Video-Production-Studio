@@ -25,7 +25,7 @@ The official ComfyUI guide says the 5B workflow should fit on 8 GB VRAM with nat
 
 ## Wan 2.2 image-to-video
 
-The Studio includes `workflows/wan2.2_ti2v_5b_i2v_api.json`. In the unified generation launcher, choose **Wan 2.2 TI2V 5B · Image-to-video** and provide a project-relative reference image path (PNG, JPG/JPEG or WebP; maximum 25 MiB). The file must already exist inside the Studio project directory. The launcher rejects missing files, unsupported extensions, oversized files and paths that escape the project.
+The Studio includes `workflows/wan2.2_ti2v_5b_i2v_api.json`. In the unified generation launcher, choose **Wan 2.2 TI2V 5B · Image-to-video** and upload a reference image in the launcher (PNG, JPG/JPEG or WebP; maximum 25 MiB). The Studio validates the image signature and saves it inside the project workspace before job preparation. The upload endpoint rejects invalid base64, mismatched file signatures, unsupported extensions and oversized files. Job preparation rejects missing files and paths that escape the project.
 
 After the approved job starts, the ComfyUI adapter uploads the reference image to the configured ComfyUI server's `/upload/image` endpoint, then binds the returned input filename to the graph's `LoadImage` node. The graph connects that image to `Wan22ImageToVideoLatent.start_image`. The CLI runner also accepts `--reference-image /path/to/image.png`; in that path the adapter uploads the file directly.
 
