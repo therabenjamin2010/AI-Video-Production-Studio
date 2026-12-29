@@ -24,6 +24,7 @@ class VideoQualityUiTests(unittest.TestCase):
         self.assertIn('const maxHeight=wan22?(maximum?704:480):480', self.html)
         self.assertIn('const ratioValue=el("genAspectRatio").value', self.html)
         self.assertIn('el("genAspectRatio").onchange=applyVideoQualityMode', self.html)
+        self.assertIn('el("aspectRatio").onchange=()=>{el("genAspectRatio").value=el("aspectRatio").value;applyVideoQualityMode();}', self.html)
         self.assertIn("Math.floor((height*ratio)/8)*8", self.html)
         self.assertIn("Math.floor((width/ratio)/8)*8", self.html)
 
