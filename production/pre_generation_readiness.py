@@ -123,6 +123,12 @@ def _ipadapter_multireference_readiness(root: Path, server: str, runtime_report:
     if not isinstance(workflow, dict) or not isinstance(review, dict):
         return {"status": "blocked", "blockers": ["Candidate workflow and compatibility review must be JSON objects."],
                 "generation_started": False, "workflow_submitted": False}
+    if runtime_report is None:
+        saved = _load_saved_runtime_inspection(root, server)
+        if saved.get("status") != "fresh":
+            return {"status": "blocked", "blockers": [saved.get("reason", "A fresh saved runtime inspection is required.")],
+                    "generation_started": False, "workflow_submitted": False}
+        runtime_report = saved["report"]
     node_names = {"IPAdapterUnifiedLoader", "IPAdapterAdvanced", "LoadImage", "ImageBatch", "CheckpointLoaderSimple"}
     node_names.update(
         node.get("class_type")
@@ -130,12 +136,6 @@ def _ipadapter_multireference_readiness(root: Path, server: str, runtime_report:
         if isinstance(node, dict) and isinstance(node.get("class_type"), str)
     )
     node_info = {name: _optional_comfy_node_info(server, name) for name in sorted(node_names)}
-    if runtime_report is None:
-        saved = _load_saved_runtime_inspection(root, server)
-        if saved.get("status") != "fresh":
-            return {"status": "blocked", "blockers": [saved.get("reason", "A fresh saved runtime inspection is required.")],
-                    "generation_started": False, "workflow_submitted": False}
-        runtime_report = saved["report"]
     inventory = runtime_report["reference_conditioning"]["ipadapter"].get("model_inventory", {})
     result = assess_ipadapter_candidate(workflow, node_info, inventory, review)
     result["runtime_inspection"] = {"status": "fresh_saved_report", "report_path": RUNTIME_INSPECTION_PATH}
