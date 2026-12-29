@@ -21,6 +21,7 @@ import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 from typing import Any
 
@@ -982,6 +983,36 @@ def make_handler(root: Path, token: str):
             route = urlparse(self.path).path
             try:
                 body = self._body()
+                if route == "/api/comfyui/inspect/save":
+                    server = str(body.get("server", "http://127.0.0.1:8188"))
+                    try:
+                        report = inspect_comfyui(server)
+                    except (ValueError, OSError, RuntimeError) as exc:
+                        report = {
+                            "status": "inspection_failed",
+                            "server": server,
+                            "error": str(exc),
+                            "runtime_verified": False,
+                            "reference_conditioning": None,
+                            "limitations": ["Inspection failed before runtime capabilities could be verified."],
+                        }
+                    report["inspected_at"] = datetime.now(timezone.utc).isoformat()
+                    report["generation_started"] = False
+                    report["workflow_submitted"] = False
+                    report["weights_downloaded"] = False
+                    report["nodes_installed"] = False
+                    report_path = _safe_relative(root, "build/runtime-inspection/comfyui-runtime-report.json")
+                    report_path.parent.mkdir(parents=True, exist_ok=True)
+                    report["report_path"] = "build/runtime-inspection/comfyui-runtime-report.json"
+                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    result = {
+                        "status": report["status"],
+                        "report_path": report["report_path"],
+                        "runtime_verified": report["runtime_verified"],
+                        "message": ("Runtime inspection saved." if report["runtime_verified"]
+                                    else "Inspection failure report saved; ComfyUI capabilities remain unverified."),
+                        "report": report,
+                    }
                 if route == "/api/project":
                     result = save_project(root, body)
                 elif route == "/api/offline-demo":
