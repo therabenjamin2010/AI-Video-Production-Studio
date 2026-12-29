@@ -11,8 +11,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import asdict, dataclass
-from pathlib import PurePosixPath
+from dataclasses import asdict, dataclass, replace as dataclass_replace
+from pathlib import Path, PurePosixPath
 from typing import Any, Protocol
 
 
@@ -33,6 +33,7 @@ class VideoGenerationRequest:
     reference_image_filename: str | None = None
     consistency_profile_id: str | None = None
     quality_mode: str = "balanced"
+    reference_image_path: str | None = None
 
     def validate(self) -> None:
         for field in ("job_id", "project_id", "scene_id", "shot_id", "prompt"):
@@ -47,6 +48,14 @@ class VideoGenerationRequest:
             raise ValueError("fps must be between 1 and 120")
         if self.seed is not None and self.seed < 0:
             raise ValueError("seed cannot be negative")
+        if self.reference_image_path:
+            image_path = Path(self.reference_image_path)
+            if not image_path.is_file():
+                raise ValueError("reference_image_path must point to an existing local image file")
+            if image_path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+                raise ValueError("reference image must be PNG, JPG, JPEG or WebP")
+            if image_path.stat().st_size > 25 * 1024 * 1024:
+                raise ValueError("reference image must be 25 MiB or smaller")
         if self.reference_image_filename:
             name = self.reference_image_filename
             if PurePosixPath(name).name != name or "/" in name or "\\" in name:
@@ -221,7 +230,35 @@ class ComfyUIWorkflowVideoAdapter:
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise VideoGenerationError(f"ComfyUI returned invalid JSON for {path}") from exc
 
+    def _upload_reference_image(self, image_path: str) -> str:
+        path = Path(image_path)
+        boundary = "----StudioImageUploadBoundary7MA4YWxkTrZu0gW"
+        image_bytes = path.read_bytes()
+        mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}[path.suffix.lower()]
+        body = (
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{path.name}\"\r\nContent-Type: {mime}\r\n\r\n".encode()
+            + image_bytes
+            + f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\ninput\r\n--{boundary}--\r\n".encode()
+        )
+        req = urllib.request.Request(self.server + "/upload/image", data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        try:
+            with urllib.request.urlopen(req, timeout=min(self.timeout, 60)) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except Exception as exc:
+            raise VideoGenerationError(f"Could not upload reference image to ComfyUI: {exc}") from exc
+        name = data.get("name")
+        if not isinstance(name, str) or not name:
+            raise VideoGenerationError(f"ComfyUI image upload returned no filename: {data}")
+        subfolder = data.get("subfolder", "")
+        return f"{subfolder}/{name}" if subfolder else name
+
     def generate(self, request: VideoGenerationRequest) -> VideoGenerationResult:
+        if self.template.get("task") == "image-to-video" and not (request.reference_image_path or request.reference_image_filename):
+            raise ValueError("this image-to-video workflow requires a reference image")
+        uploaded = self._upload_reference_image(request.reference_image_path) if request.reference_image_path else request.reference_image_filename
+        if uploaded:
+            request = dataclass_replace(request, reference_image_filename=uploaded)
         workflow = build_bound_workflow(self.template, request)
         submitted = self._request("/prompt", {
             "prompt": workflow, "client_id": "ai-video-production-studio",
