@@ -99,11 +99,46 @@ class ComfyUISmokeTestTests(unittest.TestCase):
             ({"system": {"comfyui_version": "test"}, "devices": [{"name": "GPU", "type": "cuda",
               "vram_total": 8000, "vram_free": 6000}]}, "application/json"),
             ({"CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["test.safetensors"]]}}}}, "application/json"),
-        ]):
+        ]), patch("production.smoke_tests._reference_conditioning_capabilities", return_value={
+            "ipadapter": {"model_inventory": {}}, "wan22_i2v": {}}), \
+             patch("production.smoke_tests._hunyuan_video15_capabilities", return_value={"status": "required_nodes_missing"}):
             report = inspect_comfyui()
         self.assertEqual(report["status"], "connected")
         self.assertEqual(report["installed_checkpoints"], ["test.safetensors"])
         self.assertEqual(report["devices"][0]["name"], "GPU")
+
+    def test_hunyuan_video15_readiness_checks_real_nodes_and_required_model_files(self):
+        from production.smoke_tests import _hunyuan_video15_capabilities
+        required_nodes = {
+            "HunyuanVideo15ImageToVideo", "DualCLIPLoader", "UNETLoader",
+            "VAELoader", "CLIPVisionLoader", "CLIPVisionEncode",
+            "ModelSamplingSD3", "SamplerCustomAdvanced", "CreateVideo", "SaveVideo",
+        }
+        with patch("production.smoke_tests._optional_comfy_node_info",
+                   side_effect=lambda server, name: {"input": {"required": {"test": ["STRING"]}}}
+                   if name in required_nodes else {}):
+            inventory = {
+                "diffusion_models": {"status": "listed", "files": [
+                    "hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors"]},
+                "text_encoders": {"status": "listed", "files": [
+                    "qwen_2.5_vl_7b_fp8_scaled.safetensors", "byt5_small_glyphxl_fp16.safetensors"]},
+                "clip_vision": {"status": "listed", "files": ["sigclip_vision_patch14_384.safetensors"]},
+                "vae": {"status": "listed", "files": ["hunyuanvideo15_vae_fp16.safetensors"]},
+            }
+            report = _hunyuan_video15_capabilities("http://127.0.0.1:8188", inventory)
+        self.assertEqual(report["status"], "runtime_components_detected_unverified")
+        self.assertEqual(report["missing_model_files"], [])
+        self.assertEqual(report["missing_nodes"], [])
+        self.assertIn("does not add VRAM", report["hardware_requirement_note"])
+        self.assertIn("No files were downloaded", report["scope"])
+
+    def test_hunyuan_video15_readiness_reports_missing_runtime_dependencies(self):
+        from production.smoke_tests import _hunyuan_video15_capabilities
+        with patch("production.smoke_tests._optional_comfy_node_info", return_value={}):
+            report = _hunyuan_video15_capabilities("http://127.0.0.1:8188", {})
+        self.assertEqual(report["status"], "required_nodes_missing")
+        self.assertGreater(len(report["missing_nodes"]), 0)
+        self.assertGreater(len(report["missing_model_files"]), 0)
 
     def test_image_smoke_test_requires_checkpoint_reported_by_comfyui(self):
         with patch("production.smoke_tests.inspect_comfyui", return_value={
