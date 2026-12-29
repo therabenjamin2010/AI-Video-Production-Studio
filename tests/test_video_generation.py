@@ -90,6 +90,40 @@ class VideoGenerationTests(unittest.TestCase):
         workflow = build_bound_workflow(template, request)
         self.assertEqual(workflow["7"]["inputs"]["image"], "shot-01.png")
 
+    def test_i2v_reference_validation_uses_template_declared_topology(self):
+        template = {
+            "task": "image-to-video",
+            "workflow": {
+                "7": {"class_type": "LoadImage", "inputs": {"image": ""}},
+                "8": {"class_type": "SVDImageToVideo", "inputs": {"init_image": ["7", 0]}},
+            },
+            "bindings": {"reference_image_filename": "7.inputs.image"},
+            "reference_conditioning": {"workflow_input": {
+                "node_class": "SVDImageToVideo", "input": "init_image", "output_index": 0,
+            }},
+        }
+        request = VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+                                         reference_image_filename="reference.png")
+        result = build_bound_workflow(template, request)
+        self.assertEqual(result["7"]["inputs"]["image"], "reference.png")
+
+    def test_i2v_reference_validation_rejects_disconnected_declared_input(self):
+        template = {
+            "task": "image-to-video",
+            "workflow": {
+                "7": {"class_type": "LoadImage", "inputs": {"image": ""}},
+                "8": {"class_type": "SVDImageToVideo", "inputs": {"init_image": ["9", 0]}},
+            },
+            "bindings": {"reference_image_filename": "7.inputs.image"},
+            "reference_conditioning": {"workflow_input": {
+                "node_class": "SVDImageToVideo", "input": "init_image", "output_index": 0,
+            }},
+        }
+        request = VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+                                         reference_image_filename="reference.png")
+        with self.assertRaisesRegex(ValueError, "not connected"):
+            build_bound_workflow(template, request)
+
     def test_rejects_unknown_binding(self):
         with self.assertRaises(ValueError):
             build_bound_workflow({"workflow": {"1": {"inputs": {"x": 1}}},
