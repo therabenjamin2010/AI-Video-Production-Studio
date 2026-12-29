@@ -102,12 +102,26 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
     loader_inputs = loader_schema.get("input", {}) if isinstance(loader_schema, dict) else {}
     preset_spec = loader_inputs.get("required", {}).get("preset") if isinstance(loader_inputs.get("required", {}), dict) else None
     if len(loader_ids) == 1:
-        preset_value = _node_inputs(nodes[loader_ids[0]]).get("preset")
+        loader_node = nodes[loader_ids[0]]
+        loader_values = _node_inputs(loader_node)
+        preset_value = loader_values.get("preset")
         choices = preset_spec[0] if isinstance(preset_spec, list) and preset_spec and isinstance(preset_spec[0], list) else None
         if preset_value is None:
             blockers.append("IPAdapterUnifiedLoader must explicitly select a preset.")
         elif choices is not None and preset_value not in choices:
             blockers.append("Selected IPAdapter preset is not offered by the installed node schema.")
+        model_link = _link(loader_values.get("model"), nodes, "IPAdapterUnifiedLoader.model", blockers)
+        if model_link:
+            source = nodes[model_link[0]]
+            if source.get("class_type") != "CheckpointLoaderSimple":
+                blockers.append("IPAdapterUnifiedLoader.model must originate from CheckpointLoaderSimple.")
+            source_type = _declared_output(node_info.get(source.get("class_type"), {}), model_link[1])
+            if source_type != "MODEL":
+                blockers.append("Checkpoint loader connection does not use a declared MODEL output.")
+            checkpoint_name = _node_inputs(source).get("ckpt_name")
+            reviewed_checkpoint = (compatibility_review or {}).get("checkpoint_file") if isinstance(compatibility_review, dict) else None
+            if not isinstance(checkpoint_name, str) or checkpoint_name != reviewed_checkpoint:
+                blockers.append("Workflow checkpoint selector must exactly match the operator-reviewed checkpoint filename.")
 
     advanced = node_info.get("IPAdapterAdvanced", {})
     inputs = advanced.get("input", {}) if isinstance(advanced, dict) else {}
@@ -156,6 +170,8 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
     ):
         if review.get(key) is not True:
             blockers.append(f"{description} has not been explicitly verified.")
+    if len(loader_ids) == 1 and review.get("loader_preset") != _node_inputs(nodes[loader_ids[0]]).get("preset"):
+        blockers.append("Operator-reviewed loader_preset does not match the workflow's selected preset.")
 
     return {
         "status": "blocked" if blockers else "eligible_for_manual_smoke_test",
