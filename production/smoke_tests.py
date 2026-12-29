@@ -203,8 +203,8 @@ def _reference_conditioning_capabilities(server: str) -> dict[str, Any]:
     wan_input_names = set(wan_inputs.get("required", {})) | set(wan_inputs.get("optional", {}))
     ipadapter_nodes = bool(unified and advanced)
     model_inventory = _comfy_model_inventory(server)
-    required_models = {key: model_inventory[key].get("files", []) for key in ("checkpoints", "ipadapter", "clip_vision")}
-    inventory_complete = all(model_inventory[key].get("status") == "listed" for key in ("checkpoints", "ipadapter", "clip_vision"))
+    required_models = {key: model_inventory.get(key, {}).get("files", []) for key in ("checkpoints", "ipadapter", "clip_vision")}
+    inventory_complete = all(model_inventory.get(key, {}).get("status") == "listed" for key in ("checkpoints", "ipadapter", "clip_vision"))
     inventory_has_candidates = all(required_models[key] for key in required_models)
     if not ipadapter_nodes:
         ipadapter_status = "required_custom_nodes_not_detected"
