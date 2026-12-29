@@ -28,6 +28,12 @@ class VideoQualityUiTests(unittest.TestCase):
         self.assertIn("Math.floor((height*ratio)/8)*8", self.html)
         self.assertIn("Math.floor((width/ratio)/8)*8", self.html)
 
+    def test_duration_limit_is_visible_and_checked_before_preparing_video_jobs(self):
+        self.assertIn('id="genDurationLimit"', self.html)
+        self.assertIn("function updateVideoDurationLimit()", self.html)
+        self.assertIn("const maxFrames=33", self.html)
+        self.assertIn('engine==="video"&&!updateVideoDurationLimit()', self.html)
+
     def test_generation_payload_sends_selected_dimensions_and_quality_mode(self):
         start = self.html.index("async function prepareGenerationJobUi()")
         end = self.html.index("async function approveGenerationJobUi()", start)
