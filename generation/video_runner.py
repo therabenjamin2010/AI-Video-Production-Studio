@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from production.video_quality import apply_video_quality_profile
+from production.pre_generation_readiness import assess_pre_generation_readiness
 
 from generation.video import (
     ComfyUIWorkflowVideoAdapter, MockVideoAdapter, VideoGenerationAdapter,
@@ -165,6 +166,24 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
     return requests
 
 
+def _assert_maximum_quality_readiness(readiness: dict[str, Any]) -> None:
+    """Require measured local workflow readiness before high-cost maximum-mode inference."""
+    if not isinstance(readiness, dict):
+        raise RuntimeError("Maximum Quality is blocked: readiness assessment is unavailable.")
+    stages = readiness.get("stages") or {}
+    validation = stages.get("workflow_validation", {}).get("status")
+    matching = stages.get("model_matching", {}).get("status")
+    hardware = stages.get("hardware_advice", {}).get("status")
+    if readiness.get("status") not in {"ready_for_smoke_test", "smoke_test_passed"}:
+        reasons = readiness.get("blockers") or readiness.get("next_actions") or []
+        detail = "; ".join(str(item) for item in reasons[:3])
+        raise RuntimeError("Maximum Quality is blocked until local workflow readiness passes"
+                           + (f": {detail}" if detail else "."))
+    if validation != "passed" or matching != "compatible" or hardware != "measured_gpu_heuristic":
+        raise RuntimeError("Maximum Quality is blocked: workflow validation, exact model matching, "
+                           "and measured GPU readiness are all required.")
+
+
 def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, **settings: Any) -> dict[str, Any]:
     requests = build_video_requests(shots_document, **settings)
     results = []
@@ -222,6 +241,14 @@ def main() -> None:
         if not args.workflow_template:
             parser.error("--workflow-template is required for --backend comfyui-workflow")
         template = json.loads(args.workflow_template.read_text(encoding="utf-8"))
+        if args.quality_mode == "maximum":
+            template_path = args.workflow_template
+            try:
+                readiness_template = str(template_path.resolve().relative_to(Path.cwd().resolve()))
+            except ValueError as exc:
+                parser.error("Maximum Quality requires the workflow template to be inside the active project directory.")
+            readiness = assess_pre_generation_readiness(Path.cwd(), readiness_template, args.server)
+            _assert_maximum_quality_readiness(readiness)
         adapter = ComfyUIWorkflowVideoAdapter(
             template, server=args.server, timeout=args.timeout, poll_interval=args.poll_interval
         )
