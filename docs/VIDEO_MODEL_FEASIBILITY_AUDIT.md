@@ -77,3 +77,22 @@ Do not add it as a selectable production model based only on model-card claims. 
 6. Inspect the resulting MP4 visually and compare it with the prior Wan 2.1 sample. Only then decide whether Hunyuan merits a selectable model profile.
 
 Until those gates pass, keep the current model/workflow user-configurable and report visual quality as unverified.
+
+## Stable Video Diffusion XT 1.1 — completed T4×2 reference pilot
+
+Workflow run #16 completed successfully on 2026-12-29. The recovered MP4 was inspected. The pilot used `stabilityai/stable-video-diffusion-img2vid-xt-1-1`, Diffusers 0.32.2, Transformers 4.47.1 and Accelerate 1.2.1; it generated 25 frames at 1024×576 / 7 fps (about 3.57 seconds) with 20 inference steps, motion bucket 127, noise augmentation 0.02 and decode chunk size 1. The recorded inference time was 388.98 seconds on the two-T4 Kaggle runtime. The inspected sample retained a recognizable squirrel and branch across sampled frames, with subtle motion. This is a single short pilot, not evidence of general photorealism, long-form continuity, throughput or production reliability.
+
+### Existing-runner adapter integration
+
+An optional `svd-xt-diffusers` backend now implements the existing `VideoGenerationAdapter` request/result contract and is selectable through `generation.video_runner`. It is deliberately local-cache-only: `from_pretrained(..., local_files_only=True)` prevents implicit checkpoint downloads. It requires CUDA, a local reference image, and the existing Diffusers stack. It uses the exact pilot baseline (25 frames, 20 steps, 1024×576, 7 fps, motion bucket 127, noise augmentation 0.02, decode chunk size 1), CPU offload and UNet forward chunking.
+
+The adapter currently exposes only the verified Balanced profile. Maximum Quality is explicitly rejected until a higher-effort profile has been tested and visually reviewed. The model is image-conditioned; the storyboard text prompt is not used by SVD XT inference. One reference image is required per shot. The backend does not add text-to-video capability, audio, multi-shot identity guarantees or automatic model downloads.
+
+### Remaining gates
+
+- The adapter has not yet been run inside the Studio's own live GPU runtime; the successful Kaggle notebook pilot is separate evidence.
+- The exact immutable model revision from the successful pilot must be pinned before reproducible production deployment.
+- A local cache containing the model weights and compatible dependencies is required; no model files are downloaded by this integration.
+- The UI/backend configuration and project-level model readiness need a separate pass before non-CLI users can select it.
+- Commercial use remains subject to the current Stability AI model license and terms; review them before commercial deployment.
+- The 3.57-second sample is a feasibility demonstration, not a production quality sign-off.
