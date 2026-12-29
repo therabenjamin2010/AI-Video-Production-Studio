@@ -97,6 +97,53 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
                 blockers.append("IPAdapterAdvanced image connection does not originate from an IMAGE output.")
             if not image_type:
                 blockers.append("Live source-node output schema is missing; image connection type cannot be verified.")
+            if source_class != "ImageBatch":
+                blockers.append("IPAdapterAdvanced.image must be fed by an explicit ImageBatch node, not a single reference image.")
+            else:
+                batch_schema = node_info.get("ImageBatch", {})
+                batch_inputs = batch_schema.get("input", {}) if isinstance(batch_schema, dict) else {}
+                batch_required = batch_inputs.get("required", {}) if isinstance(batch_inputs, dict) else {}
+                if not isinstance(batch_required, dict) or not {"image1", "image2"}.issubset(batch_required):
+                    blockers.append("Installed ImageBatch schema must expose both image1 and image2 inputs.")
+                if _declared_output(batch_schema, image_link[1]) != "IMAGE":
+                    blockers.append("ImageBatch output connection is not verified as IMAGE.")
+                def reference_loaders(node_id: str, seen: set[str] | None = None) -> set[str]:
+                    visited = seen if seen is not None else set()
+                    if node_id in visited or node_id not in nodes:
+                        return set()
+                    visited.add(node_id)
+                    current = nodes[node_id]
+                    current_class = current.get("class_type")
+                    if current_class == "LoadImage":
+                        return {node_id}
+                    if current_class != "ImageBatch":
+                        return set()
+                    found: set[str] = set()
+                    for input_name in ("image1", "image2"):
+                        upstream = _link(_node_inputs(current).get(input_name), nodes,
+                                         f"ImageBatch.{input_name}", blockers)
+                        if upstream:
+                            upstream_class = nodes[upstream[0]].get("class_type")
+                            upstream_type = _declared_output(node_info.get(upstream_class, {}), upstream[1])
+                            if upstream_type != "IMAGE":
+                                blockers.append(f"ImageBatch.{input_name} must connect to a declared IMAGE output.")
+                            found.update(reference_loaders(upstream[0], visited))
+                    return found
+                sources = reference_loaders(image_link[0])
+                if len(sources) < 2:
+                    blockers.append("Multi-reference workflow must combine at least two distinct LoadImage nodes through ImageBatch.")
+        # Ensure the adapted model is actually used downstream; otherwise the adapter node is an orphan.
+        if model_link:
+            consumers = []
+            for consumer_id, consumer in nodes.items():
+                if consumer_id == apply_ids[0]:
+                    continue
+                for input_name, value in _node_inputs(consumer).items():
+                    if isinstance(value, list) and len(value) >= 2 and str(value[0]) == apply_ids[0]:
+                        if input_name == "model":
+                            consumers.append((consumer_id, consumer.get("class_type")))
+            if not consumers:
+                blockers.append("IPAdapterAdvanced model output is not connected to a downstream model input.")
 
     loader_schema = node_info.get("IPAdapterUnifiedLoader", {})
     loader_inputs = loader_schema.get("input", {}) if isinstance(loader_schema, dict) else {}
