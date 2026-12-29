@@ -1,0 +1,58 @@
+# Video Model Feasibility Audit (2026-12-29)
+
+## Decision
+
+Do not replace the current video backend or add another generation adapter yet. Keep the existing provider-neutral ComfyUI workflow adapter as the single execution path. The current evidence does not justify downloading or selecting a new model for the free two-T4 workflow.
+
+This audit records the strongest candidates found and the integration blockers so that later work does not repeat the same model survey or accidentally promise photorealism.
+
+## Candidate findings
+
+### HunyuanVideo 1.5 — best candidate for a later controlled pilot
+
+Official Comfy-Org model package: https://huggingface.co/Comfy-Org/Hunyuan-Video-1.5
+
+Official ComfyUI image-to-video workflow: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_hunyuan_video_1.5_720p_i2v.json
+
+The published package includes a 480p I2V FP8 diffusion checkpoint of about 8.33 GB, a 480p I2V FP16 checkpoint of about 16.65 GB, a Qwen 2.5 VL 7B FP8 text encoder of about 9.38 GB, a ByT5 encoder of about 0.44 GB, SigCLIP vision of about 0.86 GB, and a VAE of about 2.52 GB. The FP8 route therefore still needs roughly 21.5 GB of these core files before optional models and runtime overhead. The 720p workflow is also available, but it is not a sensible first test on the currently documented free T4 environment.
+
+Important integration facts:
+- The upstream workflow is a ComfyUI visual-editor workflow (nodes / links), not the API-prompt object consumed by this repository's ComfyUIWorkflowVideoAdapter.
+- It uses Hunyuan-specific nodes such as HunyuanVideo15ImageToVideo, plus model selectors and text/vision encoders that must be present in the target ComfyUI runtime.
+- The visual workflow has an optional high-resolution super-resolution branch. That branch should remain disabled for a first pilot.
+- The model package is distributed under the Tencent Hunyuan Community license, not Apache-2.0. Review the current license before commercial use.
+
+Conclusion: technically interesting and image-to-video capable, but not a drop-in replacement. It merits a bounded pilot only after an operator confirms sufficient disk, RAM/VRAM, installed node schemas and model files. No download or GPU run is authorized by this audit.
+
+### LTX-2.5 — not a practical current free-runtime target
+
+Official model: https://huggingface.co/Lightricks/LTX-2.5
+
+The official repository is auto-gated and reports roughly 298.7 GB of stored files. The community GGUF quantization is about 21.0 GB by itself: https://huggingface.co/unsloth/LTX-2.5-GGUF
+
+This is not a realistic download or test target under the current storage, mobile-data and free T4 constraints. Its license is not labelled as a standard permissive license in the Hub metadata; inspect the official terms before any commercial deployment.
+
+### Legacy LTX-Video 0.9.x
+
+The official legacy project lists 2B distilled variants as lower-memory options and 13B variants for higher quality, but the official documentation does not establish a verified fit or quality advantage for this project's exact free T4 runtime: https://github.com/Lightricks/LTX-Video
+
+Do not add it as a selectable production model based only on model-card claims. It needs an exact ComfyUI workflow, installed model inventory, and a reviewed sample clip first.
+
+## Current project constraints that remain authoritative
+
+- The repository's real video execution path is the existing ComfyUIWorkflowVideoAdapter, which intentionally consumes an explicit API workflow template.
+- The adapter validates that an I2V reference image reaches the declared model input; it does not infer or fabricate model-specific graph topology.
+- The project has previously generated a valid Wan 2.1 T4 clip, but visual review found stylization and artifacts. That result is not evidence of photorealistic quality.
+- A passing technical smoke test is not visual-quality approval.
+- Do not start model downloads, hosted GPU jobs, or generation jobs without explicit user authorization.
+
+## Recommended next engineering sequence
+
+1. Preserve the current adapter and quality-mode architecture; do not create a parallel model runner.
+2. When a compatible runtime is available, inspect ComfyUI's installed node schemas and model inventory read-only.
+3. Convert or obtain an API-format HunyuanVideo 1.5 480p I2V workflow only after verifying the installed ComfyUI core version and required nodes.
+4. Run readiness validation and inspect exact model-file sizes/free disk before downloading anything.
+5. Obtain explicit approval for a single short I2V smoke test.
+6. Inspect the resulting MP4 visually and compare it with the prior Wan 2.1 sample. Only then decide whether Hunyuan merits a selectable model profile.
+
+Until those gates pass, keep the current model/workflow user-configurable and report visual quality as unverified.
