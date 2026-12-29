@@ -40,6 +40,7 @@ def prepare_shot_video_jobs(root: str | Path, payload: dict[str, Any]) -> dict[s
         height=int(payload.get("height", 480)),
         fps=int(payload.get("fps", 24)),
         reference_map=reference_map,
+        shot_reference_map=reference_map,
     )
     if not requests:
         raise ValueError("storyboard contains no shots to prepare")
