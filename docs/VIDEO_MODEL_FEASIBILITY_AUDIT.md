@@ -29,7 +29,21 @@ Important integration facts:
 
 Conclusion: technically interesting and image-to-video capable, but not a drop-in replacement. It merits a bounded pilot only after an operator confirms sufficient disk, RAM/VRAM, installed node schemas and model files. No download or GPU run is authorized by this audit.
 
-### LTX-2.5 — not a practical current free-runtime target
+#### HunyuanVideo 1.5 480p step-distilled workflow integration
+
+The Studio now has a dedicated model-family profile in the existing ComfyUI workflow builder. It does not invent or bundle a node graph. An operator must supply a genuine ComfyUI API-format export containing the exact step-distilled checkpoint and a connected `LoadImage` → `HunyuanVideo15ImageToVideo.start_image` path.
+
+The builder requires explicit bindings for the prompt, dimensions, frame count, reference image, sampler steps, CFG and flow shift. It rejects a different checkpoint filename, missing Hunyuan I2V node, disconnected reference image, or missing sampler bindings. The generated template declares two existing Studio quality modes:
+- Balanced Quality & Speed: 8 steps, CFG 1, flow shift 7.
+- Maximum Quality: 12 steps, CFG 1, flow shift 7.
+
+Both profiles are capped at 33 frames at 848×480 / 24 fps. These are conservative pilot bounds, not a claim of verified performance or production throughput. The profile is based on Tencent's documented step-distilled settings; exact node input names and graph topology still must be confirmed by inspecting the supplied API export and the target ComfyUI `/object_info` response.
+
+The builder marks the task as image-to-video and declares the start-image conditioning topology so the existing adapter's reference-connection gate can verify the graph. It continues to use the existing ComfyUI adapter and existing quality-mode selection; no parallel runner was added.
+
+**Status:** code-level gates and unit tests added; no official 480p API workflow is bundled, no live ComfyUI node-schema validation has been performed, and no Hunyuan checkpoint was downloaded or executed. A successful template build is not runtime compatibility or visual-quality evidence.
+
+## LTX-2.5 — not a practical current free-runtime target
 
 Official model: https://huggingface.co/Lightricks/LTX-2.5
 
