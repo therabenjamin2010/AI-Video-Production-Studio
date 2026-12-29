@@ -27,6 +27,7 @@ class SvdXtReadinessTests(unittest.TestCase):
             (repo / "refs" / "main").write_text(revision, encoding="utf-8")
             for relative in (
                 "model_index.json",
+                "scheduler/scheduler_config.json",
                 "feature_extractor/preprocessor_config.json",
                 "image_encoder/config.json",
                 "image_encoder/model.safetensors",
