@@ -126,3 +126,6 @@ A passing result is only `eligible_for_manual_smoke_test`. It does not generate 
 
 
 The multi-reference candidate gate additionally requires an explicit `ImageBatch` path that combines at least two distinct `LoadImage` nodes before the `IPAdapterAdvanced.image` input. It verifies the live `ImageBatch` schema exposes `image1` and `image2`, checks their IMAGE links, and requires the adapted MODEL output to feed a downstream node's `model` input. A graph that uses only one image, leaves the adapted model output orphaned, or omits the batching node is blocked even if its operator review claims multi-image support. This is structural validation only: it still cannot prove the custom node actually combines embeddings as intended, so a manual runtime smoke test and visual review remain mandatory.
+
+
+The multi-reference graph check also rejects duplicate filenames: two LoadImage nodes pointing to the same file do not count as two distinct references. The candidate must identify at least two different, non-empty reference image filenames.
