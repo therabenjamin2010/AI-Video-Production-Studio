@@ -224,16 +224,42 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
                 "job_id": request.job_id, "backend": adapter.name, "status": "failed",
                 "output_uri": None, "model_name": None, "message": str(exc),
             })
+    reference_audit = []
+    for request in requests:
+        has_selected_reference = bool(request.reference_image_filename or request.reference_image_path)
+        reference_audit.append({
+            "shot_id": request.shot_id,
+            "selected": has_selected_reference,
+            "source": request.reference_image_source,
+            "filename": request.reference_image_filename,
+            "local_path": request.reference_image_path,
+            "reference_asset_ids": list(request.reference_asset_ids),
+            "asset_id_resolution": (
+                "not_resolved_by_runner" if request.reference_asset_ids else "no_asset_ids_declared"
+            ),
+            "runtime_file_verification": (
+                "adapter_input" if adapter.name == "comfyui-workflow" and has_selected_reference
+                else "not_verified" if has_selected_reference else "missing"
+            ),
+        })
     return {
         "schema_version": "1.0.0", "manifest_type": "shot_video_generation",
         "project_id": requests[0].project_id if requests else None,
+        "reference_audit": reference_audit,
+        "reference_audit_summary": {
+            "shot_count": len(requests),
+            "shots_with_selected_reference": sum(item["selected"] for item in reference_audit),
+            "shots_without_selected_reference": sum(not item["selected"] for item in reference_audit),
+            "asset_ids_resolved": 0,
+            "conditioning_images_per_shot": 1,
+        },
         "backend": adapter.name, "request_count": len(requests),
         "succeeded_count": sum(item["status"] == "succeeded" for item in results),
         "simulated_count": sum(item["status"] == "simulated" for item in results),
         "failed_count": sum(item["status"] == "failed" for item in results),
         "requests": [request.to_dict() for request in requests], "results": results,
         "quality_mode": requests[0].quality_mode if requests else None,
-        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes. Reference selection precedence: explicit shot reference, shot keyframe, first available character master, environment master, then optional shared reference image. Each request records reference_image_source.",
+        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes. Reference selection precedence: explicit shot reference, shot keyframe, first available character master, environment master, shot-local image, then optional shared reference image. The reference audit records selected inputs but does not resolve reference_asset_ids or prove visual identity similarity. One conditioning image per shot is supported; character and environment references are not simultaneously conditioned.",
     }
 
 
