@@ -71,8 +71,12 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         generic = json.loads(Path("workflows/wan2.1_t2v_1.3b_native_api.json").read_text(encoding="utf-8"))
         generic.pop("quality_profiles", None)
         generic["bindings"].pop("steps")
+        maximum_request = VideoGenerationRequest(
+            job_id="no-steps-test", project_id="test-project", scene_id="scene-1",
+            shot_id="shot-1", prompt="A cinematic moving subject.", quality_mode="maximum",
+        )
         with self.assertRaisesRegex(ValueError, "no sampling-steps binding"):
-            build_bound_workflow(generic, self.request())
+            build_bound_workflow(generic, maximum_request)
 
     def test_i2v_template_has_explicit_task_and_binding(self):
         self.assertEqual(TEMPLATE["task"], "image-to-video")
