@@ -234,7 +234,7 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
     for key, description in (
         ("checkpoint_adapter_pairing_verified", "Checkpoint-to-IPAdapter architecture and weight pairing"),
         ("clip_vision_pairing_verified", "CLIP Vision pairing"),
-        ("multi_image_batch_semantics_verified", "Multi-image batch semantics for this exact node/model combination"),
+        ("multi_image_batch_semantics_verified", "multi-image batch semantics for this exact node/model combination"),
         ("reviewed_by_operator", "Operator approval of this exact compatibility review"),
     ):
         if review.get(key) is not True:
