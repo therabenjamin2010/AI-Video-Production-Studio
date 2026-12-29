@@ -41,6 +41,8 @@ Both profiles are capped at 33 frames at 848×480 / 24 fps. These are conservati
 
 The builder marks the task as image-to-video and declares the start-image conditioning topology so the existing adapter's reference-connection gate can verify the graph. It continues to use the existing ComfyUI adapter and existing quality-mode selection; no parallel runner was added.
 
+**ComfyUI schema cross-check:** the official built-in `HunyuanVideo15ImageToVideo` schema requires `positive`, `negative`, and `vae` conditioning links; `width`, `height`, `length`, and `batch_size`; and accepts optional `start_image` and `clip_vision_output`. The start-image node uses a temporal length of `1 + 4n`, so the Studio template now declares `{multiple: 4, offset: 1}` and rounds a requested 32 frames up to 33 rather than submitting an invalid length. This source-level schema check is not a substitute for querying the installed server's `/object_info` endpoint.
+
 **Status:** code-level gates and unit tests added; no official 480p API workflow is bundled, no live ComfyUI node-schema validation has been performed, and no Hunyuan checkpoint was downloaded or executed. A successful template build is not runtime compatibility or visual-quality evidence.
 
 ## LTX-2.5 — not a practical current free-runtime target
