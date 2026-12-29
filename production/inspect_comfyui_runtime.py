@@ -49,9 +49,9 @@ def run(server: str, output: str, root: str | Path = ".") -> dict[str, Any]:
     except (ValueError, OSError, RuntimeError) as exc:
         report["status"] = "inspection_failed"
         report["error"] = str(exc)[:2000]
+    report["report_path"] = str(destination.relative_to(project))
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    report["report_path"] = str(destination.relative_to(project))
     return report
 
 
