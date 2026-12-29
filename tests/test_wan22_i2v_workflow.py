@@ -52,6 +52,26 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertIsNone(request.reference_image_path)
         self.assertEqual(request.reference_image_source, "shot_keyframe")
 
+    def test_generation_manifest_exposes_per_shot_reference_audit(self):
+        from generation.video_runner import run_video_generation
+        from generation.video import MockVideoAdapter
+        shots = {"shots": [{
+            "shot_id": "shot-audit", "project_id": "p1", "scene_id": "s1",
+            "visual_action": "A character enters.",
+            "continuity": {"character_ids": ["hero"]},
+            "generation": {"reference_asset_ids": ["asset-hero"]}
+        }]}
+        manifest = run_video_generation(
+            shots, MockVideoAdapter(),
+            reference_map={"hero": "hero-master.png"}
+        )
+        audit = manifest["reference_audit"][0]
+        self.assertEqual(audit["source"], "character_master")
+        self.assertEqual(audit["filename"], "hero-master.png")
+        self.assertEqual(audit["reference_asset_ids"], ["asset-hero"])
+        self.assertEqual(audit["asset_id_resolution"], "not_resolved_by_runner")
+        self.assertEqual(manifest["reference_audit_summary"]["conditioning_images_per_shot"], 1)
+
     def test_reference_image_is_bound_to_load_image_node(self):
         workflow = build_bound_workflow(TEMPLATE, self.request("uploads/portrait.png"))
         self.assertEqual(workflow["12"]["inputs"]["image"], "uploads/portrait.png")
