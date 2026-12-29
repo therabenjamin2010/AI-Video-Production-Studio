@@ -32,3 +32,18 @@ After the approved job starts, the ComfyUI adapter uploads the reference image t
 A pre-uploaded ComfyUI input filename can alternatively be supplied to the generation API. This first implementation uses one start image, not multi-reference character conditioning, first/last-frame control or a guarantee of identity preservation. The actual degree of subject consistency must be assessed from generated clips.
 
 The same Wan 2.2 model files are required as the TI2V-5B text-to-video workflow. Local workflow validation, exact model matching and a successful smoke test for the selected I2V workflow revision are still mandatory before job approval and execution. No model weights are bundled or downloaded by the Studio.
+
+
+## Cross-shot character and environment references
+
+The production workflow now passes both `shot_reference_map.json` and `character_reference_map.json` to the per-shot video runner. Each shot resolves one start image using this order:
+
+1. An explicit `generation.reference_image_filename` assigned to that shot.
+2. The generated shot keyframe from `shot_reference_map.json` (preferred for I2V because it captures the intended multi-subject composition).
+3. The first available character master reference listed in the shot's `continuity.character_ids`.
+4. The environment master reference listed by `continuity.location_id`.
+5. An optional shared reference image supplied to the runner.
+
+Every video request records `reference_image_source` in its manifest so the chosen source can be audited. If no image resolves for an I2V job, the adapter rejects the request rather than silently generating text-to-video.
+
+This is reference routing, not a guarantee of identical faces or wardrobe. Wan TI2V-5B's current Studio graph accepts one start image per shot. For shots containing several characters, the shot keyframe is therefore preferred; it should be generated and reviewed with the character/environment references before animation. The current still-image keyframe adapter conditions on only one master reference image at a time, so multi-character identity conditioning during keyframe creation remains a limitation. The structured continuity report is metadata-only and does not perform face recognition. Visual consistency must be evaluated on generated stills and clips.
