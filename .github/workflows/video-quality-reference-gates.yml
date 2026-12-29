@@ -11,6 +11,7 @@ on:
       - "production/pre_generation_readiness.py"
       - "production/ipadapter_workflow_gate.py"
       - "production/smoke_tests.py"
+      - "generation/video.py"
       - "generation/video_runner.py"
       - "generation/shot_image_runner.py"
       - "workflows/wan2.2_ti2v_5b_i2v_api.json"
