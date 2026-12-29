@@ -41,6 +41,29 @@ def _bible_index(document: Any, collection_key: str, id_key: str) -> dict[str, d
     return indexed
 
 
+def _continuity_seed(project_id: str, scene_id: str, continuity: dict[str, Any],
+                     generation: dict[str, Any], fallback_seed: int | None) -> int:
+    """Return a repeatable latent seed for shots sharing a continuity group.
+
+    Explicit per-shot seeds win; an explicit project-level seed remains the
+    caller's override. Otherwise, derive a stable seed from scene and subject
+    identity so reruns and adjacent shots do not receive time-based seeds.
+    """
+    explicit = generation.get("seed")
+    if explicit is not None:
+        if isinstance(explicit, bool) or not isinstance(explicit, int) or explicit < 0:
+            raise ValueError("shot generation seed must be a non-negative integer")
+        return explicit
+    if fallback_seed is not None:
+        return fallback_seed
+    profile_id = continuity.get("consistency_profile_id") or generation.get("consistency_profile_id")
+    character_ids = sorted(item for item in (continuity.get("character_ids") or []) if isinstance(item, str))
+    location_id = continuity.get("location_id") or ""
+    group = profile_id or "|".join((project_id, scene_id, ",".join(character_ids), str(location_id)))
+    digest = __import__("hashlib").sha256(group.encode("utf-8")).digest()
+    return int.from_bytes(digest[:4], "big") % (2**31)
+
+
 def _approved_lock_text(value: Any) -> str:
     if isinstance(value, str):
         return value.strip()
@@ -152,7 +175,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             negative_prompt=generation.get("negative_prompt", ""),
             duration_seconds=float(shot.get("duration_seconds", 5.0)),
             width=width, height=height, fps=fps,
-            seed=generation.get("seed", seed),
+            seed=_continuity_seed(project_id, scene_id, continuity, generation, seed),
             reference_asset_ids=tuple(refs), reference_image_filename=ref_filename,
             consistency_profile_id=generation.get("consistency_profile_id"), quality_mode=quality_mode,
             reference_image_path=generation.get("reference_image_path") or reference_image_path,
