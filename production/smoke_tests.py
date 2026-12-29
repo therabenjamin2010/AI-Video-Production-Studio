@@ -282,6 +282,14 @@ def _hunyuan_video15_capabilities(server: str, model_inventory: dict[str, Any]) 
         "task": "image-to-video",
         "resolution_target": "480p",
         "candidate_model": "hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors",
+        "workflow_validation_status": "not_validated",
+        "workflow_validation_note": (
+            "The linked Comfy-Org 720p visual workflow uses "
+            "hunyuanvideo1.5_720p_i2v_fp16.safetensors, not this 480p step-distilled "
+            "candidate. It is a visual-editor graph, not a validated API workflow "
+            "for this Studio adapter. Do not infer workflow compatibility from "
+            "node or model-file presence."
+        ),
         "required_nodes": list(required_nodes),
         "missing_nodes": missing_nodes,
         "node_input_schemas": {
