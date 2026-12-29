@@ -242,8 +242,10 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertEqual(balanced["3"]["inputs"]["steps"], 8)
         self.assertEqual(balanced["4"]["inputs"]["cfg"], 1)
         self.assertEqual(balanced["5"]["inputs"]["shift"], 7)
-        request.quality_mode = "maximum"
-        maximum = build_bound_workflow(template, request)
+        maximum_request = VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+            duration_seconds=1.333, width=848, height=480, fps=24,
+            reference_image_filename="start.png", quality_mode="maximum")
+        maximum = build_bound_workflow(template, maximum_request)
         self.assertEqual(maximum["3"]["inputs"]["steps"], 12)
         self.assertEqual(maximum["4"]["inputs"]["cfg"], 1)
         self.assertEqual(maximum["5"]["inputs"]["shift"], 7)
