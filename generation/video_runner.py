@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -60,7 +61,7 @@ def _continuity_seed(project_id: str, scene_id: str, continuity: dict[str, Any],
     character_ids = sorted(item for item in (continuity.get("character_ids") or []) if isinstance(item, str))
     location_id = continuity.get("location_id") or ""
     group = profile_id or "|".join((project_id, scene_id, ",".join(character_ids), str(location_id)))
-    digest = __import__("hashlib").sha256(group.encode("utf-8")).digest()
+    digest = hashlib.sha256(group.encode("utf-8")).digest()
     return int.from_bytes(digest[:4], "big") % (2**31)
 
 
