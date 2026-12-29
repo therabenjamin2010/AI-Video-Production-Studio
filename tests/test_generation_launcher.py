@@ -121,6 +121,7 @@ class GenerationLauncherTests(unittest.TestCase):
         localize.return_value = {"results": [{"job_id": "vid-ref", "downloaded_locally": True,
             "output_uri": "build/generated_video/vid-ref.mp4"}]}
         payload = self.video_payload("vid-ref")
+        payload["quality_mode"] = "maximum"
         payload["shot_metadata"] = {"reference_image_filename": "shot-01.png",
                                     "reference_asset_ids": ["shot-ref-01"]}
         prepare_generation_job(self.root, payload)
@@ -135,6 +136,7 @@ class GenerationLauncherTests(unittest.TestCase):
         video_request = adapter.generate.call_args.args[0]
         self.assertEqual(video_request.reference_image_filename, "shot-01.png")
         self.assertEqual(video_request.reference_asset_ids, ("shot-ref-01",))
+        self.assertEqual(video_request.quality_mode, "maximum")
 
     @patch("production.generation_launcher._inventory_model")
     def test_duplicate_job_id_is_rejected(self, inventory):
