@@ -150,7 +150,7 @@ voices</textarea>
      <div><label for="genJobId">Unique job ID</label><input id="genJobId" placeholder="scene01-shot01-v1"></div>
      <div><label for="genModelPath">Exact model path from inventory</label><input id="genModelPath" placeholder="ComfyUI/models/checkpoints/model.safetensors"></div>
      <div><label for="genVideoModel">Video model</label><select id="genVideoModel"><option value="wan21">Wan 2.1 T2V 1.3B · fallback</option><option value="wan22">Wan 2.2 TI2V 5B · Text-to-video</option><option value="wan22-i2v">Wan 2.2 TI2V 5B · Image-to-video</option></select><p class="note">Wan 2.2 uses ComfyUI native nodes and requires its three model files to be installed separately.</p></div><div><label for="genWorkflowPath">Video workflow template path</label><input id="genWorkflowPath" value="workflows/wan2.1_t2v_1.3b_native_api.json" placeholder="workflows/video-api-template.json"></div>
-     <div><label for="genReferenceImagePath">Reference image path (project-relative, PNG/JPG/WebP; required for I2V)</label><input id="genReferenceImagePath" placeholder="assets/references/character.png"></div><div><label for="genQualityMode">Video quality mode</label><select id="genQualityMode"><option value="balanced" selected>Balanced Quality &amp; Speed</option><option value="maximum">Maximum Quality</option></select><p class="note">Wan 2.1 stays at 832×480 / 16 fps in both modes. Wan 2.2 Balanced uses 832×480 / 16 fps; Wan 2.2 Maximum requests 1280×704 / 24 fps. Maximum is subject to readiness checks.</p></div>
+     <div><label for="genReferenceImageUpload">Upload reference image (required for I2V)</label><input id="genReferenceImageUpload" type="file" accept="image/png,image/jpeg,image/webp"><p class="note" id="genReferenceImageStatus">Choose a PNG, JPG or WebP image up to 25 MiB. It will be saved inside the Studio project.</p><input id="genReferenceImagePath" type="hidden"></div><div><label for="genQualityMode">Video quality mode</label><select id="genQualityMode"><option value="balanced" selected>Balanced Quality &amp; Speed</option><option value="maximum">Maximum Quality</option></select><p class="note">Wan 2.1 stays at 832×480 / 16 fps in both modes. Wan 2.2 Balanced uses 832×480 / 16 fps; Wan 2.2 Maximum requests 1280×704 / 24 fps. Maximum is subject to readiness checks.</p></div>
      <div><label for="genWidth">Width</label><input id="genWidth" type="number" min="64" max="4096" value="1024"></div>
      <div><label for="genHeight">Height</label><input id="genHeight" type="number" min="64" max="4096" value="1024"></div>
      <div><label for="genFps">Video FPS</label><input id="genFps" type="number" min="1" max="120" value="8"></div>
@@ -847,6 +847,18 @@ el("executeGenerationJob").onclick=executeGenerationJobUi;
 el("refreshGenerationJobs").onclick=refreshGenerationJobsUi;
 function applyVideoQualityMode(){const wan22=el("genVideoModel").value!=="wan21",maximum=el("genQualityMode").value==="maximum";if(wan22){el("genWidth").value=maximum?1280:832;el("genHeight").value=maximum?704:480;el("genFps").value=maximum?24:16;}else{el("genWidth").value=832;el("genHeight").value=480;el("genFps").value=16;}}
 el("genQualityMode").onchange=applyVideoQualityMode;
+el("genReferenceImageUpload").onchange=async()=>{
+ const file=el("genReferenceImageUpload").files?.[0],status=el("genReferenceImageStatus");
+ if(!file)return;
+ if(file.size>25*1024*1024){status.textContent="Image exceeds the 25 MiB limit.";el("genReferenceImageUpload").value="";return;}
+ status.textContent="Uploading reference image to the Studio workspace...";
+ try{
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Could not read selected image."));reader.readAsDataURL(file);});
+  const result=await api("/api/generation/upload-reference-image",{filename:file.name,image_base64:dataUrl.split(",")[1]});
+  el("genReferenceImagePath").value=result.path;
+  status.textContent="Reference image ready: "+result.path;
+ }catch(error){status.textContent="Reference image upload failed: "+error.message;el("genReferenceImagePath").value="";}
+};
 el("genVideoModel").onchange=()=>{const wan22=el("genVideoModel").value==="wan22";const model=el("genVideoModel").value;el("genWorkflowPath").value=model==="wan21"?"workflows/wan2.1_t2v_1.3b_native_api.json":model==="wan22-i2v"?"workflows/wan2.2_ti2v_5b_i2v_api.json":"workflows/wan2.2_ti2v_5b_t2v_api.json";applyVideoQualityMode();};
 el("genEngine").onchange=()=>{const video=el("genEngine").value==="video";el("genWidth").value=video?832:1024;el("genHeight").value=video?480:1024;el("genWorkflowPath").disabled=!video;el("genFps").disabled=!video;el("genDuration").disabled=!video;el("genQualityMode").disabled=!video;el("genVideoModel").disabled=!video;if(video){el("genVideoModel").onchange();applyVideoQualityMode()}};
 el("genEngine").dispatchEvent(new Event("change"));
