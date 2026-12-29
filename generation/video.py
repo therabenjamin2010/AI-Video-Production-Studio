@@ -34,6 +34,7 @@ class VideoGenerationRequest:
     consistency_profile_id: str | None = None
     quality_mode: str = "balanced"
     reference_image_path: str | None = None
+    reference_image_source: str | None = None
 
     def validate(self) -> None:
         for field in ("job_id", "project_id", "scene_id", "shot_id", "prompt"):
