@@ -101,3 +101,8 @@ References:
 - ComfyUI IPAdapter Plus node overview: https://github.com/Comfy-Org/workflow_templates/blob/main/site/knowledge/custom-nodes/comfyui-ipadapter-plus.md
 - ComfyUI IPAdapter Plus implementation and compatibility notes: https://github.com/cubiq/ComfyUI_IPAdapter_plus
 - ComfyUI built-in Set Reference Latent documentation (multiple references only when the model supports it): https://docs.comfy.org/built-in-nodes/ReferenceLatent
+
+
+### IPAdapter model inventory and node-schema preflight
+
+The read-only ComfyUI inspection now captures the actual input schema and enumerated choices returned for IPAdapterUnifiedLoader and IPAdapterAdvanced, and queries the standard model-list endpoints for checkpoints, IPAdapter weights, CLIP Vision encoders, LoRAs and VAEs. The readiness report distinguishes missing custom nodes, unavailable model-folder listings, missing candidate files and candidate files whose compatibility remains unverified. This is inventory evidence only: filenames do not prove architecture or weight pairing, and the Studio still does not construct or enable an IPAdapter workflow automatically. No files are downloaded or installed. A real compatible checkpoint/adapter/CLIP Vision combination and generated still-image test are required before multi-reference keyframe generation can be enabled.
