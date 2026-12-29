@@ -320,6 +320,11 @@ def main() -> None:
     environment_bibles = json.loads(args.environment_bibles.read_text(encoding="utf-8")) if args.environment_bibles else None
     if args.backend == "mock":
         adapter: VideoGenerationAdapter = MockVideoAdapter()
+    elif args.backend == "svd-xt-diffusers":
+        from generation.svd_xt_adapter import StableVideoDiffusionXTAdapter
+        if args.quality_mode == "maximum":
+            parser.error("SVD XT Maximum Quality is disabled until a separate higher-quality profile is verified.")
+        adapter = StableVideoDiffusionXTAdapter(output_dir=args.svd_output_dir)
     else:
         if not args.workflow_template:
             parser.error("--workflow-template is required for --backend comfyui-workflow")
@@ -328,7 +333,7 @@ def main() -> None:
             template_path = args.workflow_template
             try:
                 readiness_template = str(template_path.resolve().relative_to(Path.cwd().resolve()))
-            except ValueError as exc:
+            except ValueError:
                 parser.error("Maximum Quality requires the workflow template to be inside the active project directory.")
             readiness = assess_pre_generation_readiness(Path.cwd(), readiness_template, args.server)
             _assert_maximum_quality_readiness(readiness)
