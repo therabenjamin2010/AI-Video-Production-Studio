@@ -97,6 +97,35 @@ class VideoContinuityReferenceTests(unittest.TestCase):
         )[0]
         self.assertNotIn("unverified face description", request.prompt)
 
+    def test_video_request_records_selected_and_unselected_reference_asset_ids(self):
+        shot = self.shot(generation={
+            "video_prompt": "Walk.",
+            "reference_asset_ids": ["ref-character-a", "ref-environment-room-a"],
+        })
+        request = build_video_requests(
+            [shot],
+            reference_map={
+                "ref-character-a": "characters/character-a.png",
+                "ref-environment-room-a": "environments/room-a.png",
+            },
+        )[0]
+        self.assertEqual(request.reference_image_asset_id, "ref-character-a")
+        self.assertEqual(request.reference_image_filename, "characters/character-a.png")
+        self.assertEqual(request.reference_asset_ids,
+                         ("ref-character-a", "ref-environment-room-a"))
+
+    def test_explicit_shot_reference_does_not_claim_master_asset_was_selected(self):
+        shot = self.shot(generation={
+            "video_prompt": "Walk.",
+            "reference_image_filename": "shots/final.png",
+            "reference_asset_ids": ["ref-character-a"],
+        })
+        request = build_video_requests(
+            [shot], reference_map={"ref-character-a": "characters/character-a.png"}
+        )[0]
+        self.assertEqual(request.reference_image_asset_id, None)
+        self.assertEqual(request.reference_image_filename, "shots/final.png")
+
     def test_missing_reference_is_left_visible_for_i2v_preflight(self):
         request = build_video_requests([self.shot()])[0]
         self.assertIsNone(request.reference_image_filename)
