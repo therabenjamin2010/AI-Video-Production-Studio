@@ -257,7 +257,7 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
             "reference_asset_ids": list(request.reference_asset_ids),
             "asset_id_resolution": (
                 "resolved_to_selected_reference"
-                if request.reference_image_source == "shot_asset_id"
+                if selected_asset_id in request.reference_asset_ids
                 else "declared_but_not_selected"
                 if request.reference_asset_ids and has_selected_reference
                 else "unresolved"
