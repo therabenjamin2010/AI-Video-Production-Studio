@@ -15,6 +15,8 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
                 "output": ["MODEL"],
             },
             "LoadImage": {"input": {"required": {"image": ["STRING"]}}, "output": ["IMAGE", "MASK"]},
+            "ImageBatch": {"input": {"required": {"image1": ["IMAGE"], "image2": ["IMAGE"]}}, "output": ["IMAGE"]},
+            "KSampler": {"input": {"required": {"model": ["MODEL"]}}, "output": ["LATENT"]},
             "CheckpointLoaderSimple": {"input": {"required": {"ckpt_name": [["sdxl.safetensors"]]}}, "output": ["MODEL", "CLIP", "VAE"]},
         }
         self.inventory = {
@@ -25,10 +27,13 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
         self.workflow = {
             "0": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sdxl.safetensors"}},
             "1": {"class_type": "IPAdapterUnifiedLoader", "inputs": {"preset": "PLUS", "model": ["0", 0]}},
-            "2": {"class_type": "LoadImage", "inputs": {"image": "reference.png"}},
+            "2": {"class_type": "LoadImage", "inputs": {"image": "reference-a.png"}},
+            "4": {"class_type": "LoadImage", "inputs": {"image": "reference-b.png"}},
+            "5": {"class_type": "ImageBatch", "inputs": {"image1": ["2", 0], "image2": ["4", 0]}},
             "3": {"class_type": "IPAdapterAdvanced", "inputs": {
-                "model": ["1", 0], "ipadapter": ["1", 1], "image": ["2", 0],
+                "model": ["1", 0], "ipadapter": ["1", 1], "image": ["5", 0],
             }},
+            "6": {"class_type": "KSampler", "inputs": {"model": ["3", 0]}},
         }
         self.review = {
             "checkpoint_file": "sdxl.safetensors",
@@ -81,6 +86,19 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
         result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("distinct outputs" in item for item in result["blockers"]))
+
+    def test_single_reference_image_is_not_eligible_as_multireference(self):
+        workflow = {key: dict(value) for key, value in self.workflow.items()}
+        workflow["3"]["inputs"] = dict(workflow["3"]["inputs"], image=["2", 0])
+        result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("ImageBatch" in item for item in result["blockers"]))
+
+    def test_missing_downstream_model_consumer_blocks_candidate(self):
+        workflow = {key: dict(value) for key, value in self.workflow.items() if key != "6"}
+        result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("downstream model input" in item for item in result["blockers"]))
 
     def test_loader_preset_must_match_live_schema(self):
         workflow = {key: dict(value) for key, value in self.workflow.items()}
