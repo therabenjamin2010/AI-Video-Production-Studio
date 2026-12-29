@@ -204,6 +204,8 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         "frames": _constrain_frame_count(request.frame_count, template.get("frame_count_constraint")),
         "reference_image_filename": request.reference_image_filename or "",
         "steps": None,
+        "cfg": None,
+        "flow_shift": None,
     }
     result = json.loads(json.dumps(workflow))
     quality_profiles = template.get("quality_profiles")
@@ -260,9 +262,10 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         max_frames = profile.get("max_frames")
         if max_frames is not None and values["frames"] > max_frames:
             raise ValueError(f"requested {values['frames']} frames exceeds this workflow profile limit of {max_frames}; shorten the shot or select a compatible workflow")
-        values.update({key: profile[key] for key in ("steps",) if key in profile})
-        if "steps" in profile and "steps" not in bindings:
-            raise ValueError("workflow quality profile declares steps but has no steps binding")
+        values.update({key: profile[key] for key in ("steps", "cfg", "flow_shift") if key in profile})
+        for field in ("steps", "cfg", "flow_shift"):
+            if field in profile and field not in bindings:
+                raise ValueError("workflow quality profile declares " + field + " but has no " + field + " binding")
     for variable, path in bindings.items():
         if variable not in values:
             raise ValueError(f"unsupported workflow binding variable: {variable}")
