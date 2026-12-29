@@ -42,6 +42,7 @@ from production.comfyui_model_matcher import match_workflow_models
 from production.hardware_workflow_advisor import recommend_workflow_settings
 from production.pre_generation_readiness import assess_pre_generation_readiness
 from production.image_readiness import assess_image_readiness
+from generation.svd_xt_readiness import assess_svd_xt_readiness
 from production.comfyui_workflow_builder import inspect_api_workflow, build_model_workflow_template
 from production.generation_launcher import (prepare_generation_job, approve_generation_job,
     execute_approved_generation_job, get_generation_job, list_generation_jobs)
@@ -1484,6 +1485,8 @@ def make_handler(root: Path, token: str):
                         "max_seconds": max_frames / fps if max_frames is not None else None,
                         "description": profile.get("description", generic["description"]),
                     }
+                elif route == "/api/generation/svd-xt-readiness":
+                    result = assess_svd_xt_readiness()
                 elif route == "/api/generation/prepare":
                     result = prepare_generation_job(root, body)
                 elif route == "/api/generation/approve":
