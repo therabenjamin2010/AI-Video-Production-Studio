@@ -159,6 +159,40 @@ def _optional_comfy_node_info(server: str, node_name: str) -> dict[str, Any]:
     return node if isinstance(node, dict) else {}
 
 
+def _comfy_model_inventory(server: str) -> dict[str, Any]:
+    """Read model-folder listings without downloading or modifying model files."""
+    folders = {
+        "checkpoints": "/models/checkpoints",
+        "loras": "/models/loras",
+        "clip_vision": "/models/clip_vision",
+        "ipadapter": "/models/ipadapter",
+        "vae": "/models/vae",
+    }
+    inventory: dict[str, Any] = {}
+    for key, endpoint in folders.items():
+        try:
+            payload, _ = _comfy_get(server, endpoint)
+            files = payload if isinstance(payload, list) else []
+            inventory[key] = {"status": "listed", "files": [str(item) for item in files if isinstance(item, str)]}
+        except RuntimeError as exc:
+            inventory[key] = {"status": "unavailable", "files": [], "detail": str(exc)}
+    return inventory
+
+
+def _node_input_schema(node: dict[str, Any]) -> dict[str, Any]:
+    """Summarize actual ComfyUI /object_info inputs, retaining choice lists."""
+    inputs = node.get("input", {}) if isinstance(node, dict) else {}
+    summary: dict[str, Any] = {}
+    for group in ("required", "optional"):
+        entries = inputs.get(group, {}) if isinstance(inputs, dict) else {}
+        if not isinstance(entries, dict):
+            continue
+        for name, spec in entries.items():
+            choices = spec[0] if isinstance(spec, list) and spec and isinstance(spec[0], list) else None
+            options = spec[1] if isinstance(spec, list) and len(spec) > 1 and isinstance(spec[1], dict) else {}
+            summary[name] = {"group": group, "choices": choices, "type": options}
+    return summary
+
 def _reference_conditioning_capabilities(server: str) -> dict[str, Any]:
     unified = _optional_comfy_node_info(server, "IPAdapterUnifiedLoader")
     advanced = _optional_comfy_node_info(server, "IPAdapterAdvanced")
@@ -166,13 +200,30 @@ def _reference_conditioning_capabilities(server: str) -> dict[str, Any]:
     wan_inputs = wan_i2v.get("input", {})
     wan_input_names = set(wan_inputs.get("required", {})) | set(wan_inputs.get("optional", {}))
     ipadapter_nodes = bool(unified and advanced)
+    model_inventory = _comfy_model_inventory(server)
+    required_models = {key: model_inventory[key].get("files", []) for key in ("checkpoints", "ipadapter", "clip_vision")}
+    inventory_complete = all(model_inventory[key].get("status") == "listed" for key in ("checkpoints", "ipadapter", "clip_vision"))
+    inventory_has_candidates = all(required_models[key] for key in required_models)
+    if not ipadapter_nodes:
+        ipadapter_status = "required_custom_nodes_not_detected"
+    elif not inventory_complete:
+        ipadapter_status = "nodes_detected_model_inventory_incomplete"
+    elif not inventory_has_candidates:
+        ipadapter_status = "nodes_detected_required_model_files_missing"
+    else:
+        ipadapter_status = "candidate_files_detected_compatibility_unverified"
     return {
         "ipadapter": {
             "nodes_available": ipadapter_nodes,
             "unified_loader_available": bool(unified),
             "advanced_apply_available": bool(advanced),
-            "status": "nodes_detected_model_and_weight_compatibility_unverified" if ipadapter_nodes else "required_custom_nodes_not_detected",
-            "scope": "Potential multi-reference still-image conditioning only; verify the selected checkpoint family, adapter weights and CLIP Vision encoder before use. Node presence alone is not proof of compatibility.",
+            "status": ipadapter_status,
+            "node_input_schemas": {"IPAdapterUnifiedLoader": _node_input_schema(unified), "IPAdapterAdvanced": _node_input_schema(advanced)},
+            "model_inventory": model_inventory,
+            "candidate_file_counts": {key: len(value) for key, value in required_models.items()},
+            "inventory_complete": inventory_complete,
+            "candidate_files_detected": inventory_has_candidates,
+            "scope": "Read-only structural inventory only. Checkpoint architecture, adapter-to-checkpoint compatibility, CLIP Vision pairing, preset correctness and multi-image semantics still require explicit verification and a real workflow test. File presence is not proof of compatibility.",
         },
         "wan22_i2v": {
             "node_available": bool(wan_i2v),
