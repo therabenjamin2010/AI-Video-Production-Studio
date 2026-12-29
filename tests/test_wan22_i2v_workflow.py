@@ -52,6 +52,28 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertLess(width, height)
         self.assertAlmostEqual(width / height, 576 / 1024, delta=0.01)
 
+    def test_generic_workflow_uses_selected_sampling_effort(self):
+        generic = json.loads(Path("workflows/wan2.1_t2v_1.3b_native_api.json").read_text(encoding="utf-8"))
+        generic.pop("quality_profiles", None)
+        request = VideoGenerationRequest(
+            job_id="wan21-quality-test", project_id="test-project", scene_id="scene-1",
+            shot_id="shot-1", prompt="A cinematic moving subject.", duration_seconds=1.0,
+            width=832, height=480, fps=16, quality_mode="maximum",
+        )
+        maximum = build_bound_workflow(generic, request)
+        self.assertEqual(maximum["3"]["inputs"]["steps"], 12)
+        balanced = build_bound_workflow(generic, VideoGenerationRequest(
+            **{**request.__dict__, "quality_mode": "balanced"}
+        ))
+        self.assertEqual(balanced["3"]["inputs"]["steps"], 6)
+
+    def test_maximum_mode_fails_if_workflow_cannot_accept_quality_steps(self):
+        generic = json.loads(Path("workflows/wan2.1_t2v_1.3b_native_api.json").read_text(encoding="utf-8"))
+        generic.pop("quality_profiles", None)
+        generic["bindings"].pop("steps")
+        with self.assertRaisesRegex(ValueError, "no sampling-steps binding"):
+            build_bound_workflow(generic, self.request())
+
     def test_i2v_template_has_explicit_task_and_binding(self):
         self.assertEqual(TEMPLATE["task"], "image-to-video")
         self.assertEqual(TEMPLATE["bindings"]["reference_image_filename"], "12.inputs.image")
