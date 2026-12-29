@@ -107,14 +107,17 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
 
     keyframe_cmd = [python, "-m", "generation.shot_image_runner", p("storyboard/shots.json"),
                     "--backend", image_backend, "--output", p("keyframe_manifest.json"),
-                    "--width", str(aspect["image"]["width"]), "--height", str(aspect["image"]["height"])]
+                    "--width", str(aspect["image"]["width"]), "--height", str(aspect["image"]["height"]),
+                    "--character-bibles", p("storyboard/characters.json"),
+                    "--environment-bibles", p("storyboard/environments.json")]
     if image_backend == "comfyui":
         keyframe_cmd += ["--server", server, "--checkpoint", project.get("image_checkpoint", "")]
         keyframe_cmd += ["--reference-map", p("character_reference_map.json")]
         if not project.get("image_checkpoint"):
             keyframe_cmd = None
     add("shot_keyframes", "Generate storyboard shot keyframes with character references",
-        keyframe_cmd, [p("storyboard/shots.json")] +
+        keyframe_cmd, [p("storyboard/shots.json"), p("storyboard/characters.json"),
+                       p("storyboard/environments.json")] +
         ([p("character_reference_map.json")] if image_backend == "comfyui" else []),
         [p("keyframe_manifest.json")] if keyframe_cmd else [],
         [reference_dependency])
