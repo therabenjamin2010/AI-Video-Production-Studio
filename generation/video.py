@@ -33,6 +33,7 @@ class VideoGenerationRequest:
     seed: int | None = None
     reference_asset_ids: tuple[str, ...] = ()
     reference_image_filename: str | None = None
+    reference_image_asset_id: str | None = None
     consistency_profile_id: str | None = None
     quality_mode: str = "balanced"
     reference_image_path: str | None = None
