@@ -40,6 +40,16 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertLessEqual(height, 704)
         self.assertAlmostEqual(width / height, 832 / 480, delta=0.01)
 
+    def test_maximum_quality_rejects_duration_over_workflow_frame_limit(self):
+        request = VideoGenerationRequest(
+            job_id="wan22-too-long", project_id="test-project", scene_id="scene-1",
+            shot_id="shot-1", prompt="A cinematic moving subject.", duration_seconds=2.0,
+            width=832, height=480, fps=16, reference_image_filename="reference.png",
+            quality_mode="maximum",
+        )
+        with self.assertRaisesRegex(ValueError, "exceeds this workflow profile limit"):
+            build_bound_workflow(TEMPLATE, request)
+
     def test_quality_profile_preserves_portrait_aspect_ratio(self):
         request = VideoGenerationRequest(
             job_id="wan22-portrait-test", project_id="test-project", scene_id="scene-1",
