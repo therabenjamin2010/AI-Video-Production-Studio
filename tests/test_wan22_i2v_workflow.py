@@ -52,6 +52,17 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertIsNone(request.reference_image_path)
         self.assertEqual(request.reference_image_source, "shot_keyframe")
 
+    def test_shot_reference_asset_id_resolves_through_reference_map(self):
+        from generation.video_runner import build_video_requests
+        shots = {"shots": [{
+            "shot_id": "shot-asset", "project_id": "p1", "scene_id": "s1",
+            "visual_action": "A character enters.",
+            "generation": {"reference_asset_ids": ["asset-hero"]}
+        }]}
+        request = build_video_requests(shots, reference_map={"asset-hero": "assets/hero.png"})[0]
+        self.assertEqual(request.reference_image_filename, "assets/hero.png")
+        self.assertEqual(request.reference_image_source, "shot_asset_id")
+
     def test_generation_manifest_exposes_per_shot_reference_audit(self):
         from generation.video_runner import run_video_generation
         from generation.video import MockVideoAdapter
