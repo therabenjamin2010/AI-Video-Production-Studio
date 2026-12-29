@@ -132,6 +132,11 @@ def assess_ipadapter_candidate(workflow: Any, node_info: dict[str, Any],
                 sources = reference_loaders(image_link[0])
                 if len(sources) < 2:
                     blockers.append("Multi-reference workflow must combine at least two distinct LoadImage nodes through ImageBatch.")
+                source_images = [_node_inputs(nodes[source_id]).get("image") for source_id in sources]
+                if any(not isinstance(value, str) or not value.strip() for value in source_images):
+                    blockers.append("Every reference LoadImage node must select a non-empty image filename.")
+                elif len(set(source_images)) < 2:
+                    blockers.append("Multi-reference workflow must select at least two different reference image filenames.")
         # Ensure the adapted model is actually used downstream; otherwise the adapter node is an orphan.
         if model_link:
             consumers = []
