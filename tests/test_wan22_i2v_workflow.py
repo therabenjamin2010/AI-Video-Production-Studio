@@ -28,7 +28,7 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertEqual(TEMPLATE["bindings"]["reference_image_filename"], "12.inputs.image")
 
     def test_request_rejects_reference_paths_in_filename_field(self):
-        with self.assertRaisesRegex(ValueError, "must be a filename"):
+        with self.assertRaisesRegex(ValueError, "safe path inside"):
             self.request("../portrait.png").validate()
 
     def test_image_path_requires_supported_file_and_size(self):
