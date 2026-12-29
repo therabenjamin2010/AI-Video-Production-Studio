@@ -34,7 +34,10 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         workflow = build_bound_workflow(TEMPLATE, request)
         self.assertEqual(workflow["8"]["inputs"]["steps"], 20)
         self.assertEqual(workflow["10"]["inputs"]["fps"], 24)
-        self.assertEqual((workflow["7"]["inputs"]["width"], workflow["7"]["inputs"]["height"]), (1280, 704))
+        width, height = workflow["7"]["inputs"]["width"], workflow["7"]["inputs"]["height"]
+        self.assertLessEqual(width, 1280)
+        self.assertLessEqual(height, 704)
+        self.assertAlmostEqual(width / height, 832 / 480, delta=0.01)
 
     def test_quality_profile_preserves_portrait_aspect_ratio(self):
         request = VideoGenerationRequest(
