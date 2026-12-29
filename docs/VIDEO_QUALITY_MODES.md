@@ -47,3 +47,10 @@ The production workflow now passes both `shot_reference_map.json` and `character
 Every video request records `reference_image_source` in its manifest so the chosen source can be audited. If no image resolves for an I2V job, the adapter rejects the request rather than silently generating text-to-video.
 
 This is reference routing, not a guarantee of identical faces or wardrobe. Wan TI2V-5B's current Studio graph accepts one start image per shot. For shots containing several characters, the shot keyframe is therefore preferred; it should be generated and reviewed with the character/environment references before animation. The current still-image keyframe adapter conditions on only one master reference image at a time, so multi-character identity conditioning during keyframe creation remains a limitation. The structured continuity report is metadata-only and does not perform face recognition. Visual consistency must be evaluated on generated stills and clips.
+
+
+### Approved visual-bible prompt locks
+
+The production workflow also supplies `storyboard/characters.json` and `storyboard/environments.json` to the video runner. For each shot, the runner adds concise visual constraints from the matching bible records only when their status is `approved`. Character constraints may include approved face, hair, build, age appearance, baseline wardrobe, palette and locked traits. Environment constraints may include approved architecture, layout, materials, lighting, weather, palette and locked traits. Unapproved or incomplete records are not promoted into prompt facts.
+
+These prompt locks supplement the shot keyframe and reference image; they do not replace them or guarantee visual identity. The shot request manifest retains the resulting prompt and records which reference-image source was selected. The tests for this behavior have been added but have not yet been executed in a repository runtime.
