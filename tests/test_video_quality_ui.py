@@ -40,6 +40,13 @@ class VideoQualityUiTests(unittest.TestCase):
         self.assertIn('route == "/api/generation/quality-profile"', self.server)
         self.assertIn('"max_seconds": max_frames / fps if max_frames is not None else None', self.server)
 
+    def test_video_backend_selector_exposes_svd_xt_and_payload(self):
+        self.assertIn('id="genVideoBackend"', self.html)
+        self.assertIn('value="svd-xt-diffusers"', self.html)
+        self.assertIn('video_backend:videoBackend', self.html)
+        self.assertIn('el("genVideoBackend").value==="svd-xt-diffusers"', self.html)
+        self.assertIn('el("genQualityMode").disabled=true', self.html)
+
     def test_generation_payload_sends_selected_dimensions_and_quality_mode(self):
         start = self.html.index("async function prepareGenerationJobUi()")
         end = self.html.index("async function approveGenerationJobUi()", start)
