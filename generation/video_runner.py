@@ -157,7 +157,11 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             reference_image_path=generation.get("reference_image_path") or reference_image_path,
             reference_image_source=reference_source,
         ))
-        requests[-1].validate()
+        # Local reference paths are resolved by the execution adapter, not by planning.
+        # This keeps request construction usable with project-relative paths before
+        # the runner's working directory is selected.
+        from dataclasses import replace as dataclass_replace
+        dataclass_replace(requests[-1], reference_image_path=None).validate()
     return requests
 
 
