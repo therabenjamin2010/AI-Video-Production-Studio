@@ -65,6 +65,9 @@ class VideoGenerationRequest:
             image_name = PurePosixPath(name)
             if image_name.is_absolute() or ".." in image_name.parts or not image_name.parts:
                 raise ValueError("reference_image_filename must be a safe path inside ComfyUI's input folder")
+        if self.reference_image_asset_id is not None and (
+                not isinstance(self.reference_image_asset_id, str) or not self.reference_image_asset_id.strip()):
+            raise ValueError("reference_image_asset_id must be a non-empty string when provided")
         if any(not isinstance(item, str) or not item.strip() for item in self.reference_asset_ids):
             raise ValueError("reference_asset_ids must contain non-empty strings")
 
