@@ -1004,7 +1004,7 @@ def make_handler(root: Path, token: str):
                     report_path = _safe_relative(root, "build/runtime-inspection/comfyui-runtime-report.json")
                     report_path.parent.mkdir(parents=True, exist_ok=True)
                     report["report_path"] = "build/runtime-inspection/comfyui-runtime-report.json"
-                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
                     result = {
                         "status": report["status"],
                         "report_path": report["report_path"],
@@ -1013,7 +1013,7 @@ def make_handler(root: Path, token: str):
                                     else "Inspection failure report saved; ComfyUI capabilities remain unverified."),
                         "report": report,
                     }
-                if route == "/api/project":
+                elif route == "/api/project":
                     result = save_project(root, body)
                 elif route == "/api/offline-demo":
                     from production.demo import run_demo
