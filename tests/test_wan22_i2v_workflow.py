@@ -23,6 +23,30 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertEqual(workflow["12"]["inputs"]["image"], "uploads/portrait.png")
         self.assertEqual(workflow["7"]["inputs"]["start_image"], ["12", 0])
 
+    def test_maximum_profile_is_applied_to_real_workflow_inputs(self):
+        request = VideoGenerationRequest(
+            job_id="wan22-max-test", project_id="test-project", scene_id="scene-1",
+            shot_id="shot-1", prompt="A cinematic moving subject.", duration_seconds=1.0,
+            width=832, height=480, fps=16, reference_image_filename="reference.png",
+            quality_mode="maximum",
+        )
+        workflow = build_bound_workflow(TEMPLATE, request)
+        self.assertEqual(workflow["8"]["inputs"]["steps"], 20)
+        self.assertEqual(workflow["10"]["inputs"]["fps"], 24)
+        self.assertEqual((workflow["7"]["inputs"]["width"], workflow["7"]["inputs"]["height"]), (1280, 704))
+
+    def test_quality_profile_preserves_portrait_aspect_ratio(self):
+        request = VideoGenerationRequest(
+            job_id="wan22-portrait-test", project_id="test-project", scene_id="scene-1",
+            shot_id="shot-1", prompt="A cinematic moving subject.", duration_seconds=1.0,
+            width=576, height=1024, fps=16, reference_image_filename="reference.png",
+            quality_mode="maximum",
+        )
+        workflow = build_bound_workflow(TEMPLATE, request)
+        width, height = workflow["7"]["inputs"]["width"], workflow["7"]["inputs"]["height"]
+        self.assertLess(width, height)
+        self.assertAlmostEqual(width / height, 576 / 1024, delta=0.01)
+
     def test_i2v_template_has_explicit_task_and_binding(self):
         self.assertEqual(TEMPLATE["task"], "image-to-video")
         self.assertEqual(TEMPLATE["bindings"]["reference_image_filename"], "12.inputs.image")
