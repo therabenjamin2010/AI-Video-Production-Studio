@@ -26,6 +26,8 @@ class Wan22ImageToVideoTests(unittest.TestCase):
     def test_i2v_template_has_explicit_task_and_binding(self):
         self.assertEqual(TEMPLATE["task"], "image-to-video")
         self.assertEqual(TEMPLATE["bindings"]["reference_image_filename"], "12.inputs.image")
+        self.assertEqual(TEMPLATE["reference_conditioning"]["max_reference_images"], 1)
+        self.assertFalse(TEMPLATE["reference_conditioning"]["multi_reference_supported"])
 
     def test_request_rejects_reference_paths_in_filename_field(self):
         with self.assertRaisesRegex(ValueError, "safe path inside"):
