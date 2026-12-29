@@ -273,6 +273,34 @@ class GenerationLauncherTests(unittest.TestCase):
         self.assertEqual(approval["execution_status"], "attempt_failed_consumed")
 
     @patch("production.generation_launcher._inventory_model")
+    def test_status_poll_does_not_overwrite_worker_terminal_state(self, inventory):
+        from production.generation_launcher import _ACTIVE, _write
+        inventory.return_value = self.model
+        prepared = prepare_generation_job(self.root, self.image_payload("img-poll-race"))
+        job_path = _job_path(self.root, "img-poll-race")
+        record = prepared["job"]
+        record["status"] = "running"
+        _write(job_path, record)
+        _ACTIVE.pop("img-poll-race", None)
+
+        class WorkerFinishesBeforeLock:
+            def __enter__(self):
+                latest = json.loads(job_path.read_text(encoding="utf-8"))
+                latest["status"] = "failed"
+                latest["error"] = "GPU out of memory"
+                latest["history"].append({"status": "failed"})
+                _write(job_path, latest)
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+        with patch("production.generation_launcher._LOCK", WorkerFinishesBeforeLock()):
+            status = get_generation_job(self.root, "img-poll-race")
+        self.assertEqual(status["status"], "failed")
+        self.assertEqual(status["error"], "GPU out of memory")
+
+    @patch("production.generation_launcher._inventory_model")
     def test_orphaned_running_job_is_marked_interrupted(self, inventory):
         from production.generation_launcher import _ACTIVE, _write
         inventory.return_value = self.model
