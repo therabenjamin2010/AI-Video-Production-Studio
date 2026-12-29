@@ -54,7 +54,7 @@ def _read_job(root: Path, job_id: str) -> tuple[Path, dict[str, Any]]:
 
 
 def _job_fingerprint(record: dict[str, Any]) -> str:
-    immutable = {key: record.get(key) for key in ("job_id", "engine", "server", "model_path", "prompt",
+    immutable = {key: record.get(key) for key in ("job_id", "engine", "video_backend", "server", "model_path", "prompt",
         "project_id", "scene_id", "shot_id", "workflow_template_path", "workflow_template_sha256", "request", "quality_mode", "shot_metadata")}
     return hashlib.sha256(json.dumps(immutable, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
