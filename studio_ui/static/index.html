@@ -651,7 +651,7 @@ el("recommendWorkflowSettings").onclick=recommendWorkflowSettings;
    out.replaceChildren();
    const headline=document.createElement("strong");headline.textContent="Overall readiness: "+d.status.replaceAll("_"," ").toUpperCase();out.append(headline);
    const summary=d.summary||{};
-   for(const [key,label] of [["workflow_validation","Workflow validation"],["model_matching","Exact model matching"],["hardware_advice","Hardware assessment"],["video_smoke_test","Video inference smoke test"]]){
+   for(const [key,label] of [["workflow_validation","Workflow validation"],["model_matching","Exact model matching"],["hardware_advice","Hardware assessment"],["reference_conditioning","Reference-conditioning capability"],["ipadapter_multireference","Multi-reference workflow eligibility"],["video_smoke_test","Video inference smoke test"]]){
     const row=document.createElement("div");row.className="note";row.style.marginTop="8px";row.textContent=label+": "+String(summary[key]||"unavailable").replaceAll("_"," ");out.append(row);
    }
    for(const item of d.blockers||[]){const row=document.createElement("div");row.className="note";row.style.color="#ff8585";row.textContent="BLOCKER: "+item;out.append(row)}
