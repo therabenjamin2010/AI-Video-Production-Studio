@@ -1,6 +1,7 @@
 import unittest
 
-from generation.video_runner import build_video_requests
+from generation.video_runner import build_video_requests, run_video_generation
+from generation.video import MockVideoAdapter
 
 
 class VideoContinuityReferenceTests(unittest.TestCase):
@@ -125,6 +126,25 @@ class VideoContinuityReferenceTests(unittest.TestCase):
         )[0]
         self.assertEqual(request.reference_image_asset_id, None)
         self.assertEqual(request.reference_image_filename, "shots/final.png")
+
+    def test_generation_audit_identifies_unconditioned_declared_references(self):
+        shot = self.shot(generation={
+            "video_prompt": "Walk.",
+            "reference_asset_ids": ["ref-character-a", "ref-environment-room-a"],
+        })
+        manifest = run_video_generation(
+            [shot], MockVideoAdapter(),
+            reference_map={
+                "ref-character-a": "characters/character-a.png",
+                "ref-environment-room-a": "environments/room-a.png",
+            },
+        )
+        audit = manifest["reference_audit"][0]
+        self.assertEqual(audit["selected_reference_asset_id"], "ref-character-a")
+        self.assertEqual(audit["unselected_reference_asset_ids"], ["ref-environment-room-a"])
+        self.assertEqual(audit["reference_selection_status"], "some_declared_assets_not_conditioned")
+        self.assertEqual(audit["asset_id_resolution"], "resolved_to_selected_reference")
+        self.assertEqual(manifest["reference_audit_summary"]["shots_with_unselected_reference_assets"], 1)
 
     def test_missing_reference_is_left_visible_for_i2v_preflight(self):
         request = build_video_requests([self.shot()])[0]
