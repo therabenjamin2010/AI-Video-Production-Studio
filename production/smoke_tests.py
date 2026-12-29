@@ -167,6 +167,9 @@ def _comfy_model_inventory(server: str) -> dict[str, Any]:
         "clip_vision": "/models/clip_vision",
         "ipadapter": "/models/ipadapter",
         "vae": "/models/vae",
+        "diffusion_models": "/models/diffusion_models",
+        "text_encoders": "/models/text_encoders",
+        "latent_upscale_models": "/models/latent_upscale_models",
     }
     inventory: dict[str, Any] = {}
     for key, endpoint in folders.items():
@@ -237,6 +240,70 @@ def _reference_conditioning_capabilities(server: str) -> dict[str, Any]:
     }
 
 
+def _hunyuan_video15_capabilities(server: str, model_inventory: dict[str, Any]) -> dict[str, Any]:
+    """Read-only HunyuanVideo 1.5 I2V node and model-file compatibility inventory."""
+    required_nodes = (
+        "HunyuanVideo15ImageToVideo", "DualCLIPLoader", "UNETLoader",
+        "VAELoader", "CLIPVisionLoader", "CLIPVisionEncode",
+        "ModelSamplingSD3", "SamplerCustomAdvanced", "CreateVideo", "SaveVideo",
+    )
+    node_info = {name: _optional_comfy_node_info(server, name) for name in required_nodes}
+    required_files = {
+        "diffusion_models": ["hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors"],
+        "text_encoders": ["qwen_2.5_vl_7b_fp8_scaled.safetensors",
+                          "byt5_small_glyphxl_fp16.safetensors"],
+        "clip_vision": ["sigclip_vision_patch14_384.safetensors"],
+        "vae": ["hunyuanvideo15_vae_fp16.safetensors"],
+    }
+    missing_files: list[dict[str, str]] = []
+    found_files: list[dict[str, str]] = []
+    for folder, filenames in required_files.items():
+        listed = model_inventory.get(folder, {})
+        available = set(listed.get("files", [])) if isinstance(listed, dict) else set()
+        for filename in filenames:
+            row = {"folder": folder, "filename": filename}
+            (found_files if filename in available else missing_files).append(row)
+    missing_nodes = [name for name, info in node_info.items() if not info]
+    folders_available = all(
+        isinstance(model_inventory.get(folder), dict)
+        and model_inventory[folder].get("status") == "listed"
+        for folder in required_files
+    )
+    if missing_nodes:
+        status = "required_nodes_missing"
+    elif not folders_available:
+        status = "model_inventory_incomplete"
+    elif missing_files:
+        status = "required_model_files_missing"
+    else:
+        status = "runtime_components_detected_unverified"
+    return {
+        "status": status,
+        "task": "image-to-video",
+        "resolution_target": "480p",
+        "candidate_model": "hunyuanvideo1.5_480p_i2v_step_distilled_fp8_scaled.safetensors",
+        "required_nodes": list(required_nodes),
+        "missing_nodes": missing_nodes,
+        "node_input_schemas": {
+            name: _node_input_schema(info) for name, info in node_info.items() if info
+        },
+        "required_model_files": required_files,
+        "found_model_files": found_files,
+        "missing_model_files": missing_files,
+        "model_inventory_complete": folders_available,
+        "hardware_requirement_note": (
+            "Tencent documents a minimum 14 GB NVIDIA GPU with model offloading. "
+            "This inspection reports each device independently and does not add VRAM "
+            "across multiple GPUs or claim that a multi-GPU setup is supported."
+        ),
+        "scope": (
+            "Read-only node-schema and filename inventory. Presence does not prove "
+            "checkpoint loading, graph execution, GPU fit, or visual quality. "
+            "No files were downloaded and no generation was submitted."
+        ),
+    }
+
+
 def inspect_comfyui(server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
     """Inspect a local ComfyUI instance, model loader and reference-conditioning capabilities."""
     server = _comfy_server_url(server)
@@ -246,6 +313,8 @@ def inspect_comfyui(server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
     inputs = loader.get("input", {}).get("required", {})
     checkpoint_options = inputs.get("ckpt_name", [[]])[0] if inputs else []
     reference_conditioning = _reference_conditioning_capabilities(server)
+    model_inventory = reference_conditioning.get("ipadapter", {}).get("model_inventory", {})
+    hunyuan_video15 = _hunyuan_video15_capabilities(server, model_inventory)
     devices = stats.get("devices", []) if isinstance(stats, dict) else []
     return {
         "status": "connected",
@@ -258,6 +327,7 @@ def inspect_comfyui(server: str = "http://127.0.0.1:8188") -> dict[str, Any]:
         "checkpoint_loader_available": bool(loader),
         "installed_checkpoints": checkpoint_options if isinstance(checkpoint_options, list) else [],
         "reference_conditioning": reference_conditioning,
+        "hunyuan_video15_i2v": hunyuan_video15,
         "runtime_verified": True,
         "limitations": [
             "This confirms the local ComfyUI API and standard checkpoint loader respond.",
