@@ -29,6 +29,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     if video_backend == "comfyui-workflow" and image_backend != "comfyui":
         raise ValueError("real video generation requires ComfyUI image references; set backends.image to comfyui")
     server = str(project.get("comfyui_server", "http://127.0.0.1:8188"))
+    video_quality_mode = project.get("video_quality_mode", "balanced")
+    if video_quality_mode not in {"balanced", "maximum"}:
+        raise ValueError("video_quality_mode must be balanced or maximum")
     aspect = resolve_aspect_ratio(project)
     timeout_seconds = project.get("stage_timeout_seconds", 1800)
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 86400:
@@ -136,7 +139,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
                  "--backend", video_backend, "--output", p("video_manifest.json"),
                  "--width", str(aspect["video"]["width"]), "--height", str(aspect["video"]["height"]),
-                 "--fps", str(aspect["fps"])]
+                 "--fps", str(aspect["fps"]), "--quality-mode", video_quality_mode]
     if video_backend == "comfyui-workflow":
         template = project.get("video_workflow_template")
         if template:
@@ -346,6 +349,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             "execution_policy": "dependency_aware_human_gated",
             "backends": {"image": image_backend, "video": video_backend, "tts": tts_backend},
             "aspect_ratio": aspect,
+            "video_quality_mode": video_quality_mode,
             "stages": stages,
             "notes": ["Mock backends validate wiring only and cannot produce a renderable film.",
                       "Character reference and video approval files are explicit human gates.",
