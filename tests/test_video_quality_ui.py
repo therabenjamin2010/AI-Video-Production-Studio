@@ -3,12 +3,14 @@ from pathlib import Path
 
 
 UI_PATH = Path("studio_ui/static/index.html")
+SERVER_PATH = Path("studio_ui/server.py")
 
 
 class VideoQualityUiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.html = UI_PATH.read_text(encoding="utf-8")
+        cls.server = SERVER_PATH.read_text(encoding="utf-8")
 
     def test_generation_form_exposes_supported_aspect_ratios(self):
         start = self.html.index('id="genAspectRatio"')
@@ -31,8 +33,12 @@ class VideoQualityUiTests(unittest.TestCase):
     def test_duration_limit_is_visible_and_checked_before_preparing_video_jobs(self):
         self.assertIn('id="genDurationLimit"', self.html)
         self.assertIn("function updateVideoDurationLimit()", self.html)
-        self.assertIn("const maxFrames=33", self.html)
-        self.assertIn('engine==="video"&&!updateVideoDurationLimit()', self.html)
+        self.assertIn("async function refreshVideoQualityProfile()", self.html)
+        self.assertIn('api("/api/generation/quality-profile"', self.html)
+        self.assertIn("profile.max_frames===null", self.html)
+        self.assertIn('await refreshVideoQualityProfile();if(!updateVideoDurationLimit())', self.html)
+        self.assertIn('route == "/api/generation/quality-profile"', self.server)
+        self.assertIn('"max_seconds": max_frames / fps if max_frames is not None else None', self.server)
 
     def test_generation_payload_sends_selected_dimensions_and_quality_mode(self):
         start = self.html.index("async function prepareGenerationJobUi()")
