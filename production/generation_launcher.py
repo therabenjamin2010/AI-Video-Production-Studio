@@ -13,7 +13,7 @@ from typing import Any
 
 from generation.comfyui import ComfyUIImageAdapter
 from generation.image import ImageGenerationRequest
-from generation.video import ComfyUIWorkflowVideoAdapter, VideoGenerationRequest
+from generation.video import ComfyUIWorkflowVideoAdapter, VideoGenerationRequest, build_bound_workflow
 from generation.video_asset_bridge import localize_video_manifest
 from production.pre_generation_readiness import assess_pre_generation_readiness
 from production.smoke_tests import _comfy_server_url, _inventory_model, inspect_comfyui
@@ -188,6 +188,19 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
                     or stages.get("model_matching", {}).get("status") != "compatible"
                     or stages.get("hardware_advice", {}).get("status") != "measured_gpu_heuristic"):
                 raise ValueError("Maximum Quality is blocked: validated workflow, exact model matching and measured GPU readiness are required")
+        # Validate the exact bound graph during preparation, before human approval.
+        # This catches unsupported quality modes, missing bindings and frame caps
+        # before an approval can be consumed by a job that cannot run.
+        validation_request = VideoGenerationRequest(
+            job_id=job_id, project_id=str(payload.get("project_id", "studio-project")),
+            scene_id=str(payload.get("scene_id", "scene-1")),
+            shot_id=str(payload.get("shot_id", job_id)), prompt=prompt.strip(),
+            negative_prompt=request["negative_prompt"], duration_seconds=duration,
+            width=width, height=height, fps=fps, seed=request["seed"],
+            reference_image_filename=request.get("reference_image_filename"),
+            quality_mode=quality_mode,
+        )
+        build_bound_workflow(template, validation_request)
         if readiness["workflow_template_sha256"] != template_sha256:
             raise ValueError("workflow template changed during readiness assessment; rerun the check")
         matching = readiness.get("stages", {}).get("model_matching", {})
