@@ -58,8 +58,9 @@ class VideoGenerationRequest:
                 raise ValueError("reference image must be 25 MiB or smaller")
         if self.reference_image_filename:
             name = self.reference_image_filename
-            if PurePosixPath(name).name != name or "/" in name or "\\" in name:
-                raise ValueError("reference_image_filename must be a filename in ComfyUI's input folder")
+            image_name = PurePosixPath(name)
+            if image_name.is_absolute() or ".." in image_name.parts or not image_name.parts:
+                raise ValueError("reference_image_filename must be a safe path inside ComfyUI's input folder")
         if any(not isinstance(item, str) or not item.strip() for item in self.reference_asset_ids):
             raise ValueError("reference_asset_ids must contain non-empty strings")
 
