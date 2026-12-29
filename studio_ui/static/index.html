@@ -156,7 +156,7 @@ voices</textarea>
      <div><label for="genWidth">Width</label><input id="genWidth" type="number" min="64" max="4096" value="1024"></div>
      <div><label for="genHeight">Height</label><input id="genHeight" type="number" min="64" max="4096" value="1024"></div>
      <div><label for="genFps">Video FPS</label><input id="genFps" type="number" min="1" max="120" value="8"></div>
-     <div><label for="genDuration">Video duration (seconds)</label><input id="genDuration" type="number" min="0.1" max="600" step="0.1" value="1"></div>
+     <div><label for="genDuration">Video duration (seconds)</label><input id="genDuration" type="number" min="0.1" max="600" step="0.1" value="1"></div><p class="note" id="genDurationLimit">Clip length is limited by the selected workflow profile.</p>
      <div><label for="genReviewer">Approving reviewer</label><input id="genReviewer" placeholder="Your name"></div>
      <div><label for="genApprovalId">Unique approval ID</label><input id="genApprovalId" placeholder="approve-shot01-v1"></div>
     </div>
@@ -812,6 +812,7 @@ el("runVideoJobQc").onclick=async()=>{
 };
 async function prepareGenerationJobUi(){
  const out=el("generationJobStatus"),engine=el("genEngine").value;
+ if(engine==="video"&&!updateVideoDurationLimit()){out.textContent="Cannot prepare video job: duration exceeds the selected workflow frame limit.";return;}
  const payload={engine,job_id:el("genJobId").value.trim(),model_path:el("genModelPath").value.trim(),
   workflow_template_path:el("genWorkflowPath").value.trim()||el("comfyVideoTemplate").value.trim(),
   server:el("comfyServer").value,prompt:el("genPrompt").value,
@@ -865,8 +866,11 @@ el("approveGenerationJob").onclick=approveGenerationJobUi;
 el("executeGenerationJob").onclick=executeGenerationJobUi;
 el("refreshGenerationJobs").onclick=refreshGenerationJobsUi;
 function applyVideoQualityMode(){const wan22=el("genVideoModel").value!=="wan21",maximum=el("genQualityMode").value==="maximum";const maxWidth=wan22?(maximum?1280:832):832;const maxHeight=wan22?(maximum?704:480):480;const ratioValue=el("genAspectRatio").value;el("genFps").value=wan22&&maximum?24:16;if(ratioValue==="custom")return;const parts=ratioValue.split(":").map(Number),ratio=parts[0]/parts[1];let width=maxWidth,height=maxHeight;if(width/height>ratio)width=Math.floor((height*ratio)/8)*8;else height=Math.floor((width/ratio)/8)*8;el("genWidth").value=Math.max(64,width);el("genHeight").value=Math.max(64,height);}
-el("genQualityMode").onchange=applyVideoQualityMode;
+el("genQualityMode").onchange=()=>{applyVideoQualityMode();updateVideoDurationLimit();};
+updateVideoDurationLimit();
 el("genAspectRatio").onchange=applyVideoQualityMode;
+function updateVideoDurationLimit(){const wan22=el("genVideoModel").value!=="wan21",maximum=el("genQualityMode").value==="maximum",fps=wan22&&maximum?24:16,maxFrames=33,maxSeconds=maxFrames/fps,duration=Number(el("genDuration").value),valid=Number.isFinite(duration)&&duration>0&&duration<=maxSeconds+1e-9;el("genDurationLimit").textContent="Selected workflow limit: "+maxFrames+" frames at "+fps+" FPS (up to "+maxSeconds.toFixed(2)+" seconds)."+(valid?"":" Reduce the duration before preparing this job.");el("genDurationLimit").style.color=valid?"":"var(--danger)";return valid;}
+el("genDuration").oninput=updateVideoDurationLimit;
 el("aspectRatio").onchange=()=>{el("genAspectRatio").value=el("aspectRatio").value;applyVideoQualityMode();};
 el("genReferenceImageUpload").onchange=async()=>{
  const file=el("genReferenceImageUpload").files?.[0],status=el("genReferenceImageStatus");
@@ -880,7 +884,7 @@ el("genReferenceImageUpload").onchange=async()=>{
   status.textContent="Reference image ready: "+result.path;
  }catch(error){status.textContent="Reference image upload failed: "+error.message;el("genReferenceImagePath").value="";}
 };
-el("genVideoModel").onchange=()=>{const wan22=el("genVideoModel").value==="wan22";const model=el("genVideoModel").value;el("genWorkflowPath").value=model==="wan21"?"workflows/wan2.1_t2v_1.3b_native_api.json":model==="wan22-i2v"?"workflows/wan2.2_ti2v_5b_i2v_api.json":"workflows/wan2.2_ti2v_5b_t2v_api.json";applyVideoQualityMode();};
+el("genVideoModel").onchange=()=>{const model=el("genVideoModel").value;el("genWorkflowPath").value=model==="wan21"?"workflows/wan2.1_t2v_1.3b_native_api.json":model==="wan22-i2v"?"workflows/wan2.2_ti2v_5b_i2v_api.json":"workflows/wan2.2_ti2v_5b_t2v_api.json";applyVideoQualityMode();updateVideoDurationLimit();};
 el("genEngine").onchange=()=>{const video=el("genEngine").value==="video";el("genWidth").value=video?832:1024;el("genHeight").value=video?480:1024;el("genWorkflowPath").disabled=!video;el("genFps").disabled=!video;el("genDuration").disabled=!video;el("genQualityMode").disabled=!video;el("genVideoModel").disabled=!video;if(video){el("genVideoModel").onchange();applyVideoQualityMode()}};
 el("genEngine").dispatchEvent(new Event("change"));
 
