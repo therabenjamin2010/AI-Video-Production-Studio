@@ -7,6 +7,7 @@ on:
     paths:
       - "production/video_quality.py"
       - "production/workflow.py"
+      - "production/orchestrator.py"
       - "studio_ui/static/index.html"
       - "production/pre_generation_readiness.py"
       - "production/ipadapter_workflow_gate.py"
@@ -19,6 +20,7 @@ on:
       - "tests/test_video_quality.py"
       - "tests/test_video_generation.py"
       - "tests/test_workflow.py"
+      - "tests/test_orchestrator.py"
       - "tests/test_video_continuity_references.py"
       - "tests/test_shot_image_continuity.py"
       - "tests/test_shot_reference_audit.py"
@@ -55,6 +57,7 @@ jobs:
             tests.test_video_quality \
             tests.test_video_generation \
             tests.test_workflow \
+            tests.test_orchestrator \
             tests.test_video_continuity_references \
             tests.test_shot_image_continuity \
             tests.test_shot_reference_audit \
