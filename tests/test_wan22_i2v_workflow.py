@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from generation.video import VideoGenerationRequest, build_bound_workflow
+from generation.video_runner import _assert_maximum_quality_readiness
 
 TEMPLATE_PATH = Path("workflows/wan2.2_ti2v_5b_i2v_api.json")
 TEMPLATE = json.loads(TEMPLATE_PATH.read_text(encoding="utf-8"))
@@ -52,6 +53,30 @@ class Wan22ImageToVideoTests(unittest.TestCase):
         self.assertEqual(TEMPLATE["bindings"]["reference_image_filename"], "12.inputs.image")
         self.assertEqual(TEMPLATE["reference_conditioning"]["max_reference_images"], 1)
         self.assertFalse(TEMPLATE["reference_conditioning"]["multi_reference_supported"])
+
+    def test_maximum_quality_requires_measured_gpu_and_model_readiness(self):
+        readiness = {
+            "status": "ready_for_smoke_test",
+            "stages": {
+                "workflow_validation": {"status": "passed"},
+                "model_matching": {"status": "compatible"},
+                "hardware_advice": {"status": "measured_gpu_heuristic"},
+            },
+        }
+        _assert_maximum_quality_readiness(readiness)
+
+    def test_maximum_quality_rejects_unknown_hardware_capacity(self):
+        readiness = {
+            "status": "review_required",
+            "stages": {
+                "workflow_validation": {"status": "passed"},
+                "model_matching": {"status": "compatible"},
+                "hardware_advice": {"status": "unknown"},
+            },
+            "next_actions": ["Inspect the GPU runtime."],
+        }
+        with self.assertRaisesRegex(RuntimeError, "blocked"):
+            _assert_maximum_quality_readiness(readiness)
 
     def test_request_rejects_reference_paths_in_filename_field(self):
         with self.assertRaisesRegex(ValueError, "safe path inside"):
