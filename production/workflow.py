@@ -65,6 +65,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     add("storyboard", "Parse screenplay, plan shots, bibles, style and continuity",
         storyboard_cmd,
         [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
+        p("storyboard/characters.json"), p("storyboard/environments.json"),
         p("storyboard/voice_briefs.json"), p("storyboard/continuity_report.json")])
     add("shot_prompt_manifest", "Export reviewable image prompts, camera and continuity metadata for every shot",
         [python, "-m", "generation.shot_prompt_manifest", p("storyboard/shots.json"),
