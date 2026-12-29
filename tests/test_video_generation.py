@@ -209,5 +209,45 @@ class VideoGenerationTests(unittest.TestCase):
             adapter.generate(VideoGenerationRequest("j", "p", "s", "sh", "prompt"))
 
 
+    def test_hunyuan15_quality_profile_binds_steps_cfg_and_flow_shift(self):
+        template = {
+            "task": "image-to-video",
+            "workflow": {
+                "1": {"class_type": "LoadImage", "inputs": {"image": ""}},
+                "2": {"class_type": "HunyuanVideo15ImageToVideo", "inputs": {
+                    "start_image": ["1", 0], "width": 848, "height": 480, "length": 32}},
+                "3": {"class_type": "BasicScheduler", "inputs": {"steps": 8}},
+                "4": {"class_type": "CFGGuider", "inputs": {"cfg": 1}},
+                "5": {"class_type": "ModelSamplingSD3", "inputs": {"shift": 7}},
+            },
+            "bindings": {
+                "reference_image_filename": "1.inputs.image",
+                "width": "2.inputs.width", "height": "2.inputs.height",
+                "frames": "2.inputs.length", "steps": "3.inputs.steps",
+                "cfg": "4.inputs.cfg", "flow_shift": "5.inputs.shift",
+            },
+            "reference_conditioning": {"workflow_input": {
+                "node_class": "HunyuanVideo15ImageToVideo", "input": "start_image", "output_index": 0}},
+            "quality_profiles": {
+                "balanced": {"width": 848, "height": 480, "fps": 24, "steps": 8,
+                             "cfg": 1, "flow_shift": 7, "max_frames": 33},
+                "maximum": {"width": 848, "height": 480, "fps": 24, "steps": 12,
+                            "cfg": 1, "flow_shift": 7, "max_frames": 33},
+            },
+        }
+        request = VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+            duration_seconds=1.333, width=848, height=480, fps=24,
+            reference_image_filename="start.png")
+        balanced = build_bound_workflow(template, request)
+        self.assertEqual(balanced["3"]["inputs"]["steps"], 8)
+        self.assertEqual(balanced["4"]["inputs"]["cfg"], 1)
+        self.assertEqual(balanced["5"]["inputs"]["shift"], 7)
+        request.quality_mode = "maximum"
+        maximum = build_bound_workflow(template, request)
+        self.assertEqual(maximum["3"]["inputs"]["steps"], 12)
+        self.assertEqual(maximum["4"]["inputs"]["cfg"], 1)
+        self.assertEqual(maximum["5"]["inputs"]["shift"], 7)
+
+
 if __name__ == "__main__":
     unittest.main()
