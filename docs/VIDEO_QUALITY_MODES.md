@@ -82,3 +82,8 @@ verification. It does not claim that the generated image matches the reference.
 The image backend remains standard single-image ComfyUI img2img; true
 multi-image conditioning requires a separately validated workflow and its
 required custom nodes. Tests are authored but have not been executed.
+
+ 
+### Strict keyframe continuity preflight
+
+The shot-keyframe CLI supports optional `--strict-continuity`. When enabled, it evaluates the structural reference audit before submitting any image-generation request and stops if a shot has missing character references, requires multiple simultaneous reference images (unsupported by the current single-image backend), or has no conditioning image. Without the flag, generation remains permissive and the audit is still written to the manifest. This is a prevention gate, not visual identity verification. Tests have been authored but not executed.
