@@ -22,6 +22,31 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(state["stages"]["first"]["attempts"], 1)
             self.assertEqual(state["stages"]["second"]["attempts"], 1)
 
+    def test_out_of_order_dependencies_assess_and_execute_in_one_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "source.txt").write_text("source")
+            config = {"stages": [
+                {"id": "assemble", "depends_on": ["generate"], "inputs": ["generated.txt"],
+                 "outputs": ["film.mp4"],
+                 "command": ["python", "-c", "open('film.mp4','w').write('master')"]},
+                {"id": "generate", "inputs": ["source.txt"], "outputs": ["generated.txt"],
+                 "command": ["python", "-c", "open('generated.txt','w').write('clip')"]},
+            ]}
+            initial = assess_stages(config, root)
+            self.assertEqual([item["id"] for item in initial], ["assemble", "generate"])
+            self.assertEqual([item["status"] for item in initial], ["blocked", "ready"])
+
+            state = run_ready_stages(config, create_state(config, root), root)
+
+            self.assertEqual(state["stages"]["generate"]["attempts"], 1)
+            self.assertEqual(state["stages"]["assemble"]["attempts"], 1)
+            self.assertEqual(state["stages"]["generate"]["status"], "completed")
+            self.assertEqual(state["stages"]["assemble"]["status"], "completed")
+            self.assertTrue((root / "film.mp4").is_file())
+            self.assertEqual([item["status"] for item in assess_stages(config, root)],
+                             ["completed", "completed"])
+
     def test_successful_command_without_declared_outputs_is_failed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -35,7 +60,6 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(state["stages"]["no-output"]["exit_code"], 0)
             self.assertIn("did not create expected output", state["stages"]["no-output"]["error"])
             self.assertEqual(assess_stages(config, root)[0]["status"], "ready")
-
 
     def test_stage_timeout_is_bounded_and_recorded(self):
         with tempfile.TemporaryDirectory() as tmp:
