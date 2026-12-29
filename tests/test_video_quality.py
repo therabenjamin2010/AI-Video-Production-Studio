@@ -2,7 +2,7 @@ import unittest
 from production.video_quality import QUALITY_PROFILES, apply_video_quality_profile, get_video_quality_profile
 
 class VideoQualityProfileTests(unittest.TestCase):
-    def test_profiles_have_distinct_targets(self):
+    def test_profiles_share_model_safe_output_envelope_and_differ_in_steps(self):
         a=get_video_quality_profile("balanced"); b=get_video_quality_profile("maximum")
         self.assertEqual((a["width"],a["height"],a["fps"]),(832,480,16)); self.assertEqual((b["width"],b["height"],b["fps"]),(832,480,16)); self.assertNotEqual(a["inference_steps"],b["inference_steps"])
     def test_defaults_are_applied(self):
