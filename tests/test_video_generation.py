@@ -93,6 +93,7 @@ class VideoGenerationTests(unittest.TestCase):
     def test_i2v_reference_validation_uses_template_declared_topology(self):
         template = {
             "task": "image-to-video",
+            "frame_count_constraint": {"multiple": 4, "offset": 1},
             "workflow": {
                 "7": {"class_type": "LoadImage", "inputs": {"image": ""}},
                 "8": {"class_type": "SVDImageToVideo", "inputs": {"init_image": ["7", 0]}},
@@ -239,6 +240,7 @@ class VideoGenerationTests(unittest.TestCase):
             duration_seconds=1.333, width=848, height=480, fps=24,
             reference_image_filename="start.png")
         balanced = build_bound_workflow(template, request)
+        self.assertEqual(balanced["2"]["inputs"]["length"], 33)
         self.assertEqual(balanced["3"]["inputs"]["steps"], 8)
         self.assertEqual(balanced["4"]["inputs"]["cfg"], 1)
         self.assertEqual(balanced["5"]["inputs"]["shift"], 7)
