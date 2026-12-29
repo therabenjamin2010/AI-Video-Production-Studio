@@ -93,11 +93,14 @@ class ComfyUIWorkflowBuilderTests(unittest.TestCase):
             "1": {"class_type": "LoadImage", "inputs": {"image": "start.png"}},
             "2": {"class_type": "UNETLoader", "inputs": {"unet_name": model}},
             "3": {"class_type": "HunyuanVideo15ImageToVideo", "inputs": {
-                "start_image": ["1", 0], "width": 848, "height": 480, "length": 33}},
+                "positive": ["8", 0], "negative": ["9", 0], "vae": ["10", 0], "start_image": ["1", 0], "width": 848, "height": 480, "length": 33}},
             "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "A cinematic scene"}},
             "5": {"class_type": "BasicScheduler", "inputs": {"steps": 8}},
             "6": {"class_type": "CFGGuider", "inputs": {"cfg": 1}},
             "7": {"class_type": "ModelSamplingSD3", "inputs": {"shift": 7}},
+            "8": {"class_type": "CLIPTextEncode", "inputs": {"text": "positive"}},
+            "9": {"class_type": "CLIPTextEncode", "inputs": {"text": "negative"}},
+            "10": {"class_type": "VAELoader", "inputs": {"vae_name": "hunyuanvideo15_vae_fp16.safetensors"}},
         }
         self.source.write_text(json.dumps(workflow), encoding="utf-8")
         result = build_model_workflow_template(self.root, {
@@ -124,7 +127,7 @@ class ComfyUIWorkflowBuilderTests(unittest.TestCase):
             "1": {"class_type": "LoadImage", "inputs": {"image": "start.png"}},
             "2": {"class_type": "UNETLoader", "inputs": {"unet_name": model}},
             "3": {"class_type": "HunyuanVideo15ImageToVideo", "inputs": {
-                "start_image": ["9", 0], "width": 848, "height": 480, "length": 33}},
+                "positive": ["8", 0], "negative": ["9", 0], "vae": ["10", 0], "start_image": ["9", 0], "width": 848, "height": 480, "length": 33}},
             "4": {"class_type": "CLIPTextEncode", "inputs": {"text": "prompt"}},
             "5": {"class_type": "BasicScheduler", "inputs": {"steps": 8}},
             "6": {"class_type": "CFGGuider", "inputs": {"cfg": 1}},
