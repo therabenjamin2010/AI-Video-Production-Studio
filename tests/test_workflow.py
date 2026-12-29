@@ -20,9 +20,23 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("video_approval", ids)
         self.assertIn("film_assembly", ids)
         self.assertEqual(workflow["aspect_ratio"]["label"], "Landscape (16:9)")
+        video_command = {stage["id"]: stage for stage in workflow["stages"]}["video_clips"]["command"]
+        self.assertEqual(video_command[video_command.index("--quality-mode") + 1], "balanced")
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         self.assertIn("shot_visual_qc", stages["video_clips"]["depends_on"])
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
+
+    def test_selected_video_quality_mode_reaches_integrated_video_runner(self):
+        workflow = build_workflow({"project_id": "film-1", "screenplay": "script.fountain",
+            "video_quality_mode": "maximum", "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+            "image_checkpoint": "local.safetensors", "video_workflow_template": "wan-workflow.json"})
+        command = {stage["id"]: stage for stage in workflow["stages"]}["video_clips"]["command"]
+        self.assertEqual(command[command.index("--quality-mode") + 1], "maximum")
+        self.assertEqual(workflow["video_quality_mode"], "maximum")
+
+    def test_invalid_video_quality_mode_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "video_quality_mode must be balanced or maximum"):
+            build_workflow({"project_id": "film-1", "screenplay": "script.fountain", "video_quality_mode": "ultra"})
 
     def test_missing_model_configuration_does_not_fake_real_command(self):
         workflow = build_workflow({"project_id": "film-1", "screenplay": "script.fountain",
