@@ -199,7 +199,10 @@ def run_shot_image_generation(shots_document: Any, adapter: ImageGenerationAdapt
                               environment_bibles: Any = None) -> dict[str, Any]:
     plan = build_shot_image_plan(shots_document, width, height, reference_map,
                                  character_bibles, environment_bibles)
-    return run_image_generation(plan, adapter, width, height)
+    manifest = run_image_generation(plan, adapter, width, height)
+    manifest["reference_audit"] = plan["reference_audit"]
+    manifest["reference_audit_summary"] = plan["reference_audit_summary"]
+    return manifest
 
 
 def main() -> None:
