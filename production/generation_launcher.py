@@ -134,7 +134,7 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
     prompt = payload.get("prompt")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 5000:
         raise ValueError("prompt must contain 1-5000 characters")
-    if not model_path:
+    if not model_path and not (engine == "video" and backend == "svd-xt-diffusers"):
         raise ValueError("an exact inventoried model_path is required")
     if engine == "image":
         checkpoint_name = _checkpoint_name(project, model_path, server)
@@ -158,13 +158,15 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
         request = {"width": width, "height": height, "fps": fps, "duration_seconds": duration,
                    "negative_prompt": str(payload.get("negative_prompt", "")), "seed": _seed_value(payload.get("seed"))}
         reference_image_path = str(payload.get("reference_image_path", "")).strip()
-        if not reference_image_path:
-            raise ValueError("video generation requires a reference image.")
-        image_file = _safe_path(project, reference_image_path, "reference image")
-        if not image_file.is_file() or image_file.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"} or image_file.stat().st_size > 25 * 1024 * 1024:
-            raise ValueError("reference image must be an existing project-relative PNG/JPG/JPEG/WebP file no larger than 25 MiB")
-        request["reference_image_path"] = reference_image_path
+        image_file = None
+        if reference_image_path:
+            image_file = _safe_path(project, reference_image_path, "reference image")
+            if not image_file.is_file() or image_file.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"} or image_file.stat().st_size > 25 * 1024 * 1024:
+                raise ValueError("reference image must be an existing project-relative PNG/JPG/JPEG/WebP file no larger than 25 MiB")
+            request["reference_image_path"] = reference_image_path
         if backend == "svd-xt-diffusers":
+            if image_file is None:
+                raise ValueError("SVD XT is image-to-video only and requires a reference image.")
             if quality_mode != "balanced":
                 raise ValueError("SVD XT currently supports Balanced Quality & Speed only.")
             if (width, height, fps) != (1024, 576, 7) or abs(duration - (25 / 7)) > 0.01:
@@ -201,7 +203,7 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
                 scene_id=str(payload.get("scene_id", "scene-1")), shot_id=str(payload.get("shot_id", job_id)),
                 prompt=prompt.strip(), negative_prompt=request["negative_prompt"], duration_seconds=duration,
                 width=width, height=height, fps=fps, seed=request["seed"],
-                reference_image_path=str(image_file), quality_mode=quality_mode)
+                reference_image_path=str(image_file) if image_file else None, quality_mode=quality_mode)
             build_bound_workflow(template, validation_request)
             if readiness["workflow_template_sha256"] != template_sha256:
                 raise ValueError("workflow template changed during readiness assessment; rerun the check")
