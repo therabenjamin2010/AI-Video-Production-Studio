@@ -140,6 +140,37 @@ class GenerationLauncherTests(unittest.TestCase):
         self.assertEqual(video_request.reference_image_asset_id, "shot-ref-01")
         self.assertEqual(video_request.quality_mode, "maximum")
 
+    def test_svd_xt_job_prepares_without_comfyui_inventory_or_workflow(self):
+        reference = self.root / "build/reference.png"
+        reference.write_bytes(b"not decoded during preparation")
+        payload = {"engine": "video", "video_backend": "svd-xt-diffusers",
+            "job_id": "svd-prepare", "prompt": "A cinematic test shot",
+            "reference_image_path": "build/reference.png", "quality_mode": "balanced",
+            "width": 1024, "height": 576, "fps": 7, "duration_seconds": 25 / 7}
+        with patch("production.generation_launcher._inventory_model") as inventory, \
+             patch("production.generation_launcher.assess_pre_generation_readiness") as readiness:
+            result = prepare_generation_job(self.root, payload)
+        inventory.assert_not_called()
+        readiness.assert_not_called()
+        self.assertEqual(result["job"]["video_backend"], "svd-xt-diffusers")
+        self.assertIsNone(result["job"]["workflow_template_path"])
+        self.assertEqual(result["job"]["request"]["reference_image_path"], "build/reference.png")
+
+    def test_svd_xt_rejects_maximum_quality_and_wrong_profile(self):
+        reference = self.root / "build/reference.png"
+        reference.write_bytes(b"placeholder")
+        payload = {"engine": "video", "video_backend": "svd-xt-diffusers",
+            "job_id": "svd-max", "prompt": "A cinematic test shot",
+            "reference_image_path": "build/reference.png", "quality_mode": "maximum",
+            "width": 1024, "height": 576, "fps": 7, "duration_seconds": 25 / 7}
+        with self.assertRaisesRegex(ValueError, "Balanced Quality"):
+            prepare_generation_job(self.root, payload)
+        payload["job_id"] = "svd-profile"
+        payload["quality_mode"] = "balanced"
+        payload["fps"] = 24
+        with self.assertRaisesRegex(ValueError, "fixed profile"):
+            prepare_generation_job(self.root, payload)
+
     @patch("production.generation_launcher._inventory_model")
     def test_duplicate_job_id_is_rejected(self, inventory):
         inventory.return_value = self.model
