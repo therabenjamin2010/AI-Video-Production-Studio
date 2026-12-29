@@ -224,6 +224,14 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         profile = quality_profiles[request.quality_mode]
         if not isinstance(profile, dict):
             raise ValueError("workflow quality profile must be an object")
+        # Reject dimensions that exceed the model profile before fitting the
+        # requested aspect ratio. Silent downscaling hides invalid manual requests.
+        for field in ("width", "height", "fps"):
+            maximum = profile.get(f"max_{field}")
+            if maximum is not None and getattr(request, field) > maximum:
+                raise ValueError(
+                    f"requested {field}={getattr(request, field)} exceeds this workflow profile limit of {maximum}"
+                )
         # A quality profile is an execution policy, not merely a validation ceiling.
         # Apply its target envelope while retaining the shot's requested aspect ratio.
         target_width = profile.get("width")
