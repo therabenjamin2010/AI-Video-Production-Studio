@@ -51,6 +51,13 @@ class VideoContinuityReferenceTests(unittest.TestCase):
         self.assertEqual(request.reference_image_filename, "approved/final.png")
         self.assertEqual(request.reference_image_source, "explicit_shot")
 
+    def test_per_shot_local_image_is_recorded_as_reference_source(self):
+        request = build_video_requests(
+            [self.shot(generation={"video_prompt": "Walk.", "reference_image_path": "assets/refs/shot.png"})]
+        )[0]
+        self.assertEqual(request.reference_image_source, "shot_local_image")
+        self.assertEqual(request.reference_image_path, "assets/refs/shot.png")
+
     def test_missing_reference_is_left_visible_for_i2v_preflight(self):
         request = build_video_requests([self.shot()])[0]
         self.assertIsNone(request.reference_image_filename)
