@@ -19,18 +19,86 @@ def _slug(value: str) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "shot"
 
 
+def _bible_index(document: Any, collection_key: str, id_key: str) -> dict[str, dict[str, Any]]:
+    if document is None:
+        return {}
+    records = document.get(collection_key, []) if isinstance(document, dict) and collection_key in document else document
+    if isinstance(records, dict):
+        records = list(records.values())
+    if not isinstance(records, list):
+        raise ValueError(f"{collection_key} bible input must be a list or an object containing a list")
+    indexed = {}
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError(f"every {collection_key} bible record must be an object")
+        entity_id = record.get(id_key)
+        if not isinstance(entity_id, str) or not entity_id.strip():
+            raise ValueError(f"every {collection_key} bible record must contain {id_key}")
+        if entity_id in indexed:
+            raise ValueError(f"duplicate {collection_key} bible ID: {entity_id}")
+        indexed[entity_id] = record
+    return indexed
+
+
+def _approved_lock_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, list):
+        return ", ".join(str(item).strip() for item in value if isinstance(item, str) and item.strip())
+    return ""
+
+
+def _continuity_guidance(shot: dict[str, Any], characters: dict[str, dict[str, Any]],
+                         environments: dict[str, dict[str, Any]]) -> str:
+    continuity = shot.get("continuity") or {}
+    parts = []
+    for character_id in continuity.get("character_ids", []) or []:
+        record = characters.get(character_id)
+        if not record or record.get("status") != "approved":
+            continue
+        visual = record.get("visual_identity") or {}
+        attributes = []
+        for field, label in (("age_appearance", "age"), ("build", "build"), ("face", "face"),
+                             ("hair", "hair"), ("wardrobe_baseline", "wardrobe"),
+                             ("color_palette", "palette"), ("locked_attributes", "locked traits")):
+            detail = _approved_lock_text(visual.get(field))
+            if detail:
+                attributes.append(f"{label}: {detail}")
+        if attributes:
+            parts.append(f"{record.get('display_name') or character_id} ({'; '.join(attributes)})")
+    location_id = continuity.get("location_id")
+    environment = environments.get(location_id) if location_id else None
+    if environment and environment.get("status") == "approved":
+        visual = environment.get("environment_identity") or {}
+        attributes = []
+        for field, label in (("interior_exterior", "setting"), ("architecture", "architecture"),
+                             ("layout", "layout"), ("materials", "materials"),
+                             ("lighting_baseline", "lighting"), ("weather_baseline", "weather"),
+                             ("color_palette", "palette"), ("locked_attributes", "locked traits")):
+            detail = _approved_lock_text(visual.get(field))
+            if detail:
+                attributes.append(f"{label}: {detail}")
+        if attributes:
+            parts.append(f"Environment {environment.get('display_name') or location_id} ({'; '.join(attributes)})")
+    return " | ".join(parts)[:2500]
+
+
 def build_video_requests(shots_document: Any, width: int = 832, height: int = 480,
                          fps: int = 24, seed: int | None = None,
                          reference_map: dict[str, str] | None = None,
                          shot_reference_map: dict[str, str] | None = None,
                          quality_mode: str = "balanced",
-                         reference_image_path: str | None = None) -> list[VideoGenerationRequest]:
+                         reference_image_path: str | None = None,
+                         character_bibles: Any = None,
+                         environment_bibles: Any = None) -> list[VideoGenerationRequest]:
     """Create deterministic clip jobs from the project's shots.json array."""
     shots = shots_document.get("shots") if isinstance(shots_document, dict) else shots_document
     if not isinstance(shots, list):
         raise ValueError("shots input must be a list or an object containing a shots list")
     reference_map = reference_map or {}
     shot_reference_map = shot_reference_map or {}
+    characters_by_id = _bible_index(character_bibles, "characters", "character_id")
+    environments_by_id = _bible_index(environment_bibles, "environments", "location_id")
     requests, seen = [], set()
     for shot in shots:
         if not isinstance(shot, dict):
@@ -49,6 +117,9 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
         camera_text = ", ".join(str(camera.get(key, "")) for key in ("shot_size", "angle", "movement") if camera.get(key))
         if camera_text:
             prompt = f"{prompt} Camera direction: {camera_text}."
+        continuity_text = _continuity_guidance(shot, characters_by_id, environments_by_id)
+        if continuity_text:
+            prompt = f"{prompt} Preserve these approved continuity locks exactly: {continuity_text}."
         character_ids = continuity.get("character_ids", [])
         refs = list(generation.get("reference_asset_ids", []))
         explicit_reference = generation.get("reference_image_filename")
@@ -130,12 +201,16 @@ def main() -> None:
     parser.add_argument("--reference-image", type=Path, help="Local reference image uploaded to ComfyUI for I2V workflows")
     parser.add_argument("--reference-map", type=Path, help="JSON object mapping character IDs to ComfyUI input filenames")
     parser.add_argument("--shot-reference-map", type=Path, help="JSON object mapping shot IDs to ComfyUI input filenames")
+    parser.add_argument("--character-bibles", type=Path, help="Approved character bible JSON from the storyboard stage")
+    parser.add_argument("--environment-bibles", type=Path, help="Approved environment bible JSON from the storyboard stage")
     parser.add_argument("--output", type=Path, default=Path("build/video_manifest.json"))
     args = parser.parse_args()
     shots = json.loads(args.shots.read_text(encoding="utf-8"))
     reference_map = json.loads(args.reference_map.read_text(encoding="utf-8")) if args.reference_map else None
     shot_reference_doc = json.loads(args.shot_reference_map.read_text(encoding="utf-8")) if args.shot_reference_map else None
     shot_reference_map = shot_reference_doc.get("reference_map", shot_reference_doc) if shot_reference_doc else None
+    character_bibles = json.loads(args.character_bibles.read_text(encoding="utf-8")) if args.character_bibles else None
+    environment_bibles = json.loads(args.environment_bibles.read_text(encoding="utf-8")) if args.environment_bibles else None
     if args.backend == "mock":
         adapter: VideoGenerationAdapter = MockVideoAdapter()
     else:
@@ -153,6 +228,7 @@ def main() -> None:
         shots, adapter, width=profiled["width"], height=profiled["height"], fps=profiled["fps"],
         seed=args.seed, reference_map=reference_map, shot_reference_map=shot_reference_map,
         quality_mode=args.quality_mode, reference_image_path=str(args.reference_image) if args.reference_image else None,
+        character_bibles=character_bibles, environment_bibles=environment_bibles,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
