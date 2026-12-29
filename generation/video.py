@@ -148,6 +148,10 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         profile = quality_profiles[request.quality_mode]
         if not isinstance(profile, dict):
             raise ValueError("workflow quality profile must be an object")
+        for field in ("width", "height", "fps"):
+            maximum = profile.get(f"max_{field}")
+            if maximum is not None and values[field] > maximum:
+                raise ValueError(f"requested {field}={values[field]} exceeds this workflow profile limit of {maximum}")
         max_frames = profile.get("max_frames")
         if max_frames is not None and values["frames"] > max_frames:
             raise ValueError(f"requested {values['frames']} frames exceeds this workflow profile limit of {max_frames}; shorten the shot or select a compatible workflow")
