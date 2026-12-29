@@ -32,6 +32,16 @@ class StableVideoDiffusionXTAdapterTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Maximum Quality is not enabled"):
                 adapter.generate(self.request(reference_image_path=str(image), quality_mode="maximum"))
 
+    def test_rejects_requests_outside_the_verified_profile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            image = Path(folder) / "reference.png"
+            image.write_bytes(b"placeholder")
+            adapter = StableVideoDiffusionXTAdapter()
+            request = self.request(reference_image_path=str(image), width=832, height=480, fps=16,
+                                   duration_seconds=2.0)
+            with self.assertRaisesRegex(ValueError, "fixed profile"):
+                adapter.generate(request)
+
     def test_balanced_profile_uses_the_verified_pilot_configuration(self):
         adapter = StableVideoDiffusionXTAdapter()
         self.assertEqual(adapter.MODEL_ID, "stabilityai/stable-video-diffusion-img2vid-xt-1-1")
