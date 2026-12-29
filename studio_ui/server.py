@@ -1388,6 +1388,32 @@ def make_handler(root: Path, token: str):
                     result = export_shot_job_manifest(root, str(body.get("output_path", "build/shot_keyframe_manifest.json")), str(body.get("project_id", "")) or None)
                 elif route == "/api/generation/prepare-shot-manifest":
                     result = prepare_shot_manifest_jobs(root, body)
+                elif route == "/api/generation/upload-reference-image":
+                    encoded = body.get("image_base64")
+                    filename = str(body.get("filename", "reference.png"))
+                    if not isinstance(encoded, str) or len(encoded) > 36 * 1024 * 1024:
+                        raise ValueError("Reference image upload must be base64 data no larger than 25 MiB.")
+                    try:
+                        image_bytes = base64.b64decode(encoded, validate=True)
+                    except Exception as exc:
+                        raise ValueError("Reference image upload is not valid base64 data.") from exc
+                    suffix = Path(filename).suffix.lower()
+                    if suffix not in {".png", ".jpg", ".jpeg", ".webp"} or not image_bytes or len(image_bytes) > 25 * 1024 * 1024:
+                        raise ValueError("Reference image must be a non-empty PNG/JPG/JPEG/WebP file no larger than 25 MiB.")
+                    signatures = {".png": image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+                                  ".jpg": image_bytes.startswith(b"\\xff\\xd8\\xff"),
+                                  ".jpeg": image_bytes.startswith(b"\\xff\\xd8\\xff"),
+                                  ".webp": len(image_bytes) >= 12 and image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP"}
+                    if not signatures[suffix]:
+                        raise ValueError("Reference image bytes do not match the filename extension.")
+                    safe_stem = re.sub(r"[^A-Za-z0-9_-]+", "-", Path(filename).stem).strip("-_")[:48] or "reference"
+                    digest = hashlib.sha256(image_bytes).hexdigest()[:12]
+                    destination = root / "assets" / "reference_uploads" / f"{safe_stem}-{digest}{suffix}"
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    if not destination.exists():
+                        destination.write_bytes(image_bytes)
+                    result = {"status": "uploaded", "path": destination.relative_to(root).as_posix(),
+                              "size_bytes": len(image_bytes), "message": "Reference image saved inside the Studio project."}
                 elif route == "/api/generation/prepare":
                     result = prepare_generation_job(root, body)
                 elif route == "/api/generation/approve":
