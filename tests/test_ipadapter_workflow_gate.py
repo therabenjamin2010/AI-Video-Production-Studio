@@ -23,6 +23,7 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
             "clip_vision": {"status": "listed", "files": ["clip-vit-h.safetensors"]},
         }
         self.workflow = {
+            "0": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sdxl.safetensors"}},
             "1": {"class_type": "IPAdapterUnifiedLoader", "inputs": {"preset": "PLUS", "model": ["0", 0]}},
             "2": {"class_type": "LoadImage", "inputs": {"image": "reference.png"}},
             "3": {"class_type": "IPAdapterAdvanced", "inputs": {
