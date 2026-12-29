@@ -23,7 +23,8 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
                          fps: int = 24, seed: int | None = None,
                          reference_map: dict[str, str] | None = None,
                          shot_reference_map: dict[str, str] | None = None,
-                         quality_mode: str = "balanced") -> list[VideoGenerationRequest]:
+                         quality_mode: str = "balanced",
+                         reference_image_path: str | None = None) -> list[VideoGenerationRequest]:
     """Create deterministic clip jobs from the project's shots.json array."""
     shots = shots_document.get("shots") if isinstance(shots_document, dict) else shots_document
     if not isinstance(shots, list):
@@ -65,6 +66,7 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             seed=generation.get("seed", seed),
             reference_asset_ids=tuple(refs), reference_image_filename=ref_filename,
             consistency_profile_id=generation.get("consistency_profile_id"), quality_mode=quality_mode,
+            reference_image_path=generation.get("reference_image_path") or reference_image_path,
         ))
         requests[-1].validate()
     return requests
@@ -107,6 +109,7 @@ def main() -> None:
     parser.add_argument("--height", type=int)
     parser.add_argument("--fps", type=int)
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--reference-image", type=Path, help="Local reference image uploaded to ComfyUI for I2V workflows")
     parser.add_argument("--reference-map", type=Path, help="JSON object mapping character IDs to ComfyUI input filenames")
     parser.add_argument("--shot-reference-map", type=Path, help="JSON object mapping shot IDs to ComfyUI input filenames")
     parser.add_argument("--output", type=Path, default=Path("build/video_manifest.json"))
@@ -131,7 +134,7 @@ def main() -> None:
     manifest = run_video_generation(
         shots, adapter, width=profiled["width"], height=profiled["height"], fps=profiled["fps"],
         seed=args.seed, reference_map=reference_map, shot_reference_map=shot_reference_map,
-        quality_mode=args.quality_mode,
+        quality_mode=args.quality_mode, reference_image_path=str(args.reference_image) if args.reference_image else None,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
