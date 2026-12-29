@@ -144,18 +144,25 @@
     "The graph expects the three named Wan 2.1 model files in the standard ComfyUI model folders.",
     "This API graph has not been executed on the project's Kaggle Tesla T4 runtime.",
     "Studio quality modes bind the workflow's KSampler steps: balanced=6, maximum=12. These are provisional compute profiles, not verified visual-quality guarantees.",
-    "The current profile is capped at 33 frames (about 2.0 seconds at 16 fps); longer shots are rejected rather than silently exceeding the unbenchmarked memory envelope."
+    "The current profile is capped at 33 frames (about 2.0 seconds at 16 fps); longer shots are rejected rather than silently exceeding the unbenchmarked memory envelope.",
+    "Workflow profile caps also reject manual width, height or FPS overrides above the declared 832×480/16fps envelope."
   ],
   "quality_profiles": {
     "balanced": {
       "steps": 6,
       "description": "Fast smoke-test sampling; not production quality.",
-      "max_frames": 33
+      "max_frames": 33,
+      "max_width": 832,
+      "max_height": 480,
+      "max_fps": 16
     },
     "maximum": {
       "steps": 12,
       "description": "Higher sampling effort; provisional and not benchmarked.",
-      "max_frames": 33
+      "max_frames": 33,
+      "max_width": 832,
+      "max_height": 480,
+      "max_fps": 16
     }
   },
   "frame_count_constraint": {
