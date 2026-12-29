@@ -161,6 +161,19 @@ def prepare_generation_job(root: str | Path, payload: dict[str, Any]) -> dict[st
         fps, duration = int(payload.get("fps", 8)), float(payload.get("duration_seconds", 1))
         request = {"width": width, "height": height, "fps": fps, "duration_seconds": duration,
                    "negative_prompt": str(payload.get("negative_prompt", "")), "seed": _seed_value(payload.get("seed"))}
+        reference_image_path = str(payload.get("reference_image_path", "")).strip()
+        reference_image_filename = str(payload.get("reference_image_filename", "")).strip()
+        if reference_image_path:
+            image_file = _safe_path(project, reference_image_path, "reference image")
+            if not image_file.is_file() or image_file.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"} or image_file.stat().st_size > 25 * 1024 * 1024:
+                raise ValueError("reference image must be an existing project-relative PNG/JPG/JPEG/WebP file no larger than 25 MiB")
+            request["reference_image_path"] = reference_image_path
+        if reference_image_filename:
+            if Path(reference_image_filename).name != reference_image_filename or "/" in reference_image_filename or "\\\\" in reference_image_filename:
+                raise ValueError("reference_image_filename must be a ComfyUI input filename, not a path")
+            request["reference_image_filename"] = reference_image_filename
+        if template.get("task") == "image-to-video" and not (reference_image_path or reference_image_filename):
+            raise ValueError("this image-to-video workflow requires a reference image file or pre-uploaded ComfyUI input filename")
         if not 64 <= width <= 4096 or not 64 <= height <= 4096 or not 1 <= fps <= 120 or not 0.1 <= duration <= 600:
             raise ValueError("video dimensions, FPS or duration are outside supported limits")
         readiness = assess_pre_generation_readiness(project, template_rel, server)
@@ -272,7 +285,8 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 duration_seconds=request_data["duration_seconds"], width=request_data["width"],
                 height=request_data["height"], fps=request_data["fps"], seed=request_data["seed"],
                 reference_asset_ids=tuple(record.get("shot_metadata", {}).get("reference_asset_ids", [])),
-                reference_image_filename=record.get("shot_metadata", {}).get("reference_image_filename"))
+                reference_image_filename=request_data.get("reference_image_filename") or record.get("shot_metadata", {}).get("reference_image_filename"),
+                reference_image_path=str(_safe_path(project, request_data["reference_image_path"], "reference image")) if request_data.get("reference_image_path") else None)
             adapter = ComfyUIWorkflowVideoAdapter(template, server=record["server"],
                 timeout=1800, poll_interval=2, model_name=record["model_name"],
                 progress_callback=lambda event: _record_progress(project, job_id, event))
