@@ -338,7 +338,9 @@ class ComfyUIWorkflowVideoAdapter:
         submitted = self._request("/prompt", {
             "prompt": workflow, "client_id": "ai-video-production-studio",
             "extra_data": {"project_id": request.project_id, "scene_id": request.scene_id,
-                           "shot_id": request.shot_id, "job_id": request.job_id},
+                           "shot_id": request.shot_id, "job_id": request.job_id,
+                           "reference_asset_ids": list(request.reference_asset_ids),
+                           "selected_reference_asset_id": request.reference_image_asset_id},
         })
         prompt_id = submitted.get("prompt_id")
         if not prompt_id:
