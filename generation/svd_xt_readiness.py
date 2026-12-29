@@ -73,7 +73,7 @@ def assess_svd_xt_readiness() -> dict[str, Any]:
         "Pillow": _package_version("Pillow"),
         "huggingface_hub": _package_version("huggingface-hub"),
     }
-    dependencies_ready = all(packages[key] for key in ("torch", "diffusers", "transformers", "accelerate", "Pillow"))
+    dependencies_ready = all(packages[key] for key in ("torch", "diffusers", "transformers", "accelerate", "Pillow", "huggingface_hub"))
     cuda: dict[str, Any] = {"available": False, "devices": [], "error": None}
     if packages["torch"]:
         try:
