@@ -129,3 +129,16 @@ The multi-reference candidate gate additionally requires an explicit `ImageBatch
 
 
 The multi-reference graph check also rejects duplicate filenames: two LoadImage nodes pointing to the same file do not count as two distinct references. The candidate must identify at least two different, non-empty reference image filenames.
+
+
+### Read-only ComfyUI runtime discovery command
+
+To collect actual runtime evidence without generating media or downloading model weights, start the ComfyUI instance you already have available, then run this command from the Studio repository root:
+
+```bash
+python -m production.inspect_comfyui_runtime
+```
+
+The command writes `build/runtime-inspection/comfyui-runtime-report.json`. It records the live ComfyUI version/device response, installed node input schemas and model-folder listings, including the IPAdapter and Wan I2V capability evidence. It is read-only with respect to ComfyUI: it does not install nodes, download weights, upload images, submit workflows or start generation. The default endpoint is `http://127.0.0.1:8188`; a different loopback port can be supplied with `--server`. The report destination can be changed with `--output`, but must remain inside the project. If ComfyUI is not running or the API is unreachable, the command writes a failure report with the reason instead of pretending the runtime was inspected.
+
+This is the next low-cost checkpoint before designing a model-specific multi-reference graph. The resulting report must be reviewed before any workflow is authored; do not install custom nodes or download adapter/model weights merely to make the inspection pass.
