@@ -49,6 +49,7 @@ def _inspect_cache() -> dict[str, Any]:
     if snapshot and snapshot.is_dir():
         checks = {
             "model_index": (snapshot / "model_index.json").is_file(),
+            "scheduler_config": (snapshot / "scheduler" / "scheduler_config.json").is_file(),
             "feature_extractor_config": (snapshot / "feature_extractor" / "preprocessor_config.json").is_file(),
             "image_encoder_config": (snapshot / "image_encoder" / "config.json").is_file(),
             "image_encoder_weights": _weight_present(snapshot / "image_encoder"),
