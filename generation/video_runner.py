@@ -151,6 +151,12 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
         ref_filename = explicit_reference or shot_reference_map.get(shot_id)
         reference_source = "explicit_shot" if explicit_reference else ("shot_keyframe" if ref_filename else None)
         if not ref_filename:
+            for asset_id in refs:
+                if asset_id in reference_map:
+                    ref_filename = reference_map[asset_id]
+                    reference_source = "shot_asset_id"
+                    break
+        if not ref_filename:
             for subject_id in character_ids:
                 if subject_id in reference_map:
                     ref_filename = reference_map[subject_id]
@@ -235,7 +241,13 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
             "local_path": request.reference_image_path,
             "reference_asset_ids": list(request.reference_asset_ids),
             "asset_id_resolution": (
-                "not_resolved_by_runner" if request.reference_asset_ids else "no_asset_ids_declared"
+                "resolved_to_selected_reference"
+                if request.reference_image_source == "shot_asset_id"
+                else "declared_but_not_selected"
+                if request.reference_asset_ids and has_selected_reference
+                else "unresolved"
+                if request.reference_asset_ids
+                else "no_asset_ids_declared"
             ),
             "runtime_file_verification": (
                 "adapter_input" if adapter.name == "comfyui-workflow" and has_selected_reference
@@ -250,7 +262,7 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
             "shot_count": len(requests),
             "shots_with_selected_reference": sum(item["selected"] for item in reference_audit),
             "shots_without_selected_reference": sum(not item["selected"] for item in reference_audit),
-            "asset_ids_resolved": 0,
+            "asset_ids_resolved": sum(item["asset_id_resolution"] == "resolved_to_selected_reference" for item in reference_audit),
             "conditioning_images_per_shot": 1,
         },
         "backend": adapter.name, "request_count": len(requests),
@@ -259,7 +271,7 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
         "failed_count": sum(item["status"] == "failed" for item in results),
         "requests": [request.to_dict() for request in requests], "results": results,
         "quality_mode": requests[0].quality_mode if requests else None,
-        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes. Reference selection precedence: explicit shot reference, shot keyframe, first available character master, environment master, shot-local image, then optional shared reference image. The reference audit records selected inputs but does not resolve reference_asset_ids or prove visual identity similarity. One conditioning image per shot is supported; character and environment references are not simultaneously conditioned.",
+        "notes": "Mock execution validates jobs only. Actual video generation requires a compatible local ComfyUI API workflow and its model/custom nodes. Reference selection precedence: explicit shot reference, shot keyframe, first available character master, environment master, shot-local image, then optional shared reference image. The reference audit resolves the first mapped shot reference_asset_id when no higher-priority reference exists; it does not prove visual identity similarity. One conditioning image per shot is supported; character and environment references are not simultaneously conditioned.",
     }
 
 
