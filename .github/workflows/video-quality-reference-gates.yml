@@ -75,4 +75,5 @@ jobs:
             tests.test_video_quality_ui \
             tests.test_studio_ui \
             tests.test_smoke_tests \
-            tests.test_comfyui_workflow_builder \\\n            tests.test_svd_xt_adapter -v
+            tests.test_comfyui_workflow_builder \
+            tests.test_svd_xt_adapter -v
