@@ -11,7 +11,7 @@ from production.comfyui_validator import validate_comfyui_workflow
 from production.comfyui_model_matcher import match_workflow_models
 from production.hardware_workflow_advisor import recommend_workflow_settings
 from production.ipadapter_workflow_gate import assess_ipadapter_candidate
-from production.smoke_tests import inspect_comfyui, _optional_comfy_node_info
+from production.smoke_tests import _optional_comfy_node_info
 
 IPADAPTER_CANDIDATE_PATH = "workflows/ipadapter_multireference_still_api.json"
 IPADAPTER_REVIEW_PATH = "build/ipadapter_compatibility_review.json"
