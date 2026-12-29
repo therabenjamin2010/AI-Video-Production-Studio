@@ -309,6 +309,7 @@ def _worker(project: Path, job_id: str, approval_path: Path) -> None:
                 height=request_data["height"], fps=request_data["fps"], seed=request_data["seed"],
                 reference_asset_ids=tuple(record.get("shot_metadata", {}).get("reference_asset_ids", [])),
                 reference_image_filename=request_data.get("reference_image_filename") or record.get("shot_metadata", {}).get("reference_image_filename"),
+                reference_image_asset_id=record.get("shot_metadata", {}).get("selected_reference_asset_id"),
                 reference_image_path=str(_safe_path(project, request_data["reference_image_path"], "reference image")) if request_data.get("reference_image_path") else None,
                 quality_mode=record.get("quality_mode", "balanced"))
             adapter = ComfyUIWorkflowVideoAdapter(template, server=record["server"],
