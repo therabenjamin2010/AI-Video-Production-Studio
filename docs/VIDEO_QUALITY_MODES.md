@@ -91,11 +91,11 @@ The shot-keyframe CLI supports optional `--strict-continuity`. When enabled, it 
 
 ### Runtime discovery of multi-reference capabilities
 
-The ComfyUI inspection report now probes `/object_info` for `IPAdapterUnifiedLoader`, `IPAdapterAdvanced` and `Wan22ImageToVideoLatent`. It reports whether the IPAdapter nodes are present, but deliberately labels that result as **node presence only**: compatible checkpoint family, IPAdapter weights and CLIP Vision encoder must still be verified. The IPAdapter documentation describes image conditioning and model-loader requirements; it does not establish compatibility with Wan 2.2.
+The ComfyUI inspection report and pre-generation readiness report now probe `/object_info` for `IPAdapterUnifiedLoader`, `IPAdapterAdvanced` and `Wan22ImageToVideoLatent`. It reports whether the IPAdapter nodes are present, but deliberately labels that result as **node presence only**: compatible checkpoint family, IPAdapter weights and CLIP Vision encoder must still be verified. The IPAdapter documentation describes image conditioning and model-loader requirements; it does not establish compatibility with Wan 2.2.
 
 For Wan 2.2 I2V, the inspected Studio graph uses `Wan22ImageToVideoLatent.start_image`, a single start-frame input. The Studio therefore reports this path as single-reference-only and does not route multiple character masters into it or imply that IPAdapter can patch a Wan model. The next supported route is to validate a separate multi-reference still-image workflow on a compatible image checkpoint, use its reviewed composite shot keyframe as the single Wan start frame, and keep the limitation explicit until an end-to-end clip is visually reviewed.
 
-Capability inspection is read-only: it does not install custom nodes, download adapter weights, or submit a generation job. Tests for the report logic have been authored but not executed.
+Capability inspection is read-only and appears as a dedicated readiness stage: it does not install custom nodes, download adapter weights, or submit a generation job. Tests for the report logic have been authored but not executed.
 
 References:
 - ComfyUI IPAdapter Plus node overview: https://github.com/Comfy-Org/workflow_templates/blob/main/site/knowledge/custom-nodes/comfyui-ipadapter-plus.md
