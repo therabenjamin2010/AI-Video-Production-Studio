@@ -6,8 +6,15 @@ from production.ipadapter_workflow_gate import assess_ipadapter_candidate
 class IPAdapterWorkflowGateTests(unittest.TestCase):
     def setUp(self):
         self.nodes = {
-            "IPAdapterUnifiedLoader": {"input": {"required": {"preset": [["STANDARD", "PLUS"]]}}},
-            "IPAdapterAdvanced": {"input": {"required": {"model": ["MODEL"], "ipadapter": ["IPADAPTER"], "image": ["IMAGE"]}}},
+            "IPAdapterUnifiedLoader": {
+                "input": {"required": {"preset": [["STANDARD", "PLUS"]]}},
+                "output": ["MODEL", "IPADAPTER"],
+            },
+            "IPAdapterAdvanced": {
+                "input": {"required": {"model": ["MODEL"], "ipadapter": ["IPADAPTER"], "image": ["IMAGE"]}},
+                "output": ["MODEL"],
+            },
+            "LoadImage": {"input": {"required": {"image": ["STRING"]}}, "output": ["IMAGE", "MASK"]},
         }
         self.inventory = {
             "checkpoints": {"status": "listed", "files": ["sdxl.safetensors"]},
@@ -15,8 +22,11 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
             "clip_vision": {"status": "listed", "files": ["clip-vit-h.safetensors"]},
         }
         self.workflow = {
-            "1": {"class_type": "IPAdapterUnifiedLoader", "inputs": {}},
-            "2": {"class_type": "IPAdapterAdvanced", "inputs": {}},
+            "1": {"class_type": "IPAdapterUnifiedLoader", "inputs": {"preset": "PLUS", "model": ["0", 0]}},
+            "2": {"class_type": "LoadImage", "inputs": {"image": "reference.png"}},
+            "3": {"class_type": "IPAdapterAdvanced", "inputs": {
+                "model": ["1", 0], "ipadapter": ["1", 1], "image": ["2", 0],
+            }},
         }
         self.review = {
             "checkpoint_file": "sdxl.safetensors",
@@ -39,6 +49,7 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
         self.assertEqual(result["status"], "eligible_for_manual_smoke_test")
         self.assertEqual(result["blockers"], [])
         self.assertFalse(result["generation_started"])
+        self.assertEqual(result["selected_model_files"]["checkpoints"], "sdxl.safetensors")
 
     def test_missing_weight_blocks_candidate(self):
         inventory = dict(self.inventory)
@@ -53,6 +64,27 @@ class IPAdapterWorkflowGateTests(unittest.TestCase):
         result = assess_ipadapter_candidate(self.workflow, nodes, self.inventory, self.review)
         self.assertEqual(result["status"], "blocked")
         self.assertTrue(any("does not expose IPAdapterAdvanced" in item for item in result["blockers"]))
+
+    def test_disconnected_image_input_blocks_candidate(self):
+        workflow = {key: dict(value) for key, value in self.workflow.items()}
+        workflow["3"]["inputs"] = dict(workflow["3"]["inputs"], image="reference.png")
+        result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("IPAdapterAdvanced.image" in item for item in result["blockers"]))
+
+    def test_model_and_adapter_must_use_distinct_loader_outputs(self):
+        workflow = {key: dict(value) for key, value in self.workflow.items()}
+        workflow["3"]["inputs"] = dict(workflow["3"]["inputs"], ipadapter=["1", 0])
+        result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("distinct outputs" in item for item in result["blockers"]))
+
+    def test_loader_preset_must_match_live_schema(self):
+        workflow = {key: dict(value) for key, value in self.workflow.items()}
+        workflow["1"]["inputs"] = {"preset": "UNSUPPORTED", "model": ["0", 0]}
+        result = assess_ipadapter_candidate(workflow, self.nodes, self.inventory, self.review)
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(any("preset is not offered" in item for item in result["blockers"]))
 
 
 if __name__ == "__main__":
