@@ -76,20 +76,6 @@ def _shot_continuity_guidance(shot: dict[str, Any], characters: dict[str, dict[s
     return " | ".join(parts)[:2500]
 
 
-"""Generate one storyboard keyframe image request for every shot."""
-from __future__ import annotations
-
-import argparse
-import json
-from pathlib import Path
-from typing import Any
-
-from generation.comfyui import ComfyUIImageAdapter
-from generation.image import ImageGenerationAdapter, ImageGenerationRequest
-from generation.mock_image import MockImageAdapter
-from generation.runner import run_image_generation
-
-
 def build_shot_image_plan(shots_document: Any, width: int = 1024, height: int = 576,
                           reference_map: dict[str, str] | None = None,
                           character_bibles: Any = None,
