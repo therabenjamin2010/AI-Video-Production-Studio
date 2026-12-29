@@ -20,8 +20,8 @@ class GenerationLauncherTests(unittest.TestCase):
         (self.root / "workflows").mkdir()
         self.template = self.root / "workflows/video.json"
         self.template.write_text(json.dumps({
-            "workflow": {"1": {"class_type": "SaveVideo", "inputs": {"text": "x", "w": 512, "h": 288, "frames": 8}}},
-            "bindings": {"prompt": "1.inputs.text", "width": "1.inputs.w", "height": "1.inputs.h", "frames": "1.inputs.frames"},
+            "workflow": {"1": {"class_type": "SaveVideo", "inputs": {"text": "x", "w": 512, "h": 288, "frames": 8, "steps": 6}}},
+            "bindings": {"prompt": "1.inputs.text", "width": "1.inputs.w", "height": "1.inputs.h", "frames": "1.inputs.frames", "steps": "1.inputs.steps"},
         }))
         checkpoint = self.root / "ComfyUI/models/checkpoints/checkpoint.safetensors"
         checkpoint.parent.mkdir(parents=True)
