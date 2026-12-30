@@ -10,6 +10,7 @@ from typing import Any
 
 from production.video_quality import apply_video_quality_profile
 from production.pre_generation_readiness import assess_pre_generation_readiness
+from production.blender_preview_handoff import build_blender_preview_handoff
 
 from generation.video import (
     ComfyUIWorkflowVideoAdapter, MockVideoAdapter, VideoGenerationAdapter,
@@ -343,37 +344,37 @@ def main() -> None:
     character_bibles = json.loads(args.character_bibles.read_text(encoding="utf-8")) if args.character_bibles else None
     environment_bibles = json.loads(args.environment_bibles.read_text(encoding="utf-8")) if args.environment_bibles else None
     control_video_map = None
+    template = None
+    if args.backend == "comfyui-workflow":
+        if not args.workflow_template:
+            parser.error("--workflow-template is required for --backend comfyui-workflow")
+        try:
+            template = json.loads(args.workflow_template.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            parser.error(f"Unable to read --workflow-template: {exc}")
     if args.blender_preview_manifest:
-        preview_doc = json.loads(args.blender_preview_manifest.read_text(encoding="utf-8"))
-        if not isinstance(preview_doc, dict) or preview_doc.get("render_type") != "3d_reference_stills":
-            parser.error("--blender-preview-manifest must be a Blender 3D reference render manifest")
-        shot_list = shots.get("shots", []) if isinstance(shots, dict) else shots
-        shot_ids = {shot.get("shot_id") for shot in shot_list if isinstance(shot, dict)}
-        project_ids = {shot.get("project_id") for shot in shot_list if isinstance(shot, dict)}
-        if len(project_ids) != 1 or preview_doc.get("project_id") not in project_ids:
-            parser.error("Blender preview manifest project_id does not match the storyboard")
+        if args.backend != "comfyui-workflow":
+            parser.error("Blender MP4 control-video handoff requires --backend comfyui-workflow with a VACE template")
+        try:
+            handoff = build_blender_preview_handoff(
+                Path.cwd(), str(args.blender_preview_manifest), shots, template,
+                preview_kind=args.blender_preview_kind,
+            )
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            parser.error(f"Blender preview manifest validation failed: {exc}")
         control_video_map = {}
-        preview_field = args.blender_preview_kind + "_animation_preview"
-        for item in preview_doc.get("results", []):
-            if not isinstance(item, dict) or item.get("shot_id") not in shot_ids:
+        for shot_id, item in handoff["by_shot"].items():
+            selected = next((preview for preview in item["previews"]
+                             if preview["kind"] == args.blender_preview_kind), None)
+            if selected is None:
                 continue
-            record = item.get(preview_field) or {}
-            if record.get("status") != "rendered":
-                continue
-            output = record.get("output")
-            if not isinstance(output, str) or Path(output).is_absolute() or ".." in Path(output).parts:
-                parser.error(f"Invalid project-relative MP4 path for {item['shot_id']} in Blender preview manifest")
-            resolved_output = (Path.cwd() / output).resolve()
-            if not resolved_output.is_relative_to(Path.cwd().resolve()):
-                parser.error(f"Blender MP4 path for {item['shot_id']} escapes the project directory")
-            control_video_map[item["shot_id"]] = {
-                "path": str(resolved_output), "mode": args.control_video_mode,
+            control_video_map[shot_id] = {
+                "path": str((Path.cwd() / selected["path"]).resolve()),
+                "mode": args.control_video_mode,
                 "source": "blender_" + args.blender_preview_kind + "_animation_preview",
             }
         if not control_video_map:
             parser.error("No completed Blender MP4 previews of the selected kind were found for storyboard shots")
-        if args.backend != "comfyui-workflow":
-            parser.error("Blender MP4 control-video handoff requires --backend comfyui-workflow with a VACE template")
     if args.backend == "mock":
         adapter: VideoGenerationAdapter = MockVideoAdapter()
     elif args.backend == "svd-xt-diffusers":
@@ -382,9 +383,10 @@ def main() -> None:
             parser.error("SVD XT Maximum Quality is disabled until a separate higher-quality profile is verified.")
         adapter = StableVideoDiffusionXTAdapter(output_dir=args.svd_output_dir)
     else:
-        if not args.workflow_template:
-            parser.error("--workflow-template is required for --backend comfyui-workflow")
-        template = json.loads(args.workflow_template.read_text(encoding="utf-8"))
+        if template is None:
+            if not args.workflow_template:
+                parser.error("--workflow-template is required for --backend comfyui-workflow")
+            template = json.loads(args.workflow_template.read_text(encoding="utf-8"))
         if args.quality_mode == "maximum":
             template_path = args.workflow_template
             try:
