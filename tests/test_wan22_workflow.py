@@ -35,8 +35,8 @@ class Wan22WorkflowTests(unittest.TestCase):
     def test_maximum_profile_scales_oversized_manual_dimensions_to_supported_envelope(self):
         workflow = build_bound_workflow(TEMPLATE, self.request("maximum", 1920, 1080, 24))
         # Preserve the requested 16:9 composition while fitting the 1280x704
-        # profile envelope and the workflow's 8-pixel dimension alignment.
-        self.assertEqual(workflow["7"]["inputs"]["width"], 1256)
+        # profile envelope and the workflow's 16-pixel dimension alignment.
+        self.assertEqual(workflow["7"]["inputs"]["width"], 1248)
         self.assertEqual(workflow["7"]["inputs"]["height"], 704)
 
     def test_long_clip_is_rejected_by_profile_frame_cap(self):
