@@ -14,6 +14,7 @@ class ResourcePlannerTests(unittest.TestCase):
         plan = build_resource_plan(
             self.shots, backend="comfyui-workflow", width=640, height=360,
             fps=24, control_video_mode="depth",
+            include_blender_reference_stills=True,
         )
         tasks = {task["task_id"]: task for task in plan["tasks"]}
         self.assertEqual(tasks["control:shot-001"]["depends_on"], ["reference:shot-001"])
@@ -27,6 +28,7 @@ class ResourcePlannerTests(unittest.TestCase):
     def test_plain_video_plan_does_not_add_depth_or_control_stages(self):
         plan = build_resource_plan(self.shots, backend="svd-xt-diffusers")
         stages = {task["stage"] for task in plan["tasks"]}
+        self.assertNotIn("blender_reference_still", stages)
         self.assertNotIn("depth_estimation", stages)
         self.assertNotIn("blender_control_preview", stages)
         self.assertIn("video_generation", stages)
@@ -45,8 +47,14 @@ class ResourcePlannerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "width"):
             build_resource_plan(self.shots, width=0)
 
+    def test_control_video_requires_explicit_blender_stage_opt_in(self):
+        with self.assertRaisesRegex(ValueError, "requires include_blender_reference_stills"):
+            build_resource_plan(self.shots, control_video_mode="depth")
+
     def test_non_depth_control_mode_skips_depth_estimation(self):
-        plan = build_resource_plan(self.shots, control_video_mode="rgb")
+        plan = build_resource_plan(
+            self.shots, control_video_mode="rgb", include_blender_reference_stills=True
+        )
         self.assertNotIn("depth_estimation", {task["stage"] for task in plan["tasks"]})
         self.assertEqual(
             next(task for task in plan["tasks"] if task["task_id"] == "video:shot-001")["depends_on"],
