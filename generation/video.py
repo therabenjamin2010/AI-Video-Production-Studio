@@ -214,6 +214,9 @@ def validate_vace_video_template(template: dict[str, Any], workflow: dict[str, A
         raise ValueError("VACE template requires workflow, bindings and video_control contract")
     loader, extractor, conditioning = contract.get("loader"), contract.get("frame_extractor"), contract.get("conditioning")
     preprocessor = contract.get("preprocessor")
+    preprocessing_chain = contract.get("preprocessing_chain", [])
+    if not isinstance(preprocessing_chain, list):
+        raise ValueError("VACE preprocessing_chain must be a list")
     if not all(isinstance(item, dict) for item in (loader, extractor, conditioning)):
         raise ValueError("VACE video_control requires loader, frame_extractor and conditioning declarations")
     loader_id, loader_class = loader.get("node_id"), loader.get("node_class")
@@ -239,20 +242,23 @@ def validate_vace_video_template(template: dict[str, Any], workflow: dict[str, A
     if extractor_node.get("inputs", {}).get(extractor_input) != [loader_id, loader_output]:
         raise ValueError("VACE frame extractor is not connected to the declared video loader")
     source_id, source_output = extractor_id, extractor_output
-    if preprocessor is not None:
-        if not isinstance(preprocessor, dict):
-            raise ValueError("VACE preprocessor declaration must be an object")
-        pre_id, pre_class = preprocessor.get("node_id"), preprocessor.get("node_class")
-        pre_input, pre_output = preprocessor.get("input", "image"), preprocessor.get("output_index", 0)
+    chain = preprocessing_chain or ([preprocessor] if preprocessor is not None else [])
+    if preprocessing_chain and preprocessor is not None:
+        raise ValueError("Use preprocessing_chain or legacy preprocessor, not both")
+    for index, step in enumerate(chain):
+        if not isinstance(step, dict):
+            raise ValueError("Each VACE preprocessing_chain entry must be an object")
+        pre_id, pre_class = step.get("node_id"), step.get("node_class")
+        pre_input, pre_output = step.get("input", "image"), step.get("output_index", 0)
         if not all(isinstance(value, str) and value.strip() for value in (pre_id, pre_class, pre_input)):
-            raise ValueError("VACE preprocessor requires node_id, node_class and input")
+            raise ValueError("VACE preprocessing step requires node_id, node_class and input")
         if isinstance(pre_output, bool) or not isinstance(pre_output, int) or pre_output < 0:
-            raise ValueError("VACE preprocessor output_index must be a non-negative integer")
+            raise ValueError("VACE preprocessing output_index must be a non-negative integer")
         pre_node = graph.get(pre_id)
         if not isinstance(pre_node, dict) or pre_node.get("class_type") != pre_class:
-            raise ValueError("VACE preprocessor declaration does not match the workflow node")
-        if pre_node.get("inputs", {}).get(pre_input) != [extractor_id, extractor_output]:
-            raise ValueError("VACE preprocessor is not connected to the extracted video frames")
+            raise ValueError("VACE preprocessing declaration does not match the workflow node")
+        if pre_node.get("inputs", {}).get(pre_input) != [source_id, source_output]:
+            raise ValueError(f"VACE preprocessing step {index + 1} is not connected to the previous frame sequence")
         source_id, source_output = pre_id, pre_output
     if not isinstance(target_node, dict) or target_node.get("class_type") != target_class or target_class != "WanVaceToVideo":
         raise ValueError("VACE conditioning node must be the declared WanVaceToVideo node")
