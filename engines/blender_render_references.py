@@ -219,6 +219,7 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_an
         bpy.ops.import_scene.gltf(filepath=str(glb))
         imported.extend(list(bpy.context.selected_objects))
     camera, target = frame_camera(imported, shot.get("camera"))
+    initial_camera_location = camera.location.copy()
     add_studio_lighting()
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
@@ -236,12 +237,14 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_an
         "status": "not_requested", "frames": []
     }}
     if motion_previews:
+        camera.location = initial_camera_location
         result["camera_motion_previews"] = render_camera_motion_preview_frames(
             camera, target, (shot.get("camera") or {}).get("motion_plan", {}),
             scene, output_dir, root, shot
         )
     result["camera_animation_preview"] = {"status": "not_requested", "output": None}
     if camera_animation:
+        camera.location = initial_camera_location
         result["camera_animation_preview"] = render_camera_animation_preview(
             camera, target, (shot.get("camera") or {}).get("motion_plan", {}),
             scene, output_dir, root, shot
