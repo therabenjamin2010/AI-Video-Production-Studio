@@ -85,7 +85,8 @@ class SceneGenerationBridgeTests(unittest.TestCase):
         result = prepare_scene_generation_jobs(self.root, self.payload(engines=["image", "video"]))
         self.assertEqual(result["status"], "partially_prepared_review_required")
         self.assertEqual(result["report"]["summary"], {
-            "prepared": 1, "failed": 1, "selected_shots": 1, "engines": ["image", "video"]})
+            "prepared": 1, "failed": 1, "selected_shots": 1, "engines": ["image", "video"],
+            "blender_reference_frames_used": 0})
 
     @patch("production.generation_launcher.prepare_generation_job")
     def test_approved_blender_reference_frame_is_handed_to_video_job(self, prepare):
@@ -96,7 +97,7 @@ class SceneGenerationBridgeTests(unittest.TestCase):
         relative = f"build/three-d/bridge-film/renders/{shot['scene_id']}/{shot['shot_id']}.png"
         frame = self.root / relative
         frame.parent.mkdir(parents=True, exist_ok=True)
-        frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"valid-test-frame")
+        frame.write_bytes(bytes([137, 80, 78, 71, 13, 10, 26, 10]) + b"valid-test-frame")
         render_dir = self.root / "build/three-d/bridge-film/renders"
         (render_dir / "render_manifest.json").write_text(json.dumps({
             "project_id": "bridge-film", "render_type": "3d_reference_stills",
