@@ -85,10 +85,20 @@ def inspect_vace_runtime(server: str, template: dict[str, Any], timeout: float =
         accepted = set()
         for group in ("required", "optional", "hidden"):
             accepted.update((input_spec.get(group) or {}).keys())
-        unknown_inputs = sorted(set(node.get("inputs", {})) - accepted)
-        node_details[node_type] = {"available": True, "unknown_template_inputs": unknown_inputs}
+        template_inputs = set(node.get("inputs", {}))
+        unknown_inputs = sorted(template_inputs - accepted)
+        required_inputs = set((input_spec.get("required") or {}).keys())
+        missing_required_inputs = sorted(required_inputs - template_inputs)
+        node_details[node_type] = {
+            "available": True,
+            "unknown_template_inputs": unknown_inputs,
+            "missing_required_inputs": missing_required_inputs,
+        }
     report["checks"]["nodes"] = {
-        "ok": not missing_nodes and all(not item["unknown_template_inputs"] for item in node_details.values()),
+        "ok": not missing_nodes and all(
+            not item["unknown_template_inputs"] and not item["missing_required_inputs"]
+            for item in node_details.values()
+        ),
         "required": list(required_nodes),
         "missing": missing_nodes,
         "details": node_details,
