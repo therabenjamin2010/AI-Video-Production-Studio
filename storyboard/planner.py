@@ -65,6 +65,27 @@ def _duration_allocation(total: float, count: int) -> list[float]:
     return durations
 
 
+def _camera_motion_plan(movement: str) -> dict[str, Any]:
+    """Describe a normalized camera move without inventing scene-space coordinates."""
+    if movement == "dolly_in":
+        return {"type": "dolly", "subject_lock": True, "keyframes": [
+            {"progress": 0.0, "distance_scale": 1.0},
+            {"progress": 0.5, "distance_scale": 0.93},
+            {"progress": 1.0, "distance_scale": 0.86},
+        ]}
+    if movement == "dolly_out":
+        return {"type": "dolly", "subject_lock": True, "keyframes": [
+            {"progress": 0.0, "distance_scale": 0.86},
+            {"progress": 0.5, "distance_scale": 0.93},
+            {"progress": 1.0, "distance_scale": 1.0},
+        ]}
+    if movement == "tracking":
+        return {"type": "tracking", "subject_lock": True,
+                "path_source": "tracked_subject_motion", "keyframes": []}
+    return {"type": "static", "subject_lock": False,
+            "path_source": "fixed_camera", "keyframes": []}
+
+
 def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> list[dict[str, Any]]:
     """Build a draft shot list from a scene object.
 
@@ -116,7 +137,7 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                 "movement": "dolly_in" if pattern["movement"] == "slow_dolly_in" else (
                     "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
                 ),
-                "composition": "Keep screen direction and eyelines consistent across adjacent shots.",
+                "composition": "Keep screen direction and eyelines consistent across adjacent shots.",\n                "motion_plan": _camera_motion_plan(\n                    "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                        "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]\n                    )\n                ),
             },
             "continuity": {
                 "character_ids": character_ids,
@@ -131,7 +152,7 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                 "video_prompt": (
                     f"Animate this shot for {durations[index]} seconds. {visual_action} "
                     "Use physically coherent motion, preserve identity and environment continuity, "
-                    "and avoid sudden camera or object changes."
+                    "and follow the structured camera motion plan: " +\n                    json.dumps(_camera_motion_plan(\n                        "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                            "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]\n                        )\n                    ), separators=(",", ":")) + ". Avoid sudden camera or object changes."
                 ),
                 "negative_prompt": "identity drift, wardrobe changes, extra limbs, distorted hands, flicker, text, watermark",
                 "reference_asset_ids": [],
