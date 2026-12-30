@@ -81,7 +81,7 @@ class ShotVideoLauncherTests(unittest.TestCase):
         prepare.side_effect = lambda root, payload: {'job': {
             'job_id': payload['job_id'], 'status': 'awaiting_approval'}}
         preview = self.root / 'build/camera-preview.mp4'
-        preview.write_bytes(b'\\x00\\x00\\x00\\x18ftypisom\\x00\\x00')
+        preview.write_bytes(b'\x00\x00\x00\x18ftypisom\x00\x00')
         report = {
             'project_id': 'film', 'render_type': '3d_reference_stills',
             'results': [{
