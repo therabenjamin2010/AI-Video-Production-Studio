@@ -73,10 +73,40 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
         p("storyboard/characters.json"), p("storyboard/environments.json"),
         p("storyboard/voice_briefs.json"), p("storyboard/continuity_report.json")])
+    blender_manifest = project.get("blender_preview_manifest")
+    blender_preview_kind = project.get("blender_preview_kind", "camera")
+    control_video_mode = project.get("control_video_mode", "depth")
+    blender_handoff_enabled = blender_manifest is not None
+    if blender_handoff_enabled:
+        if not isinstance(blender_manifest, str) or not blender_manifest.strip():
+            raise ValueError("blender_preview_manifest must be a non-empty project-relative path")
+        manifest_path = Path(blender_manifest)
+        if manifest_path.is_absolute() or ".." in manifest_path.parts:
+            raise ValueError("blender_preview_manifest must stay inside the project directory")
+        if video_backend != "comfyui-workflow":
+            raise ValueError("Blender MP4 control handoff requires backends.video=comfyui-workflow")
+        if blender_preview_kind not in {"camera", "character"}:
+            raise ValueError("blender_preview_kind must be camera or character")
+        if control_video_mode not in {"rgb", "depth", "pose", "edge"}:
+            raise ValueError("control_video_mode must be rgb, depth, pose or edge")
+        template_path = project.get("video_workflow_template")
+        if not isinstance(template_path, str) or not template_path.strip():
+            raise ValueError("Blender MP4 handoff requires video_workflow_template")
+        try:
+            template_document = json.loads(Path(template_path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError("Blender MP4 handoff requires a readable VACE workflow template") from exc
+        if not isinstance(template_document, dict) or template_document.get("task") != "vace-video-control":
+            raise ValueError("Blender MP4 handoff requires a task='vace-video-control' workflow template")
+
     resource_plan_cmd = [python, "-m", "production.resource_planner", p("storyboard/shots.json"),
         "--backend", video_backend, "--width", str(aspect["video"]["width"]),
         "--height", str(aspect["video"]["height"]), "--fps", str(aspect["fps"]),
         "--output", p("resource_plan.json")]
+    if blender_handoff_enabled:
+        resource_plan_cmd += ["--include-blender-reference-stills",
+                              "--blender-preview-kind", blender_preview_kind,
+                              "--control-video-mode", control_video_mode]
     add("resource_plan", "Estimate stage dependencies and conservative resource lanes without executing jobs",
         resource_plan_cmd, [p("storyboard/shots.json")], [p("resource_plan.json")], ["storyboard"])
     add("shot_prompt_manifest", "Export reviewable image prompts, camera and continuity metadata for every shot",
@@ -146,12 +176,23 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [p("shot_reference_map.json")], [p("shot_visual_qc_report.json")], ["shot_reference_bridge"])
 
     video_generation_dependencies = ["shot_visual_qc", "resource_plan"]
+    generation_approval_inputs = [p("resource_plan.json"), p("shot_visual_qc_report.json")]
+    if blender_handoff_enabled:
+        add("blender_preview_approval",
+            "Human approval of the exact Blender MP4 preview manifest selected for VACE control",
+            None, [blender_manifest, p("storyboard/shots.json")], [],
+            ["storyboard"],
+            project.get("blender_preview_approval_file", "approvals/blender-previews.json"),
+            approval_fingerprint_inputs=[blender_manifest, p("storyboard/shots.json")])
+        video_generation_dependencies.append("blender_preview_approval")
+        generation_approval_inputs.append(blender_manifest)
     if video_backend == "comfyui-workflow":
-        add("video_generation_approval", "Human approval of the resource plan and real video-generation launch",
-            None, [p("resource_plan.json"), p("shot_visual_qc_report.json")], [],
-            ["resource_plan", "shot_visual_qc"],
+        add("video_generation_approval", "Human approval of the resource plan, QC and real video-generation launch",
+            None, generation_approval_inputs, [],
+            ["resource_plan", "shot_visual_qc"] +
+            (["blender_preview_approval"] if blender_handoff_enabled else []),
             project.get("video_generation_approval_file", "approvals/video-generation.json"),
-            approval_fingerprint_inputs=[p("resource_plan.json"), p("shot_visual_qc_report.json")])
+            approval_fingerprint_inputs=generation_approval_inputs)
         video_generation_dependencies.append("video_generation_approval")
 
     video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
@@ -166,12 +207,18 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
                           "--reference-map", p("character_reference_map.json"),
                           "--character-bibles", p("storyboard/characters.json"),
                           "--environment-bibles", p("storyboard/environments.json")]
+            if blender_handoff_enabled:
+                video_cmd += ["--blender-preview-manifest", blender_manifest,
+                              "--blender-preview-kind", blender_preview_kind,
+                              "--control-video-mode", control_video_mode]
         else:
             video_cmd = None
     add("video_clips", "Generate shot video clips using reference-conditioned workflow",
         video_cmd, [p("storyboard/shots.json")] +
         ([p("shot_reference_map.json"), p("character_reference_map.json"),
-          p("storyboard/characters.json"), p("storyboard/environments.json")] if video_backend == "comfyui-workflow" else []),
+          p("storyboard/characters.json"), p("storyboard/environments.json")] +
+         ([blender_manifest] if blender_handoff_enabled else [])
+         if video_backend == "comfyui-workflow" else []),
         [p("video_manifest.json")] if video_cmd else [],
         video_generation_dependencies)
     add("video_localize", "Download successful generated clips into local project storage",
