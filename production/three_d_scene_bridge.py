@@ -198,3 +198,69 @@ def build_three_d_scene_manifest(root: Path, payload: dict[str, Any]) -> dict[st
         "render_started": False,
         "manifest": manifest,
     }
+
+
+def register_three_d_asset(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    """Register an existing, validated GLB file against an existing production package."""
+    root = root.resolve()
+    project_id = _safe_id(payload.get("project_id"))
+    asset_id = payload.get("asset_id")
+    if not isinstance(asset_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", asset_id):
+        raise ValueError("asset_id must use 1-96 safe letters, numbers, underscores or hyphens")
+    uri = payload.get("uri")
+    asset_path = _project_path(root, uri, "GLB asset uri")
+    if asset_path.suffix.lower() != ".glb" or not asset_path.is_file():
+        raise ValueError("GLB asset uri must point to an existing .glb file inside the Studio root")
+    if asset_path.stat().st_size > 512 * 1024 * 1024:
+        raise ValueError("GLB asset exceeds the 512 MiB registration limit")
+    with asset_path.open("rb") as stream:
+        header = stream.read(12)
+    if len(header) < 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
+        raise ValueError("asset is not a valid GLB 2.0 container")
+    package_path = _project_path(root, f"build/scene-to-shot/{project_id}/production_package.json", "production package")
+    if not package_path.is_file():
+        raise FileNotFoundError("create the scene-to-shot production package before registering 3D assets")
+    package = json.loads(package_path.read_text(encoding="utf-8"))
+    if not isinstance(package, dict) or package.get("project", {}).get("project_id") != project_id:
+        raise ValueError("production package project_id does not match")
+    scene_id = payload.get("scene_id") or None
+    shot_id = payload.get("shot_id") or None
+    scene_ids = {item.get("scene_id") for item in package.get("scenes", []) if isinstance(item, dict)}
+    shot_map = {item.get("shot_id"): item.get("scene_id") for item in package.get("shots", []) if isinstance(item, dict)}
+    if scene_id and scene_id not in scene_ids:
+        raise ValueError("scene_id is not present in the production package")
+    if shot_id and shot_id not in shot_map:
+        raise ValueError("shot_id is not present in the production package")
+    if shot_id and scene_id and shot_map[shot_id] != scene_id:
+        raise ValueError("shot_id does not belong to the selected scene_id")
+    if shot_id and not scene_id:
+        scene_id = shot_map[shot_id]
+    status = payload.get("status", "available")
+    if status not in {"available", "approved"}:
+        raise ValueError("asset status must be available or approved")
+    registry_path = _project_path(root, f"build/three-d/{project_id}/assets.json", "asset registry")
+    registry_path.parent.mkdir(parents=True, exist_ok=True)
+    if registry_path.is_file():
+        data = json.loads(registry_path.read_text(encoding="utf-8"))
+        records = data.get("assets") if isinstance(data, dict) else None
+        if not isinstance(records, list):
+            raise ValueError("existing 3D asset registry must contain an assets array")
+    else:
+        records = []
+    if any(isinstance(item, dict) and item.get("asset_id") == asset_id for item in records):
+        raise ValueError(f"asset_id already exists in this project: {asset_id}")
+    record = {
+        "asset_id": asset_id,
+        "project_id": project_id,
+        "asset_type": "3d_scene",
+        "status": status,
+        "uri": str(asset_path.relative_to(root)),
+        "scene_id": scene_id,
+        "shot_id": shot_id,
+    }
+    records.append(record)
+    temporary = registry_path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps({"assets": records}, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    temporary.replace(registry_path)
+    return {"status": "registered", "asset": record,
+            "asset_count": len(records), "registry_file": str(registry_path.relative_to(root))}
