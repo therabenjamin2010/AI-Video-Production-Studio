@@ -138,7 +138,10 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                     "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
                 ),
                 "composition": "Keep screen direction and eyelines consistent across adjacent shots.",
-                "motion_plan": _camera_motion_plan(\n                    "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                        "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]\n                    )\n                ),
+                "motion_plan": _camera_motion_plan(
+                    "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                        "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
+                    )
+                ),
             },
             "continuity": {
                 "character_ids": character_ids,
