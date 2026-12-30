@@ -70,6 +70,12 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
         p("storyboard/characters.json"), p("storyboard/environments.json"),
         p("storyboard/voice_briefs.json"), p("storyboard/continuity_report.json")])
+    resource_plan_cmd = [python, "-m", "production.resource_planner", p("storyboard/shots.json"),
+        "--backend", video_backend, "--width", str(aspect["video"]["width"]),
+        "--height", str(aspect["video"]["height"]), "--fps", str(aspect["fps"]),
+        "--output", p("resource_plan.json")]
+    add("resource_plan", "Estimate stage dependencies and conservative resource lanes without executing jobs",
+        resource_plan_cmd, [p("storyboard/shots.json")], [p("resource_plan.json")], ["storyboard"])
     add("shot_prompt_manifest", "Export reviewable image prompts, camera and continuity metadata for every shot",
         [python, "-m", "generation.shot_prompt_manifest", p("storyboard/shots.json"),
          "--width", str(aspect["image"]["width"]), "--height", str(aspect["image"]["height"]),
@@ -136,6 +142,14 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
          "--base-dir", ".", "--output", p("shot_visual_qc_report.json")],
         [p("shot_reference_map.json")], [p("shot_visual_qc_report.json")], ["shot_reference_bridge"])
 
+    video_generation_dependencies = ["shot_visual_qc", "resource_plan"]
+    if video_backend == "comfyui-workflow":
+        add("video_generation_approval", "Human approval of the resource plan and real video-generation launch",
+            None, [p("resource_plan.json"), p("shot_visual_qc_report.json")], [],
+            ["resource_plan", "shot_visual_qc"],
+            project.get("video_generation_approval_file", "approvals/video-generation.json"))
+        video_generation_dependencies.append("video_generation_approval")
+
     video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
                  "--backend", video_backend, "--output", p("video_manifest.json"),
                  "--width", str(aspect["video"]["width"]), "--height", str(aspect["video"]["height"]),
@@ -155,7 +169,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         ([p("shot_reference_map.json"), p("character_reference_map.json"),
           p("storyboard/characters.json"), p("storyboard/environments.json")] if video_backend == "comfyui-workflow" else []),
         [p("video_manifest.json")] if video_cmd else [],
-        ["shot_visual_qc"])
+        video_generation_dependencies)
     add("video_localize", "Download successful generated clips into local project storage",
         [python, "-m", "generation.video_asset_bridge", p("video_manifest.json"),
          "--server", server, "--output-dir", p("video_assets"),
