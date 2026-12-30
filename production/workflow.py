@@ -40,13 +40,16 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
 
     def add(stage_id: str, name: str, command: list[str] | None,
             inputs: list[str] | None = None, outputs: list[str] | None = None,
-            depends: list[str] | None = None, approval_file: str | None = None) -> None:
+            depends: list[str] | None = None, approval_file: str | None = None,
+            approval_fingerprint_inputs: list[str] | None = None) -> None:
         row: dict[str, Any] = {"id": stage_id, "name": name,
             "inputs": inputs or [], "outputs": outputs or [],
             "depends_on": depends or [], "command": command,
             "timeout_seconds": timeout_seconds}
         if approval_file:
             row["approval_file"] = approval_file
+        if approval_fingerprint_inputs:
+            row["approval_fingerprint_inputs"] = approval_fingerprint_inputs
         stages.append(row)
 
     storyboard_dir = p("storyboard")
@@ -147,7 +150,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         add("video_generation_approval", "Human approval of the resource plan and real video-generation launch",
             None, [p("resource_plan.json"), p("shot_visual_qc_report.json")], [],
             ["resource_plan", "shot_visual_qc"],
-            project.get("video_generation_approval_file", "approvals/video-generation.json"))
+            project.get("video_generation_approval_file", "approvals/video-generation.json"),
+            approval_fingerprint_inputs=[p("resource_plan.json"), p("shot_visual_qc_report.json")])
         video_generation_dependencies.append("video_generation_approval")
 
     video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
