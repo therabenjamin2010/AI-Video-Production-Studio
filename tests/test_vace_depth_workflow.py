@@ -19,7 +19,7 @@ class VaceDepthWorkflowTests(unittest.TestCase):
         validate_vace_video_template(self.template)
         request = VideoGenerationRequest(
             "depth-job", "project", "scene", "shot", "test prompt",
-            control_video_filename="blender-camera.mp4", control_video_mode="depth",
+            duration_seconds=1.0, control_video_filename="blender-camera.mp4", control_video_mode="depth",
         )
         bound = build_bound_workflow(self.template, request)
         self.assertEqual(bound["10"]["inputs"]["file"], "blender-camera.mp4")
