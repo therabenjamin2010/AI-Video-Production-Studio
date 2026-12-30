@@ -170,7 +170,6 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
     counts = {status: sum(1 for item in report["items"] if item["status"] == status)
               for status in ("awaiting_approval", "failed")}
     report["summary"] = {"prepared": counts["awaiting_approval"], "failed": counts["failed"],
-    report["summary"] = {"prepared": counts["awaiting_approval"], "failed": counts["failed"],
                          "selected_shots": len(selected), "engines": engines,
                          "blender_reference_frames_used": len(blender_references)}
     report["status"] = "prepared_review_required" if counts["awaiting_approval"] and not counts["failed"] else (
