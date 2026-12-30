@@ -17,6 +17,8 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("reference_bridge", ids)
         self.assertIn("reference_approval", ids)
         self.assertIn("shot_reference_bridge", ids)
+        self.assertIn("resource_plan", ids)
+        self.assertIn("video_generation_approval", ids)
         self.assertIn("video_approval", ids)
         self.assertIn("film_assembly", ids)
         self.assertEqual(workflow["aspect_ratio"]["label"], "Landscape (16:9)")
@@ -24,6 +26,9 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertEqual(video_command[video_command.index("--quality-mode") + 1], "balanced")
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         self.assertIn("shot_visual_qc", stages["video_clips"]["depends_on"])
+        self.assertIn("resource_plan", stages["video_clips"]["depends_on"])
+        self.assertIn("video_generation_approval", stages["video_clips"]["depends_on"])
+        self.assertEqual(stages["video_generation_approval"]["approval_file"], "approvals/video-generation.json")
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
 
     def test_selected_video_quality_mode_reaches_integrated_video_runner(self):
@@ -50,6 +55,8 @@ class IntegratedWorkflowTests(unittest.TestCase):
         workflow = build_workflow({"project_id": "film-1", "screenplay": "script.fountain"})
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         self.assertIsNone(stages["film_assembly"]["command"])
+        self.assertIn("resource_plan", stages["video_clips"]["depends_on"])
+        self.assertNotIn("video_generation_approval", stages)
         self.assertEqual(stages["reference_images"]["command"][5], "mock")
 
     def test_custom_visual_style_is_passed_to_storyboard_command(self):
