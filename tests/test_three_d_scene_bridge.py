@@ -45,6 +45,43 @@ class ThreeDSceneBridgeTests(unittest.TestCase):
             saved = root / result["manifest_file"]
             self.assertTrue(saved.is_file())
 
+    def test_includes_only_available_valid_glb_assets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._package(root)
+            asset_dir = root / "assets/3d"
+            asset_dir.mkdir(parents=True)
+            (asset_dir / "mechanic.glb").write_bytes(
+                b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little")
+            )
+            registry = root / "build/three-d/demo/assets.json"
+            registry.parent.mkdir(parents=True, exist_ok=True)
+            registry.write_text(json.dumps({"assets": [
+                {"asset_id": "mechanic-model", "project_id": "demo",
+                 "asset_type": "3d_scene", "status": "approved",
+                 "uri": "assets/3d/mechanic.glb", "scene_id": "scene-001"},
+                {"asset_id": "pending-model", "project_id": "demo",
+                 "asset_type": "3d_scene", "status": "queued",
+                 "uri": "assets/3d/pending.glb"}
+            ]}), encoding="utf-8")
+            result = build_three_d_scene_manifest(root, {"project_id": "demo"})
+            self.assertEqual(result["asset_count"], 1)
+            self.assertEqual(result["manifest"]["assets"][0]["asset_id"], "mechanic-model")
+
+    def test_rejects_glb_asset_path_traversal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._package(root)
+            registry = root / "build/three-d/demo/assets.json"
+            registry.parent.mkdir(parents=True, exist_ok=True)
+            registry.write_text(json.dumps({"assets": [
+                {"asset_id": "escape-model", "project_id": "demo",
+                 "asset_type": "3d_scene", "status": "approved",
+                 "uri": "../outside.glb"}
+            ]}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                build_three_d_scene_manifest(root, {"project_id": "demo"})
+
     def test_rejects_project_id_mismatch(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
