@@ -22,7 +22,7 @@ Blender and Three.js consume that same manifest. They must not create independen
 2. Select **Prepare shared 3D scene manifest and open preview**.
 3. Register each existing GLB file using the **Register existing GLB asset** controls. Supply a unique asset ID and a project-relative path; scene/shot IDs are optional but improve matching.
 4. Use **Check Blender readiness**. The worker does not install Blender or download assets.
-5. After checking the selected scene and assets, explicitly choose **Render approved 3D reference stills** and confirm the render. Camera-motion preview PNGs are optional and can be enabled with `render_camera_motion_previews: true` (CLI: `--motion-previews`); they add start/mid/end renders for dolly plans.
+5. After checking the selected scene and assets, explicitly choose **Render approved 3D reference stills** and confirm the render. Camera-motion preview PNGs are optional and can be enabled with the dashboard checkbox or `render_camera_motion_previews: true` (CLI: `--motion-previews`); they add start/mid/end renders for dolly plans.
 6. Review the PNG stills under `build/three-d/<project_id>/renders/` and the accompanying `render_manifest.json`.
 
 The CLI can also prepare a render without executing it:
