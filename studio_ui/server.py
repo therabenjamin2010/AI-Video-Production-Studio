@@ -26,6 +26,7 @@ from urllib.parse import urlparse
 from typing import Any
 
 from production.orchestrator import assess_stages, create_state, load_config, run_ready_stages
+from production.three_d_scene_bridge import build_three_d_scene_manifest
 from production.workflow import build_workflow
 from studio_ui.workspace import build_workspace, resolve_media
 from quality.controlled_regeneration import prepare_regeneration
@@ -867,6 +868,18 @@ def make_handler(root: Path, token: str):
                     self._send(200, inspect_comfyui(server))
                 except (ValueError, OSError, RuntimeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/scene-to-shot/3d-manifest":
+                from urllib.parse import parse_qs
+                project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+                    self._send(400, {"error": "a safe project_id query is required"})
+                else:
+                    manifest_path = _safe_relative(root, f"build/three-d/{project_id}/scene_manifest.json")
+                    if not manifest_path.is_file():
+                        self._send(404, {"error": "No 3D scene manifest exists yet. Prepare it from the scene-to-shot package first."})
+                    else:
+                        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                        self._send(200, {"status": "ready_for_3d_asset_handoff", "manifest": manifest})
             elif route == "/api/scene-to-shot/latest":
                 from urllib.parse import parse_qs
                 project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
@@ -1145,6 +1158,9 @@ def make_handler(root: Path, token: str):
                         "fps": body.get("fps", 24),
                         "shots_per_scene": body.get("shots_per_scene", 3)})
                     result.pop("package", None)
+                elif route == "/api/scene-to-shot/3d-manifest":
+                    result = build_three_d_scene_manifest(root, body)
+                    result.pop("manifest", None)
                 elif route == "/api/scene-to-shot/plan":
                     result = build_scene_to_shot_plan(root, body)
                     result.pop("package", None)
