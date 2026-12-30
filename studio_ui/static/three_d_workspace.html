@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio 3D Scene Workspace</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui;background:#0b1020;color:#edf2ff}
+*{box-sizing:border-box}body{margin:0;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h2{font-size:18px;margin:0}p{color:#aab7d0;margin:4px 0}
+#status{padding:10px;border:1px solid #30405c;border-radius:9px;color:#c5d2e8;margin:10px 0;white-space:pre-wrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:12px}
+.panel{background:#151d30;border:1px solid #2a3854;border-radius:12px;padding:10px;min-width:0}
+#viewport{height:480px;min-height:320px;background:#080e19;border-radius:9px;overflow:hidden;position:relative}
+#viewport canvas{display:block;width:100%;height:100%}
+#assetList{display:grid;gap:8px;margin-top:10px}
+.asset{padding:9px;border:1px solid #35435f;border-radius:8px}
+.asset strong{display:block;overflow-wrap:anywhere}.asset small{color:#aab7d0}
+button{border:0;border-radius:8px;padding:9px 12px;background:#315c94;color:white;font-weight:700}
+@media(max-width:700px){.layout{grid-template-columns:1fr}#viewport{height:360px}}
+</style>
+</head>
+<body>
+<header><div><h2>Three.js · 3D production workspace</h2><p>Shared scene manifest · Blender-compatible GLB assets · mobile-friendly preview</p></div><button id="reload">Reload manifest</button></header>
+<div id="status">Waiting for the Studio dashboard to connect…</div>
+<div class="layout">
+<section class="panel"><div id="viewport" aria-label="Interactive 3D scene preview"></div><p>Drag to orbit · pinch to zoom · two-finger pan. Preview does not render final video.</p></section>
+<aside class="panel"><strong id="projectTitle">No project loaded</strong><div id="sceneList"></div><div id="assetList"></div></aside>
+</div>
+<script type="module">
+const status=document.getElementById("status"),projectId=new URLSearchParams(location.search).get("project_id")||"";
+let token="",manifest=null,THREE,renderer,scene,camera,controls,loader;
+function say(value){status.textContent=value}
+async function loadThree(){
+  const [three,orbit,gltf]=await Promise.all([
+    import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"),
+    import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js"),
+    import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js")
+  ]);
+  THREE=three;const host=document.getElementById("viewport");
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x080e19);
+  camera=new THREE.PerspectiveCamera(45,host.clientWidth/host.clientHeight,.1,2000);camera.position.set(5,4,7);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.replaceChildren(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x35405a,2));
+  const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(5,8,6);scene.add(key);
+  scene.add(new THREE.GridHelper(20,20,0x41506b,0x25324a));scene.add(new THREE.AxesHelper(1.5));
+  controls=new orbit.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+  loader=new gltf.GLTFLoader();loader.setRequestHeader(token?{Authorization:"Bearer "+token}:{});
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};
+  new ResizeObserver(resize).observe(host);
+  const animate=()=>{requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)};animate();
+}
+function clearModels(){for(const child of [...scene.children])if(child.userData.isAsset)scene.remove(child)}
+async function loadManifest(){
+ if(!projectId){say("Missing project_id. Prepare a scene-to-shot package and open this workspace from the Studio.");return}
+ if(!renderer)await loadThree();
+ say("Loading the shared 3D scene manifest…");
+ const response=await fetch("/api/scene-to-shot/3d-manifest?project_id="+encodeURIComponent(projectId),{headers:token?{Authorization:"Bearer "+token}:{}});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||"Manifest request failed");
+ manifest=data.manifest;document.getElementById("projectTitle").textContent="Project · "+manifest.project_id;
+ const scenes=document.getElementById("sceneList");scenes.replaceChildren();
+ for(const item of manifest.scenes||[]){const row=document.createElement("div");row.className="asset";const title=document.createElement("strong");title.textContent=(item.scene_number||"Scene")+" · "+(item.slugline||item.scene_id);const meta=document.createElement("small");meta.textContent=(item.shot_ids||[]).length+" shot(s) · "+(item.character_ids||[]).length+" character(s)";row.append(title,meta);scenes.append(row)}
+ const assets=document.getElementById("assetList");assets.replaceChildren();
+ clearModels();let loaded=0;
+ for(const asset of manifest.assets||[]){
+  if(!asset.uri||!String(asset.uri).toLowerCase().endsWith(".glb"))continue;
+  const path="/api/media?path="+encodeURIComponent(asset.uri);
+  await new Promise(resolve=>loader.load(path,gltf=>{gltf.scene.userData.isAsset=true;scene.add(gltf.scene);loaded++;resolve()},undefined,error=>{console.warn(error);resolve()}));
+  const row=document.createElement("div");row.className="asset";row.textContent=asset.asset_id+" · "+(asset.scene_id||"project asset");assets.append(row);
+ }
+ const planned=(manifest.shots||[]).length;
+ say("Manifest loaded · "+manifest.scenes.length+" scenes · "+planned+" shots · "+loaded+" GLB asset(s) loaded. "+(loaded?"3D assets are previewable.":"No GLB assets are registered yet; Blender asset production and GLB registration are the next integration stage.")+" No video generation or rendering was started.");
+}
+window.addEventListener("message",event=>{
+ if(event.origin!==location.origin||event.data?.type!=="studio-auth")return;
+ token=typeof event.data.token==="string"?event.data.token:"";
+ loadManifest().catch(error=>say("Workspace error: "+error.message));
+});
+document.getElementById("reload").onclick=()=>loadManifest().catch(error=>say("Workspace error: "+error.message));
+parent.postMessage({type:"three-ready"},location.origin);
+</script>
+</body>
+</html>
