@@ -20,6 +20,59 @@ class VideoGenerationTests(unittest.TestCase):
                            "negative_prompt": "identity drift", "reference_asset_ids": ["mara-ref"]},
         }]
 
+    def test_blender_handoff_validates_selected_mp4_and_project_shot_identity(self):
+        import tempfile
+        from pathlib import Path
+        from production.blender_preview_handoff import build_blender_preview_handoff
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            clip = root / "camera.mp4"
+            clip.write_bytes(bytes([0, 0, 0, 24]) + b"ftypisom" + bytes([0, 0]))
+            manifest = root / "render_manifest.json"
+            manifest.write_text(json.dumps({
+                "render_type": "3d_reference_stills", "project_id": "film-01",
+                "results": [{
+                    "shot_id": "scene-01-shot-01",
+                    "camera_animation_preview": {"status": "rendered", "output": "camera.mp4"},
+                    "character_animation_preview": {"status": "rendered", "output": "missing-character.mp4"}
+                }]
+            }), encoding="utf-8")
+            template = json.loads((Path(__file__).resolve().parents[1] /
+                "workflows" / "wan2.1_vace_1.3b_depth_control_api.json").read_text(encoding="utf-8"))
+            handoff = build_blender_preview_handoff(
+                root, "render_manifest.json", self.shots, template, preview_kind="camera")
+            self.assertEqual(handoff["status"], "compatible_vace_control_video")
+            self.assertEqual(handoff["by_shot"]["scene-01-shot-01"]["previews"][0]["path"], "camera.mp4")
+            self.assertEqual(handoff["compatible_reference_count"], 1)
+
+    def test_blender_handoff_rejects_duplicate_shots_and_invalid_mp4(self):
+        import tempfile
+        from pathlib import Path
+        from production.blender_preview_handoff import build_blender_preview_handoff
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "render_manifest.json"
+            base = {
+                "render_type": "3d_reference_stills", "project_id": "film-01",
+                "results": [
+                    {"shot_id": "scene-01-shot-01", "camera_animation_preview":
+                        {"status": "rendered", "output": "not-video.mp4"}},
+                    {"shot_id": "scene-01-shot-01", "camera_animation_preview":
+                        {"status": "not_requested", "output": None}}
+                ]
+            }
+            manifest.write_text(json.dumps(base), encoding="utf-8")
+            template = json.loads((Path(__file__).resolve().parents[1] /
+                "workflows" / "wan2.1_vace_1.3b_depth_control_api.json").read_text(encoding="utf-8"))
+            with self.assertRaisesRegex(ValueError, "duplicate Blender preview result"):
+                build_blender_preview_handoff(root, "render_manifest.json", self.shots,
+                                              template, preview_kind="camera")
+            base["results"] = [base["results"][0]]
+            manifest.write_text(json.dumps(base), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "valid MP4 ftyp signature"):
+                build_blender_preview_handoff(root, "render_manifest.json", self.shots,
+                                              template, preview_kind="camera")
+
     def test_blender_preview_manifest_can_supply_per_shot_control_video(self):
         import tempfile
         from pathlib import Path
