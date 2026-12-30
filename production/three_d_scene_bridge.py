@@ -27,6 +27,49 @@ def _project_path(root: Path, value: str, field: str) -> Path:
     return path
 
 
+def _load_glb_assets(root: Path, project_id: str, asset_manifest_file: str) -> list[dict[str, Any]]:
+    path = _project_path(root, asset_manifest_file, "asset_manifest_file")
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    records = data.get("assets") if isinstance(data, dict) else data
+    if not isinstance(records, list):
+        raise ValueError("3D asset manifest must contain an assets array")
+    assets = []
+    seen = set()
+    for record in records:
+        if not isinstance(record, dict) or record.get("asset_type") != "3d_scene":
+            continue
+        if record.get("project_id", project_id) != project_id:
+            raise ValueError("3D asset project_id does not match the requested project")
+        if record.get("status") not in {"available", "approved"}:
+            continue
+        asset_id = record.get("asset_id")
+        uri = record.get("uri")
+        if not isinstance(asset_id, str) or not asset_id or asset_id in seen:
+            raise ValueError("3D assets require unique, non-empty asset_id values")
+        if not isinstance(uri, str) or not uri.strip() or Path(uri).is_absolute():
+            raise ValueError(f"3D asset {asset_id} needs a project-relative GLB uri")
+        asset_path = _project_path(root, uri, "3D asset uri")
+        if asset_path.suffix.lower() != ".glb" or not asset_path.is_file():
+            raise ValueError(f"3D asset {asset_id} must reference an existing .glb file")
+        with asset_path.open("rb") as stream:
+            header = stream.read(12)
+        if len(header) < 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
+            raise ValueError(f"3D asset {asset_id} is not a valid GLB 2.0 container")
+        seen.add(asset_id)
+        assets.append({
+            "asset_id": asset_id,
+            "project_id": project_id,
+            "uri": str(asset_path.relative_to(root)),
+            "scene_id": record.get("scene_id"),
+            "shot_id": record.get("shot_id"),
+            "status": record["status"],
+            "mime_type": "model/gltf-binary",
+        })
+    return assets
+
+
 def build_three_d_scene_manifest(root: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """Create one shared Blender/Three.js view of an existing production package.
 
@@ -116,6 +159,11 @@ def build_three_d_scene_manifest(root: Path, payload: dict[str, Any]) -> dict[st
             "shot_ids": [shot["shot_id"] for shot in normalized_shots if shot["scene_id"] == scene_id],
         })
 
+    asset_manifest_file = payload.get(
+        "asset_manifest_file", f"build/three-d/{project_id}/assets.json"
+    )
+    assets = _load_glb_assets(root, project_id, asset_manifest_file)
+
     manifest = {
         "schema_version": "1.0.0",
         "project_id": project_id,
@@ -125,7 +173,7 @@ def build_three_d_scene_manifest(root: Path, payload: dict[str, Any]) -> dict[st
         "aspect_ratio": package.get("project", {}).get("aspect_ratio", "16:9"),
         "scenes": normalized_scenes,
         "shots": normalized_shots,
-        "assets": [],
+        "assets": assets,
         "engine_handoff": {
             "blender": {"enabled": True, "mode": "headless_optional", "render_requested": False},
             "threejs": {"enabled": True, "preview_only": True},
@@ -144,7 +192,7 @@ def build_three_d_scene_manifest(root: Path, payload: dict[str, Any]) -> dict[st
         "project_id": project_id,
         "scene_count": len(normalized_scenes),
         "shot_count": len(normalized_shots),
-        "asset_count": 0,
+        "asset_count": len(assets),
         "manifest_file": str(output_file.relative_to(root)),
         "generation_started": False,
         "render_started": False,
