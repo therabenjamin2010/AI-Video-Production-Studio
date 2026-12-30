@@ -80,6 +80,36 @@ class SvdXtReadinessTests(unittest.TestCase):
         self.assertIsNone(result["revision"])
         self.assertIsNone(result["snapshot_path"])
 
+    def test_invalid_utf8_main_ref_is_reported_without_crashing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            refs = Path(directory) / CACHE_REPO / "refs"
+            refs.mkdir(parents=True)
+            (refs / "main").write_bytes(b"\\xff\\xfe")
+            with patch.dict(os.environ, {"HF_HUB_CACHE": directory}):
+                result = _inspect_cache()
+        self.assertFalse(result["complete"])
+        self.assertIsNone(result["revision"])
+        self.assertIn("UnicodeDecodeError", result["revision_error"])
+
+    def test_unreadable_main_ref_is_reported_without_crashing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            refs = Path(directory) / CACHE_REPO / "refs"
+            refs.mkdir(parents=True)
+            (refs / "main").write_text("a" * 40, encoding="utf-8")
+            original_read_text = Path.read_text
+
+            def guarded_read_text(path, *args, **kwargs):
+                if path.name == "main":
+                    raise PermissionError("test unreadable cache ref")
+                return original_read_text(path, *args, **kwargs)
+
+            with patch.dict(os.environ, {"HF_HUB_CACHE": directory}), \\
+                 patch.object(Path, "read_text", guarded_read_text):
+                result = _inspect_cache()
+        self.assertFalse(result["complete"])
+        self.assertIsNone(result["revision"])
+        self.assertIn("PermissionError", result["revision_error"])
+
     def test_missing_huggingface_hub_blocks_readiness(self):
         versions = {
             "torch": "2.9.0", "diffusers": "0.32.2", "transformers": "4.47.1",
