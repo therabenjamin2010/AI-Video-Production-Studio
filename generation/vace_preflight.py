@@ -70,12 +70,12 @@ def inspect_vace_runtime(server: str, template: dict[str, Any], timeout: float =
     object_info = _get_json(server, "/object_info", timeout)
     if not isinstance(object_info, dict):
         raise PreflightError("ComfyUI /object_info response is not an object")
+    workflow = template["workflow"]
     uses_da3 = any(node.get("class_type") in REQUIRED_DA3_NODES
                    for node in workflow.values() if isinstance(node, dict))
     required_nodes = REQUIRED_NODES + (REQUIRED_DA3_NODES if uses_da3 else ())
     missing_nodes = [name for name in required_nodes if name not in object_info]
     node_details = {}
-    workflow = template["workflow"]
     for node_id, node in workflow.items():
         node_type = node["class_type"]
         definition = object_info.get(node_type)
@@ -94,8 +94,11 @@ def inspect_vace_runtime(server: str, template: dict[str, Any], timeout: float =
         "details": node_details,
     }
 
+    required_models = dict(REQUIRED_MODELS)
+    if uses_da3:
+        required_models["geometry_estimation"] = REQUIRED_DA3_MODEL
     model_checks = {}
-    for folder, filename in REQUIRED_MODELS.items():
+    for folder, filename in required_models.items():
         try:
             entries = _get_json(server, f"/models/{folder}", timeout)
             if not isinstance(entries, list):
