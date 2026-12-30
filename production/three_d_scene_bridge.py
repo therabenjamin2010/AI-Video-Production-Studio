@@ -51,8 +51,9 @@ def _load_glb_assets(root: Path, project_id: str, asset_manifest_file: str) -> l
         if not isinstance(uri, str) or not uri.strip() or Path(uri).is_absolute():
             raise ValueError(f"3D asset {asset_id} needs a project-relative GLB uri")
         asset_path = _project_path(root, uri, "3D asset uri")
-        if asset_path.suffix.lower() != ".glb" or not asset_path.is_file():
-            raise ValueError(f"3D asset {asset_id} must reference an existing .glb file")
+        if (asset_path.suffix.lower() != ".glb" or not asset_path.is_file()
+                or asset_path.stat().st_size > 512 * 1024 * 1024):
+            raise ValueError(f"3D asset {asset_id} must reference an existing .glb file no larger than 512 MiB")
         with asset_path.open("rb") as stream:
             header = stream.read(12)
         if len(header) < 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
