@@ -115,49 +115,27 @@ The current video generation request schema and workflow bindings support a sing
 
 ## Wan VACE video-control adapter (Blender MP4 handoff)
 
-The ComfyUI runner supports an explicit model-specific task contract, `task: "vace-video-control"`, for Wan2.1 VACE. This is not a universal MP4 input switch: the workflow wrapper must declare its actual video-loader node and its connection to `WanVaceToVideo.control_video`. The adapter validates the declared node IDs/classes, the loader filename binding, the optional preprocessing node, and the final conditioning connection before queueing a job.
+A complete local ComfyUI API-format template is available at `workflows/wan2.1_vace_1.3b_control_api.json`, based on ComfyUI's native Wan2.1 VACE node contracts and the smaller 1.3B checkpoint.
 
-A VACE wrapper adds this contract alongside the real API-format workflow exported from the installed ComfyUI workflow. Replace the node IDs and loader class with those in your exported graph:
+**Actual conditioning path:** `LoadVideo.file` (VIDEO) → `GetVideoComponents.video` (IMAGE frames) → `WanVaceToVideo.control_video` (IMAGE). This conversion is required: `WanVaceToVideo` does not accept a VIDEO object directly. The validator checks every hop, the loader filename binding, and the final VACE input before submission.
 
-```json
-{
-  "task": "vace-video-control",
-  "model_name": "Wan2.1 VACE 1.3B",
-  "bindings": {
-    "prompt": "12.inputs.text",
-    "control_video_filename": "73.inputs.video"
-  },
-  "video_control": {
-    "loader": {
-      "node_id": "73",
-      "node_class": "VHS_LoadVideo",
-      "filename_input": "video",
-      "output_index": 0
-    },
-    "conditioning": {
-      "node_id": "91",
-      "node_class": "WanVaceToVideo",
-      "input": "control_video"
-    }
-  }
-}
-```
-
-This JSON documents the adapter contract; it is not a complete runnable ComfyUI graph. Keep the real model loaders, text conditioning, VAE, sampler, decoder and SaveVideo nodes in the exported workflow. For depth/pose/edge conditioning, add the corresponding preprocessor node and declare it as `video_control.preprocessor` with `node_id`, `node_class`, `input`, and `output_index`; the adapter verifies loader → preprocessor → VACE connectivity. The default `rgb` mode passes Blender MP4 frames as-is. Depth/pose/edge modes are rejected unless a preprocessor is declared.
+The template uses the 1.3B diffusion model, fp8 UMT5 text encoder, Wan VAE, 480p output, 16 fps and a maximum of 33 frames per clip. Balanced and Maximum sampling use 12 and 20 steps respectively; these profiles are provisional and not benchmarked on the Studio runtime.
 
 Run with a completed Blender render manifest:
 
 ```bash
 python -m generation.video_runner build/storyboard/shots.json \
   --backend comfyui-workflow \
-  --workflow-template workflows/wan21_vace_control_api.json \
-  --blender-preview-manifest build/blender/render_manifest.json \
+  --workflow-template workflows/wan2.1_vace_1.3b_control_api.json \
+  --blender-preview-manifest build/three-d/PROJECT_ID/renders/render_manifest.json \
   --blender-preview-kind camera \
   --control-video-mode rgb \
   --server http://127.0.0.1:8188 \
   --output build/vace_video_manifest.json
 ```
 
-Use `--blender-preview-kind character` to select imported-GLB character animation instead. The runner checks project identity and shot IDs, selects only completed previews, validates project-relative MP4 files, and uploads them to ComfyUI's input folder before submitting the workflow. The existing still keyframe remains available as a separate optional reference if the VACE graph declares and binds it. No model weights or custom nodes are installed by this change.
+Use `--blender-preview-kind character` for an imported-GLB character animation preview. The runner matches project and shot identity, accepts only completed MP4 files inside the project, and uploads the clip to ComfyUI's input folder before queuing the job. The existing still-image conditioning path remains unchanged.
 
-**Hardware/licensing note:** VACE-1.3B is the smaller VACE variant; upstream ComfyUI documentation lists roughly 7 GB for its diffusion weights, but total runtime memory also includes text encoder, VAE, video frames, preprocessing and caches. This code does not promise that a T4 will run every VACE graph. Validate the installed graph and hardware readiness before an actual render. See the upstream [ComfyUI VACE workflow guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/video/wan/vace.mdx) and [WanVaceToVideo node input reference](https://github.com/Comfy-Org/embedded-docs/blob/main/comfyui_embedded_docs/docs/WanVaceToVideo/en.md).
+**Deployment boundary:** the adapter uses self-hosted ComfyUI's standard `POST /upload/image` input upload route for MP4. Comfy Cloud's video asset catalog may require a different upload/registration mechanism, so Cloud compatibility is not claimed. The workflow is structurally validated but has not been executed. No model weights, custom nodes or runtime packages were downloaded or installed.
+
+The 1.3B diffusion checkpoint is listed upstream at approximately 4.01 GB and supports 480p only. That is the diffusion file size, not total runtime memory; text encoder, VAE, video frames, preprocessing and caches add overhead. This code does not promise that a T4 can execute the workflow. Verify model availability and runtime readiness before an explicitly approved GPU test. See the upstream [ComfyUI VACE workflow guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/video/wan/vace.mdx), [LoadVideo node reference](https://docs.comfy.org/built-in-nodes/LoadVideo), and [WanVaceToVideo node implementation](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_extras/nodes_wan.py).

@@ -205,49 +205,59 @@ def _validate_i2v_reference_connection(template: dict[str, Any], workflow: dict[
 
 
 def validate_vace_video_template(template: dict[str, Any], workflow: dict[str, Any] | None = None) -> None:
-    """Validate the declared video-loader to WanVaceToVideo conditioning route."""
+    """Validate the native ComfyUI video → frames → optional preprocessing → VACE route."""
     if not isinstance(template, dict) or template.get("task") != "vace-video-control":
         raise ValueError("VACE control adapter requires task='vace-video-control'")
     graph = workflow if workflow is not None else template.get("workflow")
     bindings, contract = template.get("bindings"), template.get("video_control")
     if not isinstance(graph, dict) or not isinstance(bindings, dict) or not isinstance(contract, dict):
         raise ValueError("VACE template requires workflow, bindings and video_control contract")
-    loader, conditioning = contract.get("loader"), contract.get("conditioning")
+    loader, extractor, conditioning = contract.get("loader"), contract.get("frame_extractor"), contract.get("conditioning")
     preprocessor = contract.get("preprocessor")
-    if not isinstance(loader, dict) or not isinstance(conditioning, dict):
-        raise ValueError("VACE video_control requires loader and conditioning node declarations")
+    if not all(isinstance(item, dict) for item in (loader, extractor, conditioning)):
+        raise ValueError("VACE video_control requires loader, frame_extractor and conditioning declarations")
     loader_id, loader_class = loader.get("node_id"), loader.get("node_class")
-    filename_input, loader_output = loader.get("filename_input", "video"), loader.get("output_index", 0)
+    filename_input, loader_output = loader.get("filename_input", "file"), loader.get("output_index", 0)
+    extractor_id, extractor_class = extractor.get("node_id"), extractor.get("node_class")
+    extractor_input, extractor_output = extractor.get("input", "video"), extractor.get("output_index", 0)
     target_id, target_class = conditioning.get("node_id"), conditioning.get("node_class", "WanVaceToVideo")
     target_input = conditioning.get("input", "control_video")
-    if not all(isinstance(x, str) and x.strip() for x in (loader_id, loader_class, filename_input, target_id, target_class, target_input)):
-        raise ValueError("VACE loader/conditioning node IDs, classes and input names must be non-empty strings")
-    if isinstance(loader_output, bool) or not isinstance(loader_output, int) or loader_output < 0:
-        raise ValueError("VACE loader output_index must be a non-negative integer")
+    fields = (loader_id, loader_class, filename_input, extractor_id, extractor_class, extractor_input,
+              target_id, target_class, target_input)
+    if not all(isinstance(value, str) and value.strip() for value in fields):
+        raise ValueError("VACE loader, frame extractor and conditioning declarations need non-empty IDs/classes/inputs")
+    for label, value in (("loader output_index", loader_output), ("frame_extractor output_index", extractor_output)):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"VACE {label} must be a non-negative integer")
     if bindings.get("control_video_filename") != f"{loader_id}.inputs.{filename_input}":
         raise ValueError("VACE control_video_filename binding must target the declared video loader filename input")
-    source_id, source_output = loader_id, loader_output
+    loader_node, extractor_node, target_node = graph.get(loader_id), graph.get(extractor_id), graph.get(target_id)
+    if not isinstance(loader_node, dict) or loader_node.get("class_type") != loader_class:
+        raise ValueError("VACE video loader declaration does not match the workflow node")
+    if not isinstance(extractor_node, dict) or extractor_node.get("class_type") != extractor_class:
+        raise ValueError("VACE frame extractor declaration does not match the workflow node")
+    if extractor_node.get("inputs", {}).get(extractor_input) != [loader_id, loader_output]:
+        raise ValueError("VACE frame extractor is not connected to the declared video loader")
+    source_id, source_output = extractor_id, extractor_output
     if preprocessor is not None:
         if not isinstance(preprocessor, dict):
             raise ValueError("VACE preprocessor declaration must be an object")
         pre_id, pre_class = preprocessor.get("node_id"), preprocessor.get("node_class")
-        pre_input, pre_output = preprocessor.get("input", "images"), preprocessor.get("output_index", 0)
-        if not all(isinstance(x, str) and x.strip() for x in (pre_id, pre_class, pre_input)):
+        pre_input, pre_output = preprocessor.get("input", "image"), preprocessor.get("output_index", 0)
+        if not all(isinstance(value, str) and value.strip() for value in (pre_id, pre_class, pre_input)):
             raise ValueError("VACE preprocessor requires node_id, node_class and input")
         if isinstance(pre_output, bool) or not isinstance(pre_output, int) or pre_output < 0:
             raise ValueError("VACE preprocessor output_index must be a non-negative integer")
-        node = graph.get(pre_id)
-        if not isinstance(node, dict) or node.get("class_type") != pre_class or node.get("inputs", {}).get(pre_input) != [loader_id, loader_output]:
-            raise ValueError("VACE preprocessor is not connected to the declared video loader")
+        pre_node = graph.get(pre_id)
+        if not isinstance(pre_node, dict) or pre_node.get("class_type") != pre_class:
+            raise ValueError("VACE preprocessor declaration does not match the workflow node")
+        if pre_node.get("inputs", {}).get(pre_input) != [extractor_id, extractor_output]:
+            raise ValueError("VACE preprocessor is not connected to the extracted video frames")
         source_id, source_output = pre_id, pre_output
-    loader_node, target_node = graph.get(loader_id), graph.get(target_id)
-    if not isinstance(loader_node, dict) or loader_node.get("class_type") != loader_class:
-        raise ValueError("VACE video loader declaration does not match the workflow node")
     if not isinstance(target_node, dict) or target_node.get("class_type") != target_class or target_class != "WanVaceToVideo":
         raise ValueError("VACE conditioning node must be the declared WanVaceToVideo node")
     if target_node.get("inputs", {}).get(target_input) != [source_id, source_output]:
-        raise ValueError("VACE control video is not connected to WanVaceToVideo.control_video")
-
+        raise ValueError("VACE control frames are not connected to WanVaceToVideo.control_video")
 
 def build_bound_workflow(template: dict[str, Any], request: VideoGenerationRequest) -> dict[str, Any]:
     """Copy an API workflow and set values using explicit dotted-path bindings."""
@@ -322,6 +332,17 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
             max(1, round(request.duration_seconds * values["fps"])),
             template.get("frame_count_constraint"),
         )
+        dimension_multiple = template.get("dimension_multiple")
+        if dimension_multiple is not None:
+            if (not isinstance(dimension_multiple, int) or isinstance(dimension_multiple, bool)
+                    or dimension_multiple < 1):
+                raise ValueError("dimension_multiple must be a positive integer")
+            for field in ("width", "height"):
+                rounded = max(dimension_multiple, int(round(values[field] / dimension_multiple)) * dimension_multiple)
+                maximum = profile.get(f"max_{field}")
+                if maximum is not None:
+                    rounded = min(rounded, (maximum // dimension_multiple) * dimension_multiple)
+                values[field] = max(64, rounded)
         for field in ("width", "height", "fps"):
             maximum = profile.get(f"max_{field}")
             if maximum is not None and values[field] > maximum:

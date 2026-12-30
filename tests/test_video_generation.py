@@ -32,22 +32,40 @@ class VideoGenerationTests(unittest.TestCase):
             self.assertEqual(requests[0].control_video_mode, "rgb")
             self.assertEqual(requests[0].control_video_source, "blender_camera_animation_preview")
 
+    def test_vace_native_comfyui_template_uses_video_to_frames_to_vace(self):
+        from pathlib import Path
+        template_path = Path(__file__).resolve().parents[1] / "workflows" / "wan2.1_vace_1.3b_control_api.json"
+        template = json.loads(template_path.read_text(encoding="utf-8"))
+        request = VideoGenerationRequest("vace-native", "project", "scene", "shot", "A test prompt",
+            duration_seconds=2, width=832, height=480, fps=16, control_video_filename="blender-preview.mp4")
+        bound = build_bound_workflow(template, request)
+        self.assertEqual(bound["10"]["inputs"]["file"], "blender-preview.mp4")
+        self.assertEqual(bound["11"]["inputs"]["video"], ["10", 0])
+        self.assertEqual(bound["18"]["inputs"]["control_video"], ["11", 0])
+        self.assertEqual(bound["18"]["inputs"]["length"], 33)
+        self.assertEqual(bound["18"]["inputs"]["width"] % 16, 0)
+        self.assertEqual(bound["18"]["inputs"]["height"] % 16, 0)
+
     def test_vace_video_control_workflow_validates_loader_connection(self):
         template = {
             "task": "vace-video-control",
             "workflow": {
-                "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
-                "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["10", 0]}},
+                "10": {"class_type": "LoadVideo", "inputs": {"file": ""}},
+
+                "11": {"class_type": "GetVideoComponents", "inputs": {"video": ["10", 0]}},
+                "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["11", 0]}},
             },
-            "bindings": {"control_video_filename": "10.inputs.video"},
+            "bindings": {"control_video_filename": "10.inputs.file"},
             "video_control": {
-                "loader": {"node_id": "10", "node_class": "VHS_LoadVideo", "filename_input": "video"},
+                "loader": {"node_id": "10", "node_class": "LoadVideo", "filename_input": "file"},
+
+                "frame_extractor": {"node_id": "11", "node_class": "GetVideoComponents", "input": "video"},
                 "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
             },
         }
         request = VideoGenerationRequest("j", "p", "s", "sh", "prompt", control_video_filename="camera.mp4")
         workflow = build_bound_workflow(template, request)
-        self.assertEqual(workflow["10"]["inputs"]["video"], "camera.mp4")
+        self.assertEqual(workflow["10"]["inputs"]["file"], "camera.mp4")
 
     def test_vace_adapter_uploads_blender_mp4_before_workflow_submission(self):
         import tempfile
@@ -58,12 +76,16 @@ class VideoGenerationTests(unittest.TestCase):
             template = {
                 "task": "vace-video-control",
                 "workflow": {
-                    "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
-                    "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["10", 0]}},
+                    "10": {"class_type": "LoadVideo", "inputs": {"file": ""}},
+
+                    "11": {"class_type": "GetVideoComponents", "inputs": {"video": ["10", 0]}},
+                    "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["11", 0]}},
                 },
-                "bindings": {"control_video_filename": "10.inputs.video"},
+                "bindings": {"control_video_filename": "10.inputs.file"},
                 "video_control": {
-                    "loader": {"node_id": "10", "node_class": "VHS_LoadVideo", "filename_input": "video"},
+                    "loader": {"node_id": "10", "node_class": "LoadVideo", "filename_input": "file"},
+
+                    "frame_extractor": {"node_id": "11", "node_class": "GetVideoComponents", "input": "video"},
                     "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
                 },
             }
@@ -77,19 +99,23 @@ class VideoGenerationTests(unittest.TestCase):
                 "j", "p", "s", "sh", "prompt", control_video_path=str(path)))
             self.assertEqual(result.status, "succeeded")
             submitted = adapter._request.call_args_list[0].args[1]["prompt"]
-            self.assertEqual(submitted["10"]["inputs"]["video"], "camera.mp4")
+            self.assertEqual(submitted["10"]["inputs"]["file"], "camera.mp4")
             adapter._upload_control_video.assert_called_once_with(str(path))
 
     def test_vace_rejects_disconnected_control_video(self):
         template = {
             "task": "vace-video-control",
             "workflow": {
-                "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
+                "10": {"class_type": "LoadVideo", "inputs": {"file": ""}},
+
+                "11": {"class_type": "GetVideoComponents", "inputs": {"video": ["10", 0]}},
                 "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["99", 0]}},
             },
-            "bindings": {"control_video_filename": "10.inputs.video"},
+            "bindings": {"control_video_filename": "10.inputs.file"},
             "video_control": {
-                "loader": {"node_id": "10", "node_class": "VHS_LoadVideo"},
+                "loader": {"node_id": "10", "node_class": "LoadVideo", "filename_input": "file"},
+
+                "frame_extractor": {"node_id": "11", "node_class": "GetVideoComponents", "input": "video"},
                 "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
             },
         }
@@ -101,12 +127,16 @@ class VideoGenerationTests(unittest.TestCase):
         template = {
             "task": "vace-video-control",
             "workflow": {
-                "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
-                "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["10", 0]}},
+                "10": {"class_type": "LoadVideo", "inputs": {"file": ""}},
+
+                "11": {"class_type": "GetVideoComponents", "inputs": {"video": ["10", 0]}},
+                "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["11", 0]}},
             },
-            "bindings": {"control_video_filename": "10.inputs.video"},
+            "bindings": {"control_video_filename": "10.inputs.file"},
             "video_control": {
-                "loader": {"node_id": "10", "node_class": "VHS_LoadVideo"},
+                "loader": {"node_id": "10", "node_class": "LoadVideo", "filename_input": "file"},
+
+                "frame_extractor": {"node_id": "11", "node_class": "GetVideoComponents", "input": "video"},
                 "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
             },
         }
