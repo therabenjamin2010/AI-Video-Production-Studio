@@ -110,7 +110,7 @@ The keyframe runner carries shot prompts, negative prompts, camera composition, 
 
 ## Blender MP4 preview compatibility
 
-The current video generation request schema and workflow bindings support a single still-image reference (`reference_image_filename`), not a video-file reference. Blender camera and character animation previews are therefore review assets only. The opt-in handoff audit validates their MP4 files and stores provenance in each prepared job, while retaining the existing approved still keyframe as the only conditioning input. No MP4 is silently converted, uploaded, or treated as a multi-frame reference. See `docs/BLENDER_THREEJS_INTEGRATION.md` for the handoff contract.
+The existing image-to-video adapters remain image-only. The separate Wan VACE adapter accepts a Blender MP4 through the declared VACE video-control graph; it does not change or reinterpret the existing still-image handoff. The VACE graph extracts IMAGE frames from the loaded VIDEO before connecting them to `WanVaceToVideo.control_video`.
 
 
 ## Wan VACE video-control adapter (Blender MP4 handoff)
@@ -138,4 +138,20 @@ Use `--blender-preview-kind character` for an imported-GLB character animation p
 
 **Deployment boundary:** the adapter uses self-hosted ComfyUI's standard `POST /upload/image` input upload route for MP4. Comfy Cloud's video asset catalog may require a different upload/registration mechanism, so Cloud compatibility is not claimed. The workflow is structurally validated but has not been executed. No model weights, custom nodes or runtime packages were downloaded or installed.
 
-The 1.3B diffusion checkpoint is listed upstream at approximately 4.01 GB and supports 480p only. That is the diffusion file size, not total runtime memory; text encoder, VAE, video frames, preprocessing and caches add overhead. This code does not promise that a T4 can execute the workflow. Verify model availability and runtime readiness before an explicitly approved GPU test. See the upstream [ComfyUI VACE workflow guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/video/wan/vace.mdx), [LoadVideo node reference](https://docs.comfy.org/built-in-nodes/LoadVideo), and [WanVaceToVideo node implementation](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_extras/nodes_wan.py).
+The 1.3B diffusion checkpoint is listed upstream at approximately 7 GB and supports 480p only. That is the diffusion file size, not total runtime memory; text encoder, VAE, video frames, preprocessing and caches add overhead. This code does not promise that a T4 can execute the workflow. Verify model availability and runtime readiness before an explicitly approved GPU test. See the upstream [ComfyUI VACE workflow guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/video/wan/vace.mdx), [LoadVideo node reference](https://docs.comfy.org/built-in-nodes/LoadVideo), and [WanVaceToVideo node implementation](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_extras/nodes_wan.py).
+
+
+## Read-only VACE runtime preflight
+
+Before attempting generation, inspect the self-hosted ComfyUI host without uploading files or queueing work:
+
+```bash
+python -m generation.vace_preflight \
+  --server http://127.0.0.1:8188 \
+  --template workflows/wan2.1_vace_1.3b_control_api.json \
+  --output build/vace_preflight.json
+```
+
+The preflight uses GET-only requests to inspect `/system_stats`, `/object_info`, and the diffusion-model, text-encoder and VAE model catalogs. It verifies the workflow's node classes and declared input names against the server's node registry, checks for the three required model filenames, and reports visible GPU memory information. It does not infer a safe memory threshold or claim that weights can be loaded.
+
+The MP4 upload route is deliberately **not** tested by this command because that requires transmitting a real file. A later, separately approved smoke test can upload a tiny sample without queuing a generation. A successful preflight is necessary but not sufficient for a generation run.

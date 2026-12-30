@@ -33,6 +33,49 @@ class VideoGenerationTests(unittest.TestCase):
             self.assertEqual(requests[0].control_video_mode, "rgb")
             self.assertEqual(requests[0].control_video_source, "blender_camera_animation_preview")
 
+    def test_vace_preflight_is_read_only_and_checks_nodes_models_and_gpu(self):
+        from generation.vace_preflight import inspect_vace_runtime
+        from pathlib import Path
+        template = json.loads((Path(__file__).resolve().parents[1] /
+            "workflows" / "wan2.1_vace_1.3b_control_api.json").read_text(encoding="utf-8"))
+        node_names = {node["class_type"] for node in template["workflow"].values()}
+        info = {name: {"input": {"required": {}, "optional": {}, "hidden": {} }} for name in node_names}
+        for node in template["workflow"].values():
+            info[node["class_type"]]["input"]["required"].update(node["inputs"])
+        responses = {
+            "/system_stats": {"devices": [{"name": "Test GPU", "vram_total": 12000000000, "vram_free": 10000000000}]},
+            "/object_info": info,
+            "/models/diffusion_models": ["wan2.1_vace_1.3B_fp16.safetensors"],
+            "/models/text_encoders": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors"],
+            "/models/vae": ["wan_2.1_vae.safetensors"],
+        }
+        with unittest.mock.patch("generation.vace_preflight._get_json",
+                                 side_effect=lambda server, path, timeout: responses[path]):
+            report = inspect_vace_runtime("http://comfy.test", template)
+        self.assertTrue(report["ready_for_generation"])
+        self.assertTrue(report["read_only"])
+        self.assertIsNone(report["checks"]["upload"]["ok"])
+        self.assertIn("not tested", report["checks"]["upload"]["note"])
+
+    def test_vace_preflight_reports_missing_models_and_nodes(self):
+        from generation.vace_preflight import inspect_vace_runtime
+        from pathlib import Path
+        template = json.loads((Path(__file__).resolve().parents[1] /
+            "workflows" / "wan2.1_vace_1.3b_control_api.json").read_text(encoding="utf-8"))
+        responses = {
+            "/system_stats": {"devices": []},
+            "/object_info": {},
+            "/models/diffusion_models": [],
+            "/models/text_encoders": [],
+            "/models/vae": [],
+        }
+        with unittest.mock.patch("generation.vace_preflight._get_json",
+                                 side_effect=lambda server, path, timeout: responses[path]):
+            report = inspect_vace_runtime("http://comfy.test", template)
+        self.assertFalse(report["ready_for_generation"])
+        self.assertIn("WanVaceToVideo", report["checks"]["nodes"]["missing"])
+        self.assertFalse(report["checks"]["models"]["ok"])
+
     def test_vace_native_comfyui_template_uses_video_to_frames_to_vace(self):
         from pathlib import Path
         template_path = Path(__file__).resolve().parents[1] / "workflows" / "wan2.1_vace_1.3b_control_api.json"
