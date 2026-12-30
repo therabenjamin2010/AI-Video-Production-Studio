@@ -19,6 +19,102 @@ class VideoGenerationTests(unittest.TestCase):
                            "negative_prompt": "identity drift", "reference_asset_ids": ["mara-ref"]},
         }]
 
+    def test_blender_preview_manifest_can_supply_per_shot_control_video(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "camera.mp4"
+            path.write_bytes(bytes([0, 0, 0, 24]) + b"ftypisom" + bytes([0, 0]))
+            requests = build_video_requests(self.shots, control_video_map={
+                "scene-01-shot-01": {"path": str(path), "mode": "rgb", "source": "blender_camera_animation_preview"}
+            })
+            self.assertEqual(requests[0].control_video_path, str(path))
+            self.assertEqual(requests[0].control_video_mode, "rgb")
+            self.assertEqual(requests[0].control_video_source, "blender_camera_animation_preview")
+
+    def test_vace_video_control_workflow_validates_loader_connection(self):
+        template = {
+            "task": "vace-video-control",
+            "workflow": {
+                "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
+                "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["10", 0]}},
+            },
+            "bindings": {"control_video_filename": "10.inputs.video"},
+            "video_control": {
+                "loader": {"node_id": "10", "node_class": "VHS_LoadVideo", "filename_input": "video"},
+                "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
+            },
+        }
+        request = VideoGenerationRequest("j", "p", "s", "sh", "prompt", control_video_filename="camera.mp4")
+        workflow = build_bound_workflow(template, request)
+        self.assertEqual(workflow["10"]["inputs"]["video"], "camera.mp4")
+
+    def test_vace_adapter_uploads_blender_mp4_before_workflow_submission(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "camera.mp4"
+            path.write_bytes(bytes([0, 0, 0, 24]) + b"ftypisom" + bytes([0, 0]))
+            template = {
+                "task": "vace-video-control",
+                "workflow": {
+                    "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
+                    "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["10", 0]}},
+                },
+                "bindings": {"control_video_filename": "10.inputs.video"},
+                "video_control": {
+                    "loader": {"node_id": "10", "node_class": "VHS_LoadVideo", "filename_input": "video"},
+                    "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
+                },
+            }
+            adapter = ComfyUIWorkflowVideoAdapter(template)
+            adapter._upload_control_video = Mock(return_value="camera.mp4")
+            adapter._request = Mock(side_effect=[
+                {"prompt_id": "vace-job"},
+                {"vace-job": {"outputs": {"50": {"videos": [{"filename": "generated.mp4", "type": "output"}]}}}},
+            ])
+            result = adapter.generate(VideoGenerationRequest(
+                "j", "p", "s", "sh", "prompt", control_video_path=str(path)))
+            self.assertEqual(result.status, "succeeded")
+            submitted = adapter._request.call_args_list[0].args[1]["prompt"]
+            self.assertEqual(submitted["10"]["inputs"]["video"], "camera.mp4")
+            adapter._upload_control_video.assert_called_once_with(str(path))
+
+    def test_vace_rejects_disconnected_control_video(self):
+        template = {
+            "task": "vace-video-control",
+            "workflow": {
+                "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
+                "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["99", 0]}},
+            },
+            "bindings": {"control_video_filename": "10.inputs.video"},
+            "video_control": {
+                "loader": {"node_id": "10", "node_class": "VHS_LoadVideo"},
+                "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "not connected"):
+            build_bound_workflow(template, VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+                                                                    control_video_filename="camera.mp4"))
+
+    def test_vace_depth_mode_requires_declared_preprocessor(self):
+        template = {
+            "task": "vace-video-control",
+            "workflow": {
+                "10": {"class_type": "VHS_LoadVideo", "inputs": {"video": ""}},
+                "20": {"class_type": "WanVaceToVideo", "inputs": {"control_video": ["10", 0]}},
+            },
+            "bindings": {"control_video_filename": "10.inputs.video"},
+            "video_control": {
+                "loader": {"node_id": "10", "node_class": "VHS_LoadVideo"},
+                "conditioning": {"node_id": "20", "node_class": "WanVaceToVideo", "input": "control_video"},
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "requires a declared preprocessing node"):
+            build_bound_workflow(template, VideoGenerationRequest("j", "p", "s", "sh", "prompt",
+                                                                    control_video_filename="depth.mp4",
+                                                                    control_video_mode="depth"))
+
     def test_builds_one_clip_per_shot(self):
         requests = build_video_requests(self.shots, reference_map={"mara": "mara-approved.png"})
         self.assertEqual(len(requests), 1)

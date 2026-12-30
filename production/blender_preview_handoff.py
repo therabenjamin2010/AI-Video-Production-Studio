@@ -1,14 +1,16 @@
 """Conservative handoff audit for Blender animation previews.
 
-The current generation adapters accept still-image references, not MP4 video
-references. This module validates preview artifacts for review and records
-their provenance without passing them into the video-generation workflow.
+Generic image-conditioned adapters accept still-image references. Wan VACE can
+consume MP4 control video when its model-specific workflow contract is declared
+and validated.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
 from typing import Any
+
+from generation.video import validate_vace_video_template
 
 
 _PREVIEW_FIELDS = (
@@ -50,7 +52,7 @@ def build_blender_preview_handoff(
     shots_document: Any,
     workflow_template: dict[str, Any],
 ) -> dict[str, Any]:
-    """Validate Blender MP4 previews and mark them review-only for current I2V adapters."""
+    """Validate Blender MP4 previews and classify them for the selected adapter."""
     project = Path(root).resolve()
     if not isinstance(manifest_path, str) or not manifest_path.strip():
         raise ValueError("blender_preview_manifest_path is required when Blender preview handoff is enabled")
@@ -82,6 +84,9 @@ def build_blender_preview_handoff(
     # existing workflow binder and must never be inferred from arbitrary nodes.
     bindings = workflow_template.get("bindings", {}) if isinstance(workflow_template, dict) else {}
     image_binding_present = isinstance(bindings, dict) and "reference_image_filename" in bindings
+    vace_compatible = isinstance(workflow_template, dict) and workflow_template.get("task") == "vace-video-control"
+    if vace_compatible:
+        validate_vace_video_template(workflow_template)
     by_shot = {}
     preview_count = 0
     for shot in shots:
@@ -100,32 +105,34 @@ def build_blender_preview_handoff(
             path, size = _validate_mp4(project, record.get("output"), f"{field} output for {shot_id}")
             previews.append({
                 "kind": kind,
-                "status": "validated_review_asset",
+                "status": "validated_control_video" if vace_compatible else "validated_review_asset",
                 "path": path.relative_to(project).as_posix(),
                 "size_bytes": size,
-                "reference_compatible": False,
+                "reference_compatible": bool(vace_compatible),
+                "conditioning_role": "vace_control_video" if vace_compatible else "review_only",
             })
             preview_count += 1
         by_shot[shot_id] = {
-            "status": "review_only_unsupported_video_reference" if previews else "no_rendered_previews",
+            "status": ("compatible_vace_control_video" if vace_compatible else "review_only_unsupported_video_reference") if previews else "no_rendered_previews",
             "previews": previews,
-            "generation_input": "existing_reference_image",
+            "generation_input": "vace_control_video_plus_existing_reference_image" if vace_compatible else "existing_reference_image",
             "workflow_reference_binding": "reference_image_filename" if image_binding_present else None,
             "reason": (
-                "The selected ComfyUI/SVD XT generation contract accepts a still-image reference; "
-                "MP4 camera/character previews are validated for review only and are not sent to the generator."
+                "The selected Wan VACE workflow explicitly binds the MP4 to its video loader and WanVaceToVideo.control_video."
+                if previews and vace_compatible else
+                "The selected image-conditioned workflow accepts still-image references only; Blender MP4 previews remain review-only."
                 if previews else "No completed Blender MP4 preview exists for this shot."
             ),
         }
     return {
-        "status": "review_only_unsupported_video_reference" if preview_count else "no_rendered_previews",
+        "status": ("compatible_vace_control_video" if vace_compatible else "review_only_unsupported_video_reference") if preview_count else "no_rendered_previews",
         "preview_count": preview_count,
-        "compatible_reference_count": 0,
+        "compatible_reference_count": preview_count if vace_compatible else 0,
         "by_shot": by_shot,
         "message": (
-            f"Validated {preview_count} Blender MP4 preview(s) for review. "
-            "The existing image-conditioned video workflow cannot accept MP4 references; "
-            "the approved still keyframe remains the only generation input."
+            f"Validated {preview_count} Blender MP4 preview(s) for VACE control conditioning."
+            if preview_count and vace_compatible else
+            f"Validated {preview_count} Blender MP4 preview(s) for review only; the selected workflow has no video-control input."
             if preview_count else "No completed Blender MP4 previews were found; existing still-image handoff is unchanged."
         ),
     }

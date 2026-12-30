@@ -115,13 +115,15 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
                          quality_mode: str = "balanced",
                          reference_image_path: str | None = None,
                          character_bibles: Any = None,
-                         environment_bibles: Any = None) -> list[VideoGenerationRequest]:
+                         environment_bibles: Any = None,
+                         control_video_map: dict[str, Any] | None = None) -> list[VideoGenerationRequest]:
     """Create deterministic clip jobs from the project's shots.json array."""
     shots = shots_document.get("shots") if isinstance(shots_document, dict) else shots_document
     if not isinstance(shots, list):
         raise ValueError("shots input must be a list or an object containing a shots list")
     reference_map = reference_map or {}
     shot_reference_map = shot_reference_map or {}
+    control_video_map = control_video_map or {}
     characters_by_id = _bible_index(character_bibles, "characters", "character_id")
     environments_by_id = _bible_index(environment_bibles, "environments", "location_id")
     requests, seen = [], set()
@@ -185,6 +187,11 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
         elif not ref_filename and reference_image_path:
             selected_reference_path = reference_image_path
             reference_source = "shared_fallback"
+        control_entry = control_video_map.get(shot_id)
+        if isinstance(control_entry, str):
+            control_entry = {"path": control_entry, "mode": "rgb"}
+        if control_entry is not None and (not isinstance(control_entry, dict) or not isinstance(control_entry.get("path"), str)):
+            raise ValueError(f"control video map entry for {shot_id} must be a path or an object with path")
         requests.append(VideoGenerationRequest(
             job_id=f"video-{_slug(shot_id)}", project_id=project_id, scene_id=scene_id,
             shot_id=shot_id, prompt=prompt,
@@ -197,6 +204,9 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
             consistency_profile_id=generation.get("consistency_profile_id"), quality_mode=quality_mode,
             reference_image_path=selected_reference_path,
             reference_image_source=reference_source,
+            control_video_path=control_entry.get("path") if control_entry else None,
+            control_video_source=control_entry.get("source", "blender_preview") if control_entry else None,
+            control_video_mode=control_entry.get("mode", "rgb") if control_entry else "rgb",
         ))
         # Local reference paths are resolved by the execution adapter, not by planning.
         # This keeps request construction usable with project-relative paths before
@@ -235,6 +245,14 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
                 "job_id": request.job_id, "backend": adapter.name, "status": "failed",
                 "output_uri": None, "model_name": None, "message": str(exc),
             })
+    control_video_audit = [{
+        "shot_id": request.shot_id,
+        "selected": bool(request.control_video_path or request.control_video_filename),
+        "source": request.control_video_source,
+        "local_path": request.control_video_path,
+        "mode": request.control_video_mode,
+        "runtime_file_verification": "adapter_input" if adapter.name == "comfyui-workflow" and request.control_video_path else "not_verified" if request.control_video_path else "missing",
+    } for request in requests]
     reference_audit = []
     for request in requests:
         has_selected_reference = bool(request.reference_image_filename or request.reference_image_path)
@@ -273,6 +291,8 @@ def run_video_generation(shots_document: Any, adapter: VideoGenerationAdapter, *
         "schema_version": "1.0.0", "manifest_type": "shot_video_generation",
         "project_id": requests[0].project_id if requests else None,
         "reference_audit": reference_audit,
+        "control_video_audit": control_video_audit,
+        "control_video_audit_summary": {"shot_count": len(requests), "shots_with_control_video": sum(item["selected"] for item in control_video_audit)},
         "reference_audit_summary": {
             "shot_count": len(requests),
             "shots_with_selected_reference": sum(item["selected"] for item in reference_audit),
@@ -306,6 +326,9 @@ def main() -> None:
     parser.add_argument("--fps", type=int)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--reference-image", type=Path, help="Local reference image uploaded to ComfyUI for I2V workflows")
+    parser.add_argument("--blender-preview-manifest", type=Path, help="Blender render manifest supplying MP4 control clips to Wan VACE")
+    parser.add_argument("--blender-preview-kind", choices=("camera", "character"), default="camera")
+    parser.add_argument("--control-video-mode", choices=("rgb", "depth", "pose", "edge"), default="rgb")
     parser.add_argument("--reference-map", type=Path, help="JSON object mapping character IDs to ComfyUI input filenames")
     parser.add_argument("--shot-reference-map", type=Path, help="JSON object mapping shot IDs to ComfyUI input filenames")
     parser.add_argument("--character-bibles", type=Path, help="Approved character bible JSON from the storyboard stage")
@@ -319,6 +342,38 @@ def main() -> None:
     shot_reference_map = shot_reference_doc.get("reference_map", shot_reference_doc) if shot_reference_doc else None
     character_bibles = json.loads(args.character_bibles.read_text(encoding="utf-8")) if args.character_bibles else None
     environment_bibles = json.loads(args.environment_bibles.read_text(encoding="utf-8")) if args.environment_bibles else None
+    control_video_map = None
+    if args.blender_preview_manifest:
+        preview_doc = json.loads(args.blender_preview_manifest.read_text(encoding="utf-8"))
+        if not isinstance(preview_doc, dict) or preview_doc.get("render_type") != "3d_reference_stills":
+            parser.error("--blender-preview-manifest must be a Blender 3D reference render manifest")
+        shot_list = shots.get("shots", []) if isinstance(shots, dict) else shots
+        shot_ids = {shot.get("shot_id") for shot in shot_list if isinstance(shot, dict)}
+        project_ids = {shot.get("project_id") for shot in shot_list if isinstance(shot, dict)}
+        if len(project_ids) != 1 or preview_doc.get("project_id") not in project_ids:
+            parser.error("Blender preview manifest project_id does not match the storyboard")
+        control_video_map = {}
+        preview_field = args.blender_preview_kind + "_animation_preview"
+        for item in preview_doc.get("results", []):
+            if not isinstance(item, dict) or item.get("shot_id") not in shot_ids:
+                continue
+            record = item.get(preview_field) or {}
+            if record.get("status") != "rendered":
+                continue
+            output = record.get("output")
+            if not isinstance(output, str) or Path(output).is_absolute() or ".." in Path(output).parts:
+                parser.error(f"Invalid project-relative MP4 path for {item['shot_id']} in Blender preview manifest")
+            resolved_output = (Path.cwd() / output).resolve()
+            if not resolved_output.is_relative_to(Path.cwd().resolve()):
+                parser.error(f"Blender MP4 path for {item['shot_id']} escapes the project directory")
+            control_video_map[item["shot_id"]] = {
+                "path": str(resolved_output), "mode": args.control_video_mode,
+                "source": "blender_" + args.blender_preview_kind + "_animation_preview",
+            }
+        if not control_video_map:
+            parser.error("No completed Blender MP4 previews of the selected kind were found for storyboard shots")
+        if args.backend != "comfyui-workflow":
+            parser.error("Blender MP4 control-video handoff requires --backend comfyui-workflow with a VACE template")
     if args.backend == "mock":
         adapter: VideoGenerationAdapter = MockVideoAdapter()
     elif args.backend == "svd-xt-diffusers":
@@ -355,6 +410,7 @@ def main() -> None:
         seed=args.seed, reference_map=reference_map, shot_reference_map=shot_reference_map,
         quality_mode=args.quality_mode, reference_image_path=str(args.reference_image) if args.reference_image else None,
         character_bibles=character_bibles, environment_bibles=environment_bibles,
+        control_video_map=control_video_map,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

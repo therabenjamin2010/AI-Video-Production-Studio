@@ -38,6 +38,10 @@ class VideoGenerationRequest:
     quality_mode: str = "balanced"
     reference_image_path: str | None = None
     reference_image_source: str | None = None
+    control_video_path: str | None = None
+    control_video_filename: str | None = None
+    control_video_source: str | None = None
+    control_video_mode: str = "rgb"
 
     def validate(self) -> None:
         for field in ("job_id", "project_id", "scene_id", "shot_id", "prompt"):
@@ -65,6 +69,22 @@ class VideoGenerationRequest:
             image_name = PurePosixPath(name)
             if image_name.is_absolute() or ".." in image_name.parts or not image_name.parts:
                 raise ValueError("reference_image_filename must be a safe path inside ComfyUI's input folder")
+        if self.control_video_path:
+            control_path = Path(self.control_video_path)
+            if not control_path.is_file() or control_path.suffix.lower() != ".mp4":
+                raise ValueError("control_video_path must point to an existing MP4 file")
+            size = control_path.stat().st_size
+            if size <= 12 or size > 512 * 1024 * 1024:
+                raise ValueError("control video must be non-empty and no larger than 512 MiB")
+            with control_path.open("rb") as stream:
+                if stream.read(12)[4:8] != b"ftyp":
+                    raise ValueError("control_video_path does not have a valid MP4 signature")
+        if self.control_video_filename:
+            control_name = PurePosixPath(self.control_video_filename)
+            if control_name.is_absolute() or ".." in control_name.parts or control_name.suffix.lower() != ".mp4":
+                raise ValueError("control_video_filename must be a safe MP4 path inside ComfyUI's input folder")
+        if self.control_video_mode not in {"rgb", "depth", "pose", "edge"}:
+            raise ValueError("control_video_mode must be rgb, depth, pose or edge")
         if self.reference_image_asset_id is not None and (
                 not isinstance(self.reference_image_asset_id, str) or not self.reference_image_asset_id.strip()):
             raise ValueError("reference_image_asset_id must be a non-empty string when provided")
@@ -183,6 +203,52 @@ def _validate_i2v_reference_connection(template: dict[str, Any], workflow: dict[
         )
 
 
+
+def validate_vace_video_template(template: dict[str, Any], workflow: dict[str, Any] | None = None) -> None:
+    """Validate the declared video-loader to WanVaceToVideo conditioning route."""
+    if not isinstance(template, dict) or template.get("task") != "vace-video-control":
+        raise ValueError("VACE control adapter requires task='vace-video-control'")
+    graph = workflow if workflow is not None else template.get("workflow")
+    bindings, contract = template.get("bindings"), template.get("video_control")
+    if not isinstance(graph, dict) or not isinstance(bindings, dict) or not isinstance(contract, dict):
+        raise ValueError("VACE template requires workflow, bindings and video_control contract")
+    loader, conditioning = contract.get("loader"), contract.get("conditioning")
+    preprocessor = contract.get("preprocessor")
+    if not isinstance(loader, dict) or not isinstance(conditioning, dict):
+        raise ValueError("VACE video_control requires loader and conditioning node declarations")
+    loader_id, loader_class = loader.get("node_id"), loader.get("node_class")
+    filename_input, loader_output = loader.get("filename_input", "video"), loader.get("output_index", 0)
+    target_id, target_class = conditioning.get("node_id"), conditioning.get("node_class", "WanVaceToVideo")
+    target_input = conditioning.get("input", "control_video")
+    if not all(isinstance(x, str) and x.strip() for x in (loader_id, loader_class, filename_input, target_id, target_class, target_input)):
+        raise ValueError("VACE loader/conditioning node IDs, classes and input names must be non-empty strings")
+    if isinstance(loader_output, bool) or not isinstance(loader_output, int) or loader_output < 0:
+        raise ValueError("VACE loader output_index must be a non-negative integer")
+    if bindings.get("control_video_filename") != f"{loader_id}.inputs.{filename_input}":
+        raise ValueError("VACE control_video_filename binding must target the declared video loader filename input")
+    source_id, source_output = loader_id, loader_output
+    if preprocessor is not None:
+        if not isinstance(preprocessor, dict):
+            raise ValueError("VACE preprocessor declaration must be an object")
+        pre_id, pre_class = preprocessor.get("node_id"), preprocessor.get("node_class")
+        pre_input, pre_output = preprocessor.get("input", "images"), preprocessor.get("output_index", 0)
+        if not all(isinstance(x, str) and x.strip() for x in (pre_id, pre_class, pre_input)):
+            raise ValueError("VACE preprocessor requires node_id, node_class and input")
+        if isinstance(pre_output, bool) or not isinstance(pre_output, int) or pre_output < 0:
+            raise ValueError("VACE preprocessor output_index must be a non-negative integer")
+        node = graph.get(pre_id)
+        if not isinstance(node, dict) or node.get("class_type") != pre_class or node.get("inputs", {}).get(pre_input) != [loader_id, loader_output]:
+            raise ValueError("VACE preprocessor is not connected to the declared video loader")
+        source_id, source_output = pre_id, pre_output
+    loader_node, target_node = graph.get(loader_id), graph.get(target_id)
+    if not isinstance(loader_node, dict) or loader_node.get("class_type") != loader_class:
+        raise ValueError("VACE video loader declaration does not match the workflow node")
+    if not isinstance(target_node, dict) or target_node.get("class_type") != target_class or target_class != "WanVaceToVideo":
+        raise ValueError("VACE conditioning node must be the declared WanVaceToVideo node")
+    if target_node.get("inputs", {}).get(target_input) != [source_id, source_output]:
+        raise ValueError("VACE control video is not connected to WanVaceToVideo.control_video")
+
+
 def build_bound_workflow(template: dict[str, Any], request: VideoGenerationRequest) -> dict[str, Any]:
     """Copy an API workflow and set values using explicit dotted-path bindings."""
     request.validate()
@@ -203,6 +269,7 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         "duration_seconds": request.duration_seconds,
         "frames": _constrain_frame_count(request.frame_count, template.get("frame_count_constraint")),
         "reference_image_filename": request.reference_image_filename or "",
+        "control_video_filename": request.control_video_filename or "",
         "steps": None,
         "cfg": None,
         "flow_shift": None,
@@ -273,6 +340,12 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
             raise ValueError(f"binding path for {variable} must be a non-empty string")
         _set_path(result, path, values[variable])
     _validate_i2v_reference_connection(template, result)
+    if template.get("task") == "vace-video-control":
+        validate_vace_video_template(template, result)
+        if not request.control_video_filename:
+            raise ValueError("VACE video-control workflow requires a control video filename")
+        if request.control_video_mode in {"depth", "pose", "edge"} and not template.get("video_control", {}).get("preprocessor"):
+            raise ValueError(f"VACE {request.control_video_mode} mode requires a declared preprocessing node")
     return result
 
 
@@ -353,19 +426,48 @@ class ComfyUIWorkflowVideoAdapter:
         subfolder = data.get("subfolder", "")
         return f"{subfolder}/{name}" if subfolder else name
 
+    def _upload_control_video(self, video_path: str) -> str:
+        path = Path(video_path)
+        boundary = "----StudioVideoUploadBoundary7MA4YWxkTrZu0gW"
+        payload = path.read_bytes()
+        body = (
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{path.name}\"\r\nContent-Type: video/mp4\r\n\r\n".encode()
+            + payload
+            + f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"type\"\r\n\r\ninput\r\n--{boundary}--\r\n".encode()
+        )
+        req = urllib.request.Request(self.server + "/upload/image", data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        try:
+            with urllib.request.urlopen(req, timeout=min(self.timeout, 60)) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except Exception as exc:
+            raise VideoGenerationError(f"Could not upload VACE control video to ComfyUI input: {exc}") from exc
+        name = data.get("name")
+        if not isinstance(name, str) or not name:
+            raise VideoGenerationError(f"ComfyUI control-video upload returned no filename: {data}")
+        subfolder = data.get("subfolder", "")
+        return f"{subfolder}/{name}" if subfolder else name
+
     def generate(self, request: VideoGenerationRequest) -> VideoGenerationResult:
         if self.template.get("task") == "image-to-video" and not (request.reference_image_path or request.reference_image_filename):
             raise ValueError("this image-to-video workflow requires a reference image")
+        if self.template.get("task") == "vace-video-control" and not (request.control_video_path or request.control_video_filename):
+            raise ValueError("VACE video-control workflow requires a Blender/control MP4 path or ComfyUI input filename")
         uploaded = self._upload_reference_image(request.reference_image_path) if request.reference_image_path else request.reference_image_filename
         if uploaded:
             request = dataclass_replace(request, reference_image_filename=uploaded)
+        control_filename = self._upload_control_video(request.control_video_path) if request.control_video_path else request.control_video_filename
+        if control_filename:
+            request = dataclass_replace(request, control_video_filename=control_filename)
         workflow = build_bound_workflow(self.template, request)
         submitted = self._request("/prompt", {
             "prompt": workflow, "client_id": "ai-video-production-studio",
             "extra_data": {"project_id": request.project_id, "scene_id": request.scene_id,
                            "shot_id": request.shot_id, "job_id": request.job_id,
                            "reference_asset_ids": list(request.reference_asset_ids),
-                           "selected_reference_asset_id": request.reference_image_asset_id},
+                           "selected_reference_asset_id": request.reference_image_asset_id,
+                           "control_video_source": request.control_video_source,
+                           "control_video_mode": request.control_video_mode},
         })
         prompt_id = submitted.get("prompt_id")
         if not prompt_id:
