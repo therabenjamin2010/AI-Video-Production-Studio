@@ -51,6 +51,7 @@ def build_blender_preview_handoff(
     manifest_path: Any,
     shots_document: Any,
     workflow_template: dict[str, Any],
+    preview_kind: str | None = None,
 ) -> dict[str, Any]:
     """Validate Blender MP4 previews and classify them for the selected adapter."""
     project = Path(root).resolve()
@@ -59,6 +60,8 @@ def build_blender_preview_handoff(
     report_path = _inside(project, manifest_path, "blender_preview_manifest_path")
     if not report_path.is_file() or report_path.stat().st_size > 5 * 1024 * 1024:
         raise ValueError("Blender render manifest must exist inside the project and be at most 5 MiB")
+    if preview_kind is not None and preview_kind not in {"camera", "character"}:
+        raise ValueError("preview_kind must be camera or character")
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if not isinstance(report, dict) or report.get("render_type") != "3d_reference_stills":
         raise ValueError("Blender preview manifest is not a supported 3D reference render report")
@@ -93,7 +96,9 @@ def build_blender_preview_handoff(
         shot_id = shot["shot_id"]
         result = result_by_shot.get(shot_id, {})
         previews = []
-        for field, kind in _PREVIEW_FIELDS:
+        selected_fields = tuple(item for item in _PREVIEW_FIELDS
+                                if preview_kind is None or item[1] == preview_kind)
+        for field, kind in selected_fields:
             record = result.get(field) or {}
             if not isinstance(record, dict):
                 raise ValueError(f"{field} for {shot_id} must be an object")
