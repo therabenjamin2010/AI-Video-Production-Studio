@@ -141,6 +141,32 @@ Use `--blender-preview-kind character` for an imported-GLB character animation p
 The 1.3B diffusion checkpoint is listed upstream at approximately 7 GB and supports 480p only. That is the diffusion file size, not total runtime memory; text encoder, VAE, video frames, preprocessing and caches add overhead. This code does not promise that a T4 can execute the workflow. Verify model availability and runtime readiness before an explicitly approved GPU test. See the upstream [ComfyUI VACE workflow guide](https://github.com/Comfy-Org/docs/blob/main/tutorials/video/wan/vace.mdx), [LoadVideo node reference](https://docs.comfy.org/built-in-nodes/LoadVideo), and [WanVaceToVideo node implementation](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_extras/nodes_wan.py).
 
 
+## Optional Depth Anything 3 conditioning
+
+For geometry-aware Blender MP4 control, use the separate API template
+`workflows/wan2.1_vace_1.3b_depth_control_api.json`. It keeps the same video loader and VACE sampler, but inserts the ComfyUI built-in Depth Anything 3 sequence:
+
+`LoadVideo → GetVideoComponents → DA3Inference (mono) → DA3Render (depth) → WanVaceToVideo.control_video`.
+
+The preprocessor chain is explicitly declared and validated hop by hop. The depth render is normalized greyscale IMAGE frames, not a second video file. The default checkpoint is `depth_anything_3_small.safetensors` in ComfyUI's `models/geometry_estimation` directory. Small is selected as a lower-footprint starting point; no quality or VRAM benchmark is claimed. The DA3 nodes/checkpoint are checked only when this depth template is selected.
+
+This template requires a recent ComfyUI build that exposes `LoadDA3Model`, `DA3Inference`, and `DA3Render`. Older stable builds may not include them; update ComfyUI using its supported updater before using this template. The read-only preflight checks their presence and the selected checkpoint, but cannot prove that the model will load or fit in available VRAM.
+
+Run the depth template through the same runner and manifest handoff:
+
+```bash
+python -m generation.video_runner build/storyboard/shots.json \
+  --backend comfyui-workflow \
+  --workflow-template workflows/wan2.1_vace_1.3b_depth_control_api.json \
+  --blender-preview-manifest build/three-d/PROJECT_ID/renders/render_manifest.json \
+  --blender-preview-kind camera \
+  --control-video-mode depth \
+  --server http://127.0.0.1:8188 \
+  --output build/vace_depth_video_manifest.json
+```
+
+No DA3 checkpoint is downloaded by the project. The graph is structurally validated and mocked in CI only; live ComfyUI node compatibility, model loading, memory use and generated output remain unverified.
+
 ## Read-only VACE runtime preflight
 
 Before attempting generation, inspect the self-hosted ComfyUI host without uploading files or queueing work:
