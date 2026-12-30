@@ -26,7 +26,7 @@ from urllib.parse import urlparse
 from typing import Any
 
 from production.orchestrator import assess_stages, create_state, load_config, run_ready_stages
-from production.three_d_scene_bridge import build_three_d_scene_manifest
+from production.three_d_scene_bridge import build_three_d_scene_manifest, register_three_d_asset
 from engines.blender_worker import prepare_blender_render, run_approved_blender_render
 from production.workflow import build_workflow
 from studio_ui.workspace import build_workspace, resolve_media
@@ -1167,6 +1167,8 @@ def make_handler(root: Path, token: str):
                     result = prepare_blender_render(root, body)
                 elif route == "/api/scene-to-shot/3d-render/execute":
                     result = run_approved_blender_render(root, body)
+                elif route == "/api/scene-to-shot/3d-assets/register":
+                    result = register_three_d_asset(root, body)
                 elif route == "/api/scene-to-shot/3d-manifest":
                     result = build_three_d_scene_manifest(root, body)
                     result.pop("manifest", None)
