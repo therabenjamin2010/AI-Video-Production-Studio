@@ -26,7 +26,10 @@ class VaceDepthWorkflowTests(unittest.TestCase):
         self.assertEqual(bound["24"]["inputs"]["image"], ["11", 0])
         self.assertEqual(bound["25"]["inputs"]["da3_geometry"], ["24", 0])
         self.assertEqual(bound["18"]["inputs"]["control_video"], ["25", 0])
-        self.assertEqual(bound["25"]["inputs"]["output"]["output"], "depth")
+        self.assertEqual(bound["24"]["inputs"]["mode"], "mono")
+        self.assertEqual(bound["25"]["inputs"]["output"], "depth")
+        self.assertEqual(bound["25"]["inputs"]["output.normalization"], "v2_style")
+        self.assertIs(bound["25"]["inputs"]["output.apply_sky_clip"], False)
 
 
     def test_depth_api_graph_links_and_studio_bindings_are_complete(self):
@@ -54,6 +57,10 @@ class VaceDepthWorkflowTests(unittest.TestCase):
         self.assertEqual(workflow["24"]["inputs"]["image"], ["11", 0])
         self.assertEqual(workflow["25"]["inputs"]["da3_geometry"], ["24", 0])
         self.assertEqual(workflow["18"]["inputs"]["control_video"], ["25", 0])
+        self.assertEqual(workflow["24"]["inputs"]["mode"], "mono")
+        self.assertEqual(workflow["25"]["inputs"]["output"], "depth")
+        self.assertEqual(workflow["25"]["inputs"]["output.normalization"], "v2_style")
+        self.assertIs(workflow["25"]["inputs"]["output.apply_sky_clip"], False)
 
     def test_depth_chain_rejects_disconnected_da3_stage(self):
         broken = json.loads(json.dumps(self.template))
