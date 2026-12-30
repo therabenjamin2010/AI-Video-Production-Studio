@@ -816,6 +816,10 @@ def make_handler(root: Path, token: str):
                 return
             if not self._authorized():
                 return
+            if route == "/3d-workspace":
+                page = (Path(__file__).parent / "static" / "three_d_workspace.html").read_text(encoding="utf-8")
+                self._send(200, page, "text/html")
+                return
             if route == "/api/health":
                 self._send(200, {"ok": True, "service": "AI Video Production Studio"})
             elif route == "/api/project-presets":
