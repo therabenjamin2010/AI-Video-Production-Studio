@@ -23,6 +23,7 @@ def parse_args():
     parser.add_argument("--scene-id")
     parser.add_argument("--motion-previews", action="store_true")
     parser.add_argument("--camera-animation", action="store_true")
+    parser.add_argument("--character-animation", action="store_true")
     return parser.parse_args(values)
 
 
@@ -170,6 +171,49 @@ def render_camera_animation_preview(camera, target, motion_plan, scene, output_d
             "character_animation": "not_inferred_or_modified"}
 
 
+def render_character_animation_preview(imported, scene, output_dir, root, shot):
+    """Render only animation actions already attached to imported GLB armatures."""
+    armatures, ranges = [], []
+    for obj in imported:
+        if getattr(obj, "type", None) != "ARMATURE":
+            continue
+        animation_data = getattr(obj, "animation_data", None)
+        if animation_data is None:
+            continue
+        action = getattr(animation_data, "action", None)
+        if action is not None:
+            start, end = action.frame_range
+            armatures.append({"object": obj.name, "action": action.name})
+            ranges.append((float(start), float(end)))
+        for track in getattr(animation_data, "nla_tracks", []):
+            for strip in track.strips:
+                if getattr(strip, "action", None) is not None:
+                    armatures.append({"object": obj.name, "action": strip.action.name, "track": track.name})
+                    ranges.append((float(strip.frame_start), float(strip.frame_end)))
+    if not ranges:
+        return {"status": "not_available", "reason": "no imported armature has an assigned action or NLA action", "output": None, "animated_armatures": []}
+    start, end = min(x[0] for x in ranges), max(x[1] for x in ranges)
+    if not math.isfinite(start) or not math.isfinite(end) or end <= start:
+        return {"status": "not_available", "reason": "imported GLB animation has an invalid frame range", "output": None, "animated_armatures": armatures}
+    frame_count = int(math.ceil(end - start)) + 1
+    if frame_count < 2 or frame_count > 3600:
+        raise RuntimeError("imported GLB character animation must contain 2..3600 frames")
+    fps = shot.get("fps", 24)
+    if not isinstance(fps, int) or isinstance(fps, bool) or not 12 <= fps <= 60:
+        raise RuntimeError("character animation preview fps must be an integer from 12 to 60")
+    scene.frame_start, scene.frame_end, scene.render.fps = int(math.floor(start)), int(math.ceil(end)), fps
+    scene.frame_set(scene.frame_start)
+    folder = output_dir / "character-animation-previews" / shot["scene_id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    output = folder / (shot["shot_id"] + ".mp4")
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format, scene.render.ffmpeg.codec = "MPEG4", "H264"
+    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+    scene.render.filepath = str(output)
+    bpy.ops.render.render(animation=True)
+    return {"status": "rendered", "type": "existing_glb_armature_actions", "output": str(output.relative_to(root)), "fps": fps, "frame_start": scene.frame_start, "frame_end": scene.frame_end, "frame_count": frame_count, "animated_armatures": armatures, "motion_source": "imported_glb_actions_only"}
+
+
 def add_studio_lighting():
     world = bpy.context.scene.world or bpy.data.worlds.new("StudioWorld")
     bpy.context.scene.world = world
@@ -193,7 +237,7 @@ def add_studio_lighting():
         light.rotation_euler = (0, 0, 0)
 
 
-def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_animation=False):
+def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_animation=False, character_animation=False):
     clear_scene()
     reference_ids = set(shot.get("reference_asset_ids", []))
     selected = [
@@ -249,6 +293,9 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_an
             camera, target, (shot.get("camera") or {}).get("motion_plan", {}),
             scene, output_dir, root, shot
         )
+    result["character_animation_preview"] = {"status": "not_requested", "output": None}
+    if character_animation:
+        result["character_animation_preview"] = render_character_animation_preview(imported, scene, output_dir, root, shot)
     return result
 
 
@@ -264,7 +311,7 @@ def main():
     results = []
     for shot in shots:
         results.append({"shot_id": shot["shot_id"], "scene_id": shot["scene_id"],
-                        **render_shot(root, output_dir, shot, manifest.get("assets", []), args.motion_previews, args.camera_animation),
+                        **render_shot(root, output_dir, shot, manifest.get("assets", []), args.motion_previews, args.camera_animation, args.character_animation),
                         "camera_motion_plan": (shot.get("camera") or {}).get("motion_plan", {
                             "type": (shot.get("camera") or {}).get("movement", "static"),
                             "execution": "deferred_to_animation_renderer"
@@ -274,6 +321,7 @@ def main():
               "final_video_created": False, "human_review_required": True,
               "camera_motion_previews_enabled": args.motion_previews,
               "camera_animation_enabled": args.camera_animation,
+              "character_animation_enabled": args.character_animation,
               "final_video_created": False}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "render_manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
