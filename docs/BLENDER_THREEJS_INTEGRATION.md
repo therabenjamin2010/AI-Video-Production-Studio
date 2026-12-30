@@ -14,7 +14,7 @@ Blender and Three.js consume that same manifest. They must not create independen
 2. **GLB registry** — register an existing Blender-exported GLB through the Studio dashboard using its project-relative file path, asset ID and optional scene/shot IDs. The API validates the file header, project/scene/shot identity and path containment, then updates `build/three-d/<project_id>/assets.json`. Only `asset_type: "3d_scene"` records with `status: "available"` or `"approved"` are included. Manual registry editing remains possible.
 3. **Studio API** — the authenticated `POST /api/scene-to-shot/3d-manifest` prepares the manifest; `GET /api/scene-to-shot/3d-manifest?project_id=...` reads it.
 4. **Three.js workspace** — the Studio dashboard opens an embedded, mobile-friendly 3D preview. It reads the shared manifest and loads registered GLB files through the authenticated media endpoint. Three.js 0.170.0 and its GLTF/OrbitControls modules are loaded from a pinned public CDN; the browser therefore needs internet access for the viewer library. No API key or metered 3D service is used.
-5. **Blender worker** — `engines/blender_worker.py` validates the manifest, GLB files and local Blender availability before preparing a headless command. `engines/blender_render_references.py` imports GLB assets, establishes a basic studio lighting rig and renders one still reference frame per shot. An opt-in camera-motion preview switch additionally renders PNG keyframes for supported dolly plans.
+5. **Blender worker** — `engines/blender_worker.py` validates the manifest, GLB files and local Blender availability before preparing a headless command. `engines/blender_render_references.py` imports GLB assets, establishes a basic studio lighting rig and renders one still reference frame per shot. An opt-in camera-motion preview switch additionally renders PNG keyframes for supported dolly plans. A separate opt-in camera-animation preview switch renders a short MP4 camera-only dolly preview.
 
 ## Operator sequence
 
@@ -22,7 +22,7 @@ Blender and Three.js consume that same manifest. They must not create independen
 2. Select **Prepare shared 3D scene manifest and open preview**.
 3. Register each existing GLB file using the **Register existing GLB asset** controls. Supply a unique asset ID and a project-relative path; scene/shot IDs are optional but improve matching.
 4. Use **Check Blender readiness**. The worker does not install Blender or download assets.
-5. After checking the selected scene and assets, explicitly choose **Render approved 3D reference stills** and confirm the render. Camera-motion preview PNGs are optional and can be enabled with the dashboard checkbox or `render_camera_motion_previews: true` (CLI: `--motion-previews`); they add start/mid/end renders for dolly plans.
+5. After checking the selected scene and assets, explicitly choose **Render approved 3D reference stills** and confirm the render. Camera-motion preview PNGs are optional and can be enabled with `render_camera_motion_previews: true` (CLI: `--motion-previews`); they add start/mid/end renders for dolly plans. A separate camera-animation MP4 preview is opt-in via `render_camera_animation_preview: true` (CLI: `--camera-animation`). It is bounded to 0.5–60 seconds, 12–60 fps and at most 3,600 frames.
 6. Review the PNG stills under `build/three-d/<project_id>/renders/` and the accompanying `render_manifest.json`.
 
 The CLI can also prepare a render without executing it:
@@ -31,10 +31,16 @@ The CLI can also prepare a render without executing it:
 python -m engines.blender_worker --root . --project-id my-film
 ```
 
-To prepare optional dolly-motion preview frames without executing a render:
+To prepare optional dolly-motion PNG frames without executing a render:
 
 ```bash
 python -m engines.blender_worker --root . --project-id my-film --motion-previews
+```
+
+To prepare an optional continuous camera-only MP4 preview without executing it:
+
+```bash
+python -m engines.blender_worker --root . --project-id my-film --camera-animation
 ```
 
 Execution requires both explicit flags. If camera-motion previews were requested, their PNG keyframes are rendered only as part of this explicitly approved execution:
@@ -47,7 +53,7 @@ python -m engines.blender_worker --root . --project-id my-film --approve --execu
 
 - Manifest preparation does not start AI generation or Blender rendering.
 - Blender rendering is local/headless and requires Blender to be installed on the Studio rendering host. It does not download Blender, models or textures.
-- The initial Blender worker produces **reference stills**, not animated video or a finished film. Shot plans now carry normalized camera-motion metadata: dolly moves have start/mid/end distance scales; tracking shots explicitly require a tracked subject path rather than fabricated world coordinates. Blender records this plan in its render manifest, while the existing video prompt receives the same structured intent. The optional Blender preview renderer applies the dolly distance scales and renders separate start/mid/end PNGs. These are review frames, not a continuous animation or finished video. Tracking remains deferred until subject-motion data exists. Only the primary approved still is currently handed into the existing per-shot video-generation launcher as an image-to-video reference; optional motion-preview frames remain review-only; the selected workflow must support a reference-image input. Rigged character animation, motion transfer and final video rendering inside Blender remain later stages.
+- The normal Blender worker produces **reference stills**, not a finished film. When separately enabled, it can additionally produce a short MP4 camera-only dolly preview; this is a review asset, not a final shot or film. Shot plans now carry normalized camera-motion metadata: dolly moves have start/mid/end distance scales; tracking shots explicitly require a tracked subject path rather than fabricated world coordinates. Blender records this plan in its render manifest, while the existing video prompt receives the same structured intent. The optional Blender preview renderer applies the dolly distance scales and renders separate start/mid/end PNGs. These are review frames, not a continuous animation or finished video. Tracking remains deferred until subject-motion data exists. Only the primary approved still is currently handed into the existing per-shot video-generation launcher as an image-to-video reference; optional motion-preview frames remain review-only; the selected workflow must support a reference-image input. The MP4 preview animates the camera only. It does not invent character motion or modify imported GLB animation actions. Rigged character animation, motion transfer and final video rendering inside Blender remain later stages. The MP4 is not automatically passed to the existing AI video launcher because that path currently expects an image reference; the primary approved still remains the handoff asset.
 - Three.js is the interactive browser preview, not a replacement for Blender's offline rendering.
 - No C++ layer is introduced until profiling proves a performance bottleneck.
 - No merge, deployment, paid compute, GPU job or model download is part of this integration.
