@@ -29,6 +29,8 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("resource_plan", stages["video_clips"]["depends_on"])
         self.assertIn("video_generation_approval", stages["video_clips"]["depends_on"])
         self.assertEqual(stages["video_generation_approval"]["approval_file"], "approvals/video-generation.json")
+        self.assertEqual(stages["video_generation_approval"]["approval_fingerprint_inputs"],
+                         ["build/resource_plan.json", "build/shot_visual_qc_report.json"])
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
 
     def test_selected_video_quality_mode_reaches_integrated_video_runner(self):
