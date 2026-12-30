@@ -43,6 +43,28 @@ class BlenderWorkerTests(unittest.TestCase):
         self.assertEqual(result["render_type"], "3d_reference_stills")
         self.assertIn("--background", result["command"])
 
+    def test_opt_in_motion_previews_adds_flag_without_starting_render(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._fixture(root)
+            with patch("engines.blender_worker.shutil.which", return_value="/usr/bin/blender"):
+                result = prepare_blender_render(root, {
+                    "project_id": "demo", "render_camera_motion_previews": True
+                })
+        self.assertIn("--motion-previews", result["command"])
+        self.assertTrue(result["camera_motion_previews_enabled"])
+        self.assertFalse(result["render_started"])
+
+    def test_rejects_non_boolean_motion_preview_option(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._fixture(root)
+            with patch("engines.blender_worker.shutil.which", return_value="/usr/bin/blender"):
+                with self.assertRaisesRegex(ValueError, "must be a boolean"):
+                    prepare_blender_render(root, {
+                        "project_id": "demo", "render_camera_motion_previews": "yes"
+                    })
+
     def test_reports_missing_blender_without_installing_it(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
