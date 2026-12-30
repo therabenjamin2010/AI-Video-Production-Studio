@@ -28,6 +28,10 @@ class BlenderWorkerTests(unittest.TestCase):
         script.parent.mkdir(parents=True)
         script.write_text("# test renderer", encoding="utf-8")
 
+    def test_blender_renderer_script_has_valid_python_syntax(self):
+        script = Path(__file__).resolve().parents[1] / "engines" / "blender_render_references.py"
+        compile(script.read_text(encoding="utf-8"), str(script), "exec")
+
     def test_prepares_command_without_starting_render(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
