@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -145,6 +146,21 @@ class OrchestratorTests(unittest.TestCase):
                 load_config(path)
         with self.assertRaisesRegex(ValueError, "cycle"):
             _assert_acyclic([{"id": "a", "depends_on": ["b"]}, {"id": "b", "depends_on": ["a"]}])
+
+    def test_approval_is_invalidated_when_reviewed_input_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "resource.json").write_text("version one")
+            (root / "approvals").mkdir()
+            digest = hashlib.sha256((root / "resource.json").read_bytes()).hexdigest()
+            approval = root / "approvals/gate.json"
+            approval.write_text(json.dumps({"approved": True,
+                "input_fingerprints": {"resource.json": digest}}))
+            config = {"stages": [{"id": "gate", "approval_file": "approvals/gate.json",
+                "approval_fingerprint_inputs": ["resource.json"]}]}
+            self.assertEqual(assess_stages(config, root)[0]["status"], "completed")
+            (root / "resource.json").write_text("version two")
+            self.assertEqual(assess_stages(config, root)[0]["status"], "awaiting_approval")
 
 
 if __name__ == "__main__":
