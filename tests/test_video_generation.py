@@ -55,7 +55,7 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertTrue(report["ready_for_generation"])
         self.assertTrue(report["read_only"])
         self.assertIsNone(report["checks"]["upload"]["ok"])
-        self.assertIn("not tested", report["checks"]["upload"]["note"])
+        self.assertIn("Not tested", report["checks"]["upload"]["note"])
 
     def test_vace_preflight_reports_missing_models_and_nodes(self):
         from generation.vace_preflight import inspect_vace_runtime
