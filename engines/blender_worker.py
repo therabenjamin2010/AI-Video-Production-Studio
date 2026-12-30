@@ -68,6 +68,9 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         }
     output_dir_value = payload.get("output_dir", f"build/three-d/{project_id}/renders")
     output_dir = _inside(root, output_dir_value, "output_dir")
+    motion_previews = payload.get("render_camera_motion_previews", False)
+    if not isinstance(motion_previews, bool):
+        raise ValueError("render_camera_motion_previews must be a boolean")
     script_path = root / "engines" / "blender_render_references.py"
     if not script_path.is_file():
         raise FileNotFoundError("Blender reference renderer script is missing")
@@ -78,6 +81,8 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
     ]
     if scene_id:
         command.extend(["--scene-id", scene_id])
+    if motion_previews:
+        command.append("--motion-previews")
     return {
         "status": "ready_for_approval",
         "project_id": project_id,
@@ -88,6 +93,7 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         "command": command,
         "render_started": False,
         "render_type": "3d_reference_stills",
+        "camera_motion_previews_enabled": motion_previews,
         "message": "Validated. No rendering starts until explicitly approved and executed.",
     }
 
@@ -121,6 +127,7 @@ def main() -> None:
     parser.add_argument("--manifest-file")
     parser.add_argument("--scene-id")
     parser.add_argument("--output-dir")
+    parser.add_argument("--motion-previews", action="store_true")
     parser.add_argument("--blender-executable")
     parser.add_argument("--approve", action="store_true")
     parser.add_argument("--execute", action="store_true")
@@ -130,6 +137,7 @@ def main() -> None:
         "manifest_file": args.manifest_file,
         "scene_id": args.scene_id,
         "output_dir": args.output_dir,
+        "render_camera_motion_previews": args.motion_previews,
         "blender_executable": args.blender_executable,
         "approved": args.approve,
         "execute": args.execute,
