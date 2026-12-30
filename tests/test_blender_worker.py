@@ -18,10 +18,10 @@ class BlenderWorkerTests(unittest.TestCase):
         )
         manifest = {
             "project_id": "demo",
-            "scenes": [{"scene_id": "scene-001", "status": "available"}],
+            "scenes": [{"scene_id": "scene-001"}],
             "shots": [{"shot_id": "shot-001", "scene_id": "scene-001"}],
             "assets": [{"asset_id": "subject", "uri": "assets/3d/subject.glb",
-                        "scene_id": "scene-001"}]
+                        "scene_id": "scene-001", "status": "available"}]
         }
         (manifest_dir / "scene_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         script = root / "engines/blender_render_references.py"
