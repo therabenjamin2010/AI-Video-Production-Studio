@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared 3D Scene Manifest",
+  "description": "Derived renderer-neutral view of the existing Studio scene-to-shot production package.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project_id", "source_package", "scenes", "shots", "assets", "engine_handoff", "generation_started", "render_started"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "project_id": {"type": "string", "minLength": 1},
+    "source_package": {"type": "string", "minLength": 1},
+    "visual_style": {},
+    "fps": {"type": "integer", "minimum": 1, "maximum": 120},
+    "aspect_ratio": {"type": "string"},
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scene_id", "slugline", "summary", "character_ids", "continuity_notes", "shot_ids"],
+        "properties": {
+          "scene_id": {"type": "string"},
+          "scene_number": {"type": ["integer", "null"]},
+          "slugline": {"type": "string"},
+          "summary": {"type": "string"},
+          "location_id": {"type": ["string", "null"]},
+          "time_of_day": {"type": ["string", "null"]},
+          "character_ids": {"type": "array", "items": {"type": "string"}},
+          "continuity_notes": {"type": "array", "items": {"type": "string"}},
+          "shot_ids": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["shot_id", "scene_id", "order", "fps", "prompt", "negative_prompt", "camera", "reference_asset_ids", "status"],
+        "properties": {
+          "shot_id": {"type": "string"},
+          "scene_id": {"type": "string"},
+          "order": {"type": ["integer", "number"]},
+          "duration_seconds": {"type": ["number", "null"]},
+          "start_seconds": {"type": ["number", "null"]},
+          "fps": {"type": "integer", "minimum": 1, "maximum": 120},
+          "width": {"type": ["integer", "null"], "minimum": 1},
+          "height": {"type": ["integer", "null"], "minimum": 1},
+          "prompt": {"type": "string"},
+          "negative_prompt": {"type": "string"},
+          "camera": {},
+          "reference_asset_ids": {"type": "array", "items": {"type": "string"}},
+          "status": {"const": "planned"}
+        }
+      }
+    },
+    "assets": {"type": "array", "items": {"type": "object"}},
+    "engine_handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blender", "threejs", "source_of_truth", "human_review_required"],
+      "properties": {
+        "blender": {"type": "object"},
+        "threejs": {"type": "object"},
+        "source_of_truth": {"const": "existing_scene_to_shot_production_package"},
+        "human_review_required": {"const": true}
+      }
+    },
+    "generation_started": {"const": false},
+    "render_started": {"const": false}
+  }
+}
