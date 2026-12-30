@@ -87,6 +87,35 @@ class SceneGenerationBridgeTests(unittest.TestCase):
         self.assertEqual(result["report"]["summary"], {
             "prepared": 1, "failed": 1, "selected_shots": 1, "engines": ["image", "video"]})
 
+    @patch("production.generation_launcher.prepare_generation_job")
+    def test_approved_blender_reference_frame_is_handed_to_video_job(self, prepare):
+        prepare.return_value = {"job": {"status": "awaiting_approval"}}
+        import json
+        package = json.loads((self.root / "build/scene-to-shot/bridge-film/production_package.json").read_text())
+        shot = package["shots"][0]
+        relative = f"build/three-d/bridge-film/renders/{shot['scene_id']}/{shot['shot_id']}.png"
+        frame = self.root / relative
+        frame.parent.mkdir(parents=True, exist_ok=True)
+        frame.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"valid-test-frame")
+        render_dir = self.root / "build/three-d/bridge-film/renders"
+        (render_dir / "render_manifest.json").write_text(json.dumps({
+            "project_id": "bridge-film", "render_type": "3d_reference_stills",
+            "final_video_created": False, "human_review_required": True,
+            "results": [{"shot_id": shot["shot_id"], "scene_id": shot["scene_id"], "output": relative}]
+        }))
+        result = prepare_scene_generation_jobs(self.root, self.payload(
+            engines=["video"], use_blender_reference_frames=True,
+            blender_reference_frames_approved=True))
+        sent = prepare.call_args.args[1]
+        self.assertEqual(sent["reference_image_path"], relative)
+        self.assertEqual(sent["shot_metadata"]["reference_source"], "blender_rendered_still")
+        self.assertEqual(result["blender_reference_frames_used"], 1)
+
+    def test_blender_reference_frames_require_explicit_human_approval(self):
+        with self.assertRaisesRegex(ValueError, "explicitly reviewed and approved"):
+            prepare_scene_generation_jobs(self.root, self.payload(
+                engines=["video"], use_blender_reference_frames=True))
+
     def test_requires_exact_model_paths_and_workflow(self):
         with self.assertRaisesRegex(ValueError, "image_model_path is required"):
             prepare_scene_generation_jobs(self.root, self.payload(image_model_path=""))
