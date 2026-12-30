@@ -48,7 +48,18 @@ def frame_camera(objects, camera_spec):
     if isinstance(position, list) and len(position) == 3:
         camera.location = Vector(position)
     else:
-        camera.location = target + Vector((radius * 2.8, -radius * 3.8, radius * 2.1))
+        shot_size = str(spec.get("shot_size", "medium")).lower().replace("-", "_").replace(" ", "_")
+        distance_factor = {
+            "extreme_close_up": 1.25, "close_up": 1.6, "medium_close_up": 2.0,
+            "medium": 2.8, "wide": 4.4, "extreme_wide": 6.2,
+        }.get(shot_size, 2.8)
+        angle = str(spec.get("angle", "eye_level")).lower().replace("-", "_").replace(" ", "_")
+        elevation = {
+            "low": 0.12, "low_angle": 0.12, "eye_level": 0.55,
+            "high": 1.35, "high_angle": 1.35, "overhead": 3.5, "birds_eye": 3.5,
+        }.get(angle, 0.55)
+        direction = Vector((1.0, -1.25, elevation)).normalized()
+        camera.location = target + direction * max(radius * distance_factor, 1.0)
     aim = spec.get("target")
     if isinstance(aim, list) and len(aim) == 3:
         target = Vector(aim)
