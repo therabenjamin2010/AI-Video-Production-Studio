@@ -1,6 +1,7 @@
 """Dependency-aware production workflow planning and safe stage execution."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import subprocess
 from datetime import datetime, timezone
@@ -26,7 +27,17 @@ def _validated_project_path(root: Path, value: str, field: str, allow_absolute: 
     return resolved
 
 
-def _approval_is_valid(root: Path, approval_file: str) -> bool:
+def _approval_fingerprints(root: Path, inputs: list[str]) -> dict[str, str] | None:
+    fingerprints: dict[str, str] = {}
+    for value in inputs:
+        path = _validated_project_path(root, value, "approval_fingerprint_input", allow_absolute=True)
+        if not path.is_file():
+            return None
+        fingerprints[value] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return fingerprints
+
+
+def _approval_is_valid(root: Path, approval_file: str, fingerprint_inputs: list[str] | None = None) -> bool:
     path = _validated_project_path(root, approval_file, "approval_file", allow_absolute=True)
     if not path.is_file():
         return False
@@ -34,7 +45,12 @@ def _approval_is_valid(root: Path, approval_file: str) -> bool:
         record = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return False
-    return isinstance(record, dict) and record.get("approved") is True
+    if not isinstance(record, dict) or record.get("approved") is not True:
+        return False
+    if fingerprint_inputs:
+        current = _approval_fingerprints(root, fingerprint_inputs)
+        return current is not None and record.get("input_fingerprints") == current
+    return True
 
 
 def load_config(path: Path) -> dict[str, Any]:
@@ -66,6 +82,13 @@ def load_config(path: Path) -> dict[str, Any]:
         approval = stage.get("approval_file")
         if approval is not None:
             _validated_project_path(path.parent, approval, f"{stage['id']}.approval_file")
+        fingerprint_inputs = stage.get("approval_fingerprint_inputs", [])
+        if not isinstance(fingerprint_inputs, list) or not all(isinstance(value, str) for value in fingerprint_inputs):
+            raise ValueError(f"{stage['id']}: approval_fingerprint_inputs must be a list of paths")
+        if fingerprint_inputs and approval is None:
+            raise ValueError(f"{stage['id']}: approval_fingerprint_inputs requires approval_file")
+        for value in fingerprint_inputs:
+            _validated_project_path(path.parent, value, f"{stage['id']}.approval_fingerprint_input")
     _assert_acyclic(stages)
     return config
 
@@ -111,7 +134,9 @@ def assess_stages(config: dict[str, Any], root: Path = Path(".")) -> list[dict[s
         outputs_exist = bool(stage.get("outputs")) and all(
             _validated_project_path(root, p, f"{sid}.output", allow_absolute=True).is_file() for p in stage["outputs"])
         approval_file = stage.get("approval_file")
-        approval_missing = bool(approval_file and not _approval_is_valid(root, approval_file))
+        approval_missing = bool(approval_file and not _approval_is_valid(
+            root, approval_file, stage.get("approval_fingerprint_inputs")
+        ))
         if missing_deps or missing_inputs:
             status = "blocked"
         elif approval_missing:
