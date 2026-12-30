@@ -17,6 +17,45 @@ def _safe_relative(root: Path, value: str, label: str) -> Path:
     return path
 
 
+def _load_approved_blender_references(project: Path, project_id: str,
+                                         payload: dict[str, Any]) -> dict[str, str]:
+    if not payload.get("use_blender_reference_frames"):
+        return {}
+    if payload.get("blender_reference_frames_approved") is not True:
+        raise ValueError("Blender reference stills must be explicitly reviewed and approved before generation handoff")
+    manifest_rel = payload.get(
+        "blender_reference_manifest_file",
+        f"build/three-d/{project_id}/renders/render_manifest.json",
+    )
+    manifest_path = _safe_relative(project, manifest_rel, "Blender reference manifest")
+    if not manifest_path.is_file():
+        raise FileNotFoundError("Blender reference render manifest does not exist")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if (not isinstance(manifest, dict) or manifest.get("project_id") != project_id
+            or manifest.get("render_type") != "3d_reference_stills"
+            or manifest.get("final_video_created") is not False
+            or manifest.get("human_review_required") is not True):
+        raise ValueError("Blender reference manifest is malformed or not a review-gated reference render")
+    results = manifest.get("results")
+    if not isinstance(results, list) or not results:
+        raise ValueError("Blender reference manifest contains no rendered frames")
+    reference_map: dict[str, str] = {}
+    for item in results:
+        if not isinstance(item, dict) or not isinstance(item.get("shot_id"), str):
+            raise ValueError("Blender reference manifest contains an invalid shot record")
+        shot_id = item["shot_id"]
+        if shot_id in reference_map:
+            raise ValueError(f"duplicate Blender reference frame for shot {shot_id}")
+        frame_path = _safe_relative(project, item.get("output"), "Blender reference frame")
+        if frame_path.suffix.lower() != ".png" or not frame_path.is_file() or frame_path.stat().st_size > 25 * 1024 * 1024:
+            raise ValueError(f"Blender reference frame for {shot_id} must be an existing PNG no larger than 25 MiB")
+        with frame_path.open("rb") as stream:
+            if stream.read(8) != b"\x89PNG\r\n\x1a\n":
+                raise ValueError(f"Blender reference frame for {shot_id} is not a valid PNG")
+        reference_map[shot_id] = str(frame_path.relative_to(project))
+    return reference_map
+
+
 def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> dict[str, Any]:
     """Prepare selected planned shot jobs through the existing validation launcher.
 
@@ -60,6 +99,7 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
     negative = str(payload.get("negative_prompt", ""))
     if len(negative) > 5000:
         raise ValueError("negative_prompt cannot exceed 5,000 characters")
+    blender_references = _load_approved_blender_references(project, project_id, payload)
     selected_shot_ids = payload.get("shot_ids")
     if selected_shot_ids is not None:
         if not isinstance(selected_shot_ids, list) or not selected_shot_ids or any(not isinstance(x, str) for x in selected_shot_ids):
@@ -103,6 +143,8 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
                 "fps": planned.get("fps"), "duration_seconds": planned.get("duration_seconds"),
                 "project_id": project_id, "scene_id": scene_id, "shot_id": shot_id,
                 "seed": payload.get("seed"),
+                **({"reference_image_path": blender_references[shot_id]}
+                    if engine == "video" and shot_id in blender_references else {}),
                 "shot_metadata": {
                     "aspect_ratio": planned.get("aspect_ratio") or package.get("project", {}).get("aspect_ratio"),
                     "duration_seconds": planned.get("duration_seconds"),
@@ -112,6 +154,8 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
                     "continuity": shot.get("continuity", {}),
                     "visual_style": package.get("project", {}).get("visual_style", ""),
                     "camera": shot.get("camera", {}),
+                    "reference_source": "blender_rendered_still" if engine == "video" and shot_id in blender_references else None,
+                    "reference_image_path": blender_references.get(shot_id) if engine == "video" else None,
                 },
             }
             try:
@@ -126,7 +170,7 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
     counts = {status: sum(1 for item in report["items"] if item["status"] == status)
               for status in ("awaiting_approval", "failed")}
     report["summary"] = {"prepared": counts["awaiting_approval"], "failed": counts["failed"],
-                         "selected_shots": len(selected), "engines": engines}
+                         "selected_shots": len(selected), "engines": engines,\n                          "blender_reference_frames_used": len(blender_references)}
     report["status"] = "prepared_review_required" if counts["awaiting_approval"] and not counts["failed"] else (
         "partially_prepared_review_required" if counts["awaiting_approval"] else "preparation_failed")
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -145,6 +189,6 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
     package["automatic_approval_performed"] = False
     package["automatic_execution_performed"] = False
     package_path.write_text(json.dumps(package, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"status": report["status"], "report": report,
+    return {"status": report["status"], "report": report,\n            "blender_reference_frames_used": len(blender_references),
             "report_path": str(report_path.relative_to(project)),
             "message": f"Prepared {counts['awaiting_approval']} generation jobs; {counts['failed']} failed validation. Every prepared job still awaits individual human approval."}
