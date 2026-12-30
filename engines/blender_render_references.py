@@ -73,6 +73,8 @@ def add_studio_lighting():
         data = bpy.data.lights.new(name, "AREA")
         data.energy = power
         data.shape = "DISK"
+        if hasattr(data, "use_shadow"):
+            data.use_shadow = True
         data.size = size
         light = bpy.data.objects.new(name, data)
         bpy.context.collection.objects.link(light)
@@ -82,8 +84,20 @@ def add_studio_lighting():
 
 def render_shot(root, output_dir, shot, assets):
     clear_scene()
-    selected = [a for a in assets if not a.get("scene_id") or a.get("scene_id") == shot["scene_id"]
-                or a.get("asset_id") in shot.get("reference_asset_ids", [])]
+    reference_ids = set(shot.get("reference_asset_ids", []))
+    selected = [
+        asset for asset in assets
+        if asset.get("asset_id") in reference_ids
+        or (
+            asset.get("shot_id") == shot["shot_id"]
+            if asset.get("shot_id")
+            else (
+                asset.get("scene_id") == shot["scene_id"]
+                if asset.get("scene_id")
+                else True
+            )
+        )
+    ]
     if not selected:
         raise RuntimeError("No GLB asset matches shot " + shot["shot_id"])
     imported = []
