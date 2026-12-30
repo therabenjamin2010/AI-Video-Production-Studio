@@ -22,6 +22,7 @@ def parse_args():
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--scene-id")
     parser.add_argument("--motion-previews", action="store_true")
+    parser.add_argument("--camera-animation", action="store_true")
     return parser.parse_args(values)
 
 
@@ -109,6 +110,66 @@ def render_camera_motion_preview_frames(camera, target, motion_plan, scene, outp
     return {"status": "rendered", "type": "dolly_keyframe_previews", "frames": frames}
 
 
+def render_camera_animation_preview(camera, target, motion_plan, scene, output_dir, root, shot):
+    """Render a short MP4 camera-move preview; character animation is not inferred."""
+    plan = motion_plan if isinstance(motion_plan, dict) else {}
+    keyframes = plan.get("keyframes", [])
+    if plan.get("type") != "dolly" or len(keyframes) < 2 or len(keyframes) > 12:
+        return {"status": "not_supported", "reason": "only normalized dolly camera plans are supported", "output": None}
+    duration = shot.get("duration_seconds", 5)
+    fps = shot.get("fps", 24)
+    if (not isinstance(duration, (int, float)) or isinstance(duration, bool)
+            or not math.isfinite(float(duration)) or not 0.5 <= float(duration) <= 60):
+        raise RuntimeError("camera animation duration must be between 0.5 and 60 seconds")
+    if not isinstance(fps, int) or isinstance(fps, bool) or not 12 <= fps <= 60:
+        raise RuntimeError("camera animation fps must be an integer from 12 to 60")
+    frame_count = int(round(float(duration) * fps))
+    if frame_count < 2 or frame_count > 3600:
+        raise RuntimeError("camera animation frame count is outside the safe limit")
+    base_offset = camera.location - target
+    if base_offset.length <= 0:
+        return {"status": "not_supported", "reason": "camera has no valid distance from its target", "output": None}
+    previous_progress = -1.0
+    validated = []
+    for keyframe in keyframes:
+        scale, progress = keyframe.get("distance_scale"), keyframe.get("progress")
+        if (not isinstance(scale, (int, float)) or isinstance(scale, bool)
+                or not math.isfinite(float(scale)) or scale <= 0):
+            raise RuntimeError("camera motion keyframe distance_scale must be finite and positive")
+        if (not isinstance(progress, (int, float)) or isinstance(progress, bool)
+                or not math.isfinite(float(progress)) or not 0 <= progress <= 1
+                or progress <= previous_progress):
+            raise RuntimeError("camera motion keyframe progress must increase within 0..1")
+        previous_progress = float(progress)
+        validated.append((float(progress), float(scale)))
+    if validated[0][0] != 0.0 or validated[-1][0] != 1.0:
+        raise RuntimeError("camera animation keyframes must start at 0 and end at 1")
+    animation_dir = output_dir / "camera-animation-previews" / shot["scene_id"]
+    animation_dir.mkdir(parents=True, exist_ok=True)
+    output = animation_dir / (shot["shot_id"] + ".mp4")
+    scene.frame_start, scene.frame_end, scene.render.fps = 1, frame_count, fps
+    for progress, scale in validated:
+        frame = 1 + int(round(progress * (frame_count - 1)))
+        camera.location = target + base_offset * scale
+        camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+        camera.keyframe_insert(data_path="location", frame=frame)
+        camera.keyframe_insert(data_path="rotation_euler", frame=frame)
+    if camera.animation_data and camera.animation_data.action:
+        for curve in camera.animation_data.action.fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "BEZIER"
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format = "MPEG4"
+    scene.render.ffmpeg.codec = "H264"
+    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+    scene.render.filepath = str(output)
+    bpy.ops.render.render(animation=True)
+    return {"status": "rendered", "type": "camera_only_dolly_preview",
+            "output": str(output.relative_to(root)), "duration_seconds": float(duration),
+            "fps": fps, "frame_count": frame_count,
+            "character_animation": "not_inferred_or_modified"}
+
+
 def add_studio_lighting():
     world = bpy.context.scene.world or bpy.data.worlds.new("StudioWorld")
     bpy.context.scene.world = world
@@ -132,7 +193,7 @@ def add_studio_lighting():
         light.rotation_euler = (0, 0, 0)
 
 
-def render_shot(root, output_dir, shot, assets, motion_previews=False):
+def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_animation=False):
     clear_scene()
     reference_ids = set(shot.get("reference_asset_ids", []))
     selected = [
@@ -179,6 +240,12 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False):
             camera, target, (shot.get("camera") or {}).get("motion_plan", {}),
             scene, output_dir, root, shot
         )
+    result["camera_animation_preview"] = {"status": "not_requested", "output": None}
+    if camera_animation:
+        result["camera_animation_preview"] = render_camera_animation_preview(
+            camera, target, (shot.get("camera") or {}).get("motion_plan", {}),
+            scene, output_dir, root, shot
+        )
     return result
 
 
@@ -194,7 +261,7 @@ def main():
     results = []
     for shot in shots:
         results.append({"shot_id": shot["shot_id"], "scene_id": shot["scene_id"],
-                        **render_shot(root, output_dir, shot, manifest.get("assets", []), args.motion_previews),
+                        **render_shot(root, output_dir, shot, manifest.get("assets", []), args.motion_previews, args.camera_animation),
                         "camera_motion_plan": (shot.get("camera") or {}).get("motion_plan", {
                             "type": (shot.get("camera") or {}).get("movement", "static"),
                             "execution": "deferred_to_animation_renderer"
@@ -202,7 +269,9 @@ def main():
     report = {"schema_version": "1.0.0", "project_id": manifest["project_id"],
               "render_type": "3d_reference_stills", "results": results,
               "final_video_created": False, "human_review_required": True,
-              "camera_motion_previews_enabled": args.motion_previews}
+              "camera_motion_previews_enabled": args.motion_previews,
+              "camera_animation_enabled": args.camera_animation,
+              "final_video_created": False}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "render_manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
