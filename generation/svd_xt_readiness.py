@@ -39,10 +39,17 @@ def _inspect_cache() -> dict[str, Any]:
         cache_root = Path.home() / ".cache" / "huggingface" / "hub"
     repo_root = cache_root / CACHE_REPO
     refs_main = repo_root / "refs" / "main"
-    revision = refs_main.read_text(encoding="utf-8").strip() if refs_main.is_file() else None
+    revision = None
+    revision_error = None
+    if refs_main.is_file():
+        try:
+            revision = refs_main.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError) as exc:
+            revision_error = f"{type(exc).__name__}: unable to read cached main revision"
     # Hugging Face commit revisions are 40-character hexadecimal SHAs. Validate
     # before joining the value into a filesystem path to reject corrupt refs.
     if revision and not re.fullmatch(r"[0-9a-fA-F]{40}", revision):
+        revision_error = "Cached main revision is not a valid 40-character commit SHA."
         revision = None
     snapshot = repo_root / "snapshots" / revision if revision else None
     checks: dict[str, bool] = {}
@@ -63,6 +70,7 @@ def _inspect_cache() -> dict[str, Any]:
         "cache_root": str(cache_root),
         "model_id": MODEL_ID,
         "revision": revision,
+        "revision_error": revision_error,
         "snapshot_path": str(snapshot) if snapshot and snapshot.is_dir() else None,
         "checks": checks,
         "complete": complete,
@@ -106,6 +114,8 @@ def assess_svd_xt_readiness() -> dict[str, Any]:
         blockers.append("No usable CUDA GPU is available in this runtime.")
     if cuda["error"]:
         blockers.append("CUDA inspection failed.")
+    if cache.get("revision_error"):
+        blockers.append("The cached SVD XT main revision reference is unreadable or invalid.")
     if not cache["complete"]:
         blockers.append("The complete SVD XT model snapshot is not present at the cached main revision.")
     ready = not blockers
