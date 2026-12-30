@@ -207,4 +207,19 @@ For real `comfyui-workflow` projects, the integrated workflow now creates `build
 
 Use the existing Studio workflow stage approval control after reviewing the resource plan and shot visual-QC report. The approval record must contain `"approved": true`; the Studio approval action also stores SHA-256 fingerprints of the resource plan and shot visual-QC report. If either reviewed file changes, the approval becomes stale and the stage returns to `awaiting_approval`. The normal workflow runner then proceeds through the existing dependency-aware orchestrator. This pre-generation approval is distinct from the existing post-generation `video_approval` gate, which still controls review and assembly.
 
+For projects using a Blender MP4 control preview, enable the handoff explicitly in `studio-project.json`:
+
+```json
+{
+  "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+  "image_checkpoint": "YOUR_IMAGE_CHECKPOINT.safetensors",
+  "video_workflow_template": "workflows/wan2.1_vace_1.3b_depth_control_api.json",
+  "blender_preview_manifest": "build/three-d/PROJECT_ID/renders/render_manifest.json",
+  "blender_preview_kind": "camera",
+  "control_video_mode": "depth"
+}
+```
+
+The integrated workflow then adds an advisory Blender/control/depth task plan and a separate `blender_preview_approval` gate. That gate requires the supplied render manifest and storyboard to exist, and stores SHA-256 fingerprints of both. The real video-generation approval additionally fingerprints the render manifest, resource plan and shot visual-QC report. A changed preview manifest therefore invalidates both relevant approvals and requires review again. The `video_clips` stage passes the same manifest, preview kind and conditioning mode to the existing `generation.video_runner`; no parallel scheduler or Blender executor is introduced. The Blender render manifest must already have been produced and reviewed—the integrated workflow does not create it. The handoff is disabled unless `blender_preview_manifest` is explicitly configured, and then requires a readable VACE task template. Use `blender_preview_kind` `camera` or `character`, and `control_video_mode` `rgb`, `depth`, `pose` or `edge`.
+
 Mock video workflows do not require this real-generation approval gate. This change reuses the existing orchestrator and dashboard approval path; it does not add a parallel job queue or override ComfyUI's own queue.
