@@ -112,6 +112,59 @@ class VaceDepthWorkflowTests(unittest.TestCase):
         )
         self.assertFalse(report["ready_for_generation"])
 
+
+    def test_preflight_accepts_selected_dynamic_combo_child_inputs(self):
+        input_spec = {
+            "required": {
+                "output": [
+                    "COMFY_DYNAMICCOMBO_V3",
+                    {"options": [
+                        {"key": "depth", "inputs": {"required": {
+                            "normalization": ["COMBO", {"options": ["v2_style", "min_max"]}],
+                            "apply_sky_clip": ["BOOLEAN", {"default": False}],
+                        }}},
+                        {"key": "confidence", "inputs": {"required": {
+                            "colored": ["BOOLEAN", {"default": False}],
+                        }}},
+                    ]},
+                ]
+            },
+            "optional": {},
+            "hidden": {},
+        }
+        unknown, missing = __import__(
+            "generation.vace_preflight", fromlist=["_node_input_compatibility"]
+        )._node_input_compatibility(input_spec, {
+            "output": "depth",
+            "output.normalization": "v2_style",
+            "output.apply_sky_clip": False,
+        })
+        self.assertEqual(unknown, [])
+        self.assertEqual(missing, [])
+
+    def test_preflight_rejects_missing_required_dynamic_combo_child(self):
+        input_spec = {
+            "required": {
+                "output": [
+                    "COMFY_DYNAMICCOMBO_V3",
+                    {"options": [
+                        {"key": "depth", "inputs": {"required": {
+                            "normalization": ["COMBO", {}],
+                            "apply_sky_clip": ["BOOLEAN", {}],
+                        }}},
+                    ]},
+                ]
+            },
+            "optional": {},
+            "hidden": {},
+        }
+        from generation.vace_preflight import _node_input_compatibility
+        unknown, missing = _node_input_compatibility(input_spec, {
+            "output": "depth", "output.normalization": "v2_style",
+        })
+        self.assertEqual(unknown, [])
+        self.assertEqual(missing, ["output.apply_sky_clip"])
+
     def test_preflight_fails_when_da3_checkpoint_is_missing(self):
         names = {node["class_type"] for node in self.template["workflow"].values()}
         info = {name: {"input": {"required": {}, "optional": {}, "hidden": {}}} for name in names}
