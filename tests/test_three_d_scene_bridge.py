@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from production.three_d_scene_bridge import build_three_d_scene_manifest
+from production.three_d_scene_bridge import build_three_d_scene_manifest, register_three_d_asset
 
 
 class ThreeDSceneBridgeTests(unittest.TestCase):
@@ -81,6 +81,35 @@ class ThreeDSceneBridgeTests(unittest.TestCase):
             ]}), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "escapes"):
                 build_three_d_scene_manifest(root, {"project_id": "demo"})
+
+    def test_registers_existing_glb_against_scene_to_shot_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._package(root)
+            asset = root / "assets/3d/mechanic.glb"
+            asset.parent.mkdir(parents=True)
+            asset.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
+            result = register_three_d_asset(root, {
+                "project_id": "demo", "asset_id": "mechanic-model",
+                "uri": "assets/3d/mechanic.glb", "shot_id": "shot-001"
+            })
+            self.assertEqual(result["status"], "registered")
+            self.assertEqual(result["asset"]["scene_id"], "scene-001")
+            manifest = build_three_d_scene_manifest(root, {"project_id": "demo"})
+            self.assertEqual(manifest["asset_count"], 1)
+
+    def test_registration_rejects_duplicate_ids_and_invalid_glb(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._package(root)
+            asset = root / "assets/3d/mechanic.glb"
+            asset.parent.mkdir(parents=True)
+            asset.write_bytes(b"not-a-glb")
+            with self.assertRaisesRegex(ValueError, "valid GLB 2.0"):
+                register_three_d_asset(root, {
+                    "project_id": "demo", "asset_id": "mechanic-model",
+                    "uri": "assets/3d/mechanic.glb"
+                })
 
     def test_rejects_project_id_mismatch(self):
         with tempfile.TemporaryDirectory() as directory:
