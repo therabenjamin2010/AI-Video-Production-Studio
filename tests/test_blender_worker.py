@@ -18,7 +18,7 @@ class BlenderWorkerTests(unittest.TestCase):
         )
         manifest = {
             "project_id": "demo",
-            "scenes": [{"scene_id": "scene-001"}],
+            "scenes": [{"scene_id": "scene-001", "status": "available"}],
             "shots": [{"shot_id": "shot-001", "scene_id": "scene-001"}],
             "assets": [{"asset_id": "subject", "uri": "assets/3d/subject.glb",
                         "scene_id": "scene-001"}]
