@@ -181,3 +181,23 @@ python -m generation.vace_preflight \
 The preflight uses GET-only requests to inspect `/system_stats`, `/object_info`, and the diffusion-model, text-encoder and VAE model catalogs. It verifies the workflow's node classes and declared input names against the server's node registry, checks for the three required model filenames, and reports visible GPU memory information. It does not infer a safe memory threshold or claim that weights can be loaded.
 
 The MP4 upload route is deliberately **not** tested by this command because that requires transmitting a real file. A later, separately approved smoke test can upload a tiny sample without queuing a generation. A successful preflight is necessary but not sufficient for a generation run.
+
+
+## Read-only end-to-end resource planning
+
+Build an advisory plan before running a multi-shot production:
+
+```bash
+python -m production.resource_planner build/storyboard/shots.json \
+  --backend comfyui-workflow \
+  --width 832 --height 480 --fps 24 \
+  --control-video-mode depth \
+  --blender-preview-kind camera \
+  --output build/resource_plan.json
+```
+
+Omit `--control-video-mode` when no Blender MP4 control preview is planned. The planner emits explicit per-shot dependencies for Blender reference stills, optional Blender control previews, optional DA3 depth estimation, video generation, and encode/QC. It records exact frame and pixel counts for the selected output profile.
+
+This is a read-only planning layer, not a second execution queue. It never submits ComfyUI prompts, starts Blender, reserves a GPU, or downloads models. GPU inference defaults to one active task; Blender rendering is separately serialized because its device assignment is not yet known; CPU encoding defaults to bounded parallelism. ComfyUI continues to own its internal prompt queue.
+
+VRAM, RAM, disk, model loadability, and runtime duration remain unknown until measured on the actual worker. Frame/pixel counts are workload measures, not memory or timing predictions. Keep Blender and inference serialized until it is confirmed whether they share a physical GPU.
