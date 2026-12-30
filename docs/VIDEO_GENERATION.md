@@ -191,8 +191,6 @@ Build an advisory plan before running a multi-shot production:
 python -m production.resource_planner build/storyboard/shots.json \
   --backend comfyui-workflow \
   --width 832 --height 480 --fps 24 \
-  --control-video-mode depth \
-  --blender-preview-kind camera \
   --output build/resource_plan.json
 ```
 
