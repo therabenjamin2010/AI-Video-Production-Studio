@@ -87,7 +87,7 @@ class ThreeDSceneBridgeTests(unittest.TestCase):
             root = Path(directory)
             self._package(root)
             with self.assertRaisesRegex(ValueError, "does not match"):
-                build_three_d_scene_manifest(root, {"project_id": "other"})
+                build_three_d_scene_manifest(root, {"project_id": "other", "production_package_file": "build/scene-to-shot/demo/production_package.json"})
 
     def test_rejects_path_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
