@@ -12,8 +12,10 @@ from generation.svd_xt_readiness import CACHE_REPO, _inspect_cache, assess_svd_x
 class SvdXtReadinessTests(unittest.TestCase):
     def test_missing_cache_is_reported_without_download_attempt(self):
         with tempfile.TemporaryDirectory() as directory:
-            with patch.dict(os.environ, {"HF_HUB_CACHE": directory}):
-                result = _inspect_cache()
+            with (
+                patch.dict(os.environ, {"HF_HUB_CACHE": directory}),
+                patch.object(Path, "read_text", guarded_read_text),
+            ):
         self.assertFalse(result["complete"])
         self.assertIsNone(result["revision"])
         self.assertEqual(result["model_id"], "stabilityai/stable-video-diffusion-img2vid-xt-1-1")
