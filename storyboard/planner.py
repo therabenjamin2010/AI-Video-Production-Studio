@@ -139,7 +139,8 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                 ),
                 "composition": "Keep screen direction and eyelines consistent across adjacent shots.",
                 "motion_plan": _camera_motion_plan(
-                    "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                        "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
+                    "dolly_in" if pattern["movement"] == "slow_dolly_in" else (
+                        "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
                     )
                 ),
             },
@@ -158,7 +159,9 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                     "Use physically coherent motion, preserve identity and environment continuity, "
                     "and follow the structured camera motion plan: " +
                     json.dumps(_camera_motion_plan(
-                        "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                            "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]\n                        )\n                    ), separators=(",", ":")) + ". Avoid sudden camera or object changes."
+                        "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                            "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
+                        )
+                    ), separators=(",", ":")) + ". Avoid sudden camera or object changes."
                 ),
                 "negative_prompt": "identity drift, wardrobe changes, extra limbs, distorted hands, flicker, text, watermark",
                 "reference_asset_ids": [],
