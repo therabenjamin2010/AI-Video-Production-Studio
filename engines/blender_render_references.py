@@ -20,6 +20,7 @@ def parse_args():
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--scene-id")
+    parser.add_argument("--motion-previews", action="store_true")
     return parser.parse_args(values)
 
 
@@ -67,7 +68,36 @@ def frame_camera(objects, camera_spec):
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     camera.data.lens = float(spec.get("lens_mm", 50))
     bpy.context.scene.camera = camera
-    return camera
+    return camera, target
+
+
+def render_camera_motion_preview_frames(camera, target, motion_plan, scene, output_dir, root, shot):
+    """Render optional start/mid/end previews for a normalized dolly plan."""
+    plan = motion_plan if isinstance(motion_plan, dict) else {}
+    keyframes = plan.get("keyframes", [])
+    if plan.get("type") != "dolly" or len(keyframes) < 2:
+        return {"status": "not_supported", "reason": "tracking requires subject-motion data; no camera coordinates were guessed", "frames": []}
+    base_offset = camera.location - target
+    if base_offset.length <= 0:
+        return {"status": "not_supported", "reason": "camera has no valid distance from its target", "frames": []}
+    preview_dir = output_dir / "motion-previews" / shot["scene_id"] / shot["shot_id"]
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    frames = []
+    for index, keyframe in enumerate(keyframes):
+        scale = keyframe.get("distance_scale")
+        if not isinstance(scale, (int, float)) or isinstance(scale, bool) or scale <= 0:
+            raise RuntimeError("camera motion keyframe distance_scale must be positive")
+        camera.location = target + base_offset * float(scale)
+        camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+        frame_path = preview_dir / f"frame-{index:03d}.png"
+        scene.render.filepath = str(frame_path)
+        bpy.ops.render.render(write_still=True)
+        frames.append({
+            "progress": float(keyframe.get("progress", index / max(len(keyframes) - 1, 1))),
+            "output": str(frame_path.relative_to(root)),
+            "distance_scale": float(scale),
+        })
+    return {"status": "rendered", "type": "dolly_keyframe_previews", "frames": frames}
 
 
 def add_studio_lighting():
@@ -93,7 +123,7 @@ def add_studio_lighting():
         light.rotation_euler = (0, 0, 0)
 
 
-def render_shot(root, output_dir, shot, assets):
+def render_shot(root, output_dir, shot, assets, motion_previews=False):
     clear_scene()
     reference_ids = set(shot.get("reference_asset_ids", []))
     selected = [
@@ -118,7 +148,7 @@ def render_shot(root, output_dir, shot, assets):
             raise RuntimeError("GLB asset path is missing or outside project root")
         bpy.ops.import_scene.gltf(filepath=str(glb))
         imported.extend(list(bpy.context.selected_objects))
-    camera = frame_camera(imported, shot.get("camera"))
+    camera, target = frame_camera(imported, shot.get("camera"))
     add_studio_lighting()
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
@@ -132,7 +162,15 @@ def render_shot(root, output_dir, shot, assets):
     output.parent.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(output)
     bpy.ops.render.render(write_still=True)
-    return str(output.relative_to(root))
+    result = {"output": str(output.relative_to(root)), "camera_motion_previews": {
+        "status": "not_requested", "frames": []
+    }}
+    if motion_previews:
+        result["camera_motion_previews"] = render_camera_motion_preview_frames(
+            camera, target, (shot.get("camera") or {}).get("motion_plan", {}),
+            scene, output_dir, root, shot
+        )
+    return result
 
 
 def main():
@@ -147,14 +185,15 @@ def main():
     results = []
     for shot in shots:
         results.append({"shot_id": shot["shot_id"], "scene_id": shot["scene_id"],
-                        "output": render_shot(root, output_dir, shot, manifest.get("assets", [])),
+                        **render_shot(root, output_dir, shot, manifest.get("assets", []), args.motion_previews),
                         "camera_motion_plan": (shot.get("camera") or {}).get("motion_plan", {
                             "type": (shot.get("camera") or {}).get("movement", "static"),
                             "execution": "deferred_to_animation_renderer"
                         })})
     report = {"schema_version": "1.0.0", "project_id": manifest["project_id"],
               "render_type": "3d_reference_stills", "results": results,
-              "final_video_created": False, "human_review_required": True}
+              "final_video_created": False, "human_review_required": True,
+              "camera_motion_previews_enabled": args.motion_previews}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "render_manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
