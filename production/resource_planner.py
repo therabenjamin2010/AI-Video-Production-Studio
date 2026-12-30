@@ -216,7 +216,7 @@ def main() -> int:
         blender_preview_kind=args.blender_preview_kind,
         cpu_parallelism=args.cpu_parallelism,
     )
-    rendered = json.dumps(plan, indent=2, ensure_ascii=False) + "\\n"
+    rendered = json.dumps(plan, indent=2, ensure_ascii=False) + "\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(rendered, encoding="utf-8")
     print(f"Planned {len(plan['tasks'])} task(s) across {plan['shot_count']} shot(s); execution_started=false.")
