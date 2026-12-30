@@ -355,6 +355,8 @@ def main() -> None:
     if args.blender_preview_manifest:
         if args.backend != "comfyui-workflow":
             parser.error("Blender MP4 control-video handoff requires --backend comfyui-workflow with a VACE template")
+        if not isinstance(template, dict) or template.get("task") != "vace-video-control":
+            parser.error("Blender MP4 control-video handoff requires a task='vace-video-control' workflow template")
         try:
             handoff = build_blender_preview_handoff(
                 Path.cwd(), str(args.blender_preview_manifest), shots, template,
