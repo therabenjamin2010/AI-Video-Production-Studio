@@ -159,7 +159,8 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                     "Use physically coherent motion, preserve identity and environment continuity, "
                     "and follow the structured camera motion plan: " +
                     json.dumps(_camera_motion_plan(
-                        "dolly_in" if pattern["movement"] == "slow_dolly_in" else (\n                            "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
+                        "dolly_in" if pattern["movement"] == "slow_dolly_in" else (
+                            "dolly_out" if pattern["movement"] == "slow_dolly_out" else pattern["movement"]
                         )
                     ), separators=(",", ":")) + ". Avoid sudden camera or object changes."
                 ),
