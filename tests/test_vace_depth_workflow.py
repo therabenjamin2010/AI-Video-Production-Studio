@@ -81,6 +81,30 @@ class VaceDepthWorkflowTests(unittest.TestCase):
         self.assertTrue(report["checks"]["models"]["details"]["geometry_estimation"]["available"])
         self.assertIn("DA3Inference", report["checks"]["nodes"]["required"])
 
+    def test_preflight_flags_required_inputs_missing_from_template(self):
+        names = {node["class_type"] for node in self.template["workflow"].values()}
+        info = {name: {"input": {"required": {}, "optional": {}, "hidden": {}}} for name in names}
+        for node in self.template["workflow"].values():
+            info[node["class_type"]]["input"]["required"].update(node["inputs"])
+        info["CLIPTextEncode"]["input"]["required"]["required_by_runtime"] = ["STRING", {}]
+        responses = {
+            "/system_stats": {"devices": [{"name": "Mock GPU"}]},
+            "/object_info": info,
+            "/models/diffusion_models": ["wan2.1_vace_1.3B_fp16.safetensors"],
+            "/models/text_encoders": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors"],
+            "/models/vae": ["wan_2.1_vae.safetensors"],
+            "/models/geometry_estimation": ["depth_anything_3_small.safetensors"],
+        }
+        with patch("generation.vace_preflight._get_json",
+                   side_effect=lambda server, path, timeout: responses[path]):
+            report = inspect_vace_runtime("http://comfy.test", self.template)
+        self.assertFalse(report["checks"]["nodes"]["ok"])
+        self.assertIn(
+            "required_by_runtime",
+            report["checks"]["nodes"]["details"]["CLIPTextEncode"]["missing_required_inputs"],
+        )
+        self.assertFalse(report["ready_for_generation"])
+
     def test_preflight_fails_when_da3_checkpoint_is_missing(self):
         names = {node["class_type"] for node in self.template["workflow"].values()}
         info = {name: {"input": {"required": {}, "optional": {}, "hidden": {}}} for name in names}
