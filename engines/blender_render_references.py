@@ -147,7 +147,11 @@ def main():
     results = []
     for shot in shots:
         results.append({"shot_id": shot["shot_id"], "scene_id": shot["scene_id"],
-                        "output": render_shot(root, output_dir, shot, manifest.get("assets", []))})
+                        "output": render_shot(root, output_dir, shot, manifest.get("assets", [])),
+                        "camera_motion_plan": (shot.get("camera") or {}).get("motion_plan", {
+                            "type": (shot.get("camera") or {}).get("movement", "static"),
+                            "execution": "deferred_to_animation_renderer"
+                        })})
     report = {"schema_version": "1.0.0", "project_id": manifest["project_id"],
               "render_type": "3d_reference_stills", "results": results,
               "final_video_created": False, "human_review_required": True}
