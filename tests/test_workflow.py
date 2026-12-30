@@ -33,6 +33,49 @@ class IntegratedWorkflowTests(unittest.TestCase):
                          ["build/resource_plan.json", "build/shot_visual_qc_report.json"])
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
 
+    def test_blender_vace_handoff_is_opt_in_and_has_two_fingerprint_bound_approval_gates(self):
+        workflow = build_workflow({
+            "project_id": "film-vace", "screenplay": "script.fountain",
+            "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+            "image_checkpoint": "local.safetensors",
+            "video_workflow_template": "workflows/wan2.1_vace_1.3b_depth_control_api.json",
+            "blender_preview_manifest": "build/three-d/film-vace/renders/render_manifest.json",
+            "blender_preview_kind": "character", "control_video_mode": "depth",
+        })
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        resource = stages["resource_plan"]["command"]
+        self.assertIn("--include-blender-reference-stills", resource)
+        self.assertEqual(resource[resource.index("--blender-preview-kind") + 1], "character")
+        self.assertEqual(resource[resource.index("--control-video-mode") + 1], "depth")
+        preview = stages["blender_preview_approval"]
+        self.assertEqual(preview["approval_fingerprint_inputs"], [
+            "build/three-d/film-vace/renders/render_manifest.json",
+            "build/storyboard/shots.json",
+        ])
+        self.assertIn("blender_preview_approval", stages["video_generation_approval"]["depends_on"])
+        self.assertIn("build/three-d/film-vace/renders/render_manifest.json",
+                      stages["video_generation_approval"]["approval_fingerprint_inputs"])
+        command = stages["video_clips"]["command"]
+        self.assertEqual(command[command.index("--blender-preview-manifest") + 1],
+                         "build/three-d/film-vace/renders/render_manifest.json")
+        self.assertEqual(command[command.index("--blender-preview-kind") + 1], "character")
+        self.assertEqual(command[command.index("--control-video-mode") + 1], "depth")
+        self.assertIn("build/three-d/film-vace/renders/render_manifest.json",
+                      stages["video_clips"]["inputs"])
+
+    def test_blender_handoff_rejects_non_vace_template_and_unsafe_manifest_path(self):
+        base = {
+            "project_id": "film-vace", "screenplay": "script.fountain",
+            "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+            "image_checkpoint": "local.safetensors",
+            "video_workflow_template": "workflows/wan2.1_vace_1.3b_depth_control_api.json",
+        }
+        with self.assertRaisesRegex(ValueError, "task='vace-video-control'"):
+            build_workflow({**base, "video_workflow_template": "workflows/wan2.1_vace_1.3b_control_api.json",
+                            "blender_preview_manifest": "build/render_manifest.json"})
+        with self.assertRaisesRegex(ValueError, "project-relative path"):
+            build_workflow({**base, "blender_preview_manifest": "../outside/render_manifest.json"})
+
     def test_selected_video_quality_mode_reaches_integrated_video_runner(self):
         workflow = build_workflow({"project_id": "film-1", "screenplay": "script.fountain",
             "video_quality_mode": "maximum", "backends": {"image": "comfyui", "video": "comfyui-workflow"},
