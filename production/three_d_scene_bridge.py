@@ -225,6 +225,10 @@ def register_three_d_asset(root: Path, payload: dict[str, Any]) -> dict[str, Any
         raise ValueError("production package project_id does not match")
     scene_id = payload.get("scene_id") or None
     shot_id = payload.get("shot_id") or None
+    if scene_id is not None and not isinstance(scene_id, str):
+        raise ValueError("scene_id must be a string when supplied")
+    if shot_id is not None and not isinstance(shot_id, str):
+        raise ValueError("shot_id must be a string when supplied")
     scene_ids = {item.get("scene_id") for item in package.get("scenes", []) if isinstance(item, dict)}
     shot_map = {item.get("shot_id"): item.get("scene_id") for item in package.get("shots", []) if isinstance(item, dict)}
     if scene_id and scene_id not in scene_ids:
@@ -236,7 +240,7 @@ def register_three_d_asset(root: Path, payload: dict[str, Any]) -> dict[str, Any
     if shot_id and not scene_id:
         scene_id = shot_map[shot_id]
     status = payload.get("status", "available")
-    if status not in {"available", "approved"}:
+    if not isinstance(status, str) or status not in {"available", "approved"}:
         raise ValueError("asset status must be available or approved")
     registry_path = _project_path(root, f"build/three-d/{project_id}/assets.json", "asset registry")
     registry_path.parent.mkdir(parents=True, exist_ok=True)
