@@ -54,7 +54,23 @@
         }
       }
     },
-    "assets": {"type": "array", "items": {"type": "object"}},
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["asset_id", "project_id", "uri", "status", "mime_type"],
+        "properties": {
+          "asset_id": {"type": "string", "minLength": 1},
+          "project_id": {"type": "string", "minLength": 1},
+          "uri": {"type": "string", "pattern": "\\.glb$"},
+          "scene_id": {"type": ["string", "null"]},
+          "shot_id": {"type": ["string", "null"]},
+          "status": {"enum": ["available", "approved"]},
+          "mime_type": {"const": "model/gltf-binary"}
+        }
+      }
+    },
     "engine_handoff": {
       "type": "object",
       "additionalProperties": false,
