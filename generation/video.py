@@ -371,7 +371,7 @@ def build_bound_workflow(template: dict[str, Any], request: VideoGenerationReque
         validate_vace_video_template(template, result)
         if not request.control_video_filename:
             raise ValueError("VACE video-control workflow requires a control video filename")
-        if request.control_video_mode in {"depth", "pose", "edge"} and not template.get("video_control", {}).get("preprocessor"):
+        if request.control_video_mode in {"depth", "pose", "edge"} and not (template.get("video_control", {}).get("preprocessor") or template.get("video_control", {}).get("preprocessing_chain")):
             raise ValueError(f"VACE {request.control_video_mode} mode requires a declared preprocessing node")
     return result
 
