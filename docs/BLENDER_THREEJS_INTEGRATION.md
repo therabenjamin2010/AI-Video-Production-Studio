@@ -11,7 +11,7 @@ Blender and Three.js consume that same manifest. They must not create independen
 ## Current implementation
 
 1. **Manifest bridge** — `production/three_d_scene_bridge.py` derives a shared 3D manifest from the existing `production_package.json`.
-2. **GLB registry** — `build/three-d/<project_id>/assets.json` can register existing GLB 2.0 assets. Only `asset_type: "3d_scene"` records with `status: "available"` or `"approved"` are included. Paths must remain inside the Studio root.
+2. **GLB registry** — register an existing Blender-exported GLB through the Studio dashboard using its project-relative file path, asset ID and optional scene/shot IDs. The API validates the file header, project/scene/shot identity and path containment, then updates `build/three-d/<project_id>/assets.json`. Only `asset_type: "3d_scene"` records with `status: "available"` or `"approved"` are included. Manual registry editing remains possible.
 3. **Studio API** — the authenticated `POST /api/scene-to-shot/3d-manifest` prepares the manifest; `GET /api/scene-to-shot/3d-manifest?project_id=...` reads it.
 4. **Three.js workspace** — the Studio dashboard opens an embedded, mobile-friendly 3D preview. It reads the shared manifest and loads registered GLB files through the authenticated media endpoint. Three.js 0.170.0 and its GLTF/OrbitControls modules are loaded from a pinned public CDN; the browser therefore needs internet access for the viewer library. No API key or metered 3D service is used.
 5. **Blender worker** — `engines/blender_worker.py` validates the manifest, GLB files and local Blender availability before preparing a headless command. `engines/blender_render_references.py` imports GLB assets, establishes a basic studio lighting rig and renders one still reference frame per shot.
@@ -20,7 +20,7 @@ Blender and Three.js consume that same manifest. They must not create independen
 
 1. Build or load the project's scene-to-shot production package in the Studio.
 2. Select **Prepare shared 3D scene manifest and open preview**.
-3. Add GLB 2.0 asset records to `build/three-d/<project_id>/assets.json`. Each registered asset must exist inside the Studio root and be marked available or approved.
+3. Register each existing GLB file using the **Register existing GLB asset** controls. Supply a unique asset ID and a project-relative path; scene/shot IDs are optional but improve matching.
 4. Use **Check Blender readiness**. The worker does not install Blender or download assets.
 5. After checking the selected scene and assets, explicitly choose **Render approved 3D reference stills** and confirm the render.
 6. Review the PNG stills under `build/three-d/<project_id>/renders/` and the accompanying `render_manifest.json`.
@@ -41,7 +41,7 @@ python -m engines.blender_worker --root . --project-id my-film --approve --execu
 
 - Manifest preparation does not start AI generation or Blender rendering.
 - Blender rendering is local/headless and requires Blender to be installed on the Studio rendering host. It does not download Blender, models or textures.
-- The initial Blender worker produces **reference stills**, not animated video or a finished film. Camera animation, rigged character animation, motion transfer, render-to-video handoff and automatic reference registration into AI generation jobs remain later integration stages.
+- The initial Blender worker produces **reference stills**, not animated video or a finished film. Approved stills can already be handed into the existing per-shot video-generation launcher as image-to-video references; the selected workflow must support a reference-image input. Camera animation, rigged character animation, motion transfer and final video rendering inside Blender remain later stages.
 - Three.js is the interactive browser preview, not a replacement for Blender's offline rendering.
 - No C++ layer is introduced until profiling proves a performance bottleneck.
 - No merge, deployment, paid compute, GPU job or model download is part of this integration.
