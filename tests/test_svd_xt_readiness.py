@@ -108,7 +108,6 @@ class SvdXtReadinessTests(unittest.TestCase):
                 patch.object(Path, "read_text", guarded_read_text),
             ):
                 result = _inspect_cache()
-                result = _inspect_cache()
         self.assertFalse(result["complete"])
         self.assertIsNone(result["revision"])
         self.assertIn("PermissionError", result["revision_error"])
