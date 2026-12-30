@@ -260,7 +260,7 @@ def register_three_d_asset(root: Path, payload: dict[str, Any]) -> dict[str, Any
     }
     records.append(record)
     temporary = registry_path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps({"assets": records}, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps({"assets": records}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     temporary.replace(registry_path)
     return {"status": "registered", "asset": record,
             "asset_count": len(records), "registry_file": str(registry_path.relative_to(root))}
