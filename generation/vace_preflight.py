@@ -20,6 +20,8 @@ REQUIRED_MODELS = {
     "text_encoders": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
     "vae": "wan_2.1_vae.safetensors",
 }
+REQUIRED_DA3_NODES = ("LoadDA3Model", "DA3Inference", "DA3Render")
+REQUIRED_DA3_MODEL = "depth_anything_3_small.safetensors"
 REQUIRED_NODES = (
     "LoadVideo", "GetVideoComponents", "UNETLoader", "ModelSamplingSD3",
     "CLIPLoader", "CLIPTextEncode", "VAELoader", "WanVaceToVideo",
@@ -68,7 +70,10 @@ def inspect_vace_runtime(server: str, template: dict[str, Any], timeout: float =
     object_info = _get_json(server, "/object_info", timeout)
     if not isinstance(object_info, dict):
         raise PreflightError("ComfyUI /object_info response is not an object")
-    missing_nodes = [name for name in REQUIRED_NODES if name not in object_info]
+    uses_da3 = any(node.get("class_type") in REQUIRED_DA3_NODES
+                   for node in workflow.values() if isinstance(node, dict))
+    required_nodes = REQUIRED_NODES + (REQUIRED_DA3_NODES if uses_da3 else ())
+    missing_nodes = [name for name in required_nodes if name not in object_info]
     node_details = {}
     workflow = template["workflow"]
     for node_id, node in workflow.items():
@@ -84,7 +89,7 @@ def inspect_vace_runtime(server: str, template: dict[str, Any], timeout: float =
         node_details[node_type] = {"available": True, "unknown_template_inputs": unknown_inputs}
     report["checks"]["nodes"] = {
         "ok": not missing_nodes and all(not item["unknown_template_inputs"] for item in node_details.values()),
-        "required": list(REQUIRED_NODES),
+        "required": list(required_nodes),
         "missing": missing_nodes,
         "details": node_details,
     }
