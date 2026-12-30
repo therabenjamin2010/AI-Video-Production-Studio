@@ -65,6 +65,29 @@ class BlenderWorkerTests(unittest.TestCase):
                         "project_id": "demo", "render_camera_motion_previews": "yes"
                     })
 
+
+    def test_opt_in_camera_animation_adds_flag_without_starting_render(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._fixture(root)
+            with patch("engines.blender_worker.shutil.which", return_value="/usr/bin/blender"):
+                result = prepare_blender_render(root, {
+                    "project_id": "demo", "render_camera_animation_preview": True
+                })
+        self.assertIn("--camera-animation", result["command"])
+        self.assertTrue(result["camera_animation_preview_enabled"])
+        self.assertFalse(result["render_started"])
+
+    def test_rejects_non_boolean_camera_animation_option(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._fixture(root)
+            with patch("engines.blender_worker.shutil.which", return_value="/usr/bin/blender"):
+                with self.assertRaisesRegex(ValueError, "must be a boolean"):
+                    prepare_blender_render(root, {
+                        "project_id": "demo", "render_camera_animation_preview": "yes"
+                    })
+
     def test_reports_missing_blender_without_installing_it(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
