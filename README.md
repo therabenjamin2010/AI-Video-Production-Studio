@@ -15,6 +15,10 @@ For the complete operator sequence—from local model readiness and screenplay p
 
 
 
+## Blender + Three.js 3D production integration
+
+The existing scene-to-shot package now feeds a shared renderer-neutral 3D manifest used by the Blender headless reference renderer and the embedded Three.js browser preview. This avoids parallel scene/shot registries. The initial Blender worker creates reference stills from approved GLB assets; it does not yet render character animation or final video. See the [Blender + Three.js integration guide](docs/BLENDER_THREEJS_INTEGRATION.md).
+
 ## End-to-end scene production and film assembly
 
 The scene-to-shot planner connects screenplay breakdown to reviewed image/video generation jobs. Completed local outputs can then be assembled into an ordered film timeline with optional final audio and subtitles, followed by a one-use human-approved FFmpeg render, post-render technical/continuity audit, and a hash-bound scene-by-scene final-film review before release, with hash-bound correction routing, controlled image/video retry preparation, automated technical verification and human acceptance/rejection of candidate repairs. See [Scene-to-shot planning, generation and assembly](docs/SCENE_TO_SHOT_PIPELINE.md).
