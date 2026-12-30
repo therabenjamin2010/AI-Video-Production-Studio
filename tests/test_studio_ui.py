@@ -188,6 +188,23 @@ class StudioUiServiceTests(unittest.TestCase):
         self.assertEqual(record["reviewer"], "Reviewer")
         self.assertEqual(record["notes"], "Reviewed the story bible.")
 
+    def test_fingerprinted_stage_approval_is_bound_to_reviewed_files(self):
+        save_project(self.root, self.payload())
+        build = self.root / "build"
+        build.mkdir(exist_ok=True)
+        (build / "resource-plan.json").write_text("plan-v1")
+        workflow = {"stages": [{"id": "video_generation_approval", "name": "Approve generation",
+            "inputs": ["build/resource-plan.json"], "outputs": [], "depends_on": [], "command": None,
+            "approval_file": "approvals/video-generation.json",
+            "approval_fingerprint_inputs": ["build/resource-plan.json"]}]}
+        (build / "studio-workflow.json").write_text(json.dumps(workflow), encoding="utf-8")
+        result = approve_stage(self.root, "video_generation_approval", "Director", "Reviewed plan.")
+        record = json.loads((self.root / result["approval_file"]).read_text(encoding="utf-8"))
+        self.assertIn("build/resource-plan.json", record["input_fingerprints"])
+        self.assertEqual(project_status(self.root)["stages"][0]["status"], "completed")
+        (build / "resource-plan.json").write_text("plan-v2")
+        self.assertEqual(project_status(self.root)["stages"][0]["status"], "awaiting_approval")
+
     def test_build_shot_corrections_uses_available_reports_and_writes_plan(self):
         build = self.root / "build"
         build.mkdir()
