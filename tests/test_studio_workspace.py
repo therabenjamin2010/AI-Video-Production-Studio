@@ -105,6 +105,14 @@ class WorkspaceTests(unittest.TestCase):
         self.assertTrue(path.is_file())
         self.assertEqual(mime, "image/png")
 
+    def test_media_resolution_serves_glb_models_for_three_js(self):
+        model = self.root / "assets" / "3d" / "subject.glb"
+        model.parent.mkdir(parents=True)
+        model.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
+        path, mime = resolve_media(self.root, "assets/3d/subject.glb")
+        self.assertEqual(path, model)
+        self.assertEqual(mime, "model/gltf-binary")
+
     def test_media_resolution_rejects_path_traversal(self):
         with self.assertRaisesRegex(ValueError, "escapes"):
             resolve_media(self.root, "../secret.png")
