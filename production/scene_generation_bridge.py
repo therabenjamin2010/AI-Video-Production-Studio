@@ -170,7 +170,9 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
     counts = {status: sum(1 for item in report["items"] if item["status"] == status)
               for status in ("awaiting_approval", "failed")}
     report["summary"] = {"prepared": counts["awaiting_approval"], "failed": counts["failed"],
-                         "selected_shots": len(selected), "engines": engines,\n                          "blender_reference_frames_used": len(blender_references)}
+    report["summary"] = {"prepared": counts["awaiting_approval"], "failed": counts["failed"],
+                         "selected_shots": len(selected), "engines": engines,
+                         "blender_reference_frames_used": len(blender_references)}
     report["status"] = "prepared_review_required" if counts["awaiting_approval"] and not counts["failed"] else (
         "partially_prepared_review_required" if counts["awaiting_approval"] else "preparation_failed")
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -189,6 +191,7 @@ def prepare_scene_generation_jobs(root: str | Path, payload: dict[str, Any]) -> 
     package["automatic_approval_performed"] = False
     package["automatic_execution_performed"] = False
     package_path.write_text(json.dumps(package, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"status": report["status"], "report": report,\n            "blender_reference_frames_used": len(blender_references),
+    return {"status": report["status"], "report": report,
+            "blender_reference_frames_used": len(blender_references),
             "report_path": str(report_path.relative_to(project)),
             "message": f"Prepared {counts['awaiting_approval']} generation jobs; {counts['failed']} failed validation. Every prepared job still awaits individual human approval."}
