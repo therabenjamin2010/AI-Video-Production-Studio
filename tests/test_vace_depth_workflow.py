@@ -28,6 +28,33 @@ class VaceDepthWorkflowTests(unittest.TestCase):
         self.assertEqual(bound["18"]["inputs"]["control_video"], ["25", 0])
         self.assertEqual(bound["25"]["inputs"]["output"]["output"], "depth")
 
+
+    def test_depth_api_graph_links_and_studio_bindings_are_complete(self):
+        workflow = self.template["workflow"]
+        for node_id, node in workflow.items():
+            self.assertIsInstance(node.get("class_type"), str)
+            self.assertIsInstance(node.get("inputs"), dict)
+            for input_name, value in node["inputs"].items():
+                if (isinstance(value, list) and len(value) == 2
+                        and isinstance(value[0], str) and value[0].isdigit()
+                        and isinstance(value[1], int)):
+                    self.assertIn(value[0], workflow,
+                                  f"node {node_id}.{input_name} references missing node {value[0]}")
+        for variable, path in self.template["bindings"].items():
+            parts = path.split(".")
+            self.assertEqual(len(parts), 3, f"invalid binding for {variable}")
+            node_id, section, input_name = parts
+            self.assertEqual(section, "inputs")
+            self.assertIn(node_id, workflow)
+            self.assertIn(input_name, workflow[node_id]["inputs"])
+        self.assertEqual(self.template["video_control"]["preprocessing_chain"], [
+            {"node_id": "24", "node_class": "DA3Inference", "input": "image", "output_index": 0},
+            {"node_id": "25", "node_class": "DA3Render", "input": "da3_geometry", "output_index": 0},
+        ])
+        self.assertEqual(workflow["24"]["inputs"]["image"], ["11", 0])
+        self.assertEqual(workflow["25"]["inputs"]["da3_geometry"], ["24", 0])
+        self.assertEqual(workflow["18"]["inputs"]["control_video"], ["25", 0])
+
     def test_depth_chain_rejects_disconnected_da3_stage(self):
         broken = json.loads(json.dumps(self.template))
         broken["workflow"]["25"]["inputs"]["da3_geometry"] = ["11", 0]
