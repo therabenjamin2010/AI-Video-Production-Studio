@@ -31,7 +31,13 @@ The CLI can also prepare a render without executing it:
 python -m engines.blender_worker --root . --project-id my-film
 ```
 
-Execution requires both explicit flags:
+To prepare optional dolly-motion preview frames without executing a render:
+
+```bash
+python -m engines.blender_worker --root . --project-id my-film --motion-previews
+```
+
+Execution requires both explicit flags. If camera-motion previews were requested, their PNG keyframes are rendered only as part of this explicitly approved execution:
 
 ```bash
 python -m engines.blender_worker --root . --project-id my-film --approve --execute
