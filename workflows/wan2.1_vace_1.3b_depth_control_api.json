@@ -185,9 +185,7 @@
         ],
         "resolution": 504,
         "resize_method": "upper_bound_resize",
-        "mode": {
-          "mode": "mono"
-        }
+        "mode": "mono"
       }
     },
     "25": {
@@ -197,11 +195,9 @@
           "24",
           0
         ],
-        "output": {
-          "output": "depth",
-          "normalization": "v2_style",
-          "apply_sky_clip": false
-        }
+        "output": "depth",
+        "output.normalization": "v2_style",
+        "output.apply_sky_clip": false
       }
     }
   },
@@ -284,6 +280,7 @@
     "The graph has not been executed. Model loading, runtime memory and output quality must be checked on the target ComfyUI host before production use.",
     "Uses the standard self-hosted ComfyUI /upload/image input upload route for MP4. Comfy Cloud may require separate video asset registration and is not claimed compatible.",
     "Depth conditioning route: LoadVideo → GetVideoComponents IMAGE frames → DA3Inference mono → DA3Render normalized greyscale depth IMAGE sequence → WanVaceToVideo.control_video.",
-    "Requires ComfyUI built-in Depth Anything 3 nodes from a sufficiently recent ComfyUI build and a geometry_estimation checkpoint. Default checkpoint is depth_anything_3_small.safetensors; install/download is not performed by this repository."
+    "Requires ComfyUI built-in Depth Anything 3 nodes from a sufficiently recent ComfyUI build and a geometry_estimation checkpoint. Default checkpoint is depth_anything_3_small.safetensors; install/download is not performed by this repository.",
+    "ComfyUI API prompt format for DynamicCombo uses the selected option at the root input (for example mode: mono) and selected-option widget values as flattened dotted input keys (for example output.normalization); do not nest these values into an object in the API prompt graph."
   ]
 }
