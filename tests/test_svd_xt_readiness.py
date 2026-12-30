@@ -84,7 +84,7 @@ class SvdXtReadinessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             refs = Path(directory) / CACHE_REPO / "refs"
             refs.mkdir(parents=True)
-            (refs / "main").write_bytes(b"\\xff\\xfe")
+            (refs / "main").write_bytes(b"\xff\xfe")
             with patch.dict(os.environ, {"HF_HUB_CACHE": directory}):
                 result = _inspect_cache()
         self.assertFalse(result["complete"])
