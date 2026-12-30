@@ -1,0 +1,65 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from engines.blender_worker import prepare_blender_render, run_approved_blender_render
+
+
+class BlenderWorkerTests(unittest.TestCase):
+    def _fixture(self, root):
+        manifest_dir = root / "build/three-d/demo"
+        manifest_dir.mkdir(parents=True)
+        asset_dir = root / "assets/3d"
+        asset_dir.mkdir(parents=True)
+        (asset_dir / "subject.glb").write_bytes(
+            b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little")
+        )
+        manifest = {
+            "project_id": "demo",
+            "scenes": [{"scene_id": "scene-001"}],
+            "shots": [{"shot_id": "shot-001", "scene_id": "scene-001"}],
+            "assets": [{"asset_id": "subject", "uri": "assets/3d/subject.glb",
+                        "scene_id": "scene-001"}]
+        }
+        (manifest_dir / "scene_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        script = root / "engines/blender_render_references.py"
+        script.parent.mkdir(parents=True)
+        script.write_text("# test renderer", encoding="utf-8")
+
+    def test_prepares_command_without_starting_render(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._fixture(root)
+            with patch("engines.blender_worker.shutil.which", return_value="/usr/bin/blender"):
+                result = prepare_blender_render(root, {"project_id": "demo"})
+        self.assertEqual(result["status"], "ready_for_approval")
+        self.assertFalse(result["render_started"])
+        self.assertEqual(result["render_type"], "3d_reference_stills")
+        self.assertIn("--background", result["command"])
+
+    def test_reports_missing_blender_without_installing_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._fixture(root)
+            with patch("engines.blender_worker.shutil.which", return_value=None):
+                result = prepare_blender_render(root, {"project_id": "demo"})
+        self.assertEqual(result["status"], "blocked_blender_not_installed")
+        self.assertFalse(result["render_started"])
+
+    def test_requires_explicit_approval_and_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "approved=true"):
+                run_approved_blender_render(Path(directory), {"project_id": "demo"})
+
+    def test_rejects_manifest_path_traversal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                prepare_blender_render(Path(directory), {
+                    "project_id": "demo", "manifest_file": "../outside.json"
+                })
+
+
+if __name__ == "__main__":
+    unittest.main()
