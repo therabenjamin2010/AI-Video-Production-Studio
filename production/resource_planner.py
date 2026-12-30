@@ -117,16 +117,17 @@ def build_resource_plan(
                     },
                 })
         if backend in {"comfyui-workflow", "svd-xt-diffusers"}:
-            dependency = (
-                f"depth:{shot_id}" if control_video_mode == "depth"
-                else f"control:{shot_id}" if control_video_mode is not None
-                else f"reference:{shot_id}"
+            dependencies = (
+                [f"depth:{shot_id}"] if control_video_mode == "depth"
+                else [f"control:{shot_id}"] if control_video_mode is not None
+                else [f"reference:{shot_id}"] if include_blender_reference_stills
+                else []
             )
             tasks.append({
                 "task_id": f"video:{shot_id}",
                 "shot_id": shot_id,
                 "stage": "video_generation",
-                "depends_on": [dependency],
+                "depends_on": dependencies,
                 "resource_lane": "gpu_inference",
                 "resource_class": "gpu_exclusive",
                 "workload": {
