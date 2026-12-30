@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlparse
 from typing import Any
 
-from production.orchestrator import assess_stages, create_state, load_config, run_ready_stages
+from production.orchestrator import assess_stages, create_state, load_config, run_ready_stages, _approval_fingerprints
 from production.three_d_scene_bridge import build_three_d_scene_manifest, register_three_d_asset
 from engines.blender_worker import prepare_blender_render, run_approved_blender_render
 from production.workflow import build_workflow
@@ -754,6 +754,12 @@ def approve_stage(root: Path, stage_id: str, reviewer: str, notes: str) -> dict[
               "approved_at": __import__("datetime").datetime.now(
                   __import__("datetime").timezone.utc).isoformat(),
               "notes": notes.strip()}
+    fingerprint_inputs = stage.get("approval_fingerprint_inputs", [])
+    if fingerprint_inputs:
+        fingerprints = _approval_fingerprints(root, fingerprint_inputs)
+        if fingerprints is None:
+            raise ValueError("one or more approval inputs are missing; regenerate the workflow plan before approving")
+        record["input_fingerprints"] = fingerprints
     approval_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return {"stage_id": stage_id, "approval_file": stage["approval_file"],
             "message": "Approval record saved. Review the relevant assets before approving."}
