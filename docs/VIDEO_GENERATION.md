@@ -196,8 +196,17 @@ python -m production.resource_planner build/storyboard/shots.json \
   --output build/resource_plan.json
 ```
 
-Omit `--control-video-mode` when no Blender MP4 control preview is planned. The planner emits explicit per-shot dependencies for Blender reference stills, optional Blender control previews, optional DA3 depth estimation, video generation, and encode/QC. It records exact frame and pixel counts for the selected output profile.
+When explicitly planning a Blender-controlled VACE path, add `--include-blender-reference-stills --control-video-mode depth --blender-preview-kind camera`. A control-video mode without explicit Blender opt-in is rejected. The planner emits Blender reference and control-preview tasks only when requested; otherwise it describes video generation and encode/QC without inventing Blender work. It records exact output frame and pixel counts for the selected video profile.
 
 This is a read-only planning layer, not a second execution queue. It never submits ComfyUI prompts, starts Blender, reserves a GPU, or downloads models. GPU inference defaults to one active task; Blender rendering is separately serialized because its device assignment is not yet known; CPU encoding defaults to bounded parallelism. ComfyUI continues to own its internal prompt queue.
 
 VRAM, RAM, disk, model loadability, and runtime duration remain unknown until measured on the actual worker. Frame/pixel counts are workload measures, not memory or timing predictions. Keep Blender and inference serialized until it is confirmed whether they share a physical GPU.
+
+
+## Integrated workflow generation approval
+
+For real `comfyui-workflow` projects, the integrated workflow now creates `build/resource_plan.json` after storyboard planning and requires a separate `video_generation_approval` stage before `video_clips` can run. The default approval record is `approvals/video-generation.json`; it can be changed with `video_generation_approval_file` in `studio-project.json`.
+
+Use the existing Studio workflow stage approval control after reviewing the resource plan and shot visual-QC report. The approval record must contain `"approved": true`; the normal workflow runner then proceeds through the existing dependency-aware orchestrator. This pre-generation approval is distinct from the existing post-generation `video_approval` gate, which still controls review and assembly.
+
+Mock video workflows do not require this real-generation approval gate. This change reuses the existing orchestrator and dashboard approval path; it does not add a parallel job queue or override ComfyUI's own queue.
