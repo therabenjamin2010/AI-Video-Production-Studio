@@ -74,6 +74,9 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
     camera_animation = payload.get("render_camera_animation_preview", False)
     if not isinstance(camera_animation, bool):
         raise ValueError("render_camera_animation_preview must be a boolean")
+    character_animation = payload.get("render_character_animation_preview", False)
+    if not isinstance(character_animation, bool):
+        raise ValueError("render_character_animation_preview must be a boolean")
     script_path = root / "engines" / "blender_render_references.py"
     if not script_path.is_file():
         raise FileNotFoundError("Blender reference renderer script is missing")
@@ -88,6 +91,8 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         command.append("--motion-previews")
     if camera_animation:
         command.append("--camera-animation")
+    if character_animation:
+        command.append("--character-animation")
     return {
         "status": "ready_for_approval",
         "project_id": project_id,
@@ -100,6 +105,7 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         "render_type": "3d_reference_stills_with_optional_camera_animation" if camera_animation else "3d_reference_stills",
         "camera_motion_previews_enabled": motion_previews,
         "camera_animation_preview_enabled": camera_animation,
+        "character_animation_preview_enabled": character_animation,
         "message": "Validated. No rendering starts until explicitly approved and executed.",
     }
 
@@ -135,6 +141,7 @@ def main() -> None:
     parser.add_argument("--output-dir")
     parser.add_argument("--motion-previews", action="store_true")
     parser.add_argument("--camera-animation", action="store_true")
+    parser.add_argument("--character-animation", action="store_true")
     parser.add_argument("--blender-executable")
     parser.add_argument("--approve", action="store_true")
     parser.add_argument("--execute", action="store_true")
@@ -146,6 +153,7 @@ def main() -> None:
         "output_dir": args.output_dir,
         "render_camera_motion_previews": args.motion_previews,
         "render_camera_animation_preview": args.camera_animation,
+        "render_character_animation_preview": args.character_animation,
         "blender_executable": args.blender_executable,
         "approved": args.approve,
         "execute": args.execute,
