@@ -41,7 +41,7 @@ python -m engines.blender_worker --root . --project-id my-film --approve --execu
 
 - Manifest preparation does not start AI generation or Blender rendering.
 - Blender rendering is local/headless and requires Blender to be installed on the Studio rendering host. It does not download Blender, models or textures.
-- The initial Blender worker produces **reference stills**, not animated video or a finished film. Approved stills can already be handed into the existing per-shot video-generation launcher as image-to-video references; the selected workflow must support a reference-image input. Camera animation, rigged character animation, motion transfer and final video rendering inside Blender remain later stages.
+- The initial Blender worker produces **reference stills**, not animated video or a finished film. Shot plans now carry normalized camera-motion metadata: dolly moves have start/mid/end distance scales; tracking shots explicitly require a tracked subject path rather than fabricated world coordinates. Blender records this plan in its render manifest, while the existing video prompt receives the same structured intent. This is planning/handoff metadata, not yet executed Blender camera animation. Approved stills can already be handed into the existing per-shot video-generation launcher as image-to-video references; the selected workflow must support a reference-image input. Rigged character animation, motion transfer and final video rendering inside Blender remain later stages.
 - Three.js is the interactive browser preview, not a replacement for Blender's offline rendering.
 - No C++ layer is introduced until profiling proves a performance bottleneck.
 - No merge, deployment, paid compute, GPU job or model download is part of this integration.
