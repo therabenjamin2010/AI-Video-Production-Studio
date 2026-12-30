@@ -70,3 +70,10 @@ python -m engines.blender_worker --root . --project-id my-film --approve --execu
 - Only GLB 2.0 assets marked available or approved enter the shared manifest.
 - The shared manifest retains scene IDs, shot IDs, character IDs, reference IDs, timing, resolution and prompt data from the existing production package.
 - Human review remains required before rendered reference frames are used for downstream generation.
+
+
+## Blender animation preview handoff to video generation
+
+Blender camera-animation and imported-character-animation MP4 previews can be attached to the shot-video preparation audit with the explicit request fields `use_blender_previews_as_reference: true` and `blender_preview_manifest_path` (a project-relative path to the renderer's `render_manifest.json`). The handoff validates project identity, shot IDs, project confinement, MP4 signature, file size and rendered status, then records each preview in the generation job's shot metadata.
+
+**Current adapter compatibility is still-image only.** The ComfyUI workflow binder exposes `reference_image_filename` and validates image-to-video conditioning through a `LoadImage` node; the SVD XT adapter also requires a local still image. Neither current adapter accepts an MP4 reference or a sequence of reference frames. Consequently these Blender MP4s are marked `review_only_unsupported_video_reference`; they are not uploaded, passed into a workflow, or used to replace the transferred shot keyframe. The existing still-image conditioning and individual generation approval remain unchanged. A future video-reference adapter must declare and validate its own model-specific video input contract before these previews can be used as conditioning.

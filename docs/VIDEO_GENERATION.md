@@ -106,3 +106,8 @@ python -m generation.shot_image_runner build/storyboard/shots.json \
 ```
 
 The keyframe runner carries shot prompts, negative prompts, camera composition, linked reference asset IDs and an optional approved character/location reference filename into the existing image-generation adapter. It produces one planned image request per shot. The keyframe and video manifests remain separate so still-frame review can happen before expensive video inference.
+
+
+## Blender MP4 preview compatibility
+
+The current video generation request schema and workflow bindings support a single still-image reference (`reference_image_filename`), not a video-file reference. Blender camera and character animation previews are therefore review assets only. The opt-in handoff audit validates their MP4 files and stores provenance in each prepared job, while retaining the existing approved still keyframe as the only conditioning input. No MP4 is silently converted, uploaded, or treated as a multi-frame reference. See `docs/BLENDER_THREEJS_INTEGRATION.md` for the handoff contract.

@@ -76,6 +76,58 @@ class ShotVideoLauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'contains no transferred'):
             prepare_shot_video_jobs(self.root, {})
 
+    @patch('production.shot_video_launcher.prepare_generation_job')
+    def test_blender_mp4_previews_are_validated_but_remain_review_only(self, prepare):
+        prepare.side_effect = lambda root, payload: {'job': {
+            'job_id': payload['job_id'], 'status': 'awaiting_approval'}}
+        preview = self.root / 'build/camera-preview.mp4'
+        preview.write_bytes(b'\\x00\\x00\\x00\\x18ftypisom\\x00\\x00')
+        report = {
+            'project_id': 'film', 'render_type': '3d_reference_stills',
+            'results': [{
+                'shot_id': 'shot-01', 'camera_animation_preview': {
+                    'status': 'rendered', 'output': 'build/camera-preview.mp4'},
+                'character_animation_preview': {'status': 'not_available', 'output': None},
+            }],
+        }
+        (self.root / 'build/blender-render-manifest.json').write_text(json.dumps(report))
+        result = prepare_shot_video_jobs(self.root, {
+            'model_path': 'models/wan.safetensors',
+            'workflow_template_path': 'workflows/wan-api.json',
+            'use_blender_previews_as_reference': True,
+            'blender_preview_manifest_path': 'build/blender-render-manifest.json',
+        })
+        self.assertEqual(result['blender_preview_handoff']['status'],
+                         'review_only_unsupported_video_reference')
+        self.assertEqual(result['blender_preview_handoff']['preview_count'], 1)
+        metadata = prepare.call_args.args[1]['shot_metadata']['blender_preview_handoff']
+        self.assertEqual(metadata['previews'][0]['kind'], 'camera')
+        self.assertFalse(metadata['previews'][0]['reference_compatible'])
+        self.assertEqual(metadata['generation_input'], 'existing_reference_image')
+        self.assertEqual(prepare.call_args.args[1]['shot_metadata']['reference_image_filename'], 'shot-01.png')
+        self.assertFalse(result['generation_started'])
+
+    def test_blender_preview_handoff_requires_explicit_opt_in_and_manifest(self):
+        with self.assertRaisesRegex(ValueError, 'manifest_path is required'):
+            prepare_shot_video_jobs(self.root, {
+                'workflow_template_path': 'workflows/wan-api.json',
+                'use_blender_previews_as_reference': True,
+            })
+
+    def test_blender_preview_handoff_rejects_path_escape_and_invalid_mp4(self):
+        report = {
+            'project_id': 'film', 'render_type': '3d_reference_stills',
+            'results': [{'shot_id': 'shot-01', 'camera_animation_preview': {
+                'status': 'rendered', 'output': '../outside.mp4'}}],
+        }
+        (self.root / 'build/blender-render-manifest.json').write_text(json.dumps(report))
+        with self.assertRaisesRegex(ValueError, 'escapes the project'):
+            prepare_shot_video_jobs(self.root, {
+                'workflow_template_path': 'workflows/wan-api.json',
+                'use_blender_previews_as_reference': True,
+                'blender_preview_manifest_path': 'build/blender-render-manifest.json',
+            })
+
 
 if __name__ == '__main__':
     unittest.main()

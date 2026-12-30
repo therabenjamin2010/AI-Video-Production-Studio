@@ -7,6 +7,7 @@ from typing import Any
 
 from generation.video_runner import build_video_requests
 from production.generation_launcher import prepare_generation_job
+from production.blender_preview_handoff import build_blender_preview_handoff
 
 
 def _job_id(prefix: str, shot_id: str) -> str:
@@ -63,6 +64,18 @@ def prepare_shot_video_jobs(root: str | Path, payload: dict[str, Any]) -> dict[s
     bindings = template.get("bindings", {}) if isinstance(template, dict) else {}
     if not isinstance(bindings, dict) or "reference_image_filename" not in bindings:
         raise ValueError("video workflow template must bind reference_image_filename to a ComfyUI image-loader input")
+    preview_opt_in = payload.get("use_blender_previews_as_reference", False)
+    if not isinstance(preview_opt_in, bool):
+        raise ValueError("use_blender_previews_as_reference must be a boolean")
+    preview_handoff = {"status": "not_requested", "preview_count": 0,
+                       "compatible_reference_count": 0,
+                       "message": "No Blender preview handoff was requested."}
+    previews_by_shot = {}
+    if preview_opt_in:
+        preview_handoff = build_blender_preview_handoff(
+            project, payload.get("blender_preview_manifest_path"), shots_doc, template
+        )
+        previews_by_shot = preview_handoff.pop("by_shot", {})
     server = str(payload.get("server", "http://127.0.0.1:8188"))
     prepared = []
     for request in requests:
@@ -73,6 +86,10 @@ def prepare_shot_video_jobs(root: str | Path, payload: dict[str, Any]) -> dict[s
             "duration_seconds": request.duration_seconds,
             "camera": {},
             "reference_map_path": "build/shot_reference_map.json",
+            "blender_preview_handoff": previews_by_shot.get(request.shot_id, {
+                "status": "not_requested", "previews": [],
+                "generation_input": "existing_reference_image",
+            }),
         }
         result = prepare_generation_job(project, {
             "engine": "video", "job_id": _job_id(prefix, request.shot_id),
@@ -94,5 +111,6 @@ def prepare_shot_video_jobs(root: str | Path, payload: dict[str, Any]) -> dict[s
         "prepared_count": len(prepared),
         "jobs": prepared,
         "generation_started": False,
+        "blender_preview_handoff": preview_handoff,
         "message": f"Prepared {len(prepared)} video job(s). All await individual approval; no video generation has started.",
     }
