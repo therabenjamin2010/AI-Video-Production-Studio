@@ -48,6 +48,7 @@ def build_resource_plan(
     control_video_mode: str | None = None,
     blender_preview_kind: str = "camera",
     cpu_parallelism: int = 2,
+    include_blender_reference_stills: bool = False,
 ) -> dict[str, Any]:
     """Describe per-shot stages and conservative resource lanes without execution."""
     if backend not in SUPPORTED_BACKENDS:
@@ -60,6 +61,8 @@ def build_resource_plan(
             raise ValueError(f"{name} must be an integer from {minimum} to {maximum}")
     if control_video_mode is not None and control_video_mode not in SUPPORTED_CONTROL_MODES:
         raise ValueError(f"control_video_mode must be one of {sorted(SUPPORTED_CONTROL_MODES)}")
+    if control_video_mode is not None and not include_blender_reference_stills:
+        raise ValueError("control_video_mode requires include_blender_reference_stills=True")
     if blender_preview_kind not in {"camera", "character"}:
         raise ValueError("blender_preview_kind must be camera or character")
     shots = _shots_from_document(shots_document)
@@ -73,15 +76,16 @@ def build_resource_plan(
         duration = float(shot.get("duration_seconds", 5.0))
         output_frames = max(1, int(round(duration * fps)))
         total_output_frames += output_frames
-        tasks.append({
-            "task_id": f"reference:{shot_id}",
-            "shot_id": shot_id,
-            "stage": "blender_reference_still",
-            "depends_on": [],
-            "resource_lane": "blender_render",
-            "resource_class": "device_unknown",
-            "workload": {"still_frames": 1},
-        })
+        if include_blender_reference_stills:
+            tasks.append({
+                "task_id": f"reference:{shot_id}",
+                "shot_id": shot_id,
+                "stage": "blender_reference_still",
+                "depends_on": [],
+                "resource_lane": "blender_render",
+                "resource_class": "device_unknown",
+                "workload": {"still_frames": 1},
+            })
         if control_video_mode is not None:
             total_control_frames += output_frames
             tasks.append({
@@ -154,6 +158,7 @@ def build_resource_plan(
         "shot_count": len(shots),
         "profile": {
             "width": width, "height": height, "fps": fps,
+            "include_blender_reference_stills": include_blender_reference_stills,
             "control_video_mode": control_video_mode,
             "blender_preview_kind": blender_preview_kind if control_video_mode else None,
         },
@@ -203,6 +208,7 @@ def main() -> int:
     parser.add_argument("--height", type=int, default=480)
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--control-video-mode", choices=sorted(SUPPORTED_CONTROL_MODES))
+    parser.add_argument("--include-blender-reference-stills", action="store_true")
     parser.add_argument("--blender-preview-kind", choices=("camera", "character"), default="camera")
     parser.add_argument("--cpu-parallelism", type=int, default=2)
     parser.add_argument("--output", type=Path, default=Path("build/resource_plan.json"))
@@ -212,6 +218,7 @@ def main() -> int:
         document, backend=args.backend, width=args.width, height=args.height,
         fps=args.fps, control_video_mode=args.control_video_mode,
         blender_preview_kind=args.blender_preview_kind,
+        include_blender_reference_stills=args.include_blender_reference_stills,
         cpu_parallelism=args.cpu_parallelism,
     )
     rendered = json.dumps(plan, indent=2, ensure_ascii=False) + "\n"
