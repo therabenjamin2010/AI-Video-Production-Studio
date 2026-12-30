@@ -45,8 +45,15 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         if not isinstance(asset, dict) or not asset.get("uri"):
             raise ValueError("3D manifest contains an invalid asset record")
         asset_path = _inside(root, asset["uri"], "GLB asset uri")
-        if asset_path.suffix.lower() != ".glb" or not asset_path.is_file():
-            raise ValueError(f"GLB asset is missing or has an invalid extension: {asset['uri']}")
+        if (asset_path.suffix.lower() != ".glb" or not asset_path.is_file()
+                or asset_path.stat().st_size > 512 * 1024 * 1024):
+            raise ValueError(f"GLB asset is missing, oversized or has an invalid extension: {asset['uri']}")
+        with asset_path.open("rb") as stream:
+            header = stream.read(12)
+        if len(header) < 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
+            raise ValueError(f"GLB asset is not a valid GLB 2.0 container: {asset['uri']}")
+        if asset.get("status") not in {"available", "approved"}:
+            raise ValueError(f"GLB asset is not available or approved: {asset.get('asset_id')}")
     if not assets:
         raise ValueError("No approved GLB assets are registered; Blender rendering is not ready")
     executable = payload.get("blender_executable") or shutil.which("blender")
