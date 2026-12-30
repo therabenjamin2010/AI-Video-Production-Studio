@@ -165,6 +165,7 @@ def render_camera_animation_preview(camera, target, motion_plan, scene, output_d
     scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
     scene.render.filepath = str(output)
     bpy.ops.render.render(animation=True)
+    camera.animation_data_clear()
     return {"status": "rendered", "type": "camera_only_dolly_preview",
             "output": str(output.relative_to(root)), "duration_seconds": float(duration),
             "fps": fps, "frame_count": frame_count,
@@ -264,6 +265,7 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_an
         imported.extend(list(bpy.context.selected_objects))
     camera, target = frame_camera(imported, shot.get("camera"))
     initial_camera_location = camera.location.copy()
+    initial_camera_rotation = camera.rotation_euler.copy()
     add_studio_lighting()
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
@@ -289,12 +291,15 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_an
     result["camera_animation_preview"] = {"status": "not_requested", "output": None}
     if camera_animation:
         camera.location = initial_camera_location
+        camera.rotation_euler = initial_camera_rotation
         result["camera_animation_preview"] = render_camera_animation_preview(
             camera, target, (shot.get("camera") or {}).get("motion_plan", {}),
             scene, output_dir, root, shot
         )
     result["character_animation_preview"] = {"status": "not_requested", "output": None}
     if character_animation:
+        camera.location = initial_camera_location
+        camera.rotation_euler = initial_camera_rotation
         result["character_animation_preview"] = render_character_animation_preview(imported, scene, output_dir, root, shot)
     return result
 
