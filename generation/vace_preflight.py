@@ -46,6 +46,47 @@ def _get_json(server: str, path: str, timeout: float) -> Any:
         raise PreflightError(f"GET {path} did not return valid JSON") from exc
 
 
+
+def _node_input_compatibility(input_spec: dict[str, Any], template_inputs: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Compare API prompt inputs with regular and selected DynamicCombo inputs."""
+    accepted: set[str] = set()
+    required: set[str] = set()
+    for group in ("required", "optional", "hidden"):
+        accepted.update((input_spec.get(group) or {}).keys())
+    required.update((input_spec.get("required") or {}).keys())
+
+    # ComfyUI V3 DynamicCombo exposes its selected option's child widgets under
+    # dotted API prompt keys (for example output.normalization). The node's
+    # object_info schema carries those children inside the selected option.
+    for group in ("required", "optional"):
+        for input_name, spec in (input_spec.get(group) or {}).items():
+            if not isinstance(spec, (list, tuple)) or len(spec) < 2:
+                continue
+            io_type, config = spec[0], spec[1]
+            if io_type != "COMFY_DYNAMICCOMBO_V3" or not isinstance(config, dict):
+                continue
+            selected = template_inputs.get(input_name)
+            options = config.get("options") or []
+            selected_option = next(
+                (option for option in options
+                 if isinstance(option, dict) and option.get("key") == selected),
+                None,
+            )
+            if selected_option is None:
+                continue
+            child_inputs = selected_option.get("inputs") or {}
+            for child_group in ("required", "optional"):
+                children = child_inputs.get(child_group) or {}
+                for child_name in children:
+                    dotted_name = f"{input_name}.{child_name}"
+                    accepted.add(dotted_name)
+                    if child_group == "required":
+                        required.add(dotted_name)
+
+    unknown = sorted(set(template_inputs) - accepted)
+    missing = sorted(required - set(template_inputs))
+    return unknown, missing
+
 def inspect_vace_runtime(server: str, template: dict[str, Any], timeout: float = 15) -> dict[str, Any]:
     """Inspect a ComfyUI host without changing its state or submitting a job."""
     validate_vace_video_template(template)
@@ -82,13 +123,8 @@ def inspect_vace_runtime(server: str, template: dict[str, Any], timeout: float =
         if not isinstance(definition, dict):
             continue
         input_spec = definition.get("input", {})
-        accepted = set()
-        for group in ("required", "optional", "hidden"):
-            accepted.update((input_spec.get(group) or {}).keys())
-        template_inputs = set(node.get("inputs", {}))
-        unknown_inputs = sorted(template_inputs - accepted)
-        required_inputs = set((input_spec.get("required") or {}).keys())
-        missing_required_inputs = sorted(required_inputs - template_inputs)
+        template_inputs = node.get("inputs", {})
+        unknown_inputs, missing_required_inputs = _node_input_compatibility(input_spec, template_inputs)
         node_details[node_type] = {
             "available": True,
             "unknown_template_inputs": unknown_inputs,
