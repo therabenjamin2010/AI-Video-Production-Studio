@@ -51,6 +51,7 @@ class VideoGenerationTests(unittest.TestCase):
         from production.blender_preview_handoff import build_blender_preview_handoff
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            (root / "not-video.mp4").write_bytes(b"this is not an MP4 file")
             manifest = root / "render_manifest.json"
             base = {
                 "render_type": "3d_reference_stills", "project_id": "film-01",
