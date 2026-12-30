@@ -6,6 +6,7 @@ separate later stage and is never implied by these reference frames.
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -75,7 +76,7 @@ def render_camera_motion_preview_frames(camera, target, motion_plan, scene, outp
     """Render optional start/mid/end previews for a normalized dolly plan."""
     plan = motion_plan if isinstance(motion_plan, dict) else {}
     keyframes = plan.get("keyframes", [])
-    if plan.get("type") != "dolly" or len(keyframes) < 2:
+    if plan.get("type") != "dolly" or len(keyframes) < 2 or len(keyframes) > 12:
         return {"status": "not_supported", "reason": "tracking requires subject-motion data; no camera coordinates were guessed", "frames": []}
     base_offset = camera.location - target
     if base_offset.length <= 0:
@@ -83,17 +84,25 @@ def render_camera_motion_preview_frames(camera, target, motion_plan, scene, outp
     preview_dir = output_dir / "motion-previews" / shot["scene_id"] / shot["shot_id"]
     preview_dir.mkdir(parents=True, exist_ok=True)
     frames = []
+    previous_progress = -1.0
     for index, keyframe in enumerate(keyframes):
         scale = keyframe.get("distance_scale")
-        if not isinstance(scale, (int, float)) or isinstance(scale, bool) or scale <= 0:
-            raise RuntimeError("camera motion keyframe distance_scale must be positive")
+        progress = keyframe.get("progress", index / max(len(keyframes) - 1, 1))
+        if (not isinstance(scale, (int, float)) or isinstance(scale, bool)
+                or not math.isfinite(float(scale)) or scale <= 0):
+            raise RuntimeError("camera motion keyframe distance_scale must be finite and positive")
+        if (not isinstance(progress, (int, float)) or isinstance(progress, bool)
+                or not math.isfinite(float(progress)) or not 0 <= progress <= 1
+                or progress <= previous_progress):
+            raise RuntimeError("camera motion keyframe progress must increase within 0..1")
+        previous_progress = float(progress)
         camera.location = target + base_offset * float(scale)
         camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
         frame_path = preview_dir / f"frame-{index:03d}.png"
         scene.render.filepath = str(frame_path)
         bpy.ops.render.render(write_still=True)
         frames.append({
-            "progress": float(keyframe.get("progress", index / max(len(keyframes) - 1, 1))),
+            "progress": float(progress),
             "output": str(frame_path.relative_to(root)),
             "distance_scale": float(scale),
         })
