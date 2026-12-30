@@ -70,8 +70,8 @@ class IntegratedWorkflowTests(unittest.TestCase):
             "image_checkpoint": "local.safetensors",
             "video_workflow_template": "workflows/wan2.1_vace_1.3b_depth_control_api.json",
         }
-        with self.assertRaisesRegex(ValueError, "task='vace-video-control'"):
-            build_workflow({**base, "video_workflow_template": "workflows/wan2.1_vace_1.3b_control_api.json",
+        with self.assertRaisesRegex(ValueError, "readable VACE workflow template"):
+            build_workflow({**base, "video_workflow_template": "missing/non-vace-workflow.json",
                             "blender_preview_manifest": "build/render_manifest.json"})
         with self.assertRaisesRegex(ValueError, "project-relative path"):
             build_workflow({**base, "blender_preview_manifest": "../outside/render_manifest.json"})
