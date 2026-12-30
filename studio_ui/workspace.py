@@ -8,6 +8,7 @@ from typing import Any
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 VIDEO_EXTS = {".mp4", ".webm", ".mov", ".mkv"}
 AUDIO_EXTS = {".wav", ".mp3", ".ogg", ".flac", ".m4a"}
+MODEL_EXTS = {".glb"}
 MEDIA_EXTS = IMAGE_EXTS | VIDEO_EXTS | AUDIO_EXTS
 
 def _read(root: Path, relative: str) -> dict[str, Any]:
@@ -215,9 +216,13 @@ def resolve_media(root: Path, relative: str) -> tuple[Path, str]:
     path = (root / candidate).resolve()
     if not path.is_relative_to(root.resolve()):
         raise ValueError("media path escapes the studio directory")
-    if path.suffix.lower() not in MEDIA_EXTS or not path.is_file():
+    suffix = path.suffix.lower()
+    if suffix not in (MEDIA_EXTS | MODEL_EXTS) or not path.is_file():
         raise FileNotFoundError("media file is unavailable or has an unsupported format")
-    mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    if not (mime.startswith("image/") or mime.startswith("video/") or mime.startswith("audio/")):
+    mime = "model/gltf-binary" if suffix == ".glb" else (
+        mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+    if suffix not in MODEL_EXTS and not (
+        mime.startswith("image/") or mime.startswith("video/") or mime.startswith("audio/")
+    ):
         raise ValueError("unsupported media type")
     return path, mime
