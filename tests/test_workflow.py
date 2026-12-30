@@ -73,7 +73,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "readable VACE workflow template"):
             build_workflow({**base, "video_workflow_template": "missing/non-vace-workflow.json",
                             "blender_preview_manifest": "build/render_manifest.json"})
-        with self.assertRaisesRegex(ValueError, "project-relative path"):
+        with self.assertRaisesRegex(ValueError, "must stay inside the project directory"):
             build_workflow({**base, "blender_preview_manifest": "../outside/render_manifest.json"})
 
     def test_selected_video_quality_mode_reaches_integrated_video_runner(self):
