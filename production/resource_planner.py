@@ -95,8 +95,8 @@ def build_resource_plan(
                     "duration_seconds": duration,
                     "fps": fps,
                     "frames": output_frames,
-                    "pixels": output_frames * pixels_per_output_frame,
                     "preview_kind": blender_preview_kind,
+                    "resolution": "worker_render_configuration",
                 },
             })
             if control_video_mode == "depth":
@@ -109,9 +109,7 @@ def build_resource_plan(
                     "resource_class": "gpu_exclusive",
                     "workload": {
                         "input_frames": output_frames,
-                        "input_width": width,
-                        "input_height": height,
-                        "input_pixels": output_frames * pixels_per_output_frame,
+                        "input_resolution": "from_control_video_metadata_at_runtime",
                     },
                 })
         if backend in {"comfyui-workflow", "svd-xt-diffusers"}:
