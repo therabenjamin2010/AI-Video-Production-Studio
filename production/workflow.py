@@ -106,8 +106,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         "--asset-registry", p("three-d/" + project["project_id"] + "/assets.json"),
         "--project-root", "."]
     if blender_handoff_enabled:
-        resource_plan_cmd += ["--include-blender-reference-stills",
-                              "--blender-preview-kind", blender_preview_kind,
+        resource_plan_cmd += ["--blender-preview-kind", blender_preview_kind,
                               "--control-video-mode", control_video_mode]
     add("resource_plan", "Estimate stage dependencies and conservative resource lanes without executing jobs",
         resource_plan_cmd, [p("storyboard/shots.json")], [p("resource_plan.json")], ["storyboard"])
