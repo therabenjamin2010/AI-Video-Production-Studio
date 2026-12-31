@@ -88,9 +88,10 @@ class ResourcePlannerTests(unittest.TestCase):
             asset.parent.mkdir()
             asset.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
             registry = {"assets": [{"asset_type": "3d_scene", "asset_id": "hero",
-                                    "uri": "assets/hero.glb", "status": "approved"}]}
+                                    "project_id": "film-1", "uri": "assets/hero.glb",
+                                    "status": "approved"}]}
             shots = {"shots": [{"shot_id": "shot-001", "reusable_3d_asset_ids": ["hero"]}]}
-            plan = build_resource_plan(shots, asset_registry_document=registry, project_root=tmp)
+            plan = build_resource_plan(shots, asset_registry_document=registry, project_root=tmp, project_id="film-1")
             self.assertEqual(plan["route_decisions"][0]["route"], "reusable_3d")
             self.assertIn("blender_reference_still", {task["stage"] for task in plan["tasks"]})
 
@@ -114,6 +115,19 @@ class ResourcePlannerTests(unittest.TestCase):
         self.assertIsNone(tasks["video:shot-002"]["workload"]["conditioning_mode"])
         self.assertEqual(plan["workload_totals"]["control_video_frames"], 48)
 
+
+    def test_reusable_asset_from_another_project_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            asset = root / "assets" / "hero.glb"
+            asset.parent.mkdir()
+            asset.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
+            registry = {"assets": [{"asset_type": "3d_scene", "asset_id": "hero",
+                                    "project_id": "other-project", "uri": "assets/hero.glb",
+                                    "status": "approved"}]}
+            shots = {"shots": [{"shot_id": "shot-001", "reusable_3d_asset_ids": ["hero"]}]}
+            with self.assertRaisesRegex(ValueError, "belongs to a different project"):
+                build_resource_plan(shots, asset_registry_document=registry, project_root=tmp, project_id="film-1")
 
 if __name__ == "__main__":
     unittest.main()
