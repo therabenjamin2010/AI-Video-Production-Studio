@@ -66,6 +66,7 @@ def _load_glb_assets(root: Path, project_id: str, asset_manifest_file: str) -> l
             "scene_id": record.get("scene_id"),
             "shot_id": record.get("shot_id"),
             "status": record["status"],
+            "preferred_engine": record.get("preferred_engine", "blender"),
             "mime_type": "model/gltf-binary",
         })
     return assets
@@ -177,7 +178,8 @@ def build_three_d_scene_manifest(root: Path, payload: dict[str, Any]) -> dict[st
         "assets": assets,
         "engine_handoff": {
             "blender": {"enabled": True, "mode": "headless_optional", "render_requested": False},
-            "threejs": {"enabled": True, "preview_only": True},
+            "threejs": {"enabled": True, "preview_only": False, "final_shot_rendering": True,
+                        "renderer": "browser_webgl", "version": "0.170.0"},
             "source_of_truth": "existing_scene_to_shot_production_package",
             "human_review_required": True,
         },
