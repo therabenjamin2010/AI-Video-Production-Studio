@@ -202,7 +202,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             approval_fingerprint_inputs=[blender_manifest, p("storyboard/shots.json"), p("resource_plan.json")])
         video_generation_dependencies.append("blender_preview_approval")
         generation_approval_inputs.append(blender_manifest)
-    if video_backend == "comfyui-workflow":
+    if video_backend in {"comfyui-workflow", "svd-xt-diffusers"}:
         add("video_generation_approval", "Human approval of the resource plan, QC and real video-generation launch",
             None, generation_approval_inputs, [],
             ["resource_plan", "shot_visual_qc"] +
@@ -211,30 +211,48 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             approval_fingerprint_inputs=generation_approval_inputs)
         video_generation_dependencies.append("video_generation_approval")
 
-    video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
-                 "--backend", video_backend, "--output", p("video_manifest.json"),
-                 "--width", str(aspect["video"]["width"]), "--height", str(aspect["video"]["height"]),
-                 "--fps", str(aspect["fps"]), "--quality-mode", video_quality_mode]
+    blender_scene_manifest = project.get(
+        "three_d_scene_manifest",
+        p("three-d/" + project["project_id"] + "/scene_manifest.json"),
+    )
+    video_cmd = [python, "-m", "production.hybrid_executor", p("storyboard/shots.json"),
+                 "--resource-plan", p("resource_plan.json"),
+                 "--project-id", project["project_id"],
+                 "--blender-manifest", blender_scene_manifest,
+                 "--output-dir", p("hybrid"),
+                 "--output", p("video_manifest.json"),
+                 "--backend", video_backend,
+                 "--width", str(aspect["video"]["width"]),
+                 "--height", str(aspect["video"]["height"]),
+                 "--fps", str(aspect["fps"]),
+                 "--quality-mode", video_quality_mode,
+                 "--server", server]
     if video_backend == "comfyui-workflow":
         template = project.get("video_workflow_template")
         if template:
-            video_cmd += ["--workflow-template", template, "--server", server,
+            video_cmd += ["--workflow-template", template,
                           "--shot-reference-map", p("shot_reference_map.json"),
                           "--reference-map", p("character_reference_map.json"),
                           "--character-bibles", p("storyboard/characters.json"),
-                          "--environment-bibles", p("storyboard/environments.json")]
-            if blender_handoff_enabled:
-                video_cmd += ["--blender-preview-manifest", blender_manifest,
-                              "--blender-preview-kind", blender_preview_kind,
-                              "--control-video-mode", control_video_mode]
+                          "--environment-bibles", p("storyboard/environments.json"),
+                          "--approve", "--execute"]
         else:
             video_cmd = None
-    add("video_clips", "Generate shot video clips using reference-conditioned workflow",
-        video_cmd, [p("storyboard/shots.json")] +
-        ([p("shot_reference_map.json"), p("character_reference_map.json"),
-          p("storyboard/characters.json"), p("storyboard/environments.json")] +
-         ([blender_manifest] if blender_handoff_enabled else [])
-         if video_backend == "comfyui-workflow" else []),
+    elif video_backend == "svd-xt-diffusers":
+        video_cmd += ["--approve", "--execute"]
+    else:
+        # Mock mode remains a non-rendering validation path and does not launch Blender.
+        video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
+                     "--backend", "mock", "--output", p("video_manifest.json")]
+
+    hybrid_inputs = [p("storyboard/shots.json"), p("resource_plan.json")]
+    if video_backend == "comfyui-workflow":
+        hybrid_inputs += [p("shot_reference_map.json"), p("character_reference_map.json"),
+                          p("storyboard/characters.json"), p("storyboard/environments.json")]
+    if video_backend != "mock" and Path(blender_scene_manifest).is_file():
+        hybrid_inputs.append(blender_scene_manifest)
+    add("video_clips", "Execute scheduled Blender final-shot and Wan AI clips per storyboard shot",
+        video_cmd, hybrid_inputs,
         [p("video_manifest.json")] if video_cmd else [],
         video_generation_dependencies)
     add("video_localize", "Download successful generated clips into local project storage",
