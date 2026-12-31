@@ -143,7 +143,7 @@ def execute_hybrid(
     execute: bool = False,
 ) -> dict[str, Any]:
     """Run only after the workflow's human video-generation approval gate."""
-     root = root.resolve()
+    root = root.resolve()
     output_dir = output_dir.resolve()
     if not output_dir.is_relative_to(root):
         raise ValueError("hybrid output directory must be inside the project root")
