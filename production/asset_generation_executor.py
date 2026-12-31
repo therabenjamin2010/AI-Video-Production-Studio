@@ -101,9 +101,8 @@ def execute_asset_generation(root: Path, request: dict[str,Any], *, approved: bo
         repo_path=Path(repo_value).resolve()
         runner=Path(__file__).resolve().parents[1]/"engines"/"hunyuan3d_shape_runner.py"
         if not runner.is_file():
-            raise FileNotFoundError("HUNYUAN3D_REPO does not contain demo.py")
-        # Official demo.py accepts image and output arguments; shape-only avoids
-        # the separate high-memory PBR paint stage on constrained GPUs.
+            raise FileNotFoundError("Hunyuan3D shape runner is missing from the Studio checkout")
+        # Shape-only inference avoids the separate high-memory PBR paint stage.
         run=_run([python,str(runner),"--image",str(image_path),"--output",str(output)],cwd=repo_path,timeout=timeout)
 
     elif provider == "blender_procedural_nature":
