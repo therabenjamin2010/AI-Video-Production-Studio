@@ -50,6 +50,24 @@ def partition_shots(shots_document: Any, resource_plan: dict[str, Any]) -> tuple
     return blender, wan
 
 
+def partition_shots_by_engine(shots_document: Any, resource_plan: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return Blender, Three.js and Wan shot lists in storyboard order."""
+    shots = _shot_list(shots_document)
+    decisions = resource_plan.get("route_decisions")
+    if not isinstance(decisions, list):
+        raise ValueError("resource plan has no route_decisions array")
+    by_id = {item.get("shot_id"): item for item in decisions if isinstance(item, dict)}
+    if set(by_id) != {shot["shot_id"] for shot in shots}:
+        raise ValueError("resource plan shot IDs do not exactly match storyboard shot IDs")
+    grouped = {"blender": [], "threejs": [], "wan": []}
+    for shot in shots:
+        engine = by_id[shot["shot_id"]].get("execution_engine")
+        if engine not in grouped:
+            raise ValueError(f"shot {shot['shot_id']} has an unsupported execution engine: {engine}")
+        grouped[engine].append(shot)
+    return grouped["blender"], grouped["threejs"], grouped["wan"]
+
+
 def _overlay_storyboard_shots(scene_manifest: dict[str, Any], storyboard_shots: list[dict[str, Any]], *, width: int, height: int, fps: int) -> dict[str, Any]:
     """Preserve 3D scene data while enriching matching shots with storyboard timing/locks."""
     if not isinstance(scene_manifest, dict) or not isinstance(scene_manifest.get("shots"), list):
@@ -120,6 +138,37 @@ def _blender_manifest_entries(root: Path, blender_report: dict[str, Any], shots:
     return requests, results
 
 
+def _threejs_manifest_entries(root: Path, report: dict[str, Any], shots: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    report_by_id = {item.get("shot_id"): item for item in report.get("results", []) if isinstance(item, dict)}
+    requests, results = [], []
+    for shot in shots:
+        entry = report_by_id.get(shot["shot_id"])
+        if not entry or entry.get("status") != "rendered":
+            raise RuntimeError(f"Three.js did not produce a final video for routed shot {shot['shot_id']}")
+        relative = entry.get("output")
+        if not isinstance(relative, str) or Path(relative).is_absolute() or ".." in Path(relative).parts:
+            raise ValueError(f"Three.js output path for {shot['shot_id']} is not project-relative")
+        clip = (root / relative).resolve()
+        if not clip.is_relative_to(root.resolve()):
+            raise ValueError(f"Three.js output path for {shot['shot_id']} escapes the project root")
+        _validate_mp4(clip)
+        job_id = f"video-{_slug(shot['shot_id'])}"
+        requests.append({
+            "job_id": job_id, "project_id": shot.get("project_id", report.get("project_id")),
+            "scene_id": shot["scene_id"], "shot_id": shot["shot_id"],
+            "duration_seconds": float(shot.get("duration_seconds", entry["duration_seconds"])),
+            "width": int(entry["width"]), "height": int(entry["height"]),
+            "fps": int(entry["fps"]), "backend": "threejs",
+            "engine": "threejs", "quality_mode": "realtime_3d",
+        })
+        results.append({
+            "job_id": job_id, "backend": "threejs", "status": "succeeded",
+            "output_uri": str(clip), "model_name": "Three.js",
+            "message": "Final MP4 rendered from the shared scene manifest and approved GLB assets.",
+        })
+    return requests, results
+
+
 def execute_hybrid(
     root: Path,
     shots_document: Any,
@@ -155,8 +204,8 @@ def execute_hybrid(
     if not output_dir.is_relative_to(root):
         raise ValueError("hybrid output directory must be inside the project root")
     shots = _shot_list(shots_document)
-    blender_shots, wan_shots = partition_shots(shots_document, resource_plan)
-    requires_approval = bool(blender_shots) or (bool(wan_shots) and backend != "mock")
+    blender_shots, threejs_shots, wan_shots = partition_shots_by_engine(shots_document, resource_plan)
+    requires_approval = bool(blender_shots or threejs_shots) or (bool(wan_shots) and backend != "mock")
     if requires_approval and (approved is not True or execute is not True):
         raise ValueError("real hybrid execution requires approved=true and execute=true after the workflow human-approval gate")
     if wan_shots and backend == "comfyui-workflow" and (workflow_template is None or not workflow_template.is_file()):
@@ -170,20 +219,23 @@ def execute_hybrid(
     blender_manifest_path = blender_manifest if blender_manifest.is_absolute() else root / blender_manifest
     blender_manifest_path = blender_manifest_path.resolve()
     blender_scene_manifest = None
-    if blender_shots:
+    if blender_shots or threejs_shots:
         if not blender_manifest_path.is_relative_to(root) or not blender_manifest_path.is_file():
-            raise FileNotFoundError("Blender-routed shots require a project-local 3D scene manifest")
+            raise FileNotFoundError("3D-routed shots require a project-local shared 3D scene manifest")
         blender_scene_manifest = json.loads(blender_manifest_path.read_text(encoding="utf-8"))
         if blender_scene_manifest.get("project_id") != project_id:
             raise ValueError("Blender scene manifest project_id does not match")
 
     blender_requests: list[dict[str, Any]] = []
     blender_results: list[dict[str, Any]] = []
+    threejs_requests: list[dict[str, Any]] = []
+    threejs_results: list[dict[str, Any]] = []
     wan_requests: list[dict[str, Any]] = []
     wan_results: list[dict[str, Any]] = []
     completed_batches = []
     completed_task_ids: set[str] = set()
     routed_blender = {item["shot_id"] for item in blender_shots}
+    routed_threejs = {item["shot_id"] for item in threejs_shots}
     routed_wan = {item["shot_id"] for item in wan_shots}
     seen_engine_tasks: set[str] = set()
 
@@ -216,6 +268,29 @@ def execute_hybrid(
             raise RuntimeError("Blender worker did not create render_manifest.json")
         report = json.loads(report_path.read_text(encoding="utf-8"))
         return _blender_manifest_entries(root, report, selected)
+
+    def run_threejs_batch(batch_number: int, selected: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        if not selected:
+            return [], []
+        batch_output = output_dir / "threejs" / f"batch-{batch_number:04d}"
+        batch_output.mkdir(parents=True, exist_ok=True)
+        command = [
+            sys.executable, str(root / "engines" / "threejs_worker.py"),
+            "--root", str(root), "--project-id", project_id,
+            "--manifest-file", str(blender_manifest_path.relative_to(root)),
+            "--shot-ids", ",".join(item["shot_id"] for item in selected),
+            "--output-dir", str(batch_output.relative_to(root)),
+            "--approve", "--execute",
+        ]
+        completed = subprocess.run(command, cwd=root, capture_output=True, text=True,
+                                   timeout=timeout, check=False)
+        if completed.returncode:
+            raise RuntimeError("Three.js final-shot worker failed: " + completed.stderr[-4000:])
+        report_path = batch_output / "render_manifest.json"
+        if not report_path.is_file():
+            raise RuntimeError("Three.js worker did not create render_manifest.json")
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        return _threejs_manifest_entries(root, report, selected)
 
     def run_wan_batch(batch_number: int, selected: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         if not selected:
@@ -260,7 +335,7 @@ def execute_hybrid(
         task_ids = batch.get("task_ids") if isinstance(batch, dict) else None
         if not isinstance(task_ids, list) or not task_ids:
             raise ValueError("resource schedule contains an empty or malformed batch")
-        blender_ids, wan_ids = [], []
+        blender_ids, threejs_ids, wan_ids = [], [], []
         for task_id in task_ids:
             task = task_by_id.get(task_id)
             if task is None:
@@ -275,6 +350,11 @@ def execute_hybrid(
                     raise ValueError(f"schedule routes non-Blender shot to Blender: {shot_id}")
                 blender_ids.append(shot_id)
                 seen_engine_tasks.add(task_id)
+            elif stage == "threejs_final_shot_video":
+                if shot_id not in routed_threejs:
+                    raise ValueError(f"schedule routes non-Three.js shot to Three.js: {shot_id}")
+                threejs_ids.append(shot_id)
+                seen_engine_tasks.add(task_id)
             elif stage == "video_generation":
                 if shot_id not in routed_wan:
                     raise ValueError(f"schedule routes non-Wan shot to Wan: {shot_id}")
@@ -285,37 +365,49 @@ def execute_hybrid(
                 pass
             else:
                 raise ValueError(f"hybrid executor does not implement scheduled stage: {stage}")
-        if len(blender_ids) > 1 or len(wan_ids) > 1:
+        if any(len(ids) > 1 for ids in (blender_ids, threejs_ids, wan_ids)):
             raise ValueError("schedule batch exceeds the single-worker-per-engine concurrency limit")
-        if blender_ids and wan_ids and not parallel_isolation:
-            raise ValueError("schedule attempts simultaneous Blender/Wan execution without confirmed device isolation")
+        active_engines = sum(bool(ids) for ids in (blender_ids, threejs_ids, wan_ids))
+        if active_engines > 1 and not parallel_isolation:
+            raise ValueError("schedule attempts simultaneous 3D/GPU engines without confirmed device isolation")
         blender_selected = [shot_by_id[item] for item in blender_ids]
+        threejs_selected = [shot_by_id[item] for item in threejs_ids]
         wan_selected = [shot_by_id[item] for item in wan_ids]
-        if blender_selected and wan_selected:
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                blender_future = pool.submit(run_blender_batch, int(batch["batch"]), blender_selected)
-                wan_future = pool.submit(run_wan_batch, int(batch["batch"]), wan_selected)
-                br, bs = blender_future.result()
-                wr, ws = wan_future.result()
+        futures = {}
+        active = []
+        if blender_selected: active.append(("blender", run_blender_batch, blender_selected))
+        if threejs_selected: active.append(("threejs", run_threejs_batch, threejs_selected))
+        if wan_selected: active.append(("wan", run_wan_batch, wan_selected))
+        if len(active) > 1:
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                futures = {name: pool.submit(fn, int(batch["batch"]), selected)
+                           for name, fn, selected in active}
+                outputs = {name: future.result() for name, future in futures.items()}
         else:
-            br, bs = run_blender_batch(int(batch["batch"]), blender_selected) if blender_selected else ([], [])
-            wr, ws = run_wan_batch(int(batch["batch"]), wan_selected) if wan_selected else ([], [])
+            outputs = {name: fn(int(batch["batch"]), selected) for name, fn, selected in active}
+        br, bs = outputs.get("blender", ([], []))
+        tr, ts = outputs.get("threejs", ([], []))
+        wr, ws = outputs.get("wan", ([], []))
         completed_task_ids.update(task_ids)
         blender_requests.extend(br)
         blender_results.extend(bs)
+        threejs_requests.extend(tr)
+        threejs_results.extend(ts)
         wan_requests.extend(wr)
         wan_results.extend(ws)
         completed_batches.append({
             "batch": batch["batch"], "task_ids": list(task_ids),
-            "blender_shot_ids": blender_ids, "wan_shot_ids": wan_ids,
-            "executed_concurrently": bool(blender_ids and wan_ids),
+            "blender_shot_ids": blender_ids, "threejs_shot_ids": threejs_ids,
+            "wan_shot_ids": wan_ids, "executed_concurrently": len(active) > 1,
         })
 
-    expected_tasks = {f"blender:{item['shot_id']}" for item in blender_shots} | {f"video:{item['shot_id']}" for item in wan_shots}
+    expected_tasks = ({f"blender:{item['shot_id']}" for item in blender_shots}
+                      | {f"threejs:{item['shot_id']}" for item in threejs_shots}
+                      | {f"video:{item['shot_id']}" for item in wan_shots})
     if seen_engine_tasks != expected_tasks:
         raise ValueError(f"execution schedule omitted engine tasks: {sorted(expected_tasks - seen_engine_tasks)}")
-    requests = blender_requests + wan_requests
-    results = blender_results + wan_results
+    requests = blender_requests + threejs_requests + wan_requests
+    results = blender_results + threejs_results + wan_results
     request_ids = [item.get("job_id") for item in requests]
     result_ids = [item.get("job_id") for item in results]
     if len(request_ids) != len(set(request_ids)) or set(request_ids) != set(result_ids):
@@ -330,6 +422,7 @@ def execute_hybrid(
         "requests": requests, "results": results,
         "execution_audit": {
             "blender_shot_ids": [item["shot_id"] for item in blender_shots],
+            "threejs_shot_ids": [item["shot_id"] for item in threejs_shots],
             "wan_shot_ids": [item["shot_id"] for item in wan_shots],
             "completed_batches": completed_batches,
             "completion_order_is_not_timeline_order": True,
@@ -345,7 +438,7 @@ def execute_hybrid(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Execute approved Blender/Wan hybrid shot generation.")
+    parser = argparse.ArgumentParser(description="Execute approved Blender/Three.js/Wan hybrid shot generation.")
     parser.add_argument("shots", type=Path)
     parser.add_argument("--resource-plan", type=Path, required=True)
     parser.add_argument("--project-id", required=True)
