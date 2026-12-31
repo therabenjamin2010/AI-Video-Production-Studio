@@ -71,7 +71,7 @@ class BlenderReadinessAuditTests(unittest.TestCase):
     def test_rejects_project_path_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            with self.assertRaisesRegex(ValueError, "escapes"):
+            with self.assertRaisesRegex(ValueError, "project_id"):
                 audit_blender_readiness(root, "../outside")
 
 
