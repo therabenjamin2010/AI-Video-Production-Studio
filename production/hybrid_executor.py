@@ -137,6 +137,9 @@ def execute_hybrid(
     character_bibles: Path | None = None,
     environment_bibles: Path | None = None,
     reference_image: Path | None = None,
+    blender_preview_manifest: Path | None = None,
+    blender_preview_kind: str = "camera",
+    control_video_mode: str = "rgb",
     timeout: float = 1800,
     poll_interval: float = 2,
     approved: bool = False,
@@ -226,6 +229,10 @@ def execute_hybrid(
         ]
         if workflow_template:
             command.extend(["--workflow-template", str(workflow_template)])
+        if blender_preview_manifest:
+            command.extend(["--blender-preview-manifest", str(blender_preview_manifest),
+                            "--blender-preview-kind", blender_preview_kind,
+                            "--control-video-mode", control_video_mode])
         for flag, path in (
             ("--reference-map", reference_map), ("--shot-reference-map", shot_reference_map),
             ("--character-bibles", character_bibles), ("--environment-bibles", environment_bibles),
@@ -343,6 +350,9 @@ def main() -> None:
     parser.add_argument("--character-bibles", type=Path)
     parser.add_argument("--environment-bibles", type=Path)
     parser.add_argument("--reference-image", type=Path)
+    parser.add_argument("--blender-preview-manifest", type=Path)
+    parser.add_argument("--blender-preview-kind", choices=("camera", "character"), default="camera")
+    parser.add_argument("--control-video-mode", choices=("rgb", "depth", "pose", "edge"), default="rgb")
     parser.add_argument("--timeout", type=float, default=1800)
     parser.add_argument("--poll-interval", type=float, default=2)
     parser.add_argument("--approve", action="store_true")
@@ -358,6 +368,8 @@ def main() -> None:
         quality_mode=args.quality_mode, reference_map=args.reference_map,
         shot_reference_map=args.shot_reference_map, character_bibles=args.character_bibles,
         environment_bibles=args.environment_bibles, reference_image=args.reference_image,
+        blender_preview_manifest=args.blender_preview_manifest,
+        blender_preview_kind=args.blender_preview_kind, control_video_mode=args.control_video_mode,
         timeout=args.timeout, poll_interval=args.poll_interval,
         approved=args.approve, execute=args.execute,
     )
