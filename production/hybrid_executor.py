@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from production.scene_continuity import apply_scene_continuity
+
 
 def _slug(value: str) -> str:
     return re.sub(r"[^a-z0-9-]+", "-", value.lower()).strip("-") or "shot"
@@ -83,7 +85,7 @@ def _overlay_storyboard_shots(scene_manifest: dict[str, Any], storyboard_shots: 
         item = dict(original)
         item["width"], item["height"], item["fps"] = width, height, fps
         for key, value in source.items():
-            if key in {"camera", "continuity", "generation", "production_requirements"} and isinstance(value, dict):
+            if key in {"camera", "continuity", "continuity_context", "generation", "production_requirements"} and isinstance(value, dict):
                 item[key] = {**(item.get(key) if isinstance(item.get(key), dict) else {}), **value}
             else:
                 item[key] = value
@@ -203,6 +205,9 @@ def execute_hybrid(
     root, output_dir = root.resolve(), output_dir.resolve()
     if not output_dir.is_relative_to(root):
         raise ValueError("hybrid output directory must be inside the project root")
+    shots_document, continuity_manifest = apply_scene_continuity(
+        shots_document, width=width, height=height, fps=fps
+    )
     shots = _shot_list(shots_document)
     blender_shots, threejs_shots, wan_shots = partition_shots_by_engine(shots_document, resource_plan)
     requires_approval = bool(blender_shots or threejs_shots) or (bool(wan_shots) and backend != "mock")
@@ -419,14 +424,24 @@ def execute_hybrid(
     result_ids = [item.get("job_id") for item in results]
     if len(request_ids) != len(set(request_ids)) or set(request_ids) != set(result_ids):
         raise RuntimeError("hybrid workers returned duplicate or mismatched request/result job IDs")
+    continuity_path = output_dir / "scene_continuity_manifest.json"
+    continuity_path.parent.mkdir(parents=True, exist_ok=True)
+    continuity_path.write_text(json.dumps(continuity_manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     result = {
-        "schema_version": "1.1.0", "manifest_type": "hybrid_shot_video_generation",
+        "schema_version": "1.2.0", "manifest_type": "hybrid_shot_video_generation",
         "project_id": project_id, "backend": "hybrid",
         "request_count": len(requests),
         "succeeded_count": sum(item.get("status") == "succeeded" for item in results),
         "simulated_count": sum(item.get("status") == "simulated" for item in results),
         "failed_count": sum(item.get("status") == "failed" for item in results),
         "requests": requests, "results": results,
+        "continuity": {
+            "manifest_path": str(continuity_path),
+            "scene_count": continuity_manifest["scene_count"],
+            "shot_count": continuity_manifest["shot_count"],
+            "scene_fingerprints": {item["scene_id"]: item["continuity_fingerprint"] for item in continuity_manifest["scenes"]},
+            "pixel_level_visual_qc_performed": False,
+        },
         "execution_audit": {
             "blender_shot_ids": [item["shot_id"] for item in blender_shots],
             "threejs_shot_ids": [item["shot_id"] for item in threejs_shots],
