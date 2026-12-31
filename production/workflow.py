@@ -405,9 +405,17 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     add("scene_continuity_qc", "Validate shared scene locks, cross-engine shot metadata, boundaries and configured visual-analysis evidence",
         continuity_qc_cmd, continuity_qc_inputs,
         [p("scene_continuity_qc_report.json")], continuity_qc_dependencies)
+    add("shot_repair_plan", "Plan bounded corrections for only affected shots; never launch render jobs",
+        [python, "-m", "quality.shot_repair_planner", p("scene_continuity_qc_report.json"),
+         p("video_manifest_local.json"), "--max-attempts", str(project.get("shot_repair_max_attempts", 2)),
+         "--output", p("shot_repair_plan.json")],
+        [p("scene_continuity_qc_report.json"), p("video_manifest_local.json")],
+        [p("shot_repair_plan.json")], ["scene_continuity_qc"])
     video_qa_dependencies.append("scene_continuity_qc")
+    video_qa_dependencies.append("shot_repair_plan")
     video_qa_inputs.append(p("scene_continuity_qc_report.json"))
-    add("video_approval", "Human approval of generated clips and automated QC reports",
+    video_qa_inputs.append(p("shot_repair_plan.json"))
+    add("video_approval", "Human approval of generated clips, automated QC and any proposed shot repairs",
         None, video_qa_inputs, [], video_qa_dependencies,
         project.get("video_approval_file", "approvals/video-clips.json"))
 
