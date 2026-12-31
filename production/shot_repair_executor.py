@@ -113,7 +113,7 @@ def execute_approved_repairs(
         raise FileNotFoundError("repair plan, approval, and storyboard must exist")
     if not resource_file.is_file() or not source_file.is_file():
         raise FileNotFoundError("resource plan and source video manifest must exist")
-    if output_target.exists() and any(output_target.iterdir()):
+    if output_target.exists() and (not output_target.is_dir() or any(output_target.iterdir())):
         raise FileExistsError("repair output directory must be new or empty; existing versions are never overwritten")
     if replacement_file.exists():
         raise FileExistsError("replacement manifest already exists; choose a new versioned destination")
@@ -127,7 +127,7 @@ def execute_approved_repairs(
     shot_by_id = {x.get("shot_id"): x for x in shots if isinstance(x, dict)}
     if len(shot_by_id) != len(shots) or not selected_ids <= set(shot_by_id):
         raise ValueError("storyboard is missing or duplicates an approved shot")
-    selected_shots = [shot_by_id[x] for x in selected_ids]
+    selected_shots = [shot for shot in shots if shot.get("shot_id") in selected_ids]
     source = _read(source_file)
     requests, results = source.get("requests"), source.get("results")
     if not isinstance(requests, list) or not isinstance(results, list):
@@ -231,7 +231,7 @@ def execute_approved_repairs(
     replacement_file.write_text(json.dumps(output, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
     return {"replacement_manifest": str(replacement_file), "approved_shot_ids": sorted(selected_ids),
             "neighbor_shots_regenerated": False, "original_manifest_modified": False,
-            "generated_count": len(generated_results), "retained_original_count": len(replaced_versions)}
+            "generated_count": len(generated_results), "retained_original_count": len(selected_ids)}
 
 
 def main() -> None:
