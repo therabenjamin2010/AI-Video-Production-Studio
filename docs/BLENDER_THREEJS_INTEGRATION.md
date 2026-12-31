@@ -77,6 +77,18 @@ python -m engines.blender_worker --root . --project-id my-film --approve --execu
 - No C++ layer is introduced until profiling proves a performance bottleneck.
 - No merge, deployment, paid compute, GPU job or model download is part of this integration.
 
+## Shared Scene Continuity Controller
+
+`production.scene_continuity` builds the renderer-neutral `scene_continuity_manifest.json` from the canonical storyboard before creative/video approval. It groups shots by scene and derives:
+
+- A stable scene fingerprint covering the scene's character IDs, single environment/location identity, lighting lock, visual style, colour palette, output dimensions, frame rate, ordered shot IDs and aggregate duration.
+- A per-shot context with the same scene locks, the shot's camera instructions and duration, shot index/count, and explicit previous/next shot IDs.
+- Validation for duplicate IDs, missing scene/shot identities, invalid durations, cross-project shots, conflicting environment IDs, and conflicting scene-wide style/lighting/palette declarations.
+
+The workflow includes this manifest in the creative approval dependency and the video-generation approval fingerprint. The hybrid executor recomputes the expected context from the current storyboard and rejects an approved manifest if any scene or shot context differs. It then attaches the same context to Blender and Three.js shot manifests and to Wan shot requests. Wan prompts receive the continuity fingerprint, character/environment IDs, lighting/style/palette locks, camera context and adjacent-shot references. The shared context is retained in the hybrid output manifest.
+
+This is a continuity contract and metadata/conditioning improvement, not a guarantee of pixel-identical output. Wan is generative and may vary identity or geometry despite reference conditioning. Blender and Three.js can honor native scene/camera/asset metadata only where their worker supports it. The current technical video QC does not inspect sampled frames for identity, wardrobe, lighting or motion continuity; such visual QC remains explicitly unverified until rendered frames are analyzed.
+
 ## Continuity and safety
 
 - Every 3D asset is project-relative and must resolve inside the Studio root.
