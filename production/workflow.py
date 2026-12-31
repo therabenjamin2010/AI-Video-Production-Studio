@@ -394,6 +394,10 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         ("--region-report", "region_consistency_report", "region_consistency_report.json"),
         ("--film-report", "film_continuity_report", "film_continuity_report.json"),
     ):
+        if config_key == "region_consistency_report" and project.get("region_consistency_input") and project.get("region_feature_provider_module"):
+            continue
+        if config_key == "film_continuity_report" and project.get("film_continuity_input"):
+            continue
         configured_path = project.get(config_key)
         if configured_path:
             continuity_qc_cmd += [option, configured_path]
