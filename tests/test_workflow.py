@@ -224,7 +224,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
             self.assertEqual(state["stages"]["shot_visual_qc"]["status"], "completed")
             self.assertEqual(state["stages"]["video_clips"]["status"], "completed")
             self.assertEqual(state["stages"]["video_review"]["status"], "completed")
-            self.assertEqual(state["stages"]["video_approval"]["status"], "awaiting_approval")
+            self.assertEqual(state["stages"]["video_approval"]["status"], "awaiting_approval", state["stages"].get("scene_continuity_qc"))
             manifest = json.loads((root / "build/video_manifest.json").read_text())
             self.assertEqual(manifest["simulated_count"], manifest["request_count"])
             self.assertTrue(all(item["status"] == "simulated" for item in manifest["results"]))
