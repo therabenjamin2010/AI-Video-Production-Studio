@@ -58,7 +58,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         command = stages["scene_continuity_qc"]["command"]
         for option in ("--temporal-report", "--semantic-report", "--face-report",
-                       "--region-report", "--film-report"):
+                       "--region-report", "--film-report", "--tracking-report"):
             self.assertIn(option, command)
         self.assertIn("temporal_qc", stages["scene_continuity_qc"]["depends_on"])
         self.assertIn("semantic_video_qc", stages["scene_continuity_qc"]["depends_on"])
