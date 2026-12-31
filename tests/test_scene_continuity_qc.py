@@ -100,6 +100,21 @@ class SceneContinuityQCTests(unittest.TestCase):
         self.assertEqual(report["shots"][1]["checks"]["character_tracking"]["status"], "review")
         self.assertEqual(report["shots"][1]["status"], "review")
 
+    def test_simulated_mock_output_requires_review_but_does_not_block_offline_workflow(self):
+        self.video["results"] = [
+            {"job_id": "job-a", "status": "simulated"},
+            {"job_id": "job-b", "status": "simulated"},
+        ]
+        self.technical["assets"] = [
+            {"asset_id": "job-a", "status": "not_inspected"},
+            {"asset_id": "job-b", "status": "not_inspected"},
+        ]
+        report = self.run_qc()
+        self.assertEqual(report["decision"], "review")
+        self.assertEqual(report["summary"]["blocked_count"], 0)
+        self.assertIn("simulated_output_not_visually_inspected",
+                      {issue["code"] for shot in report["shots"] for issue in shot["issues"]})
+
     def test_failed_technical_qc_blocks_shot(self):
         self.technical["assets"][0]["status"] = "failed"
         report = self.run_qc()
