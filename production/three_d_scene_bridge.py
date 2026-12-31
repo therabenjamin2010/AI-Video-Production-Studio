@@ -58,6 +58,9 @@ def _load_glb_assets(root: Path, project_id: str, asset_manifest_file: str) -> l
             header = stream.read(12)
         if len(header) < 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
             raise ValueError(f"3D asset {asset_id} is not a valid GLB 2.0 container")
+        preferred_engine = record.get("preferred_engine", "blender")
+        if preferred_engine not in {"blender", "threejs"}:
+            raise ValueError(f"3D asset {asset_id} preferred_engine must be blender or threejs")
         seen.add(asset_id)
         assets.append({
             "asset_id": asset_id,
@@ -66,7 +69,7 @@ def _load_glb_assets(root: Path, project_id: str, asset_manifest_file: str) -> l
             "scene_id": record.get("scene_id"),
             "shot_id": record.get("shot_id"),
             "status": record["status"],
-            "preferred_engine": record.get("preferred_engine", "blender"),
+            "preferred_engine": preferred_engine,
             "mime_type": "model/gltf-binary",
         })
     return assets
