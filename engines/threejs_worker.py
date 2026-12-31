@@ -37,6 +37,32 @@ def _validate_glb(path: Path, asset_id: str) -> None:
         raise ValueError(f"Three.js asset {asset_id} is not a GLB 2.0 file")
 
 
+def inspect_threejs_runtime() -> dict[str, Any]:
+    """Check host prerequisites without launching a browser or downloading anything."""
+    import importlib.util
+    playwright_available = importlib.util.find_spec("playwright") is not None
+    chromium_path = None
+    chromium_available = False
+    if playwright_available:
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as playwright:
+                chromium_path = playwright.chromium.executable_path
+                chromium_available = Path(chromium_path).is_file()
+        except Exception:
+            chromium_available = False
+    ffmpeg_path = shutil.which("ffmpeg")
+    return {
+        "playwright_python": playwright_available,
+        "chromium_browser": chromium_available,
+        "chromium_executable": chromium_path,
+        "ffmpeg": bool(ffmpeg_path),
+        "ffmpeg_executable": ffmpeg_path,
+        "ready": bool(playwright_available and chromium_available and ffmpeg_path),
+        "downloads_started": False,
+    }
+
+
 def prepare_threejs_render(root: Path, request: dict[str, Any]) -> dict[str, Any]:
     root = root.resolve()
     project_id = request.get("project_id")
@@ -119,6 +145,7 @@ def prepare_threejs_render(root: Path, request: dict[str, Any]) -> dict[str, Any
         "renderer": "threejs-0.170.0-browser-webgl",
         "execution_started": False,
         "requirements": ["Playwright Python package", "Playwright Chromium browser", "ffmpeg on PATH", "WebGL-enabled browser"],
+        "runtime_preflight": inspect_threejs_runtime(),
     }
 
 
@@ -138,6 +165,10 @@ def execute_threejs_render(root: Path, plan: dict[str, Any], *, approved: bool, 
         from playwright.sync_api import sync_playwright
     except ImportError as exc:
         raise RuntimeError("Three.js rendering requires the Playwright Python package; install it on the rendering host before approval") from exc
+    runtime = inspect_threejs_runtime()
+    if not runtime["ready"]:
+        missing = [name for name in ("playwright_python", "chromium_browser", "ffmpeg") if not runtime[name]]
+        raise RuntimeError("Three.js rendering host is not ready; missing: " + ", ".join(missing) + ". No dependencies were downloaded.")
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("Three.js rendering requires ffmpeg on PATH to create assembly-compatible MP4")
