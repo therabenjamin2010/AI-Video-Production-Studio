@@ -118,6 +118,11 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     if blender_handoff_enabled:
         resource_plan_cmd += ["--blender-preview-kind", blender_preview_kind,
                               "--control-video-mode", control_video_mode]
+    parallel_device_isolation = project.get("parallel_device_isolation", False)
+    if not isinstance(parallel_device_isolation, bool):
+        raise ValueError("parallel_device_isolation must be boolean and may be enabled only after separate render/inference devices are measured")
+    if parallel_device_isolation:
+        resource_plan_cmd.append("--parallel-device-isolation")
     add("resource_plan", "Estimate stage dependencies and conservative resource lanes without executing jobs",
         resource_plan_cmd, [p("storyboard/shots.json")], [p("resource_plan.json")], ["storyboard"])
     add("shot_prompt_manifest", "Export reviewable image prompts, camera and continuity metadata for every shot",
