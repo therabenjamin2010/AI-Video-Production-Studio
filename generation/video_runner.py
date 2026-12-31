@@ -167,6 +167,23 @@ def build_video_requests(shots_document: Any, width: int = 832, height: int = 48
         camera_text = ", ".join(str(camera.get(key, "")) for key in ("shot_size", "angle", "movement") if camera.get(key))
         if camera_text:
             prompt = f"{prompt} Camera direction: {camera_text}."
+        context = shot.get("continuity_context") or {}
+        if context:
+            continuity_brief = {
+                "scene_lock": context.get("continuity_fingerprint"),
+                "characters": context.get("character_ids", []),
+                "environment": context.get("environment_id"),
+                "lighting": context.get("lighting"),
+                "visual_style": context.get("visual_style"),
+                "color_palette": context.get("color_palette"),
+                "shot_position": f"{context.get('shot_index', 0) + 1}/{context.get('shot_count', 1)}",
+                "previous_shot": context.get("previous_shot_id"),
+                "next_shot": context.get("next_shot_id"),
+                "camera": context.get("camera", {}),
+            }
+            prompt = (f"{prompt} Maintain the same scene identity and approved visual continuity "
+                      f"across adjacent shots. Continuity lock: "
+                      f"{json.dumps(continuity_brief, sort_keys=True, ensure_ascii=False)}.")
         continuity_text = _continuity_guidance(shot, characters_by_id, environments_by_id)
         if continuity_text:
             prompt = f"{prompt} Preserve these approved continuity locks exactly: {continuity_text}."
