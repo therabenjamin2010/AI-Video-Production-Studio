@@ -91,6 +91,15 @@ class SceneContinuityQCTests(unittest.TestCase):
                 width=1280, height=720, fps=24
             )
 
+    def test_character_tracking_identity_switch_is_reported_for_human_review(self):
+        report = self.run_qc(tracking_report={"results": [
+            {"asset_id": "job-a", "status": "pass"},
+            {"asset_id": "job-b", "status": "review",
+             "issues": [{"code": "possible_identity_label_switch"}]},
+        ]})
+        self.assertEqual(report["shots"][1]["checks"]["character_tracking"]["status"], "review")
+        self.assertEqual(report["shots"][1]["status"], "review")
+
     def test_failed_technical_qc_blocks_shot(self):
         self.technical["assets"][0]["status"] = "failed"
         report = self.run_qc()
