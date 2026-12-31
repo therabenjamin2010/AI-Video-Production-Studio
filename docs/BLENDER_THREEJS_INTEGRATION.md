@@ -77,6 +77,23 @@ python -m engines.blender_worker --root . --project-id my-film --approve --execu
 - No C++ layer is introduced until profiling proves a performance bottleneck.
 - No merge, deployment, paid compute, GPU job or model download is part of this integration.
 
+## Cross-engine Scene Continuity QC Gate
+
+`quality.scene_continuity_qc` runs after clip localization and technical `ffprobe` QC, and before the human video-approval gate. It recomputes the expected continuity context from the canonical storyboard and rejects stale/tampered continuity manifests. It checks:
+
+- Exactly one render request per storyboard shot and a corresponding successful result.
+- Scene/shot identity, expected duration, output dimensions and frame rate against the approved plan.
+- Per-shot continuity fingerprint, character IDs, environment ID, lighting, visual style and palette.
+- Ordered previous/next shot links and shared scene locks at every within-scene shot boundary.
+- Technical QC status for each localized clip.
+- Optional evidence reports joined by job ID/shot ID: temporal motion diagnostics, sampled-frame reference similarity, face appearance, wardrobe/environment region comparison, and observed-entity film continuity.
+
+The report is `build/scene_continuity_qc_report.json`. It records per-shot checks, scene-boundary checks, coverage gaps, configured/unconfigured visual analyzers, and a top-level `pass` / `review` / `blocked` decision. Missing shots, failed renders, stale locks, or technical QC failures block readiness. Unconfigured pixel-analysis checks remain explicitly unverified and keep the report at review; the human video-approval stage receives this report and must still approve before final assembly.
+
+Optional analyzers are wired when configured in project settings: `enable_temporal_qc`, `video_understanding_checkpoint`, face-identity detector/embedder settings, and precomputed `region_consistency_report` / `film_continuity_report` paths. A broad OpenCLIP similarity score is not treated as proof of identity or wardrobe. Face, wardrobe, hairstyle, prop and pixel-level lighting comparisons require the corresponding local analyzer and approved reference material. No model weights are downloaded automatically.
+
+The deterministic gate verifies the metadata and shot-boundary contract; it does not pretend to recognize faces, clothing or lighting from pixels when no analyzer is configured. Intentional cuts and creative differences still require human judgement.
+
 ## Shared Scene Continuity Controller
 
 `production.scene_continuity` builds the renderer-neutral `scene_continuity_manifest.json` from the canonical storyboard before creative/video approval. It groups shots by scene and derives:
