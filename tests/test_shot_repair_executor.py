@@ -14,6 +14,7 @@ class ShotRepairExecutorTests(unittest.TestCase):
         self.plan = {"project_id": "demo", "repair_plan_fingerprint": "fingerprint-123",
                      "shots": [{"shot_id": "shot-a", "scene_id": "scene-1",
                                 "source_job_id": "video-shot-a", "engine": "wan",
+                                "original_output_uri": "old/shot-a.mp4",
                                 "status": "awaiting_human_approval", "execution_authorized": False,
                                 "blocked_reasons": [], "preserve_original": True,
                                 "regenerate_neighbors": False}]}
