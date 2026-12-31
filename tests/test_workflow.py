@@ -44,7 +44,9 @@ class IntegratedWorkflowTests(unittest.TestCase):
         })
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         resource = stages["resource_plan"]["command"]
-        self.assertIn("--include-blender-reference-stills", resource)
+        self.assertNotIn("--include-blender-reference-stills", resource)
+        self.assertIn("--asset-registry", resource)
+        self.assertIn("build/three-d/film-vace/assets.json", resource)
         self.assertEqual(resource[resource.index("--blender-preview-kind") + 1], "character")
         self.assertEqual(resource[resource.index("--control-video-mode") + 1], "depth")
         preview = stages["blender_preview_approval"]
