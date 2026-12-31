@@ -173,7 +173,7 @@ class ResourcePlannerTests(unittest.TestCase):
     def test_native_blender_final_shots_bypass_wan_and_vace_control_stages(self):
         shots = {"shots": [
             {"shot_id": "shot-001", "duration_seconds": 2,
-             "production_requirements": {"requires_repeatable_camera": True}},
+             "production_requirements": {"requires_precise_3d_geometry": True}},
             {"shot_id": "shot-002", "duration_seconds": 1.5},
         ]}
         plan = build_resource_plan(shots, control_video_mode="depth")
