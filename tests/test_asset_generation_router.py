@@ -1,5 +1,6 @@
 import unittest
 from production.asset_generation_router import generator_readiness, plan_asset_generation
+from production.asset_generation_executor import execute_asset_generation
 
 class AssetGenerationRouterTests(unittest.TestCase):
     def test_high_detail_object_selects_hunyuan_shape(self):
@@ -26,6 +27,11 @@ class AssetGenerationRouterTests(unittest.TestCase):
         plan = plan_asset_generation({"asset_id": "prop", "category": "object"},
                                      available_vram_gb=4, preferred_quality="speed")
         self.assertEqual(plan["status"], "blocked_hardware")
+
+    def test_executor_refuses_unapproved_generation(self):
+        with self.assertRaises(PermissionError):
+            execute_asset_generation(__import__("pathlib").Path("."),
+                {"asset": {"asset_id": "tree", "category": "tree"}}, approved=False)
 
     def test_trellis_is_not_reported_as_installed(self):
         rows = {row["generator"]: row for row in generator_readiness(available_vram_gb=14.56)}
