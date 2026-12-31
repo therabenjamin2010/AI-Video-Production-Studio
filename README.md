@@ -15,6 +15,10 @@ For the complete operator sequence—from local model readiness and screenplay p
 
 
 
+## Multi-engine 3D asset generation
+
+The Studio now defines a hardware-aware routing contract for Hunyuan3D 2.1 shape generation, Stable Fast 3D rapid object generation, and Blender procedural nature assets. TRELLIS.2 is recorded as an optional high-memory backend and remains disabled on the known dual-T4 profile. This is planning/configuration only: model adapters, downloads, inference and real asset validation are not yet installed or executed. See the [multi-engine 3D asset generation guide](docs/MULTI_ENGINE_3D_ASSET_GENERATION.md).
+
 ## Blender + Three.js 3D production integration
 
 The existing scene-to-shot package now feeds a shared renderer-neutral 3D manifest used by the Blender headless reference renderer and the embedded Three.js browser preview. This avoids parallel scene/shot registries. The initial Blender worker creates reference stills from approved GLB assets; it does not yet render character animation or final video. See the [Blender + Three.js integration guide](docs/BLENDER_THREEJS_INTEGRATION.md).
