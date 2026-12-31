@@ -57,6 +57,7 @@ def build_scene_continuity_qc(
     face_report: dict[str, Any] | None = None,
     region_report: dict[str, Any] | None = None,
     film_report: dict[str, Any] | None = None,
+    tracking_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate shot coverage, order, durations, engine metadata and optional visual evidence."""
     shots = storyboard.get("shots")
@@ -88,6 +89,7 @@ def build_scene_continuity_qc(
         "face_appearance": _report_map(face_report, "face"),
         "wardrobe_environment_regions": _report_map(region_report, "region"),
         "observed_entity_continuity": _report_map(film_report, "film continuity"),
+        "character_tracking": _report_map(tracking_report, "character tracking"),
     }
     shot_results = []
     job_by_shot: dict[str, str] = {}
@@ -230,6 +232,8 @@ def main() -> None:
     parser.add_argument("--face-report", type=Path)
     parser.add_argument("--region-report", type=Path)
     parser.add_argument("--film-report", type=Path)
+    parser.add_argument("--tracking-report", type=Path)
+    parser.add_argument("--fail-on-blocked", action="store_true")
     parser.add_argument("--output", type=Path, default=Path("build/scene_continuity_qc_report.json"))
     args = parser.parse_args()
 
@@ -241,7 +245,7 @@ def main() -> None:
         read(args.technical_report), width=args.width, height=args.height, fps=args.fps,
         temporal_report=read(args.temporal_report), semantic_report=read(args.semantic_report),
         face_report=read(args.face_report), region_report=read(args.region_report),
-        film_report=read(args.film_report),
+        film_report=read(args.film_report), tracking_report=read(args.tracking_report),
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -249,6 +253,9 @@ def main() -> None:
     print(f"Scene continuity QC: {report['decision']} — {summary['pass_count']} pass, "
           f"{summary['review_count']} review, {summary['blocked_count']} blocked; "
           f"{summary['boundary_count']} scene boundary checks.")
+
+    if args.fail_on_blocked and report["decision"] == "blocked":
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":
