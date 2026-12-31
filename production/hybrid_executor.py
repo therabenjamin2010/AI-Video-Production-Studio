@@ -215,9 +215,11 @@ def execute_hybrid(
         if not supplied_path.is_relative_to(root) or not supplied_path.is_file():
             raise FileNotFoundError("continuity manifest must be an existing project-local file")
         supplied = json.loads(supplied_path.read_text(encoding="utf-8"))
-        expected = {item["scene_id"]: item["continuity_fingerprint"] for item in computed_continuity_manifest_data["scenes"]}
+        expected = {item["scene_id"]: item["continuity_fingerprint"] for item in computed_continuity_manifest["scenes"]}
         actual = {item["scene_id"]: item["continuity_fingerprint"] for item in supplied.get("scenes", [])}
-        if supplied.get("project_id") not in (None, project_id) or actual != expected:
+        if (supplied.get("project_id") not in (None, project_id) or actual != expected
+                or supplied.get("scenes") != computed_continuity_manifest["scenes"]
+                or supplied.get("shots") != computed_continuity_manifest["shots"]):
             raise ValueError("approved continuity manifest does not match the current storyboard locks")
         computed_continuity_manifest = supplied
     continuity_manifest_data = computed_continuity_manifest
@@ -452,7 +454,7 @@ def execute_hybrid(
             "manifest_path": str(continuity_path),
             "scene_count": continuity_manifest_data["scene_count"],
             "shot_count": continuity_manifest_data["shot_count"],
-            "scene_fingerprints": {item["scene_id"]: item["continuity_fingerprint"] for item in continuity_manifest["scenes"]},
+            "scene_fingerprints": {item["scene_id"]: item["continuity_fingerprint"] for item in continuity_manifest_data["scenes"]},
             "pixel_level_visual_qc_performed": False,
         },
         "execution_audit": {
