@@ -384,9 +384,10 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_an
     scene.view_settings.view_transform = "AgX"
     output = output_dir / shot["scene_id"] / (shot["shot_id"] + ".png")
     output.parent.mkdir(parents=True, exist_ok=True)
-    scene.render.filepath = str(output)
-    bpy.ops.render.render(write_still=True)
-    result = {"output": str(output.relative_to(root)), "camera_motion_previews": {
+    if not final_video:
+        scene.render.filepath = str(output)
+        bpy.ops.render.render(write_still=True)
+    result = {"output": str(output.relative_to(root)) if not final_video else None, "camera_motion_previews": {
         "status": "not_requested", "frames": []
     }}
     if motion_previews:
