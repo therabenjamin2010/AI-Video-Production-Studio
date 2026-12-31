@@ -53,3 +53,15 @@ At runtime, a shot explicitly routed through 3D must have a validated Blender pr
 ## Scope and limitations
 
 Routing is automatic once structured shot metadata is present. It deliberately does not guess 3D requirements from free-form screenplay prose; missing metadata defaults to direct AI to avoid unnecessary renders. This repository's storyboard planner is deterministic, so semantic classification of arbitrary prose is a separate future capability. The planner reports intended work only; it does not estimate actual render time or VRAM.
+
+## Hybrid execution scheduling
+
+The resource plan now includes a deterministic `execution_schedule` made of dependency-ready batches. A batch can contain independent work from different resource groups; downstream work is held until its declared dependencies complete. CPU encoding can overlap accelerator work when dependencies permit.
+
+By default, Blender rendering and Wan/ComfyUI inference share a single exclusive accelerator lock. This is intentionally conservative because the current worker does not prove that Blender and ComfyUI have isolated devices or enough VRAM to run together. A project may set `parallel_device_isolation: true` only after separate render and inference devices have been measured and confirmed. In that mode, independent Blender and Wan tasks may appear in the same dispatch batch. The setting changes the schedule only; it does not bypass ComfyUI's own queue or start jobs.
+
+For a scene with Blender / Wan / Blender / Wan shots, the planner creates per-shot dependencies and batches rather than treating the scene as one monolithic engine job. The final film assembler continues to use shot order from the storyboard timeline, not scheduler completion order.
+
+## Current execution boundary
+
+The hybrid schedule is currently a read-only dispatch plan. It does not yet launch Blender and Wan jobs concurrently or merge Blender-rendered final shots into the Wan clip manifest. The existing Blender worker renders reference stills and optional camera-motion preview footage; it is not yet a general-purpose final-shot renderer for arbitrary animated 3D scenes. Actual hybrid film execution therefore still requires a production-grade Blender shot-render adapter, a unified per-shot result manifest, and an execution worker that honors the schedule and existing human approval gates. No rendering or model inference is started by building this plan.
