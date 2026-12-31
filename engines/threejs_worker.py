@@ -127,6 +127,12 @@ def prepare_threejs_render(root: Path, request: dict[str, Any]) -> dict[str, Any
         requirements = shot.get("production_requirements", {})
         if not isinstance(requirements, dict):
             raise ValueError(f"shot {shot_id} production_requirements must be an object")
+        blender_only = ("requires_precise_3d_geometry", "requires_physical_interaction",
+                        "requires_rigged_character_motion")
+        if any(requirements.get(key) is True for key in blender_only):
+            raise ValueError(f"shot {shot_id} declares a Blender-only requirement and cannot be rendered by Three.js")
+        if any(record.get("preferred_engine", "blender") != "threejs" for record in selected_records):
+            raise ValueError(f"shot {shot_id} contains a GLB asset not approved for the Three.js renderer")
         if requirements.get("requires_realtime_environment") and not assets:
             raise ValueError(f"shot {shot_id} requires a registered GLB environment asset for Three.js rendering")
         camera = shot.get("camera") if isinstance(shot.get("camera"), dict) else {}
