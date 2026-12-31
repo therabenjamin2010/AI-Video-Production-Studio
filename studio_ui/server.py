@@ -981,6 +981,14 @@ def make_handler(root: Path, token: str):
                     self._send(200, result)
                 except (ValueError, OSError, RuntimeError) as exc:
                     self._send(404, {"error": str(exc)})
+            elif route == "/api/3d-assets/readiness":
+                from production.asset_generation_router import generator_readiness
+                try:
+                    result = {"generators": generator_readiness(),
+                              "weights_downloaded": False, "inference_started": False}
+                    self._send(200, result)
+                except (ValueError, OSError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/resources":
                 report_path = _safe_relative(root, "build/resource-inventory.json")
                 report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
@@ -1029,6 +1037,16 @@ def make_handler(root: Path, token: str):
             route = urlparse(self.path).path
             try:
                 body = self._body()
+                if route == "/api/3d-assets/generate":
+                    from production.asset_generation_executor import execute_asset_generation
+                    result = execute_asset_generation(root, body, approved=body.get("approved") is True)
+                    report_dir = _safe_relative(root, "build/3d-asset-generation")
+                    report_dir.mkdir(parents=True, exist_ok=True)
+                    asset_id = str(body.get("asset", {}).get("asset_id", "candidate"))
+                    safe_id = re.sub(r"[^A-Za-z0-9_-]", "-", asset_id)[:64] or "candidate"
+                    report_path = report_dir / (safe_id + ".json")
+                    report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+                    result["report_file"] = str(report_path.relative_to(root))
                 if route == "/api/comfyui/inspect/save":
                     server = str(body.get("server", "http://127.0.0.1:8188"))
                     try:
