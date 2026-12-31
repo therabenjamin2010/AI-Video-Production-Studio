@@ -181,10 +181,10 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     if blender_handoff_enabled:
         add("blender_preview_approval",
             "Human approval of the exact Blender MP4 preview manifest selected for VACE control",
-            None, [blender_manifest, p("storyboard/shots.json")], [],
-            ["storyboard"],
+            None, [blender_manifest, p("storyboard/shots.json"), p("resource_plan.json")], [],
+            ["storyboard", "resource_plan"],
             project.get("blender_preview_approval_file", "approvals/blender-previews.json"),
-            approval_fingerprint_inputs=[blender_manifest, p("storyboard/shots.json")])
+            approval_fingerprint_inputs=[blender_manifest, p("storyboard/shots.json"), p("resource_plan.json")])
         video_generation_dependencies.append("blender_preview_approval")
         generation_approval_inputs.append(blender_manifest)
     if video_backend == "comfyui-workflow":
