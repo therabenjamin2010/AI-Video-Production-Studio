@@ -96,6 +96,24 @@ class HybridExecutorTests(unittest.TestCase):
                     "render_final_video": True, "blender_executable": "blender",
                 })
 
+    def test_executor_refuses_to_run_a_wan_task_before_its_dependencies(self):
+        shots = {"shots": [{"shot_id": "w1", "scene_id": "s1", "project_id": "p"}]}
+        plan = {
+            "route_decisions": [{"shot_id": "w1", "execution_engine": "wan"}],
+            "parallel_device_isolation": False,
+            "tasks": [{"task_id": "video:w1", "shot_id": "w1", "stage": "video_generation",
+                       "depends_on": ["depth:w1"], "resource_lane": "gpu_inference"}],
+            "execution_schedule": [{"batch": 1, "task_ids": ["video:w1"]}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "not dependency-ready"):
+                execute_hybrid(
+                    Path(tmp), shots, plan, project_id="p",
+                    blender_manifest=Path("unused.json"), output_dir=Path(tmp) / "out",
+                    backend="mock", workflow_template=None, server="http://127.0.0.1:8188",
+                    width=1280, height=720, fps=24, quality_mode="balanced",
+                )
+
     def test_real_hybrid_execution_requires_human_approval(self):
         shots = {"shots": [{"shot_id": "b1", "scene_id": "s1",
                             "production_requirements": {"requires_precise_3d_geometry": True}}]}
