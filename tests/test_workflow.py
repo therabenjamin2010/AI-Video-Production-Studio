@@ -226,5 +226,16 @@ class IntegratedWorkflowTests(unittest.TestCase):
                             "backends": {"video": "cloud-paid-api"}})
 
 
+    def test_project_routing_override_file_is_passed_into_storyboard_stage(self):
+        workflow = build_workflow({
+            "project_id": "film-1", "screenplay": "script.fountain",
+            "production_routing_overrides": "config/shot-routing.json",
+        })
+        storyboard = next(stage for stage in workflow["stages"] if stage["id"] == "storyboard")
+        self.assertIn("--routing-overrides", storyboard["command"])
+        self.assertEqual(storyboard["command"][storyboard["command"].index("--routing-overrides") + 1],
+                         "config/shot-routing.json")
+        self.assertIn("config/shot-routing.json", storyboard["inputs"])
+
 if __name__ == "__main__":
     unittest.main()
