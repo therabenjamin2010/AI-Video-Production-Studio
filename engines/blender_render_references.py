@@ -21,6 +21,8 @@ def parse_args():
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--scene-id")
+    parser.add_argument("--shot-ids")
+    parser.add_argument("--final-video", action="store_true")
     parser.add_argument("--motion-previews", action="store_true")
     parser.add_argument("--camera-animation", action="store_true")
     parser.add_argument("--character-animation", action="store_true")
@@ -238,7 +240,112 @@ def add_studio_lighting():
         light.rotation_euler = (0, 0, 0)
 
 
-def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_animation=False, character_animation=False):
+def _retime_active_armature_actions(imported, frame_count):
+    """Retiming imported GLB armature actions to the requested shot duration."""
+    actions, records = {}, []
+    for obj in imported:
+        if getattr(obj, "type", None) != "ARMATURE":
+            continue
+        animation_data = getattr(obj, "animation_data", None)
+        action = getattr(animation_data, "action", None) if animation_data else None
+        if action is None:
+            continue
+        start, end = map(float, action.frame_range)
+        if not math.isfinite(start) or not math.isfinite(end) or end <= start:
+            raise RuntimeError("imported GLB armature action has an invalid frame range")
+        if action.name not in actions:
+            actions[action.name] = (action, start, end)
+        records.append({"armature": obj.name, "action": action.name})
+    for action, start, end in actions.values():
+        scale = (frame_count - 1) / (end - start)
+        for curve in action.fcurves:
+            for point in curve.keyframe_points:
+                point.co.x = 1 + (point.co.x - start) * scale
+                point.handle_left.x = 1 + (point.handle_left.x - start) * scale
+                point.handle_right.x = 1 + (point.handle_right.x - start) * scale
+            curve.update()
+    return records
+
+
+def render_final_shot_video(imported, camera, target, scene, output_dir, root, shot):
+    """Render one selected GLB shot to an H.264 MP4 final-shot asset."""
+    duration = shot.get("duration_seconds", 5)
+    fps = shot.get("fps", 24)
+    width, height = shot.get("width", 1280), shot.get("height", 720)
+    if (not isinstance(duration, (int, float)) or isinstance(duration, bool)
+            or not math.isfinite(float(duration)) or not 0.1 <= float(duration) <= 60):
+        raise RuntimeError("final Blender shot duration must be between 0.1 and 60 seconds")
+    if not isinstance(fps, int) or isinstance(fps, bool) or not 12 <= fps <= 60:
+        raise RuntimeError("final Blender shot fps must be an integer from 12 to 60")
+    if any(not isinstance(value, int) or isinstance(value, bool) or not 64 <= value <= 4096
+           for value in (width, height)):
+        raise RuntimeError("final Blender shot dimensions must be integers from 64 to 4096")
+    frame_count = max(2, int(round(float(duration) * fps)))
+    if frame_count > 3600:
+        raise RuntimeError("final Blender shot exceeds the 3600-frame safety limit")
+    requirements = shot.get("production_requirements", {})
+    if not isinstance(requirements, dict):
+        raise RuntimeError("production_requirements must be an object")
+    animated_actions = _retime_active_armature_actions(imported, frame_count)
+    if requirements.get("requires_rigged_character_motion") and not animated_actions:
+        raise RuntimeError("shot requires rigged character motion but no imported GLB armature action is available")
+    if requirements.get("requires_physical_interaction") and not animated_actions:
+        raise RuntimeError("shot requires physical interaction but no imported GLB armature action is available; static GLB geometry is insufficient")
+    motion = (shot.get("camera") or {}).get("motion_plan", {})
+    if motion and motion.get("type") not in {"static", "dolly"}:
+        raise RuntimeError("final Blender shot currently supports static or dolly camera motion only")
+    scene.frame_start, scene.frame_end, scene.render.fps = 1, frame_count, fps
+    scene.render.resolution_x, scene.render.resolution_y = width, height
+    scene.render.resolution_percentage = 100
+    if motion.get("type") == "dolly":
+        keyframes = motion.get("keyframes", [])
+        if not isinstance(keyframes, list) or len(keyframes) < 2 or len(keyframes) > 12:
+            raise RuntimeError("dolly motion requires 2..12 keyframes")
+        base_offset = camera.location - target
+        previous = -1.0
+        for item in keyframes:
+            progress, scale = item.get("progress"), item.get("distance_scale")
+            if (not isinstance(progress, (int, float)) or isinstance(progress, bool)
+                    or not math.isfinite(float(progress)) or not 0 <= progress <= 1 or progress <= previous):
+                raise RuntimeError("dolly progress values must increase within 0..1")
+            if (not isinstance(scale, (int, float)) or isinstance(scale, bool)
+                    or not math.isfinite(float(scale)) or scale <= 0):
+                raise RuntimeError("dolly distance scales must be finite and positive")
+            previous = float(progress)
+            frame = 1 + int(round(float(progress) * (frame_count - 1)))
+            camera.location = target + base_offset * float(scale)
+            camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+            camera.keyframe_insert(data_path="location", frame=frame)
+            camera.keyframe_insert(data_path="rotation_euler", frame=frame)
+        if camera.animation_data and camera.animation_data.action:
+            for curve in camera.animation_data.action.fcurves:
+                for point in curve.keyframe_points:
+                    point.interpolation = "BEZIER"
+    folder = output_dir / "final-shots" / shot["scene_id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    output = folder / (shot["shot_id"] + ".mp4")
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format, scene.render.ffmpeg.codec = "MPEG4", "H264"
+    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+    scene.render.filepath = str(output)
+    scene.frame_set(1)
+    bpy.ops.render.render(animation=True)
+    if not output.is_file() or output.stat().st_size <= 12:
+        raise RuntimeError("Blender completed without creating a non-empty final MP4")
+    with output.open("rb") as stream:
+        signature = stream.read(12)
+    if signature[4:8] != b"ftyp":
+        raise RuntimeError("Blender final-shot output does not have a valid MP4 signature")
+    return {
+        "status": "rendered", "output": str(output.relative_to(root)),
+        "duration_seconds": float(duration), "fps": fps, "frame_count": frame_count,
+        "width": width, "height": height, "animated_armatures": animated_actions,
+        "camera_motion": motion.get("type", "static"),
+        "motion_validation": "required_armature_actions_present" if requirements.get("requires_rigged_character_motion") or requirements.get("requires_physical_interaction") else "static_or_camera_motion",
+    }
+
+
+def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_animation=False, character_animation=False, final_video=False):
     clear_scene()
     reference_ids = set(shot.get("reference_asset_ids", []))
     selected = [
@@ -301,6 +408,10 @@ def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_an
         camera.location = initial_camera_location
         camera.rotation_euler = initial_camera_rotation
         result["character_animation_preview"] = render_character_animation_preview(imported, scene, output_dir, root, shot)
+    if final_video:
+        camera.location = initial_camera_location
+        camera.rotation_euler = initial_camera_rotation
+        result["final_video"] = render_final_shot_video(imported, camera, target, scene, output_dir, root, shot)
     return result
 
 
@@ -312,18 +423,24 @@ def main():
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     selected_scenes = {s["scene_id"] for s in manifest["scenes"]
                        if not args.scene_id or s["scene_id"] == args.scene_id}
-    shots = [s for s in manifest["shots"] if s["scene_id"] in selected_scenes]
+    requested_shots = set(args.shot_ids.split(",")) if args.shot_ids else None
+    shots = [s for s in manifest["shots"] if s["scene_id"] in selected_scenes
+             and (requested_shots is None or s["shot_id"] in requested_shots)]
+    if requested_shots is not None and {s["shot_id"] for s in shots} != requested_shots:
+        raise RuntimeError("one or more requested shot IDs are missing from the selected 3D manifest")
+    if args.final_video and not requested_shots:
+        raise RuntimeError("final-video mode requires explicit --shot-ids")
     results = []
     for shot in shots:
         results.append({"shot_id": shot["shot_id"], "scene_id": shot["scene_id"],
-                        **render_shot(root, output_dir, shot, manifest.get("assets", []), args.motion_previews, args.camera_animation, args.character_animation),
+                        **render_shot(root, output_dir, shot, manifest.get("assets", []), args.motion_previews, args.camera_animation, args.character_animation, args.final_video),
                         "camera_motion_plan": (shot.get("camera") or {}).get("motion_plan", {
                             "type": (shot.get("camera") or {}).get("movement", "static"),
                             "execution": "deferred_to_animation_renderer"
                         })})
     report = {"schema_version": "1.0.0", "project_id": manifest["project_id"],
-              "render_type": "3d_reference_stills", "results": results,
-              "final_video_created": False, "human_review_required": True,
+              "render_type": "final_shot_videos" if args.final_video else "3d_reference_stills", "results": results,
+              "final_video_created": bool(args.final_video), "human_review_required": True,
               "camera_motion_previews_enabled": args.motion_previews,
               "camera_animation_enabled": args.camera_animation,
               "character_animation_enabled": args.character_animation,
