@@ -144,6 +144,10 @@ def execute_approved_repairs(
             raise ValueError(f"invalid original output URI for {item['shot_id']}")
         if str(original.get("engine") or original.get("backend")) != str(item.get("engine")):
             raise ValueError(f"engine assignment changed for {item['shot_id']}; regenerate and re-approve the plan")
+        previous_result = res_by_job.get(str(item.get("source_job_id")))
+        previous_uri = previous_result.get("output_uri") if previous_result else None
+        if previous_uri != item.get("original_output_uri"):
+            raise ValueError(f"original clip changed for {item['shot_id']}; regenerate and re-approve the plan")
     resource = _filtered_resource_plan(_read(resource_file), selected_ids)
     route_by_id = {x["shot_id"]: x["execution_engine"] for x in resource["route_decisions"]}
     for item in selected:
@@ -169,7 +173,7 @@ def execute_approved_repairs(
         character_bibles=optional_path(character_bibles, "character bibles"),
         environment_bibles=optional_path(environment_bibles, "environment bibles"),
         reference_image=optional_path(reference_image, "reference image"),
-        continuity_manifest=continuity_file, timeout=timeout, poll_interval=poll_interval,
+        continuity_manifest=None, timeout=timeout, poll_interval=poll_interval,
         approved=True, execute=True,
     )
     generated_requests, generated_results = generated.get("requests", []), generated.get("results", [])
