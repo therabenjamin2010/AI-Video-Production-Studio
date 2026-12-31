@@ -102,7 +102,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     resource_plan_cmd = [python, "-m", "production.resource_planner", p("storyboard/shots.json"),
         "--backend", video_backend, "--width", str(aspect["video"]["width"]),
         "--height", str(aspect["video"]["height"]), "--fps", str(aspect["fps"]),
-        "--output", p("resource_plan.json")]
+        "--output", p("resource_plan.json"),
+        "--asset-registry", p("three-d/" + project["project_id"] + "/assets.json"),
+        "--project-root", "."]
     if blender_handoff_enabled:
         resource_plan_cmd += ["--include-blender-reference-stills",
                               "--blender-preview-kind", blender_preview_kind,
