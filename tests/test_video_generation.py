@@ -111,6 +111,51 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertIsNone(report["checks"]["upload"]["ok"])
         self.assertIn("Not tested", report["checks"]["upload"]["note"])
 
+    def test_vace_da3_preflight_accepts_dynamic_combo_flattened_inputs(self):
+        from generation.vace_preflight import inspect_vace_runtime
+        from pathlib import Path
+        template = json.loads((Path(__file__).resolve().parents[1] /
+            "workflows" / "wan2.1_vace_1.3b_depth_control_api.json").read_text(encoding="utf-8"))
+        node_names = {node["class_type"] for node in template["workflow"].values()}
+        info = {name: {"input": {"required": {}, "optional": {}, "hidden": {}}} for name in node_names}
+        for node in template["workflow"].values():
+            node_type = node["class_type"]
+            if node_type == "DA3Render":
+                info[node_type]["input"]["required"].update({
+                    "da3_geometry": (["DA3_GEOMETRY"], {}),
+                    "output": ("COMFY_DYNAMICCOMBO_V3", {
+                        "options": [{
+                            "key": "depth",
+                            "inputs": {
+                                "required": {"normalization": ("STRING", {})},
+                                "optional": {"apply_sky_clip": ("BOOLEAN", {})},
+                            },
+                        }],
+                    }),
+                })
+            else:
+                info[node_type]["input"]["required"].update({
+                    key: ("STRING", {}) for key in node["inputs"]
+                })
+        responses = {
+            "/system_stats": {"devices": [{"name": "Test GPU", "vram_total": 12000000000}]},
+            "/object_info": info,
+            "/models/diffusion_models": ["wan2.1_vace_1.3B_fp16.safetensors"],
+            "/models/text_encoders": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors"],
+            "/models/vae": ["wan_2.1_vae.safetensors"],
+            "/models/geometry_estimation": ["depth_anything_3_small.safetensors"],
+        }
+        with unittest.mock.patch("generation.vace_preflight._get_json",
+                                 side_effect=lambda server, path, timeout: responses[path]):
+            report = inspect_vace_runtime("http://comfy.test", template)
+        self.assertTrue(report["checks"]["nodes"]["ok"])
+        self.assertEqual(report["checks"]["nodes"]["details"]["DA3Render"]["unknown_template_inputs"], [])
+        self.assertEqual(report["checks"]["nodes"]["details"]["DA3Render"]["missing_required_inputs"], [])
+        self.assertTrue(report["checks"]["models"]["ok"])
+        self.assertTrue(report["ready_for_generation"])
+        self.assertTrue(report["read_only"])
+
+
     def test_vace_preflight_reports_missing_models_and_nodes(self):
         from generation.vace_preflight import inspect_vace_runtime
         from pathlib import Path
