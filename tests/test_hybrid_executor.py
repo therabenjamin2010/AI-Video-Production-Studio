@@ -20,13 +20,15 @@ class HybridExecutorTests(unittest.TestCase):
             {"shot_id": "w2", "scene_id": "s1", "duration_seconds": 6},
         ]}
         plan = build_resource_plan(shots)
-        blender, wan = partition_shots(shots, plan)
-        self.assertEqual([item["shot_id"] for item in blender], ["b1", "b2"])
+        from production.hybrid_executor import partition_shots_by_engine
+        blender, threejs, wan = partition_shots_by_engine(shots, plan)
+        self.assertEqual([item["shot_id"] for item in blender], ["b1"])
+        self.assertEqual([item["shot_id"] for item in threejs], ["b2"])
         self.assertEqual([item["shot_id"] for item in wan], ["w1", "w2"])
-        engine_batches = [[task for task in item["task_ids"] if task.startswith(("blender:", "video:"))]
+        engine_batches = [[task for task in item["task_ids"] if task.startswith(("blender:", "threejs:", "video:"))]
                           for item in plan["execution_schedule"]]
         engine_batches = [batch for batch in engine_batches if batch]
-        self.assertEqual(engine_batches, [["blender:b1"], ["video:w1"], ["blender:b2"], ["video:w2"]])
+        self.assertEqual(engine_batches, [["blender:b1"], ["video:w1"], ["threejs:b2"], ["video:w2"]])
 
     def test_partition_rejects_plan_for_different_shot_set(self):
         with self.assertRaisesRegex(ValueError, "do not exactly match"):
