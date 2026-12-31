@@ -87,6 +87,10 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     blender_preview_kind = project.get("blender_preview_kind", "camera")
     control_video_mode = project.get("control_video_mode", "depth")
     blender_handoff_enabled = blender_manifest is not None
+    blender_scene_manifest = project.get(
+        "three_d_scene_manifest",
+        p("three-d/" + project["project_id"] + "/scene_manifest.json"),
+    )
     if blender_handoff_enabled:
         if not isinstance(blender_manifest, str) or not blender_manifest.strip():
             raise ValueError("blender_preview_manifest must be a non-empty project-relative path")
@@ -193,6 +197,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
 
     video_generation_dependencies = ["shot_visual_qc", "resource_plan"]
     generation_approval_inputs = [p("resource_plan.json"), p("shot_visual_qc_report.json")]
+    if Path(blender_scene_manifest).is_file():
+        generation_approval_inputs.append(blender_scene_manifest)
     if blender_handoff_enabled:
         add("blender_preview_approval",
             "Human approval of the exact Blender MP4 preview manifest selected for VACE control",
@@ -211,10 +217,6 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             approval_fingerprint_inputs=generation_approval_inputs)
         video_generation_dependencies.append("video_generation_approval")
 
-    blender_scene_manifest = project.get(
-        "three_d_scene_manifest",
-        p("three-d/" + project["project_id"] + "/scene_manifest.json"),
-    )
     video_cmd = [python, "-m", "production.hybrid_executor", p("storyboard/shots.json"),
                  "--resource-plan", p("resource_plan.json"),
                  "--project-id", project["project_id"],
