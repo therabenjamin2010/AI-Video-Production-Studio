@@ -22,6 +22,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("scene_continuity", ids)
         self.assertIn("video_generation_approval", ids)
         self.assertIn("video_approval", ids)
+        self.assertIn("scene_continuity_qc", ids)
         self.assertIn("film_assembly", ids)
         self.assertEqual(workflow["aspect_ratio"]["label"], "Landscape (16:9)")
         video_command = {stage["id"]: stage for stage in workflow["stages"]}["video_clips"]["command"]
@@ -36,7 +37,33 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertEqual(stages["video_generation_approval"]["approval_file"], "approvals/video-generation.json")
         self.assertEqual(stages["video_generation_approval"]["approval_fingerprint_inputs"],
                          ["build/resource_plan.json", "build/shot_visual_qc_report.json", "build/threejs_runtime_preflight.json", "build/scene_continuity_manifest.json"])
+        self.assertIn("scene_continuity_qc", stages["video_approval"]["depends_on"])
+        self.assertIn("build/scene_continuity_qc_report.json", stages["video_approval"]["inputs"])
+        self.assertIn("video_qc", stages["scene_continuity_qc"]["depends_on"])
+        self.assertIn("video_analysis_manifest", stages["scene_continuity_qc"]["depends_on"])
+        self.assertIn("build/scene_continuity_manifest.json", stages["scene_continuity_qc"]["inputs"])
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
+
+    def test_scene_continuity_qc_wires_optional_pixel_analysis_reports(self):
+        workflow = build_workflow({
+            "project_id": "film-vision", "screenplay": "script.fountain",
+            "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+            "image_checkpoint": "local.safetensors", "video_workflow_template": "wan-workflow.json",
+            "enable_temporal_qc": True, "video_understanding_checkpoint": "openclip-local.pt",
+            "face_identity_input": "face-input.json", "yunet_model": "yunet.onnx",
+            "face_embedder_module": "local_face_embedder",
+            "region_consistency_report": "build/region-report.json",
+            "film_continuity_report": "build/film-report.json",
+        })
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        command = stages["scene_continuity_qc"]["command"]
+        for option in ("--temporal-report", "--semantic-report", "--face-report",
+                       "--region-report", "--film-report"):
+            self.assertIn(option, command)
+        self.assertIn("temporal_qc", stages["scene_continuity_qc"]["depends_on"])
+        self.assertIn("semantic_video_qc", stages["scene_continuity_qc"]["depends_on"])
+        self.assertIn("face_identity_qc", stages["scene_continuity_qc"]["depends_on"])
+        self.assertIn("scene_continuity_qc", stages["video_approval"]["depends_on"])
 
     def test_blender_vace_handoff_is_opt_in_and_has_two_fingerprint_bound_approval_gates(self):
         workflow = build_workflow({
