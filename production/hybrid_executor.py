@@ -441,7 +441,7 @@ def execute_hybrid(
         raise RuntimeError("hybrid workers returned duplicate or mismatched request/result job IDs")
     continuity_path = output_dir / "scene_continuity_manifest.json"
     continuity_path.parent.mkdir(parents=True, exist_ok=True)
-    continuity_path.write_text(json.dumps(continuity_manifest_data, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    continuity_path.write_text(json.dumps(continuity_manifest_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     result = {
         "schema_version": "1.2.0", "manifest_type": "hybrid_shot_video_generation",
         "project_id": project_id, "backend": "hybrid",
