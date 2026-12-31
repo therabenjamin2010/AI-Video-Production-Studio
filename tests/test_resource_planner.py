@@ -84,6 +84,39 @@ class ResourcePlannerTests(unittest.TestCase):
         self.assertEqual(references, ["shot-001"])
         self.assertEqual([item["route"] for item in plan["route_decisions"]], ["blender_assisted", "direct_ai"])
 
+    def test_hybrid_schedule_serializes_shared_accelerator_by_default(self):
+        shots = {"shots": [
+            {"shot_id": "blender-1", "duration_seconds": 6,
+             "production_requirements": {"requires_precise_3d_geometry": True}},
+            {"shot_id": "wan-1", "duration_seconds": 10},
+            {"shot_id": "blender-2", "duration_seconds": 8,
+             "production_requirements": {"requires_repeatable_camera": True}},
+            {"shot_id": "wan-2", "duration_seconds": 6},
+        ]}
+        plan = build_resource_plan(shots)
+        schedule = plan["execution_schedule"]
+        self.assertTrue(schedule)
+        task_batches = [batch["task_ids"] for batch in schedule]
+        self.assertIn("reference:blender-1", [task for batch in task_batches for task in batch])
+        self.assertIn("video:wan-1", [task for batch in task_batches for task in batch])
+        self.assertFalse(any(
+            any(task.startswith("reference:") for task in batch)
+            and any(task.startswith("video:") for task in batch)
+            for batch in task_batches
+        ))
+        self.assertFalse(plan["execution_started"])
+
+    def test_hybrid_schedule_allows_parallel_lanes_only_with_device_isolation(self):
+        shots = {"shots": [
+            {"shot_id": "blender-1", "production_requirements": {"requires_precise_3d_geometry": True}},
+            {"shot_id": "wan-1"},
+        ]}
+        plan = build_resource_plan(shots, parallel_device_isolation=True)
+        first_batch = plan["execution_schedule"][0]["task_ids"]
+        self.assertIn("reference:blender-1", first_batch)
+        self.assertIn("video:wan-1", first_batch)
+        self.assertTrue(plan["parallel_device_isolation"])
+
     def test_reusable_asset_must_be_registered_and_valid_glb(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
