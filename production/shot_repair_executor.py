@@ -178,7 +178,11 @@ def execute_approved_repairs(
     if any(x.get("status") != "succeeded" for x in generated_results):
         raise RuntimeError("one or more repair renders failed; source manifest remains unchanged")
     replacement_by_job = {str(x.get("job_id")): x for x in generated_results}
-    merged_requests = [x for x in requests if x.get("shot_id") not in selected_ids] + generated_requests
+    generated_request_by_shot = {x.get("shot_id"): x for x in generated_requests}
+    merged_requests = [
+        generated_request_by_shot.get(x.get("shot_id"), x) if x.get("shot_id") in selected_ids else x
+        for x in requests
+    ]
     merged_results = []
     replaced_versions = list(source.get("replaced_versions", []))
     for request in requests:
@@ -220,7 +224,7 @@ def execute_approved_repairs(
                              "neighbor_shots_regenerated": False, "original_manifest_modified": False},
     })
     replacement_file.parent.mkdir(parents=True, exist_ok=True)
-    replacement_file.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    replacement_file.write_text(json.dumps(output, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
     return {"replacement_manifest": str(replacement_file), "approved_shot_ids": sorted(selected_ids),
             "neighbor_shots_regenerated": False, "original_manifest_modified": False,
             "generated_count": len(generated_results), "retained_original_count": len(replaced_versions)}
