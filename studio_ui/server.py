@@ -916,7 +916,6 @@ def make_handler(root: Path, token: str):
                     else:
                         self._send(200, json.loads(report_path.read_text(encoding="utf-8")))
             elif route == "/api/shot-repair/plan":
-                plan_path = _safe_relative(root, "build/shot_repair_plan.json")
                 config_path = _safe_relative(root, "studio-project.json")
                 config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
                 output_root = str(config.get("output_dir", "build")).strip() or "build"
