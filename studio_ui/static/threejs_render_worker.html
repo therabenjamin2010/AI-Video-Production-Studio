@@ -20,18 +20,18 @@ window.renderThreeShot=async function(config){
  const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(5,10,7);scene.add(key);
  const fill=new THREE.DirectionalLight(0x9dbdff,1.2);fill.position.set(-7,3,-5);scene.add(fill);
  scene.add(new THREE.GridHelper(80,80,0x46536b,0x263348));
- loader=new GLTFLoader();
+ loader=new GLTFLoader();const mixers=[];
  for(const asset of config.assets||[]){
   if(!asset.uri)continue;
   const response=await fetch("/"+asset.uri.split("/").map(encodeURIComponent).join("/"));
   if(!response.ok)throw new Error("Could not load GLB asset "+asset.asset_id+": HTTP "+response.status);
   const blob=await response.blob(),url=URL.createObjectURL(blob);
-  try{const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));scene.add(gltf.scene)}finally{URL.revokeObjectURL(url)}
+  try{const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));scene.add(gltf.scene);if(gltf.animations?.length){const mixer=new THREE.AnimationMixer(gltf.scene);for(const clip of gltf.animations)mixer.clipAction(clip).play();mixers.push(mixer)}}finally{URL.revokeObjectURL(url)}
  }
  if(!(config.assets||[]).length){
   const geometry=new THREE.TorusKnotGeometry(1.15,.32,160,24);
   const material=new THREE.MeshStandardMaterial({color:0x8db8ed,metalness:.35,roughness:.28});
-  const object=new THREE.Mesh(geometry,material);object.position.y=1.5;scene.add(object);
+  const object=new THREE.Mesh(geometry,material);object.position.y=1.5;object.userData.motionGraphic=true;scene.add(object);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x101827,roughness:.9}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
  }
@@ -48,6 +48,8 @@ window.renderThreeShot=async function(config){
   const move=config.camera?.movement||"static";
   if(move==="dolly"){const scale=1-.12*(frame/Math.max(1,frames-1));camera.position.set(position[0]*scale,position[1]*scale,position[2]*scale);camera.lookAt(...target)}
   if(move==="orbit"){const radius=Math.hypot(position[0],position[2]),angle=Math.atan2(position[2],position[0])+2*Math.PI*frame/frames;camera.position.set(Math.cos(angle)*radius,position[1],Math.sin(angle)*radius);camera.lookAt(...target)}
+  for(const mixer of mixers)mixer.update(1/fps);
+  for(const object of scene.children)if(object.userData.motionGraphic){object.rotation.y=t*.65;object.rotation.x=Math.sin(t*.4)*.18}
   renderer.render(scene,camera);
   const elapsed=performance.now()-(start+t*1000),wait=Math.max(0,1000/fps-elapsed);
   if(wait)await sleep(wait);
