@@ -67,6 +67,7 @@
           "scene_id": {"type": ["string", "null"]},
           "shot_id": {"type": ["string", "null"]},
           "status": {"enum": ["available", "approved"]},
+          "preferred_engine": {"enum": ["blender", "threejs"]},
           "mime_type": {"const": "model/gltf-binary"}
         }
       }
