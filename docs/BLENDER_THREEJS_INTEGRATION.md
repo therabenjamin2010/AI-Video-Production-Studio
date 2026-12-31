@@ -27,7 +27,7 @@ The resource planner now assigns each shot to one of three engines using structu
 
 The hybrid executor dispatches Three.js shots through `engines/threejs_worker.py` and merges their MP4 outputs into the same video manifest as Blender and Wan shots. Three.js rendering requires Playwright with its Chromium browser, WebGL support, network access to the pinned jsDelivr Three.js modules, and ffmpeg on the rendering host. The worker uses a conservative shared-accelerator schedule by default; cross-engine concurrency remains disabled until separate devices are measured and explicitly enabled.
 
-The Three.js renderer is a genuine browser-WebGL video path, not merely the interactive scene viewer. It currently supports GLB scene assets, a basic lighting rig, camera static/dolly/orbit motion and simple procedural motion-graphics fallback. It does not yet replace Blender for complex physics, precise geometry, advanced rigged animation or high-end offline rendering. No browser, package, model or asset is downloaded automatically by the worker.
+The Three.js renderer is a genuine browser-WebGL video path, not merely the interactive scene viewer. It currently supports GLB scene assets, a basic lighting rig, imported GLB animation clips, static/dolly/orbit camera motion and animated procedural motion-graphics fallback. Its guarded output profile is capped at 1920×1080, 30 fps and 60 seconds per shot. It does not yet replace Blender for complex physics, precise geometry, advanced rigged animation or high-end offline rendering. No browser, package, model or asset is downloaded automatically by the worker.
 
 ## Operator sequence
 
