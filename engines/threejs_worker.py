@@ -60,11 +60,11 @@ def prepare_threejs_render(root: Path, request: dict[str, Any]) -> dict[str, Any
         shot = shot_map[shot_id]
         duration = shot.get("duration_seconds", 5)
         width, height, fps = shot.get("width", 1280), shot.get("height", 720), shot.get("fps", 24)
-        if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not 0.1 <= duration <= 120:
+        if isinstance(duration, bool) or not isinstance(duration, (int, float)) or not 0.1 <= duration <= 60:
             raise ValueError(f"shot {shot_id} duration must be between 0.1 and 120 seconds")
         if any(isinstance(v, bool) or not isinstance(v, int) for v in (width, height, fps)):
             raise ValueError(f"shot {shot_id} width, height and fps must be integers")
-        if not 64 <= width <= 3840 or not 64 <= height <= 2160 or not 1 <= fps <= 60:
+        if not 64 <= width <= 1920 or not 64 <= height <= 1080 or not 1 <= fps <= 30:
             raise ValueError(f"shot {shot_id} exceeds the supported Three.js render profile")
         asset_ids = shot.get("reusable_3d_asset_ids", [])
         if not isinstance(asset_ids, list):
@@ -90,6 +90,8 @@ def prepare_threejs_render(root: Path, request: dict[str, Any]) -> dict[str, Any
             _validate_glb(asset_path, asset_id)
             assets.append({"asset_id": asset_id, "uri": str(asset_path.relative_to(root))})
         requirements = shot.get("production_requirements", {})
+        if not isinstance(requirements, dict):
+            raise ValueError(f"shot {shot_id} production_requirements must be an object")
         if requirements.get("requires_realtime_environment") and not assets:
             raise ValueError(f"shot {shot_id} requires a registered GLB environment asset for Three.js rendering")
         camera = shot.get("camera") if isinstance(shot.get("camera"), dict) else {}
@@ -156,6 +158,8 @@ def execute_threejs_render(root: Path, plan: dict[str, Any], *, approved: bool, 
                 for shot in plan["shots"]:
                     payload = page.evaluate("config => window.renderThreeShot(config)", shot)
                     webm_data = base64.b64decode(payload["webm_base64"], validate=True)
+                    if len(webm_data) > 512 * 1024 * 1024:
+                        raise RuntimeError(f"Three.js WebM output for {shot['shot_id']} exceeds the 512 MiB safety limit")
                     stem = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in shot["shot_id"])
                     webm = output_dir / f"{stem}.webm"
                     mp4 = output_dir / f"{stem}.mp4"
