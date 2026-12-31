@@ -219,6 +219,13 @@ voices</textarea>
    <div id="resourceHardware" class="notice" style="white-space:pre-wrap">Hardware details appear after a scan.</div>
    <div id="resourceModels" style="margin-top:12px"></div>
    <details><summary>Compatibility and scan limitations</summary><p class="note">The advisor checks for basic local runtime prerequisites and Piper companion configs. It does not load weights or prove architecture, workflow, custom-node, CUDA/provider or hardware compatibility. “Candidate ready for smoke test” is not production approval. Hardware fit remains unknown until model-specific requirements are known and inference succeeds. GPU detection currently uses NVIDIA's nvidia-smi; other GPUs may not appear.</p></details>
+    <div style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px">
+     <h4>Wan VACE runtime preflight (read-only)</h4>
+     <p class="note">Checks local ComfyUI nodes, model files and GPU visibility. Depth mode also checks Depth Anything 3. GET requests only: no uploads, downloads, prompt queueing or inference.</p>
+     <label for="vaceWorkflowTemplate">VACE workflow profile</label><select id="vaceWorkflowTemplate"><option value="workflows/wan2.1_vace_1.3b_control_api.json">Wan 2.1 VACE 1.3B · RGB control</option><option value="workflows/wan2.1_vace_1.3b_depth_control_api.json">Wan 2.1 VACE 1.3B · Depth Anything 3 control</option></select>
+     <div class="actions"><button class="secondary" id="runVacePreflight" type="button">Inspect VACE runtime</button></div>
+     <div class="notice" id="vacePreflightReport">VACE runtime has not been inspected. Requires ComfyUI running locally on the GPU host.</div>
+    </div>
     <div style="margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px"><h4>Audio engine readiness</h4><p class="note">Check local Piper dialogue synthesis, MOSS sound effects/ambience, and ACE-Step background music prerequisites. This inspection does not download models or generate audio.</p><div class="grid"><div><label for="audioPiperExecutable">Piper executable</label><input id="audioPiperExecutable" value="piper"></div><div><label for="audioVoiceCatalog">Piper voice catalog (project-relative)</label><input id="audioVoiceCatalog" placeholder="audio/voice_catalog.json"></div><div><label for="audioMossPython">MOSS Python executable (optional)</label><input id="audioMossPython" placeholder="Use studio Python if blank"></div><div><label for="audioAceServer">ACE-Step local API server</label><input id="audioAceServer" value="http://127.0.0.1:8001"></div></div><div class="actions"><button class="secondary" id="checkAudioReadiness" type="button">Check audio engine readiness</button></div><div id="audioReadinessReport" class="notice">Audio engines have not been inspected yet.</div></div>
   </div>
   <h3>Production delivery configuration manager</h3>
@@ -705,6 +712,27 @@ el("recommendWorkflowSettings").onclick=recommendWorkflowSettings;
   finally{button.disabled=false}
  }
  el("preGenerationReadiness").onclick=runPreGenerationReadiness;
+ 
+ async function runVaceRuntimePreflight(){
+  const button=el("runVacePreflight"),out=el("vacePreflightReport");button.disabled=true;
+  out.textContent="Inspecting local ComfyUI. Read-only; no generation will start…";
+  try{
+   const d=await api("/api/comfyui/vace-runtime-preflight",{workflow_template_path:el("vaceWorkflowTemplate").value,server:el("comfyServer").value});
+   out.replaceChildren();const headline=document.createElement("strong");headline.textContent="VACE runtime: "+(d.ready_for_generation?"PRE-FLIGHT READY":"NOT READY");out.append(headline);
+   for(const [key,label] of [["nodes","Required nodes"],["models","Required models"],["gpu","GPU visibility"]]){
+    const c=d.checks?.[key]||{},row=document.createElement("div");row.className="note";row.style.marginTop="8px";
+    let value=c.ok===true?"PASS":c.ok===false?"BLOCKED":"NOT TESTED";
+    if(key==="nodes"&&c.missing?.length)value+=" · missing: "+c.missing.join(", ");
+    if(key==="models"&&c.details)value+=" · "+Object.entries(c.details).map(([k,v])=>k+": "+(v.available?"present":"missing")).join("; ");
+    if(key==="gpu"&&c.devices)value+=" · "+c.devices.map(g=>g.name||"GPU").join(", ");
+    row.textContent=label+": "+value;out.append(row);
+   }
+   for(const item of d.limitations||[]){const row=document.createElement("div");row.className="note";row.textContent=item;out.append(row)}
+   const caveat=document.createElement("div");caveat.className="note";caveat.textContent="No MP4 upload, model load, prompt queue or inference was performed. Passing does not prove VRAM fit or successful generation.";out.append(caveat);
+  }catch(e){out.textContent="VACE preflight failed: "+e.message}finally{button.disabled=false}
+ }
+ el("runVacePreflight").onclick=runVaceRuntimePreflight;
+
 
 async function checkSvdXtReadinessUi(){
  const button=el("checkSvdXtReadiness"),out=el("svdXtReadinessStatus");
