@@ -47,7 +47,7 @@ def partition_shots(shots_document: Any, resource_plan: dict[str, Any]) -> tuple
     return blender, wan
 
 
-def _overlay_storyboard_shots(scene_manifest: dict[str, Any], storyboard_shots: list[dict[str, Any]]) -> dict[str, Any]:
+def _overlay_storyboard_shots(scene_manifest: dict[str, Any], storyboard_shots: list[dict[str, Any]], *, width: int, height: int, fps: int) -> dict[str, Any]:
     """Preserve 3D scene data while enriching matching shots with storyboard timing/locks."""
     if not isinstance(scene_manifest, dict) or not isinstance(scene_manifest.get("shots"), list):
         raise ValueError("Blender scene manifest must contain a shots array")
@@ -60,6 +60,7 @@ def _overlay_storyboard_shots(scene_manifest: dict[str, Any], storyboard_shots: 
             continue
         source = storyboard[shot_id]
         item = dict(original)
+        item["width"], item["height"], item["fps"] = width, height, fps
         for key, value in source.items():
             if key in {"camera", "continuity", "generation", "production_requirements"} and isinstance(value, dict):
                 item[key] = {**(item.get(key) if isinstance(item.get(key), dict) else {}), **value}
@@ -159,7 +160,7 @@ def execute_hybrid(
         scene_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if scene_manifest.get("project_id") != project_id:
             raise ValueError("Blender scene manifest project_id does not match")
-        enriched = _overlay_storyboard_shots(scene_manifest, blender_shots)
+        enriched = _overlay_storyboard_shots(scene_manifest, blender_shots, width=width, height=height, fps=fps)
         manifest_rel = Path("build/hybrid") / project_id / "blender_final_shots_manifest.json"
         manifest_target = root / manifest_rel
         manifest_target.parent.mkdir(parents=True, exist_ok=True)
