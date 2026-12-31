@@ -216,7 +216,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     if video_backend in {"comfyui-workflow", "svd-xt-diffusers"}:
         add("video_generation_approval", "Human approval of the resource plan, QC and real video-generation launch",
             None, generation_approval_inputs, [],
-            ["resource_plan", "shot_visual_qc"] +
+            ["resource_plan", "shot_visual_qc", "threejs_runtime_preflight"] +
             (["blender_preview_approval"] if blender_handoff_enabled else []),
             project.get("video_generation_approval_file", "approvals/video-generation.json"),
             approval_fingerprint_inputs=generation_approval_inputs)
