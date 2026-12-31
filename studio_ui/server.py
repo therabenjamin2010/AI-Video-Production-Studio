@@ -1047,7 +1047,7 @@ def make_handler(root: Path, token: str):
                     report_path = report_dir / (safe_id + ".json")
                     report_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
                     result["report_file"] = str(report_path.relative_to(root))
-                if route == "/api/comfyui/inspect/save":
+                elif route == "/api/comfyui/inspect/save":
                     server = str(body.get("server", "http://127.0.0.1:8188"))
                     try:
                         report = inspect_comfyui(server)
