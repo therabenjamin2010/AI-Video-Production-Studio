@@ -54,5 +54,27 @@ class ScreenplayParserTests(unittest.TestCase):
         self.assertIn("sound", result["shots"][0])
 
 
+    def test_pipeline_applies_scene_and_shot_routing_overrides(self):
+        result = screenplay_to_storyboard(
+            SCREENPLAY, "sample-short-film", "screenplay-v1", "The Last Light",
+            shots_per_scene=3,
+            routing_overrides={
+                "scenes": {"scene-001": {"production_requirements": {"requires_precise_3d_geometry": True}}},
+                "shots": {"scene-002-shot-01": {"reusable_3d_asset_ids": ["workshop-prop"]}},
+            },
+        )
+        first_scene_shots = [shot for shot in result["shots"] if shot["scene_id"] == "scene-001"]
+        self.assertTrue(all(shot["production_requirements"]["requires_precise_3d_geometry"]
+                            for shot in first_scene_shots))
+        selected = next(shot for shot in result["shots"] if shot["shot_id"] == "scene-002-shot-01")
+        self.assertEqual(selected["reusable_3d_asset_ids"], ["workshop-prop"])
+
+    def test_pipeline_rejects_routing_overrides_for_unknown_shots(self):
+        with self.assertRaisesRegex(ValueError, "unknown scene IDs.*unknown-scene"):
+            screenplay_to_storyboard(
+                SCREENPLAY, "sample-short-film", "screenplay-v1", "The Last Light",
+                shots_per_scene=3, routing_overrides={"scenes": {"unknown-scene": {}}},
+            )
+
 if __name__ == "__main__":
     unittest.main()
