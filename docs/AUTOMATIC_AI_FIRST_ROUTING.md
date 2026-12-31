@@ -4,7 +4,7 @@ The production planner chooses a route independently for each storyboard shot. T
 
 ## Shot metadata
 
-Storyboard scenes may provide `production_requirements` and `reusable_3d_asset_ids`. The storyboard planner copies these fields to each generated shot. The supported boolean requirements are:
+A project may point `production_routing_overrides` at a JSON file. Its optional `scenes` map applies hints to every shot in a scene; its optional `shots` map applies hints to one generated shot. The storyboard planner copies scene hints to each shot, then applies shot-specific overrides. For example:
 
 - `requires_precise_3d_geometry`
 - `requires_repeatable_camera`
@@ -15,12 +15,22 @@ Example:
 
 ```json
 {
-  "production_requirements": {
-    "requires_precise_3d_geometry": true
+  "scenes": {
+    "scene-003": {
+      "production_requirements": {
+        "requires_precise_3d_geometry": true
+      }
+    }
   },
-  "reusable_3d_asset_ids": ["hero-vehicle"]
+  "shots": {
+    "scene-004-shot-02": {
+      "reusable_3d_asset_ids": ["hero-vehicle"]
+    }
+  }
 }
 ```
+
+The project workflow passes this file to the storyboard stage through `production_routing_overrides`. Unknown scene/shot IDs, unsupported fields, invalid requirement flags, and duplicate asset IDs are rejected.
 
 ## Route selection
 
