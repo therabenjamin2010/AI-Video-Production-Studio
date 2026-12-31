@@ -49,9 +49,12 @@ class ResourcePlannerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "width"):
             build_resource_plan(self.shots, width=0)
 
-    def test_control_video_requires_at_least_one_blender_routed_shot(self):
-        with self.assertRaisesRegex(ValueError, "at least one shot routed through Blender"):
-            build_resource_plan(self.shots, control_video_mode="depth")
+    def test_unused_control_profile_does_not_force_blender_for_direct_ai_shots(self):
+        plan = build_resource_plan(self.shots, control_video_mode="depth")
+        stages = {task["stage"] for task in plan["tasks"]}
+        self.assertNotIn("blender_reference_still", stages)
+        self.assertNotIn("blender_control_preview", stages)
+        self.assertNotIn("depth_estimation", stages)
 
     def test_non_depth_control_mode_skips_depth_estimation(self):
         plan = build_resource_plan(
