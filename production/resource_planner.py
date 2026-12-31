@@ -72,8 +72,13 @@ def _registered_3d_assets(document: Any, project_root: str | None, project_id: s
         preferred_engine = record.get("preferred_engine", "blender")
         if preferred_engine not in {"blender", "threejs"}:
             raise ValueError(f"3D asset {asset_id} preferred_engine must be blender or threejs")
+        scene_id, shot_id = record.get("scene_id"), record.get("shot_id")
+        if scene_id is not None and not isinstance(scene_id, str):
+            raise ValueError(f"3D asset {asset_id} scene_id must be a string or null")
+        if shot_id is not None and not isinstance(shot_id, str):
+            raise ValueError(f"3D asset {asset_id} shot_id must be a string or null")
         assets[asset_id] = {"asset_id": asset_id, "uri": uri, "status": record["status"],
-                            "preferred_engine": preferred_engine}
+                            "preferred_engine": preferred_engine, "scene_id": scene_id, "shot_id": shot_id}
     return assets
 
 
@@ -95,6 +100,12 @@ def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[s
         raise ValueError("reusable_3d_asset_ids must be an array of non-empty strings")
     if len(asset_ids) != len(set(asset_ids)):
         raise ValueError("reusable_3d_asset_ids must not contain duplicates")
+    if not asset_ids:
+        scene_id = shot.get("scene_id")
+        asset_ids = sorted(asset_id for asset_id, asset in registered_assets.items()
+                           if asset.get("shot_id") == shot.get("shot_id")
+                           or (scene_id is not None and asset.get("shot_id") is None
+                               and asset.get("scene_id") == scene_id))
     missing = sorted(set(asset_ids) - set(registered_assets))
     if missing:
         raise ValueError(f"shot {shot.get('shot_id')} references unavailable or unregistered 3D assets: {missing}")
