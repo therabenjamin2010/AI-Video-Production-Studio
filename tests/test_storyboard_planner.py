@@ -63,5 +63,22 @@ class StoryboardPlannerTests(unittest.TestCase):
             build_shot_plan(self.scene, shot_count=6)
 
 
+    def test_structured_3d_hints_are_carried_to_each_shot(self):
+        scene = dict(self.scene,
+            production_requirements={"requires_precise_3d_geometry": True},
+            reusable_3d_asset_ids=["hero-character"],
+        )
+        shots = build_shot_plan(scene, shot_count=2)
+        self.assertTrue(all(shot["production_requirements"]["requires_precise_3d_geometry"] for shot in shots))
+        self.assertTrue(all(shot["reusable_3d_asset_ids"] == ["hero-character"] for shot in shots))
+
+    def test_rejects_invalid_structured_3d_hints(self):
+        scene = dict(self.scene, production_requirements={"unknown_flag": True})
+        with self.assertRaisesRegex(ValueError, "unsupported keys"):
+            build_shot_plan(scene)
+        scene = dict(self.scene, reusable_3d_asset_ids=["hero", "hero"])
+        with self.assertRaisesRegex(ValueError, "unique non-empty strings"):
+            build_shot_plan(scene)
+
 if __name__ == "__main__":
     unittest.main()
