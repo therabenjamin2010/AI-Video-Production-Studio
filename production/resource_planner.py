@@ -226,9 +226,6 @@ def build_resource_plan(
                 "workload": {"output_frames": output_frames, "fps": fps},
             })
 
-    if control_video_mode is not None and total_control_frames == 0:
-        raise ValueError("control_video_mode requires at least one shot routed through Blender")
-
     return {
         "schema_version": "1.0.0",
         "plan_type": "read_only_resource_plan",
