@@ -66,13 +66,25 @@ def prepare_threejs_render(root: Path, request: dict[str, Any]) -> dict[str, Any
             raise ValueError(f"shot {shot_id} width, height and fps must be integers")
         if not 64 <= width <= 3840 or not 64 <= height <= 2160 or not 1 <= fps <= 60:
             raise ValueError(f"shot {shot_id} exceeds the supported Three.js render profile")
-        asset_ids = shot.get("reusable_3d_asset_ids", shot.get("reference_asset_ids", []))
+        asset_ids = shot.get("reusable_3d_asset_ids", [])
         if not isinstance(asset_ids, list):
-            raise ValueError(f"shot {shot_id} asset IDs must be an array")
+            raise ValueError(f"shot {shot_id} reusable_3d_asset_ids must be an array")
+        if asset_ids:
+            selected_records = [registry.get(asset_id) for asset_id in asset_ids]
+            if any(record is None for record in selected_records):
+                raise ValueError(f"shot {shot_id} references an unregistered Three.js asset")
+        else:
+            scene_id = shot.get("scene_id")
+            selected_records = [record for record in registry.values()
+                                if record.get("shot_id") == shot_id
+                                or (record.get("shot_id") is None and record.get("scene_id") == scene_id)
+                                or (record.get("shot_id") is None and record.get("scene_id") is None)]
         assets = []
-        for asset_id in asset_ids:
-            record = registry.get(asset_id)
-            if not record or record.get("status") not in {"available", "approved"}:
+        for record in selected_records:
+            asset_id = record.get("asset_id")
+            if record.get("project_id") not in {None, project_id}:
+                raise ValueError(f"Three.js asset {asset_id} belongs to a different project")
+            if record.get("status") not in {"available", "approved"}:
                 raise ValueError(f"shot {shot_id} references unavailable Three.js asset {asset_id}")
             asset_path = _inside(root, record.get("uri", ""), f"asset {asset_id} uri")
             _validate_glb(asset_path, asset_id)
