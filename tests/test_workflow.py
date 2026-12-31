@@ -38,6 +38,11 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertEqual(stages["video_generation_approval"]["approval_fingerprint_inputs"],
                          ["build/resource_plan.json", "build/shot_visual_qc_report.json", "build/threejs_runtime_preflight.json", "build/scene_continuity_manifest.json"])
         self.assertIn("scene_continuity_qc", stages["video_approval"]["depends_on"])
+        self.assertIn("shot_repair_plan", stages)
+        self.assertIn("shot_repair_plan", stages["video_approval"]["depends_on"])
+        self.assertIn("build/shot_repair_plan.json", stages["video_approval"]["inputs"])
+        self.assertIn("--fail-on-blocked", stages["shot_repair_plan"]["command"])
+        self.assertNotIn("--fail-on-blocked", stages["scene_continuity_qc"]["command"])
         self.assertIn("build/scene_continuity_qc_report.json", stages["video_approval"]["inputs"])
         self.assertIn("video_qc", stages["scene_continuity_qc"]["depends_on"])
         self.assertIn("video_analysis_manifest", stages["scene_continuity_qc"]["depends_on"])
