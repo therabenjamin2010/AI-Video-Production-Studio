@@ -102,3 +102,38 @@ def compare_region_consistency(document: dict[str, Any], provider: RegionFeature
                         "not_compared_count": sum(x["status"] == "not_compared" for x in results)},
             "references": reference_records, "results": results,
             "interpretation": "Region embeddings are assistive continuity signals. They do not prove exact wardrobe, hairstyle, prop or environment correctness; human review is mandatory."}
+
+
+def main() -> None:
+    import argparse
+    import importlib
+    import json
+
+    parser = argparse.ArgumentParser(description="Compare approved face, wardrobe, hairstyle, prop and environment regions.")
+    parser.add_argument("input", type=Path, help="JSON with approved references and candidate image regions")
+    parser.add_argument("--provider-module", required=True, help="Local Python module implementing the configured region feature provider")
+    parser.add_argument("--provider-factory", default="create_provider", help="Factory function in the provider module")
+    parser.add_argument("--base-dir", type=Path, default=Path("."))
+    parser.add_argument("--threshold", type=float, default=0.72)
+    parser.add_argument("--min-confidence", type=float, default=0.0)
+    parser.add_argument("--output", type=Path, default=Path("build/region_consistency_report.json"))
+    args = parser.parse_args()
+    module = importlib.import_module(args.provider_module)
+    factory = getattr(module, args.provider_factory, None)
+    if not callable(factory):
+        raise RuntimeError(f"provider factory {args.provider_factory!r} is not callable in {args.provider_module!r}")
+    provider = factory()
+    if not callable(getattr(provider, "analyze_region", None)) or not getattr(provider, "name", None):
+        raise TypeError("region provider must expose name and analyze_region(image_path, region_type, entity_id)")
+    document = json.loads(args.input.read_text(encoding="utf-8"))
+    report = compare_region_consistency(document, provider, args.base_dir,
+                                        args.threshold, args.min_confidence)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    summary = report["summary"]
+    print(f"Compared {summary['candidate_count']} regions: {summary['pass_count']} pass, "
+          f"{summary['review_count']} review, {summary['not_compared_count']} not compared.")
+
+
+if __name__ == "__main__":
+    main()
