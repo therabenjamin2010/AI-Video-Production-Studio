@@ -78,6 +78,16 @@ class StudioUiServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown production preset"):
             load_project_preset(self.root, "../outside")
 
+    def test_dashboard_exposes_read_only_vace_runtime_preflight(self):
+        html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
+        server = (Path(__file__).resolve().parents[1] / "studio_ui/server.py").read_text(encoding="utf-8")
+        self.assertIn('id="runVacePreflight"', html)
+        self.assertIn('id="vaceWorkflowTemplate"', html)
+        self.assertIn('/api/comfyui/vace-runtime-preflight', html)
+        self.assertIn('route == "/api/comfyui/vace-runtime-preflight"', server)
+        self.assertIn("inspect_vace_runtime", server)
+        self.assertIn("parsed_server.hostname not in", server)
+
     def test_dashboard_exposes_production_profile_loader(self):
         html = (Path(__file__).resolve().parents[1] / "studio_ui/static/index.html").read_text(encoding="utf-8")
         server = (Path(__file__).resolve().parents[1] / "studio_ui/server.py").read_text(encoding="utf-8")
