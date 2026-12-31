@@ -17,7 +17,8 @@ class ThreeJsWorkerTests(unittest.TestCase):
             manifest = {
                 "project_id": "film-1",
                 "assets": [{"asset_id": "environment", "project_id": "film-1",
-                            "uri": "assets/environment.glb", "status": "approved"}],
+                            "uri": "assets/environment.glb", "status": "approved",
+                            "preferred_engine": "threejs"}],
                 "shots": [{"shot_id": "shot-001", "scene_id": "scene-001",
                            "duration_seconds": 2, "width": 640, "height": 360, "fps": 24,
                            "reusable_3d_asset_ids": ["environment"],
