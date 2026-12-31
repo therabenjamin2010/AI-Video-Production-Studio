@@ -243,6 +243,9 @@ def register_three_d_asset(root: Path, payload: dict[str, Any]) -> dict[str, Any
     status = payload.get("status", "available")
     if not isinstance(status, str) or status not in {"available", "approved"}:
         raise ValueError("asset status must be available or approved")
+    preferred_engine = payload.get("preferred_engine", "blender")
+    if preferred_engine not in {"blender", "threejs"}:
+        raise ValueError("preferred_engine must be blender or threejs")
     registry_path = _project_path(root, f"build/three-d/{project_id}/assets.json", "asset registry")
     registry_path.parent.mkdir(parents=True, exist_ok=True)
     if registry_path.is_file():
@@ -259,6 +262,7 @@ def register_three_d_asset(root: Path, payload: dict[str, Any]) -> dict[str, Any
         "project_id": project_id,
         "asset_type": "3d_scene",
         "status": status,
+        "preferred_engine": preferred_engine,
         "uri": str(asset_path.relative_to(root)),
         "scene_id": scene_id,
         "shot_id": shot_id,
