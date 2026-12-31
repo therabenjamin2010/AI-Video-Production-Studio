@@ -915,6 +915,16 @@ def make_handler(root: Path, token: str):
                         self._send(404, {"error": "No post-render quality report exists yet."})
                     else:
                         self._send(200, json.loads(report_path.read_text(encoding="utf-8")))
+            elif route == "/api/shot-repair/plan":
+                plan_path = _safe_relative(root, "build/shot_repair_plan.json")
+                if not plan_path.is_file():
+                    self._send(404, {"error": "No shot repair plan exists. Complete the production workflow through Scene Continuity QC first."})
+                else:
+                    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+                    self._send(200, {"plan": plan, "plan_file": "build/shot_repair_plan.json",
+                                     "execution_available": all(_safe_relative(root, p).is_file() for p in (
+                                         "storyboard/shots.json", "build/resource_plan.json",
+                                         "build/video_manifest_local.json"))})
             elif route == "/api/scene-to-shot/corrections/verification":
                 from urllib.parse import parse_qs
                 project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
@@ -1588,6 +1598,58 @@ def make_handler(root: Path, token: str):
                     corrections = build_shot_corrections(root) if (root / "build/visual_review_package.json").is_file() or (root / "visual_review_package.json").is_file() or (root / "video_review_package.json").is_file() else None
                     result = {"diagnostics": diagnostics, "corrections": corrections,
                               "message": diagnostics["message"] + (" " + corrections["message"] if corrections else " Run video review to create correction briefs.")}
+                elif route == "/api/shot-repair/execute":
+                    # This endpoint is called only by the explicit dashboard confirmation.
+                    from production.shot_repair_executor import execute_approved_repairs
+                    plan_file = _safe_relative(root, "build/shot_repair_plan.json")
+                    if not plan_file.is_file():
+                        raise ValueError("Build the latest shot repair plan before approving repairs.")
+                    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+                    fingerprint = str(body.get("repair_plan_fingerprint", ""))
+                    if not fingerprint or fingerprint != plan.get("repair_plan_fingerprint"):
+                        raise ValueError("The repair plan changed. Reload the dashboard and review the latest plan.")
+                    shot_ids = body.get("approved_shot_ids")
+                    if not isinstance(shot_ids, list) or not shot_ids or any(not isinstance(x, str) for x in shot_ids):
+                        raise ValueError("Select at least one repairable shot.")
+                    reviewer = str(body.get("reviewer", "")).strip()
+                    if not reviewer:
+                        raise ValueError("Reviewer name is required.")
+                    approval_id = secrets.token_hex(8)
+                    approval_rel = f"approvals/shot-repairs/{approval_id}.json"
+                    approval_file = _safe_relative(root, approval_rel)
+                    approval_file.parent.mkdir(parents=True, exist_ok=True)
+                    approval_file.write_text(json.dumps({
+                        "approved": True, "reviewer": reviewer,
+                        "approved_at": datetime.now(timezone.utc).isoformat(),
+                        "repair_plan_fingerprint": fingerprint,
+                        "approved_shot_ids": shot_ids,
+                        "approval_source": "studio_dashboard_explicit_user_action"
+                    }, indent=2) + chr(10), encoding="utf-8")
+                    config_path = _safe_relative(root, "studio-project.json")
+                    config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
+                    project_id = str(plan.get("project_id") or config.get("project_id") or "project")
+                    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
+                        raise ValueError("Project ID is not safe for repair output paths.")
+                    version_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + secrets.token_hex(3)
+                    output_rel = f"build/shot-repairs/{version_id}/clips"
+                    manifest_rel = f"build/shot-repairs/{version_id}/video_manifest.json"
+                    blender_rel = f"build/three-d/{project_id}/scene_manifest.json"
+                    blender_path = _safe_relative(root, blender_rel)
+                    backend = str((config.get("backends") or {}).get("video", "comfyui-workflow"))
+                    workflow_value = config.get("video_workflow_template")
+                    workflow_path = _safe_relative(root, workflow_value) if isinstance(workflow_value, str) and workflow_value else None
+                    result = execute_approved_repairs(
+                        root, plan_path=Path("build/shot_repair_plan.json"),
+                        approval_path=Path(approval_rel), storyboard_path=Path("storyboard/shots.json"),
+                        resource_plan_path=Path("build/resource_plan.json"),
+                        source_manifest_path=Path("build/video_manifest_local.json"),
+                        blender_manifest_path=Path(blender_rel) if blender_path.is_file() else None,
+                        output_dir=Path(output_rel), replacement_manifest_path=Path(manifest_rel),
+                        repair_history_path=Path("build/shot_repair_history.json"),
+                        backend=backend, workflow_template=workflow_path,
+                    )
+                    result.update({"approval_file": approval_rel, "reviewer": reviewer,
+                                   "message": "Approved shot repair completed. Original clips and manifest remain preserved."})
                 elif route == "/api/shot-corrections/build":
                     result = build_shot_corrections(root)
                 elif route == "/api/shot-correction/approve":
