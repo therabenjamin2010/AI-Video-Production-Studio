@@ -287,6 +287,16 @@ voices</textarea>
  <div style="margin-top:16px"><h3>Unified character continuity review</h3><div id="characterReviewSummary" class="notice">No unified character review package found. Combine appearance, tracking and film continuity reports to review every shot together.</div><div id="characterReviewGallery"></div></div>
  <div style="margin-top:16px"><h3>Film & sequence continuity audit</h3><div id="pipelineContinuitySummary" class="notice">No structured film or sequence continuity reports found yet. Reports appear here after the continuity audit has run.</div><div id="pipelineContinuityGallery"></div></div>
  <div class="workspace-columns" style="margin-top:20px"><div><h3>Character voice assignments</h3><div id="voiceGallery" class="notice">Voice assignments will appear after casting.</div></div><div><h3>Review and regeneration queue</h3><button id="runDiagnostics" type="button" style="margin:6px 0">Run available local QC + build briefs</button><button class="secondary" id="buildCorrections" type="button" style="margin:6px 0">Build briefs from existing reports</button><div id="reviewQueue" class="notice">Review package will appear after video QC.</div></div></div>
+ <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
+  <h3>Shot-scoped repair executor</h3>
+  <p class="note">Loads the latest fingerprinted repair plan created after Scene Continuity QC. Select only the shots you want to rerender. Neighbouring shots and original clips remain untouched. Rendering starts only after the explicit approval button and confirmation.</p>
+  <div class="actions"><button class="secondary" id="loadShotRepairPlan" type="button">Load latest repair plan</button></div>
+  <div id="shotRepairSummary" class="notice">No repair plan loaded.</div>
+  <div id="shotRepairCandidates" style="display:grid;gap:8px;margin-top:10px"></div>
+  <div class="grid" style="margin-top:10px"><div><label for="shotRepairReviewer">Reviewer name</label><input id="shotRepairReviewer" placeholder="Your name"></div></div>
+  <div class="actions"><button id="executeShotRepairs" type="button" disabled>Approve and execute selected shot repairs</button></div>
+  <div id="shotRepairResult" class="notice">No repair execution started.</div>
+ </div>
  <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px"><h3>Approved audio / timeline correction</h3><p class="note">Enter exact correction operations as JSON. Saving records your approval; execution then renders a new output using FFmpeg. Original source files are preserved. This does not regenerate images or video.</p><label for="mediaCorrectionJson">Correction request JSON</label><textarea id="mediaCorrectionJson" class="small" spellcheck="false">{
   "action": "audio_correction",
   "timeline_file": "build/audio_timeline.json",
@@ -1068,5 +1078,35 @@ el("prepareReplacementRevision").onclick=async()=>{try{const project_id=el("s2sP
 el("approveReplacementRevision").onclick=async()=>{try{const d=await api("/api/scene-to-shot/revisions/approve",{project_id:el("s2sProjectId").value.trim(),revision_id:el("replacementRevisionId").value.trim(),reviewer:el("finalFilmReviewer").value.trim(),approval_id:el("replacementApprovalId").value.trim()});replacementApprovalFile=d.approval_file;el("replacementApprovalFile").value=d.approval_file;el("replacementRenderResult").textContent="One-use approval prepared: "+d.approval_file;say(d.message)}catch(e){say("Could not approve revision render: "+e.message)}};
 el("renderReplacementRevision").onclick=async()=>{try{const approval_file=el("replacementApprovalFile").value.trim()||replacementApprovalFile;if(!approval_file)throw new Error("Prepare a render approval first.");const d=await api("/api/scene-to-shot/revisions/render",{project_id:el("s2sProjectId").value.trim(),revision_id:el("replacementRevisionId").value.trim(),reviewer:el("finalFilmReviewer").value.trim(),approval_file});el("replacementRenderResult").textContent="Rendered: "+d.output_file+" · QC: "+d.quality_status+" · "+d.quality_report_file+" · "+(d.quality_issues||[]).join(", ");el("finalFilmRevisionId").value=el("replacementRevisionId").value.trim();say("Revision render completed. Load this revision in the review workspace and sign off every shot before release.")}catch(e){say("Could not render revision: "+e.message)}};
 el("saveFinalFilmReview").onclick=async()=>{try{if(!finalFilmReviewData)throw new Error("Load the final film first.");const reviews=finalFilmReviewData.shots.map(x=>({shot_id:x.shot_id,decision:finalFilmDecisions[x.shot_id]?.decision||"",notes:finalFilmDecisions[x.shot_id]?.notes||"",finding_code:finalFilmDecisions[x.shot_id]?.finding_code||"",revised_prompt:finalFilmDecisions[x.shot_id]?.revised_prompt||"",prompt_approved:finalFilmDecisions[x.shot_id]?.prompt_approved===true}));const d=await api("/api/scene-to-shot/review/save",{project_id:finalFilmReviewData.project_id,reviewer:el("finalFilmReviewer").value.trim(),notes:el("finalFilmReviewNotes").value,reviews});el("finalFilmReviewSummary").textContent="Saved: "+d.status+" · "+d.approved_shot_count+"/"+d.shot_count+" shots approved · "+d.report_file;say(d.message);await refreshReleaseGate()}catch(e){say("Could not save final-film review: "+e.message)}};
+let activeShotRepairPlan=null;
+el("loadShotRepairPlan").onclick=async()=>{try{
+ const d=await api("/api/shot-repair/plan");activeShotRepairPlan=d.plan;
+ const summary=d.plan.summary||{};el("shotRepairSummary").textContent=
+  (summary.repairable_shot_count||0)+" repairable · "+(summary.manual_intervention_count||0)+" require manual intervention · "+(summary.untouched_shot_count||0)+" untouched. Decision: "+d.plan.decision+". "+(d.execution_available?"Execution inputs found.":"Execution inputs are incomplete; complete the production workflow first.");
+ const list=el("shotRepairCandidates");list.replaceChildren();
+ (d.plan.shots||[]).forEach(item=>{const row=document.createElement("label");row.className="voice-row";row.style.display="block";
+  const check=document.createElement("input");check.type="checkbox";check.dataset.shotId=item.shot_id;check.disabled=item.status!=="awaiting_human_approval"||!d.execution_available;
+  const title=document.createElement("strong");title.textContent=" "+item.shot_id+" · "+(item.engine||"engine unavailable")+" · "+item.status;
+  const detail=document.createElement("small");detail.style.display="block";detail.style.color="var(--muted)";
+  detail.textContent=(item.actions||[]).map(x=>x.issue_code+" → "+x.action).join(" · ")+" · Original: "+(item.original_output_uri||"unavailable")+" · Attempt "+item.attempt_number+"/"+item.max_attempts;
+  row.append(check,title,detail);
+  (item.blocked_reasons||[]).forEach(x=>{const b=document.createElement("small");b.style.display="block";b.textContent="Blocked: "+x.issue_code+" — "+x.reason;row.append(b)});
+  list.append(row);
+ });
+ el("executeShotRepairs").disabled=!d.execution_available||!(d.plan.shots||[]).some(x=>x.status==="awaiting_human_approval");
+ el("shotRepairResult").textContent="Plan fingerprint: "+d.plan.repair_plan_fingerprint+". No render has started.";
+}catch(e){el("shotRepairSummary").textContent="Could not load repair plan: "+e.message;el("executeShotRepairs").disabled=true}};
+el("executeShotRepairs").onclick=async()=>{try{
+ if(!activeShotRepairPlan)throw new Error("Load the current repair plan first.");
+ const approved_shot_ids=[...el("shotRepairCandidates").querySelectorAll("input[data-shot-id]:checked")].map(x=>x.dataset.shotId);
+ if(!approved_shot_ids.length)throw new Error("Select at least one repairable shot.");
+ const reviewer=el("shotRepairReviewer").value.trim();if(!reviewer)throw new Error("Enter the reviewer name.");
+ const confirmText="You are approving "+approved_shot_ids.join(", ")+" for rerender. Only these shots will run; original clips and neighbouring shots will be preserved. Start rendering now?";
+ if(!confirm(confirmText))return;
+ el("executeShotRepairs").disabled=true;el("shotRepairResult").textContent="Approved. Repair jobs are running…";
+ const result=await api("/api/shot-repair/execute",{repair_plan_fingerprint:activeShotRepairPlan.repair_plan_fingerprint,approved_shot_ids,reviewer});
+ el("shotRepairResult").textContent=result.message+"\nReplacement manifest: "+result.replacement_manifest+"\nApproval record: "+result.approval_file+"\nShots: "+result.approved_shot_ids.join(", ");
+ say(result.message);await el("loadShotRepairPlan").onclick();
+}catch(e){el("shotRepairResult").textContent="Repair execution failed or was blocked: "+e.message;el("executeShotRepairs").disabled=false;say("Shot repair was not completed: "+e.message)}};
 </script>
 </body></html>
