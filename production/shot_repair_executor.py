@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -91,7 +92,8 @@ def _filtered_resource_plan(resource_plan: dict[str, Any], selected_ids: set[str
 def execute_approved_repairs(
     root: Path, *, plan_path: Path, approval_path: Path, storyboard_path: Path,
     resource_plan_path: Path, source_manifest_path: Path, blender_manifest_path: Path | None,
-    output_dir: Path, replacement_manifest_path: Path, backend: str = "comfyui-workflow",
+    output_dir: Path, replacement_manifest_path: Path, repair_history_path: Path = Path("build/shot_repair_history.json"),
+    backend: str = "comfyui-workflow",
     workflow_template: Path | None = None, server: str = "http://127.0.0.1:8188",
     width: int = 832, height: int = 480, fps: int = 24,
     quality_mode: str = "balanced", reference_map: Path | None = None,
@@ -148,6 +150,24 @@ def execute_approved_repairs(
         previous_uri = previous_result.get("output_uri") if previous_result else None
         if previous_uri != item.get("original_output_uri"):
             raise ValueError(f"original clip changed for {item['shot_id']}; regenerate and re-approve the plan")
+    history_file = _inside(root, repair_history_path, "repair history")
+    history = _read(history_file) if history_file.is_file() else {"schema_version": "1.0.0", "attempts": {}}
+    attempts = history.get("attempts", {})
+    if not isinstance(attempts, dict):
+        raise ValueError("repair history attempts must be an object")
+    updated_attempts = dict(attempts)
+    for item in selected:
+        shot_id = item["shot_id"]
+        count = updated_attempts.get(shot_id, 0)
+        if isinstance(count, dict):
+            count = count.get("count", 0)
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise ValueError(f"repair history count for {shot_id} is invalid")
+        if count >= int(item.get("max_attempts", plan.get("max_attempts", 2))):
+            raise ValueError(f"repair attempt limit reached for {shot_id}")
+        if item.get("attempt_number") != count + 1:
+            raise ValueError(f"repair plan for {shot_id} is stale; regenerate it from the latest repair history")
+        updated_attempts[shot_id] = count + 1
     resource = _filtered_resource_plan(_read(resource_file), selected_ids)
     route_by_id = {x["shot_id"]: x["execution_engine"] for x in resource["route_decisions"]}
     for item in selected:
@@ -161,6 +181,12 @@ def execute_approved_repairs(
             raise FileNotFoundError("approved Blender/Three.js shots require the shared project 3D scene manifest")
     def optional_path(path: Path | None, label: str) -> Path | None:
         return _inside(root, path, label) if path else None
+    # Count the attempt before launching a worker so failed renders cannot bypass retry limits.
+    history_file.parent.mkdir(parents=True, exist_ok=True)
+    history.update({"schema_version": "1.0.0", "attempts": updated_attempts})
+    temporary_history = history_file.with_name(history_file.name + ".tmp")
+    temporary_history.write_text(json.dumps(history, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
+    os.replace(temporary_history, history_file)
     generated = execute_hybrid(
         root, {"shots": selected_shots}, resource, project_id=str(plan.get("project_id") or source.get("project_id") or ""),
         blender_manifest=blender_file or root / "build" / "unused-3d-manifest.json",
@@ -244,6 +270,7 @@ def main() -> None:
     parser.add_argument("--blender-manifest", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--replacement-manifest", type=Path, required=True)
+    parser.add_argument("--repair-history", type=Path, default=Path("build/shot_repair_history.json"))
     parser.add_argument("--backend", choices=("mock", "comfyui-workflow", "svd-xt-diffusers"), default="comfyui-workflow")
     parser.add_argument("--workflow-template", type=Path)
     parser.add_argument("--server", default="http://127.0.0.1:8188")
@@ -267,6 +294,7 @@ def main() -> None:
         storyboard_path=args.storyboard, resource_plan_path=args.resource_plan,
         source_manifest_path=args.source_manifest, blender_manifest_path=args.blender_manifest,
         output_dir=args.output_dir, replacement_manifest_path=args.replacement_manifest,
+        repair_history_path=args.repair_history,
         backend=args.backend, workflow_template=args.workflow_template, server=args.server,
         width=args.width, height=args.height, fps=args.fps, quality_mode=args.quality_mode,
         reference_map=args.reference_map, shot_reference_map=args.shot_reference_map,
