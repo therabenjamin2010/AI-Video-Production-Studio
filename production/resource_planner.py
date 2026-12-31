@@ -118,10 +118,10 @@ def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[s
         route, reason, engine = "blender_assisted", "advanced_3d_capability_required", "blender"
     elif asset_ids and all(registered_assets[item].get("preferred_engine") == "threejs" for item in asset_ids):
         route, reason, engine = "reusable_3d", "validated_threejs_compatible_assets", "threejs"
-    elif any(requirements.get(key, False) for key in threejs_capable):
-        route, reason, engine = "threejs_assisted", "lightweight_3d_capability_required", "threejs"
     elif asset_ids:
         route, reason, engine = "reusable_3d", "validated_blender_assets", "blender"
+    elif any(requirements.get(key, False) for key in threejs_capable):
+        route, reason, engine = "threejs_assisted", "lightweight_3d_capability_required", "threejs"
     else:
         route, reason, engine = "direct_ai", "no_3d_requirement_or_asset", "wan"
     return {"route": route, "reason": reason, "requirements": reasons,
