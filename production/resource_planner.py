@@ -38,7 +38,7 @@ def _shots_from_document(document: Any) -> list[dict[str, Any]]:
     return normalized
 
 
-def _registered_3d_assets(document: Any, project_root: str | None) -> dict[str, dict[str, Any]]:
+def _registered_3d_assets(document: Any, project_root: str | None, project_id: str | None = None) -> dict[str, dict[str, Any]]:
     if document is None:
         return {}
     records = document.get("assets") if isinstance(document, dict) else document
@@ -53,6 +53,8 @@ def _registered_3d_assets(document: Any, project_root: str | None) -> dict[str, 
         asset_id = record.get("asset_id")
         if not isinstance(asset_id, str) or not asset_id.strip() or asset_id in assets:
             raise ValueError("3D asset registry requires unique non-empty asset_id values")
+        if project_id is not None and record.get("project_id") != project_id:
+            raise ValueError(f"3D asset {asset_id} belongs to a different project")
         if record.get("status") not in {"available", "approved"}:
             continue
         uri = record.get("uri")
@@ -118,6 +120,7 @@ def build_resource_plan(
     include_blender_reference_stills: bool = False,
     asset_registry_document: Any = None,
     project_root: str | None = None,
+    project_id: str | None = None,
 ) -> dict[str, Any]:
     """Describe per-shot stages and conservative resource lanes without execution."""
     if backend not in SUPPORTED_BACKENDS:
@@ -133,7 +136,7 @@ def build_resource_plan(
     if blender_preview_kind not in {"camera", "character"}:
         raise ValueError("blender_preview_kind must be camera or character")
     shots = _shots_from_document(shots_document)
-    registered_assets = _registered_3d_assets(asset_registry_document, project_root)
+    registered_assets = _registered_3d_assets(asset_registry_document, project_root, project_id)
     tasks: list[dict[str, Any]] = []
     route_decisions: list[dict[str, Any]] = []
     total_output_frames = 0
@@ -291,6 +294,7 @@ def main() -> int:
     parser.add_argument("--include-blender-reference-stills", action="store_true")
     parser.add_argument("--asset-registry", type=Path, default=None)
     parser.add_argument("--project-root", type=Path, default=Path("."))
+    parser.add_argument("--project-id", default=None)
     parser.add_argument("--blender-preview-kind", choices=("camera", "character"), default="camera")
     parser.add_argument("--cpu-parallelism", type=int, default=2)
     parser.add_argument("--output", type=Path, default=Path("build/resource_plan.json"))
@@ -303,7 +307,7 @@ def main() -> int:
         fps=args.fps, control_video_mode=args.control_video_mode,
         blender_preview_kind=args.blender_preview_kind,
         include_blender_reference_stills=args.include_blender_reference_stills,
-        asset_registry_document=registry, project_root=str(args.project_root),
+        asset_registry_document=registry, project_root=str(args.project_root), project_id=args.project_id,
         cpu_parallelism=args.cpu_parallelism,
     )
     rendered = json.dumps(plan, indent=2, ensure_ascii=False) + "\n"
