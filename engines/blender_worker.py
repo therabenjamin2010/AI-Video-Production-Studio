@@ -37,7 +37,12 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         raise ValueError("scene_id is not present in the 3D scene manifest")
     selected_scenes = [item for item in scenes if scene_id is None or item.get("scene_id") == scene_id]
     selected_ids = {item.get("scene_id") for item in selected_scenes}
-    shots = [item for item in manifest.get("shots", []) if item.get("scene_id") in selected_ids]
+    requested_shots = payload.get("shot_ids")
+    if requested_shots is not None and (not isinstance(requested_shots, list) or not requested_shots or any(not isinstance(value, str) or not value.strip() for value in requested_shots) or len(requested_shots) != len(set(requested_shots))):
+        raise ValueError("shot_ids must be a non-empty array of unique shot IDs")
+    shots = [item for item in manifest.get("shots", []) if item.get("scene_id") in selected_ids and (requested_shots is None or item.get("shot_id") in requested_shots)]
+    if requested_shots is not None and {item.get("shot_id") for item in shots} != set(requested_shots):
+        raise ValueError("one or more requested shot IDs are missing from the selected 3D manifest")
     if not shots:
         raise ValueError("selected scene has no shots to render")
     assets = manifest.get("assets", [])
@@ -68,6 +73,11 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         }
     output_dir_value = payload.get("output_dir", f"build/three-d/{project_id}/renders")
     output_dir = _inside(root, output_dir_value, "output_dir")
+    final_video = payload.get("render_final_video", False)
+    if not isinstance(final_video, bool):
+        raise ValueError("render_final_video must be a boolean")
+    if final_video and not requested_shots:
+        raise ValueError("final-shot rendering requires explicit shot_ids; whole-project final renders are blocked")
     motion_previews = payload.get("render_camera_motion_previews", False)
     if not isinstance(motion_previews, bool):
         raise ValueError("render_camera_motion_previews must be a boolean")
@@ -93,6 +103,10 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         command.append("--camera-animation")
     if character_animation:
         command.append("--character-animation")
+    if final_video:
+        command.append("--final-video")
+    if requested_shots:
+        command.extend(["--shot-ids", ",".join(requested_shots)])
     return {
         "status": "ready_for_approval",
         "project_id": project_id,
@@ -102,7 +116,9 @@ def prepare_blender_render(root: Path, payload: dict[str, Any]) -> dict[str, Any
         "output_dir": str(output_dir.relative_to(root)),
         "command": command,
         "render_started": False,
-        "render_type": "3d_reference_stills_with_optional_camera_animation" if camera_animation else "3d_reference_stills",
+        "render_type": "final_shot_videos" if final_video else "3d_reference_stills_with_optional_camera_animation" if camera_animation else "3d_reference_stills",
+        "final_video_enabled": final_video,
+        "selected_shot_ids": requested_shots,
         "camera_motion_previews_enabled": motion_previews,
         "camera_animation_preview_enabled": camera_animation,
         "character_animation_preview_enabled": character_animation,
@@ -138,6 +154,8 @@ def main() -> None:
     parser.add_argument("--project-id", required=True)
     parser.add_argument("--manifest-file")
     parser.add_argument("--scene-id")
+    parser.add_argument("--shot-ids", help="Comma-separated shot IDs; required for final-video rendering")
+    parser.add_argument("--final-video", action="store_true", help="Render selected shots as final MP4 clips")
     parser.add_argument("--output-dir")
     parser.add_argument("--motion-previews", action="store_true")
     parser.add_argument("--camera-animation", action="store_true")
@@ -150,6 +168,8 @@ def main() -> None:
         "project_id": args.project_id,
         "manifest_file": args.manifest_file,
         "scene_id": args.scene_id,
+        "shot_ids": args.shot_ids.split(",") if args.shot_ids else None,
+        "render_final_video": args.final_video,
         "output_dir": args.output_dir,
         "render_camera_motion_previews": args.motion_previews,
         "render_camera_animation_preview": args.camera_animation,
