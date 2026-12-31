@@ -124,6 +124,8 @@ def build_scene_continuity_qc(
                                    "expected": expected_value, "observed": request[field]})
             if result is None:
                 issues.append({"code": "video_result_missing", "severity": "error"})
+            elif result.get("status") == "simulated":
+                issues.append({"code": "simulated_output_not_visually_inspected", "severity": "warning"})
             elif result.get("status") not in {"success", "succeeded"}:
                 issues.append({"code": "video_generation_not_successful", "severity": "error",
                                "observed": result.get("status")})
