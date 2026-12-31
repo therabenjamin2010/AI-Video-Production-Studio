@@ -45,6 +45,7 @@ from production.hardware_workflow_advisor import recommend_workflow_settings
 from production.pre_generation_readiness import assess_pre_generation_readiness
 from production.image_readiness import assess_image_readiness
 from generation.svd_xt_readiness import assess_svd_xt_readiness
+from generation.vace_preflight import inspect_vace_runtime
 from production.comfyui_workflow_builder import inspect_api_workflow, build_model_workflow_template
 from production.generation_launcher import (prepare_generation_job, approve_generation_job,
     execute_approved_generation_job, get_generation_job, list_generation_jobs)
@@ -1533,6 +1534,21 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/comfyui/pre-generation-readiness":
                     result = assess_pre_generation_readiness(root, str(body.get("workflow_template_path", "")),
                         str(body.get("server", "http://127.0.0.1:8188")))
+                elif route == "/api/comfyui/vace-runtime-preflight":
+                    server_url = str(body.get("server", "http://127.0.0.1:8188")).strip()
+                    parsed_server = urlparse(server_url)
+                    if (parsed_server.scheme != "http" or parsed_server.hostname not in {"127.0.0.1", "localhost", "::1"}
+                            or parsed_server.username or parsed_server.password
+                            or parsed_server.port not in {None, 8188} or parsed_server.path not in {"", "/"}
+                            or parsed_server.query or parsed_server.fragment):
+                        raise ValueError("VACE preflight accepts only the local ComfyUI endpoint on 127.0.0.1:8188.")
+                    template_rel = str(body.get("workflow_template_path", "workflows/wan2.1_vace_1.3b_control_api.json")).strip()
+                    template_path = _safe_relative(root, template_rel)
+                    if not template_path.is_file():
+                        raise FileNotFoundError("VACE workflow template does not exist inside the Studio project.")
+                    template = json.loads(template_path.read_text(encoding="utf-8"))
+                    result = inspect_vace_runtime(server_url, template)
+                    result["workflow_template_path"] = template_rel
                 elif route == "/api/comfyui/recommend-workflow-settings":
                     result = recommend_workflow_settings(root, str(body.get("workflow_template_path", "")))
                 elif route == "/api/comfyui/match-workflow-models":
