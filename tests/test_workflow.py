@@ -53,7 +53,9 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertEqual(preview["approval_fingerprint_inputs"], [
             "build/three-d/film-vace/renders/render_manifest.json",
             "build/storyboard/shots.json",
+            "build/resource_plan.json",
         ])
+        self.assertIn("resource_plan", preview["depends_on"])
         self.assertIn("blender_preview_approval", stages["video_generation_approval"]["depends_on"])
         self.assertIn("build/three-d/film-vace/renders/render_manifest.json",
                       stages["video_generation_approval"]["approval_fingerprint_inputs"])
