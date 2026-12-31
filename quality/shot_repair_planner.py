@@ -141,7 +141,7 @@ def main() -> None:
     report = build_shot_repair_plan(read(args.qc_report), read(args.video_manifest),
                                     read(args.repair_history), max_attempts=args.max_attempts)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8")
     print(f"Shot repair plan: {report['decision']} — {report['summary']['repairable_shot_count']} repairable, "
           f"{report['summary']['manual_intervention_count']} manual, "
           f"{report['summary']['untouched_shot_count']} untouched. No jobs executed.")
