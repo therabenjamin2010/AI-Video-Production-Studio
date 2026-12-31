@@ -187,7 +187,9 @@ def build_scene_continuity_qc(
                                      "to_shot": next_id, "shared_scene_lock": True,
                                      "status": "blocked" if issues else "pass", "issues": issues})
 
-    blocked = sum(x["status"] == "blocked" for x in shot_results) + sum(x["status"] == "blocked" for x in scene_boundaries)
+    blocked = (sum(x["status"] == "blocked" for x in shot_results)
+               + sum(x["status"] == "blocked" for x in scene_boundaries)
+               + len(missing_shots) + len(unexpected_shots))
     review = sum(x["status"] == "review" for x in shot_results) + sum(x["status"] == "review" for x in scene_boundaries)
     unconfigured = [name for name, report in optional.items() if report is None]
     return {
