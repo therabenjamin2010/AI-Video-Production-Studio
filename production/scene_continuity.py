@@ -160,3 +160,23 @@ def apply_scene_continuity(shots_document: Any, *, width: int | None = None,
         item["continuity_context"] = manifest["shots"][shot["shot_id"]]
         enriched["shots"].append(item)
     return enriched, manifest
+
+def main() -> None:
+    import argparse
+    from pathlib import Path
+    parser = argparse.ArgumentParser(description="Build renderer-neutral scene continuity locks.")
+    parser.add_argument("shots", type=Path)
+    parser.add_argument("--width", type=int)
+    parser.add_argument("--height", type=int)
+    parser.add_argument("--fps", type=int)
+    parser.add_argument("--output", type=Path, default=Path("build/scene_continuity_manifest.json"))
+    args = parser.parse_args()
+    document = json.loads(args.shots.read_text(encoding="utf-8"))
+    manifest = build_scene_continuity(document, width=args.width, height=args.height, fps=args.fps)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    print(f"Prepared continuity locks for {manifest['scene_count']} scene(s) and {manifest['shot_count']} shot(s).")
+
+
+if __name__ == "__main__":
+    main()
