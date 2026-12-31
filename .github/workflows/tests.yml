@@ -2,7 +2,7 @@ name: Python tests
 
 on:
   push:
-    branches: [main, feature/video-quality-modes]
+    branches: [main, feature/video-quality-modes, feature/automatic-ai-first-routing]
   pull_request:
     branches: [main]
 
