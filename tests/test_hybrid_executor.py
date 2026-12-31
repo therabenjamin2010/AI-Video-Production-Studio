@@ -64,6 +64,35 @@ class HybridExecutorTests(unittest.TestCase):
             self.assertEqual(results[0]["status"], "succeeded")
             self.assertEqual(results[0]["output_uri"], str(clip))
 
+    def test_blender_worker_prepares_only_selected_final_shots(self):
+        from engines.blender_worker import prepare_blender_render
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "assets").mkdir()
+            (root / "assets" / "hero.glb").write_bytes(
+                b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little")
+            )
+            manifest = {
+                "project_id": "p", "scenes": [{"scene_id": "s1"}],
+                "shots": [{"shot_id": "b1", "scene_id": "s1"}],
+                "assets": [{"asset_id": "hero", "uri": "assets/hero.glb", "status": "approved"}],
+            }
+            (root / "scene_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            plan = prepare_blender_render(root, {
+                "project_id": "p", "manifest_file": "scene_manifest.json",
+                "shot_ids": ["b1"], "render_final_video": True,
+                "output_dir": "renders", "blender_executable": "blender",
+            })
+            self.assertEqual(plan["status"], "ready_for_approval")
+            self.assertTrue(plan["final_video_enabled"])
+            self.assertIn("--final-video", plan["command"])
+            self.assertIn("--shot-ids", plan["command"])
+            with self.assertRaisesRegex(ValueError, "requires explicit shot_ids"):
+                prepare_blender_render(root, {
+                    "project_id": "p", "manifest_file": "scene_manifest.json",
+                    "render_final_video": True, "blender_executable": "blender",
+                })
+
     def test_real_hybrid_execution_requires_human_approval(self):
         shots = {"shots": [{"shot_id": "b1", "scene_id": "s1",
                             "production_requirements": {"requires_precise_3d_geometry": True}}]}
