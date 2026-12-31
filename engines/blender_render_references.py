@@ -240,22 +240,20 @@ def add_studio_lighting():
         light.rotation_euler = (0, 0, 0)
 
 
-def _retime_active_armature_actions(imported, frame_count):
-    """Retiming imported GLB armature actions to the requested shot duration."""
+def _retime_imported_actions(imported, frame_count):
+    """Retiming imported GLB object/armature actions to the requested shot duration."""
     actions, records = {}, []
     for obj in imported:
-        if getattr(obj, "type", None) != "ARMATURE":
-            continue
         animation_data = getattr(obj, "animation_data", None)
         action = getattr(animation_data, "action", None) if animation_data else None
         if action is None:
             continue
         start, end = map(float, action.frame_range)
         if not math.isfinite(start) or not math.isfinite(end) or end <= start:
-            raise RuntimeError("imported GLB armature action has an invalid frame range")
+            raise RuntimeError("imported GLB animation action has an invalid frame range")
         if action.name not in actions:
             actions[action.name] = (action, start, end)
-        records.append({"armature": obj.name, "action": action.name})
+        records.append({"object": obj.name, "object_type": obj.type, "action": action.name})
     for action, start, end in actions.values():
         scale = (frame_count - 1) / (end - start)
         for curve in action.fcurves:
@@ -265,6 +263,8 @@ def _retime_active_armature_actions(imported, frame_count):
                 point.handle_right.x = 1 + (point.handle_right.x - start) * scale
             curve.update()
     return records
+
+
 
 
 def render_final_shot_video(imported, camera, target, scene, output_dir, root, shot):
@@ -286,11 +286,12 @@ def render_final_shot_video(imported, camera, target, scene, output_dir, root, s
     requirements = shot.get("production_requirements", {})
     if not isinstance(requirements, dict):
         raise RuntimeError("production_requirements must be an object")
-    animated_actions = _retime_active_armature_actions(imported, frame_count)
-    if requirements.get("requires_rigged_character_motion") and not animated_actions:
+    animated_actions = _retime_imported_actions(imported, frame_count)
+    has_armature_action = any(item["object_type"] == "ARMATURE" for item in animated_actions)
+    if requirements.get("requires_rigged_character_motion") and not has_armature_action:
         raise RuntimeError("shot requires rigged character motion but no imported GLB armature action is available")
     if requirements.get("requires_physical_interaction") and not animated_actions:
-        raise RuntimeError("shot requires physical interaction but no imported GLB armature action is available; static GLB geometry is insufficient")
+        raise RuntimeError("shot requires physical interaction but no imported GLB object animation action is available; static GLB geometry is insufficient")
     motion = (shot.get("camera") or {}).get("motion_plan", {})
     if motion and motion.get("type") not in {"static", "dolly"}:
         raise RuntimeError("final Blender shot currently supports static or dolly camera motion only")
@@ -339,9 +340,9 @@ def render_final_shot_video(imported, camera, target, scene, output_dir, root, s
     return {
         "status": "rendered", "output": str(output.relative_to(root)),
         "duration_seconds": float(duration), "fps": fps, "frame_count": frame_count,
-        "width": width, "height": height, "animated_armatures": animated_actions,
+        "width": width, "height": height, "animated_objects": animated_actions,
         "camera_motion": motion.get("type", "static"),
-        "motion_validation": "required_armature_actions_present" if requirements.get("requires_rigged_character_motion") or requirements.get("requires_physical_interaction") else "static_or_camera_motion",
+        "motion_validation": "required_imported_actions_present" if requirements.get("requires_rigged_character_motion") or requirements.get("requires_physical_interaction") else "static_or_camera_motion",
     }
 
 
