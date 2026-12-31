@@ -34,6 +34,20 @@ class ThreeJsWorkerTests(unittest.TestCase):
             self.assertFalse(plan["execution_started"])
             self.assertFalse((root / "build").exists())
 
+    def test_realtime_environment_requires_registered_glb_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scene_manifest.json").write_text(json.dumps({
+                "project_id": "film-1", "assets": [],
+                "shots": [{"shot_id": "shot-001", "scene_id": "scene-001",
+                           "production_requirements": {"requires_realtime_environment": True}}],
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "registered GLB environment"):
+                prepare_threejs_render(root, {
+                    "project_id": "film-1", "manifest_file": "scene_manifest.json",
+                    "shot_ids": ["shot-001"],
+                })
+
     def test_rejects_manifest_path_traversal(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "project-relative"):
