@@ -68,6 +68,8 @@ def execute_asset_generation(root: Path, request: dict[str,Any], *, approved: bo
         raise FileExistsError("refusing to overwrite an existing asset; choose a new output_uri")
 
     provider=plan["selected_generator"]
+    if provider in {"hunyuan3d_2_1_shape", "stable_fast_3d"} and request.get("available_vram_gb") is None:
+        raise ValueError("GPU generation requires an explicit available_vram_gb value; no hardware is probed or assumed")
     timeout=int(request.get("timeout_seconds",1800))
     if not 30 <= timeout <= 7200:
         raise ValueError("timeout_seconds must be between 30 and 7200")
