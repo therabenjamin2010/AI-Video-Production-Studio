@@ -129,7 +129,7 @@ def main() -> None:
     report = compare_region_consistency(document, provider, args.base_dir,
                                         args.threshold, args.min_confidence)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     summary = report["summary"]
     print(f"Compared {summary['candidate_count']} regions: {summary['pass_count']} pass, "
           f"{summary['review_count']} review, {summary['not_compared_count']} not compared.")
