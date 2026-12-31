@@ -142,9 +142,10 @@ def execute_hybrid(
     approved: bool = False,
     execute: bool = False,
 ) -> dict[str, Any]:
-    """Run only after the workflow's human video-generation approval gate."""
-    root = root.resolve()
-    output_dir = output_dir.resolve()
+    """Execute dependency-ready shot batches from the planner's schedule."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    root, output_dir = root.resolve(), output_dir.resolve()
     if not output_dir.is_relative_to(root):
         raise ValueError("hybrid output directory must be inside the project root")
     shots = _shot_list(shots_document)
@@ -152,47 +153,70 @@ def execute_hybrid(
     requires_approval = bool(blender_shots) or (bool(wan_shots) and backend != "mock")
     if requires_approval and (approved is not True or execute is not True):
         raise ValueError("real hybrid execution requires approved=true and execute=true after the workflow human-approval gate")
-    blender_requests, blender_results = [], []
+    if wan_shots and backend == "comfyui-workflow" and (workflow_template is None or not workflow_template.is_file()):
+        raise FileNotFoundError("Wan-routed shots require a readable ComfyUI workflow template")
+
+    shot_by_id = {item["shot_id"]: item for item in shots}
+    schedule = resource_plan.get("execution_schedule")
+    if not isinstance(schedule, list) or not schedule:
+        raise ValueError("resource plan has no executable dependency schedule")
+    parallel_isolation = resource_plan.get("parallel_device_isolation") is True
+    blender_manifest_path = blender_manifest if blender_manifest.is_absolute() else root / blender_manifest
+    blender_manifest_path = blender_manifest_path.resolve()
+    blender_scene_manifest = None
     if blender_shots:
-        manifest_path = blender_manifest if blender_manifest.is_absolute() else root / blender_manifest
-        manifest_path = manifest_path.resolve()
-        if not manifest_path.is_relative_to(root) or not manifest_path.is_file():
+        if not blender_manifest_path.is_relative_to(root) or not blender_manifest_path.is_file():
             raise FileNotFoundError("Blender-routed shots require a project-local 3D scene manifest")
-        scene_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if scene_manifest.get("project_id") != project_id:
+        blender_scene_manifest = json.loads(blender_manifest_path.read_text(encoding="utf-8"))
+        if blender_scene_manifest.get("project_id") != project_id:
             raise ValueError("Blender scene manifest project_id does not match")
-        enriched = _overlay_storyboard_shots(scene_manifest, blender_shots, width=width, height=height, fps=fps)
-        manifest_rel = Path("build/hybrid") / project_id / "blender_final_shots_manifest.json"
+
+    blender_requests: list[dict[str, Any]] = []
+    blender_results: list[dict[str, Any]] = []
+    wan_requests: list[dict[str, Any]] = []
+    wan_results: list[dict[str, Any]] = []
+    completed_batches = []
+    routed_blender = {item["shot_id"] for item in blender_shots}
+    routed_wan = {item["shot_id"] for item in wan_shots}
+    seen_engine_tasks: set[str] = set()
+
+    def run_blender_batch(batch_number: int, selected: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        if not selected or blender_scene_manifest is None:
+            return [], []
+        enriched = _overlay_storyboard_shots(
+            blender_scene_manifest, selected, width=width, height=height, fps=fps
+        )
+        manifest_rel = Path("build/hybrid") / project_id / f"blender_manifest_batch_{batch_number:04d}.json"
         manifest_target = root / manifest_rel
         manifest_target.parent.mkdir(parents=True, exist_ok=True)
         manifest_target.write_text(json.dumps(enriched, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        blender_output = output_dir / "blender"
-        blender_output.mkdir(parents=True, exist_ok=True)
+        batch_output = output_dir / "blender" / f"batch-{batch_number:04d}"
+        batch_output.mkdir(parents=True, exist_ok=True)
         command = [
             sys.executable, str(root / "engines" / "blender_worker.py"),
             "--root", str(root), "--project-id", project_id,
             "--manifest-file", str(manifest_rel), "--output-dir",
-            str(blender_output.relative_to(root)), "--shot-ids",
-            ",".join(item["shot_id"] for item in blender_shots),
+            str(batch_output.relative_to(root)), "--shot-ids",
+            ",".join(item["shot_id"] for item in selected),
             "--final-video", "--approve", "--execute",
         ]
         completed = subprocess.run(command, cwd=root, capture_output=True, text=True,
                                    timeout=timeout, check=False)
         if completed.returncode:
             raise RuntimeError("Blender final-shot worker failed: " + completed.stderr[-4000:])
-        report_path = blender_output / "render_manifest.json"
+        report_path = batch_output / "render_manifest.json"
         if not report_path.is_file():
             raise RuntimeError("Blender worker did not create render_manifest.json")
-        blender_report = json.loads(report_path.read_text(encoding="utf-8"))
-        blender_requests, blender_results = _blender_manifest_entries(root, blender_report, blender_shots)
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        return _blender_manifest_entries(root, report, selected)
 
-    wan_manifest: dict[str, Any] = {"requests": [], "results": [], "backend": backend}
-    if wan_shots:
-        if backend == "comfyui-workflow" and (workflow_template is None or not workflow_template.is_file()):
-            raise FileNotFoundError("Wan-routed shots require a readable ComfyUI workflow template")
-        wan_input = output_dir / "wan_shots.json"
-        wan_output = output_dir / "wan_manifest.json"
-        wan_input.write_text(json.dumps({"shots": wan_shots}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    def run_wan_batch(batch_number: int, selected: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        if not selected:
+            return [], []
+        batch_dir = output_dir / "wan" / f"batch-{batch_number:04d}"
+        batch_dir.mkdir(parents=True, exist_ok=True)
+        wan_input, wan_output = batch_dir / "shots.json", batch_dir / "video_manifest.json"
+        wan_input.write_text(json.dumps({"shots": selected}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         command = [
             sys.executable, "-m", "generation.video_runner", str(wan_input),
             "--backend", backend, "--output", str(wan_output),
@@ -215,10 +239,66 @@ def execute_hybrid(
             raise RuntimeError("Wan shot-generation worker failed: " + completed.stderr[-4000:])
         if not wan_output.is_file():
             raise RuntimeError("Wan worker did not create its video manifest")
-        wan_manifest = json.loads(wan_output.read_text(encoding="utf-8"))
+        manifest = json.loads(wan_output.read_text(encoding="utf-8"))
+        return manifest.get("requests", []), manifest.get("results", [])
 
-    requests = blender_requests + wan_manifest.get("requests", [])
-    results = blender_results + wan_manifest.get("results", [])
+    task_by_id = {item.get("task_id"): item for item in resource_plan.get("tasks", []) if isinstance(item, dict)}
+    if len(task_by_id) != len(resource_plan.get("tasks", [])):
+        raise ValueError("resource plan contains malformed or duplicate task IDs")
+    for batch in schedule:
+        task_ids = batch.get("task_ids") if isinstance(batch, dict) else None
+        if not isinstance(task_ids, list) or not task_ids:
+            raise ValueError("resource schedule contains an empty or malformed batch")
+        blender_ids, wan_ids = [], []
+        for task_id in task_ids:
+            task = task_by_id.get(task_id)
+            if task is None:
+                raise ValueError(f"resource schedule references unknown task: {task_id}")
+            stage, shot_id = task.get("stage"), task.get("shot_id")
+            if stage == "blender_final_shot_video":
+                if shot_id not in routed_blender:
+                    raise ValueError(f"schedule routes non-Blender shot to Blender: {shot_id}")
+                blender_ids.append(shot_id)
+                seen_engine_tasks.add(task_id)
+            elif stage == "video_generation":
+                if shot_id not in routed_wan:
+                    raise ValueError(f"schedule routes non-Wan shot to Wan: {shot_id}")
+                wan_ids.append(shot_id)
+                seen_engine_tasks.add(task_id)
+        if len(blender_ids) > 1 or len(wan_ids) > 1:
+            raise ValueError("schedule batch exceeds the single-worker-per-engine concurrency limit")
+        if blender_ids and wan_ids and not parallel_isolation:
+            raise ValueError("schedule attempts simultaneous Blender/Wan execution without confirmed device isolation")
+        blender_selected = [shot_by_id[item] for item in blender_ids]
+        wan_selected = [shot_by_id[item] for item in wan_ids]
+        if blender_selected and wan_selected:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                blender_future = pool.submit(run_blender_batch, int(batch["batch"]), blender_selected)
+                wan_future = pool.submit(run_wan_batch, int(batch["batch"]), wan_selected)
+                br, bs = blender_future.result()
+                wr, ws = wan_future.result()
+        else:
+            br, bs = run_blender_batch(int(batch["batch"]), blender_selected) if blender_selected else ([], [])
+            wr, ws = run_wan_batch(int(batch["batch"]), wan_selected) if wan_selected else ([], [])
+        blender_requests.extend(br)
+        blender_results.extend(bs)
+        wan_requests.extend(wr)
+        wan_results.extend(ws)
+        completed_batches.append({
+            "batch": batch["batch"], "task_ids": list(task_ids),
+            "blender_shot_ids": blender_ids, "wan_shot_ids": wan_ids,
+            "executed_concurrently": bool(blender_ids and wan_ids),
+        })
+
+    expected_tasks = {f"blender:{item['shot_id']}" for item in blender_shots} | {f"video:{item['shot_id']}" for item in wan_shots}
+    if seen_engine_tasks != expected_tasks:
+        raise ValueError(f"execution schedule omitted engine tasks: {sorted(expected_tasks - seen_engine_tasks)}")
+    requests = blender_requests + wan_requests
+    results = blender_results + wan_results
+    request_ids = [item.get("job_id") for item in requests]
+    result_ids = [item.get("job_id") for item in results]
+    if len(request_ids) != len(set(request_ids)) or set(request_ids) != set(result_ids):
+        raise RuntimeError("hybrid workers returned duplicate or mismatched request/result job IDs")
     result = {
         "schema_version": "1.1.0", "manifest_type": "hybrid_shot_video_generation",
         "project_id": project_id, "backend": "hybrid",
@@ -230,9 +310,11 @@ def execute_hybrid(
         "execution_audit": {
             "blender_shot_ids": [item["shot_id"] for item in blender_shots],
             "wan_shot_ids": [item["shot_id"] for item in wan_shots],
+            "completed_batches": completed_batches,
             "completion_order_is_not_timeline_order": True,
             "assembly_order_source": "storyboard shots array",
-            "human_approval_required": True,
+            "human_approval_required": requires_approval,
+            "parallel_device_isolation": parallel_isolation,
             "execution_started": True,
         },
     }
@@ -282,7 +364,7 @@ def main() -> None:
     if args.output:
         destination = args.output if args.output.is_absolute() else Path.cwd() / args.output
         destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        destination.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Hybrid generation complete: {result['succeeded_count']}/{result['request_count']} clips succeeded.")
 
 
