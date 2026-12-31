@@ -62,6 +62,16 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         storyboard_cmd += ["--shots-per-scene", str(project["shots_per_scene"])]
     if project.get("default_scene_seconds") is not None:
         storyboard_cmd += ["--default-scene-seconds", str(project["default_scene_seconds"])]
+    routing_overrides_file = project.get("production_routing_overrides")
+    storyboard_inputs = [project["screenplay"]]
+    if routing_overrides_file is not None:
+        if not isinstance(routing_overrides_file, str) or not routing_overrides_file.strip():
+            raise ValueError("production_routing_overrides must be a non-empty project-relative path")
+        routing_path = Path(routing_overrides_file)
+        if routing_path.is_absolute() or ".." in routing_path.parts:
+            raise ValueError("production_routing_overrides must stay inside the project directory")
+        storyboard_cmd += ["--routing-overrides", routing_overrides_file]
+        storyboard_inputs.append(routing_overrides_file)
     if project.get("visual_style") == "custom":
         custom_style = project.get("custom_style_description")
         if not isinstance(custom_style, str) or not custom_style.strip():
@@ -70,7 +80,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     storyboard_cmd += ["--aspect-ratio", aspect["label"]]
     add("storyboard", "Parse screenplay, plan shots, bibles, style and continuity",
         storyboard_cmd,
-        [project["screenplay"]], [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
+        storyboard_inputs, [p("storyboard/shots.json"), p("storyboard/visual_references.json"),
         p("storyboard/characters.json"), p("storyboard/environments.json"),
         p("storyboard/voice_briefs.json"), p("storyboard/continuity_report.json")])
     blender_manifest = project.get("blender_preview_manifest")
