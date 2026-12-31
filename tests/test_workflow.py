@@ -67,6 +67,20 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("build/three-d/film-vace/renders/render_manifest.json",
                       stages["video_clips"]["inputs"])
 
+    def test_workflow_exposes_parallel_device_isolation_only_when_confirmed(self):
+        base = {"project_id": "parallel-film", "screenplay": "script.fountain",
+                "backends": {"image": "comfyui", "video": "comfyui-workflow"},
+                "image_checkpoint": "local.safetensors", "video_workflow_template": "wan-workflow.json"}
+        command = next(stage for stage in build_workflow(base)["stages"]
+                       if stage["id"] == "resource_plan")["command"]
+        self.assertNotIn("--parallel-device-isolation", command)
+        enabled = build_workflow({**base, "parallel_device_isolation": True})
+        enabled_command = next(stage for stage in enabled["stages"]
+                               if stage["id"] == "resource_plan")["command"]
+        self.assertIn("--parallel-device-isolation", enabled_command)
+        with self.assertRaisesRegex(ValueError, "parallel_device_isolation must be boolean"):
+            build_workflow({**base, "parallel_device_isolation": "yes"})
+
     def test_blender_handoff_rejects_non_vace_template_and_unsafe_manifest_path(self):
         base = {
             "project_id": "film-vace", "screenplay": "script.fountain",
