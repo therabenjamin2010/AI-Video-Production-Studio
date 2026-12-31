@@ -80,8 +80,9 @@ class ResourcePlannerTests(unittest.TestCase):
             {"shot_id": "shot-002", "duration_seconds": 1.5},
         ]}
         plan = build_resource_plan(shots)
-        references = [task["shot_id"] for task in plan["tasks"] if task["stage"] == "blender_reference_still"]
-        self.assertEqual(references, ["shot-001"])
+        blender_tasks = [task["shot_id"] for task in plan["tasks"] if task["stage"] == "blender_final_shot_video"]
+        self.assertEqual(blender_tasks, ["shot-001"])
+        self.assertNotIn("video:shot-001", {task["task_id"] for task in plan["tasks"]})
         self.assertEqual([item["route"] for item in plan["route_decisions"]], ["blender_assisted", "direct_ai"])
 
     def test_hybrid_schedule_serializes_shared_accelerator_by_default(self):
@@ -97,10 +98,10 @@ class ResourcePlannerTests(unittest.TestCase):
         schedule = plan["execution_schedule"]
         self.assertTrue(schedule)
         task_batches = [batch["task_ids"] for batch in schedule]
-        self.assertIn("reference:blender-1", [task for batch in task_batches for task in batch])
+        self.assertIn("blender:blender-1", [task for batch in task_batches for task in batch])
         self.assertIn("video:wan-1", [task for batch in task_batches for task in batch])
         self.assertFalse(any(
-            any(task.startswith("reference:") for task in batch)
+            any(task.startswith("blender:") for task in batch)
             and any(task.startswith("video:") for task in batch)
             for batch in task_batches
         ))
@@ -113,7 +114,7 @@ class ResourcePlannerTests(unittest.TestCase):
         ]}
         plan = build_resource_plan(shots, parallel_device_isolation=True)
         first_batch = plan["execution_schedule"][0]["task_ids"]
-        self.assertIn("reference:blender-1", first_batch)
+        self.assertIn("blender:blender-1", first_batch)
         self.assertIn("video:wan-1", first_batch)
         self.assertTrue(plan["parallel_device_isolation"])
 
@@ -129,14 +130,14 @@ class ResourcePlannerTests(unittest.TestCase):
             shots = {"shots": [{"shot_id": "shot-001", "reusable_3d_asset_ids": ["hero"]}]}
             plan = build_resource_plan(shots, asset_registry_document=registry, project_root=tmp, project_id="film-1")
             self.assertEqual(plan["route_decisions"][0]["route"], "reusable_3d")
-            self.assertIn("blender_reference_still", {task["stage"] for task in plan["tasks"]})
+            self.assertIn("blender_final_shot_video", {task["stage"] for task in plan["tasks"]})
 
     def test_unregistered_reusable_asset_is_rejected(self):
         shots = {"shots": [{"shot_id": "shot-001", "reusable_3d_asset_ids": ["missing"]}]}
         with self.assertRaisesRegex(ValueError, "unavailable or unregistered 3D assets"):
             build_resource_plan(shots)
 
-    def test_vace_control_stages_are_created_only_for_3d_routed_shots(self):
+    def test_native_blender_final_shots_bypass_wan_and_vace_control_stages(self):
         shots = {"shots": [
             {"shot_id": "shot-001", "duration_seconds": 2,
              "production_requirements": {"requires_repeatable_camera": True}},
@@ -144,12 +145,12 @@ class ResourcePlannerTests(unittest.TestCase):
         ]}
         plan = build_resource_plan(shots, control_video_mode="depth")
         tasks = {task["task_id"]: task for task in plan["tasks"]}
-        self.assertIn("depth:shot-001", tasks)
-        self.assertNotIn("control:shot-002", tasks)
-        self.assertEqual(tasks["video:shot-001"]["depends_on"], ["depth:shot-001"])
-        self.assertEqual(tasks["video:shot-002"]["depends_on"], [])
-        self.assertIsNone(tasks["video:shot-002"]["workload"]["conditioning_mode"])
-        self.assertEqual(plan["workload_totals"]["control_video_frames"], 48)
+        self.assertIn("blender:shot-001", tasks)
+        self.assertNotIn("video:shot-001", tasks)
+        self.assertIn("video:shot-002", tasks)
+        self.assertNotIn("control:shot-001", tasks)
+        self.assertNotIn("depth:shot-001", tasks)
+        self.assertEqual(plan["workload_totals"]["control_video_frames"], 0)
 
 
     def test_reusable_asset_from_another_project_is_rejected(self):
