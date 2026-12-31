@@ -74,7 +74,7 @@ def build_shot_repair_plan(qc_report: dict[str, Any], video_manifest: dict[str, 
                 repairable.append({"issue_code": code, "action": action, "category": category})
             elif code in NON_REPAIRABLE:
                 blocked_reasons.append({"issue_code": code, "reason": NON_REPAIRABLE[code]})
-        if not repairable:
+        if not repairable and not blocked_reasons:
             untouched.append(shot_id)
             continue
         job_id = str(shot.get("asset_id") or "")
