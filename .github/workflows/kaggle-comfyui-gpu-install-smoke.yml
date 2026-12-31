@@ -132,6 +132,8 @@ jobs:
               raise SystemExit("ComfyUI GPU installation/API smoke did not pass.")
           if not data.get("cuda_available") or not data.get("server_http_ready"):
               raise SystemExit("CUDA or ComfyUI API readiness was not verified.")
+          if not data.get("comfyui_cuda_backend_available") or not data.get("comfyui_gpu_devices_detected"):
+              raise SystemExit("ComfyUI did not confirm CUDA backend/device initialization.")
           PY
           if [ "$failed" = "true" ] || [ "$complete" != "true" ]; then
             echo "::error::Kaggle kernel failed or did not reach COMPLETE."
