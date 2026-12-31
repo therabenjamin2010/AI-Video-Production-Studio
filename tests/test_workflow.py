@@ -18,6 +18,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("reference_approval", ids)
         self.assertIn("shot_reference_bridge", ids)
         self.assertIn("resource_plan", ids)
+        self.assertIn("threejs_runtime_preflight", ids)
         self.assertIn("video_generation_approval", ids)
         self.assertIn("video_approval", ids)
         self.assertIn("film_assembly", ids)
@@ -27,10 +28,11 @@ class IntegratedWorkflowTests(unittest.TestCase):
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         self.assertIn("shot_visual_qc", stages["video_clips"]["depends_on"])
         self.assertIn("resource_plan", stages["video_clips"]["depends_on"])
+        self.assertIn("threejs_runtime_preflight", stages["video_clips"]["depends_on"])
         self.assertIn("video_generation_approval", stages["video_clips"]["depends_on"])
         self.assertEqual(stages["video_generation_approval"]["approval_file"], "approvals/video-generation.json")
         self.assertEqual(stages["video_generation_approval"]["approval_fingerprint_inputs"],
-                         ["build/resource_plan.json", "build/shot_visual_qc_report.json"])
+                         ["build/resource_plan.json", "build/shot_visual_qc_report.json", "build/threejs_runtime_preflight.json"])
         self.assertEqual(stages["film_assembly"]["depends_on"], ["video_approval", "audio_approval"])
 
     def test_blender_vace_handoff_is_opt_in_and_has_two_fingerprint_bound_approval_gates(self):
