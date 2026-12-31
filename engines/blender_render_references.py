@@ -446,7 +446,7 @@ def main():
               "camera_motion_previews_enabled": args.motion_previews,
               "camera_animation_enabled": args.camera_animation,
               "character_animation_enabled": args.character_animation,
-              "final_video_created": False}
+              "final_video_created": bool(args.final_video)}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "render_manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
