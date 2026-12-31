@@ -60,14 +60,15 @@ def build_scene_continuity_qc(
     tracking_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate shot coverage, order, durations, engine metadata and optional visual evidence."""
-    shots = storyboard.get("shots")
+    shots = storyboard.get("shots") if isinstance(storyboard, dict) else storyboard
     if not isinstance(shots, list) or not shots:
         raise ValueError("storyboard must contain a non-empty shots array")
     expected = build_scene_continuity(storyboard, width=width, height=height, fps=fps)
     expected_shots = expected["shots"]
     expected_scenes = {x["scene_id"]: x for x in expected["scenes"]}
 
-    if continuity_manifest.get("project_id") not in (None, storyboard.get("project_id")):
+    project_id = storyboard.get("project_id") if isinstance(storyboard, dict) else None
+    if continuity_manifest.get("project_id") not in (None, project_id):
         raise ValueError("continuity manifest project_id does not match storyboard")
     actual_shots = continuity_manifest.get("shots")
     if not isinstance(actual_shots, dict):
@@ -197,7 +198,7 @@ def build_scene_continuity_qc(
     review = sum(x["status"] == "review" for x in shot_results) + sum(x["status"] == "review" for x in scene_boundaries)
     unconfigured = [name for name, report in optional.items() if report is None]
     return {
-        "schema_version": "1.0.0", "project_id": storyboard.get("project_id"),
+        "schema_version": "1.0.0", "project_id": project_id,
         "engine": "cross_engine_scene_continuity_qc",
         "decision": "blocked" if blocked else ("review" if review or unconfigured else "pass"),
         "human_approval_required": True,
