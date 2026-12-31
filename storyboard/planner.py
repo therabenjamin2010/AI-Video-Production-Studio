@@ -90,7 +90,9 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
     """Build a draft shot list from a scene object.
 
     Required scene keys: project_id, scene_id, summary.
-    Optional keys: action, location_id, character_ids, estimated_duration_seconds.
+    Optional keys: action, location_id, character_ids, estimated_duration_seconds,
+    production_requirements, reusable_3d_asset_ids. These structured hints are
+    copied to each generated shot for conservative downstream route selection.
     """
     for key in ("project_id", "scene_id", "summary"):
         if not isinstance(scene.get(key), str) or not scene[key].strip():
@@ -148,6 +150,8 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                 "character_ids": character_ids,
                 **({"location_id": scene["location_id"]} if scene.get("location_id") else {}),
             },
+            "production_requirements": dict(scene.get("production_requirements", {})),
+            "reusable_3d_asset_ids": list(scene.get("reusable_3d_asset_ids", [])),
             "generation": {
                 "image_prompt": (
                     f"Cinematic storyboard frame. {visual_action} "
