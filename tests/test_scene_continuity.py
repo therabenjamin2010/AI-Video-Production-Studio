@@ -1,7 +1,12 @@
 import unittest
+import json
+import tempfile
+from pathlib import Path
 
 from production.scene_continuity import apply_scene_continuity, build_scene_continuity
 from generation.video_runner import build_video_requests
+from production.hybrid_executor import execute_hybrid
+from production.resource_planner import build_resource_plan
 
 
 class SceneContinuityTests(unittest.TestCase):
@@ -58,6 +63,23 @@ class SceneContinuityTests(unittest.TestCase):
         ]}
         with self.assertRaisesRegex(ValueError, "conflicting visual styles"):
             build_scene_continuity(doc)
+
+    def test_hybrid_executor_rejects_stale_or_modified_approved_continuity_manifest(self):
+        enriched, manifest = apply_scene_continuity(self.document, width=1280, height=720, fps=24)
+        manifest["scenes"][0]["continuity_fingerprint"] = "stale-fingerprint"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            continuity_path = root / "approved-continuity.json"
+            continuity_path.write_text(json.dumps(manifest), encoding="utf-8")
+            plan = build_resource_plan(enriched)
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                execute_hybrid(
+                    root, enriched, plan, project_id="demo",
+                    blender_manifest=Path("unused.json"), output_dir=Path("build/hybrid"),
+                    backend="mock", workflow_template=None, server="http://127.0.0.1:8188",
+                    width=1280, height=720, fps=24, quality_mode="balanced",
+                    continuity_manifest=continuity_path,
+                )
 
     def test_wan_prompt_receives_same_scene_lock_and_adjacent_shot_context(self):
         enriched, _ = apply_scene_continuity(self.document)
