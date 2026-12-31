@@ -54,7 +54,7 @@ class ShotRepairExecutorTests(unittest.TestCase):
         path.write_text(json.dumps(value), encoding="utf-8")
         return path
 
-    def invoke(self):
+    def invoke(self, output="repair-output", manifest="versions/repaired.json"):
         generated = {
             "requests": [{"job_id": "video-shot-a", "shot_id": "shot-a", "engine": "wan",
                           "backend": "comfyui-workflow"}],
@@ -66,7 +66,7 @@ class ShotRepairExecutorTests(unittest.TestCase):
              patch("production.shot_repair_executor.execute_hybrid", return_value=generated) as execute:
             result = execute_approved_repairs(
                 self.root, **self.paths, blender_manifest_path=None,
-                output_dir=Path("repair-output"), replacement_manifest_path=Path("versions/repaired.json"),
+                output_dir=Path(output), replacement_manifest_path=Path(manifest),
                 backend="comfyui-workflow",
             )
         return result, execute
@@ -95,7 +95,7 @@ class ShotRepairExecutorTests(unittest.TestCase):
         self.write("approval.json", self.approval)
         with patch("production.shot_repair_executor.execute_hybrid") as execute:
             with self.assertRaisesRegex(ValueError, "fingerprint"):
-                self.invoke()
+                self.invoke(output="repair-output-second", manifest="versions/repaired-second.json")
             execute.assert_not_called()
 
     def test_engine_route_mismatch_is_rejected_before_execution(self):
