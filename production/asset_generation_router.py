@@ -20,7 +20,7 @@ class Generator:
 
 GENERATORS = {
     "hunyuan3d_2_1_shape": Generator("hunyuan3d_2_1_shape", "object_high_detail", ("image",), ("glb",), 10.0, "high", True),
-    "stable_fast_3d": Generator("stable_fast_3d", "object_fast", ("image",), ("glb",), 7.0, "high_preview", True),
+    "stable_fast_3d": Generator("stable_fast_3d", "object_fast", ("image",), ("glb",), 6.0, "high_preview", True),
     "blender_procedural_nature": Generator("blender_procedural_nature", "nature_environment", ("structured_prompt", "parameters"), ("glb",), 0.0, "procedural", False),
     # TRELLIS.2 requires at least 24 GB on one GPU; keep disabled on the known T4 profile.
     "trellis2": Generator("trellis2", "object_high_detail", ("image",), ("glb",), 24.0, "very_high", True, enabled=False),
