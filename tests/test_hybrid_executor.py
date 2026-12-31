@@ -69,6 +69,8 @@ class HybridExecutorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "assets").mkdir()
+            (root / "engines").mkdir()
+            (root / "engines" / "blender_render_references.py").write_text("# test", encoding="utf-8")
             (root / "assets" / "hero.glb").write_bytes(
                 b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little")
             )
