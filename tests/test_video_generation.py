@@ -6,7 +6,7 @@ from generation.video import (
     ComfyUIWorkflowVideoAdapter, MockVideoAdapter, VideoGenerationError,
     VideoGenerationRequest, build_bound_workflow,
 )
-from generation.video_runner import build_video_requests, run_video_generation
+from generation.video_runner import build_video_requests, run_video_generation, _validate_required_blender_controls
 
 
 class VideoGenerationTests(unittest.TestCase):
@@ -523,6 +523,16 @@ class VideoGenerationTests(unittest.TestCase):
         self.assertEqual(maximum["4"]["inputs"]["cfg"], 1)
         self.assertEqual(maximum["5"]["inputs"]["shift"], 7)
 
+
+    def test_direct_ai_shots_do_not_require_blender_control_previews(self):
+        self.assertEqual(_validate_required_blender_controls(self.shots, {}), {})
+
+    def test_3d_routed_shots_require_a_validated_control_preview(self):
+        shots = [{**self.shots[0], "production_requirements": {"requires_precise_3d_geometry": True}}]
+        with self.assertRaisesRegex(ValueError, "missing validated Blender control previews"):
+            _validate_required_blender_controls(shots, {})
+        controls = {"scene-01-shot-01": {"path": "/tmp/validated.mp4", "mode": "depth"}}
+        self.assertEqual(_validate_required_blender_controls(shots, controls), controls)
 
 if __name__ == "__main__":
     unittest.main()
