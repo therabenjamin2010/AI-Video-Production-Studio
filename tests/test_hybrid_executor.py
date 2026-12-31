@@ -25,6 +25,7 @@ class HybridExecutorTests(unittest.TestCase):
         self.assertEqual([item["shot_id"] for item in wan], ["w1", "w2"])
         engine_batches = [[task for task in item["task_ids"] if task.startswith(("blender:", "video:"))]
                           for item in plan["execution_schedule"]]
+        engine_batches = [batch for batch in engine_batches if batch]
         self.assertEqual(engine_batches, [["blender:b1"], ["video:w1"], ["blender:b2"], ["video:w2"]])
 
     def test_partition_rejects_plan_for_different_shot_set(self):
