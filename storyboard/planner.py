@@ -98,6 +98,21 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
         if not isinstance(scene.get(key), str) or not scene[key].strip():
             raise ValueError(f"scene.{key} must be a non-empty string")
 
+    production_requirements = scene.get("production_requirements", {})
+    if not isinstance(production_requirements, dict):
+        raise ValueError("scene.production_requirements must be an object")
+    supported_requirements = {"requires_precise_3d_geometry", "requires_repeatable_camera",
+                              "requires_physical_interaction", "requires_rigged_character_motion"}
+    if set(production_requirements) - supported_requirements or any(
+        not isinstance(value, bool) for value in production_requirements.values()
+    ):
+        raise ValueError("scene.production_requirements contains unsupported keys or non-boolean values")
+    reusable_3d_asset_ids = scene.get("reusable_3d_asset_ids", [])
+    if not isinstance(reusable_3d_asset_ids, list) or any(
+        not isinstance(item, str) or not item.strip() for item in reusable_3d_asset_ids
+    ) or len(reusable_3d_asset_ids) != len(set(reusable_3d_asset_ids)):
+        raise ValueError("scene.reusable_3d_asset_ids must contain unique non-empty strings")
+
     total = float(scene.get("estimated_duration_seconds", 30))
     if total <= 0:
         raise ValueError("estimated_duration_seconds must be greater than zero")
@@ -150,8 +165,8 @@ def build_shot_plan(scene: dict[str, Any], shot_count: int | None = None) -> lis
                 "character_ids": character_ids,
                 **({"location_id": scene["location_id"]} if scene.get("location_id") else {}),
             },
-            "production_requirements": dict(scene.get("production_requirements", {})),
-            "reusable_3d_asset_ids": list(scene.get("reusable_3d_asset_ids", [])),
+            "production_requirements": dict(production_requirements),
+            "reusable_3d_asset_ids": list(reusable_3d_asset_ids),
             "generation": {
                 "image_prompt": (
                     f"Cinematic storyboard frame. {visual_action} "
