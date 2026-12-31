@@ -368,6 +368,28 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         continuity_qc_cmd += ["--tracking-report", p("character_tracking_report.json")]
         continuity_qc_inputs.append(p("character_tracking_report.json"))
         continuity_qc_dependencies.append("character_tracking_qc")
+    if project.get("region_consistency_input") and project.get("region_feature_provider_module"):
+        region_report_path = p("region_consistency_report.json")
+        region_command = [python, "-m", "quality.region_consistency",
+            project["region_consistency_input"], "--provider-module",
+            project["region_feature_provider_module"], "--provider-factory",
+            project.get("region_feature_provider_factory", "create_provider"),
+            "--base-dir", ".", "--output", region_report_path]
+        add("region_consistency_qc", "Compare approved face, wardrobe, hairstyle, prop and environment regions",
+            region_command, [project["region_consistency_input"]],
+            [region_report_path], ["video_localize"])
+        continuity_qc_cmd += ["--region-report", region_report_path]
+        continuity_qc_inputs.append(region_report_path)
+        continuity_qc_dependencies.append("region_consistency_qc")
+    if project.get("film_continuity_input"):
+        film_report_path = p("film_continuity_report.json")
+        add("film_continuity_qc", "Audit observed character, wardrobe, prop and environment state across ordered shots",
+            [python, "-m", "quality.film_continuity", project["film_continuity_input"],
+             "--output", film_report_path],
+            [project["film_continuity_input"]], [film_report_path], ["video_localize"])
+        continuity_qc_cmd += ["--film-report", film_report_path]
+        continuity_qc_inputs.append(film_report_path)
+        continuity_qc_dependencies.append("film_continuity_qc")
     for option, config_key, report_name in (
         ("--region-report", "region_consistency_report", "region_consistency_report.json"),
         ("--film-report", "film_continuity_report", "film_continuity_report.json"),
