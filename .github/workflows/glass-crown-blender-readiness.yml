@@ -1,0 +1,62 @@
+name: Glass Crown Blender readiness
+
+on:
+  push:
+    branches: [feature/automatic-ai-first-routing]
+    paths:
+      - "projects/glass-crown/**"
+      - "production/blender_readiness_audit.py"
+      - ".github/workflows/glass-crown-blender-readiness.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blender-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Blender on this worker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Generate project-local 3D scene manifest
+        run: |
+          python projects/glass-crown/generate_3d_scene_manifest.py --root . --output build/glass-crown/scene_manifest.json
+      - name: Run read-only Blender and GLB audit
+        run: |
+          python -m production.blender_readiness_audit --root . --project-id glass-crown --output build/glass-crown/blender-readiness.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("build/glass-crown/scene_manifest.json").read_text())
+          report = json.loads(Path("build/glass-crown/blender-readiness.json").read_text())
+          assert len(manifest["scenes"]) == report["counts"]["scenes_declared"]
+          assert len(manifest["shots"]) == report["counts"]["shots_referenced_by_scenes"]
+          assert manifest["assets"] == []
+          assert report["blender_runtime"]["status"] == "available_on_audit_host"
+          assert report["render_started"] is False
+          assert report["downloads_started"] is False
+          assert report["ai_generation_started"] is False
+          # Missing approved GLBs are an expected readiness blocker, not a CI failure.
+          assert "no_valid_approved_glb_assets" in report["blockers"]
+          print("Blender runtime and project manifest verified on this GitHub Actions worker.")
+          print("No rendering, downloads, or AI generation were started.")
+          PY
+      - name: Upload readiness evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-crown-blender-readiness
+          path: |
+            build/glass-crown/scene_manifest.json
+            build/glass-crown/blender-readiness.json
+          if-no-files-found: error
+          retention-days: 14
