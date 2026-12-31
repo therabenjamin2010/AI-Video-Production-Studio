@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 
 from production.resource_planner import build_resource_plan
 
@@ -47,8 +49,8 @@ class ResourcePlannerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "width"):
             build_resource_plan(self.shots, width=0)
 
-    def test_control_video_requires_explicit_blender_stage_opt_in(self):
-        with self.assertRaisesRegex(ValueError, "requires include_blender_reference_stills"):
+    def test_control_video_requires_at_least_one_blender_routed_shot(self):
+        with self.assertRaisesRegex(ValueError, "at least one shot routed through Blender"):
             build_resource_plan(self.shots, control_video_mode="depth")
 
     def test_non_depth_control_mode_skips_depth_estimation(self):
@@ -60,6 +62,57 @@ class ResourcePlannerTests(unittest.TestCase):
             next(task for task in plan["tasks"] if task["task_id"] == "video:shot-001")["depends_on"],
             ["control:shot-001"],
         )
+
+
+    def test_default_route_is_direct_ai_and_adds_no_blender_tasks(self):
+        plan = build_resource_plan(self.shots)
+        self.assertEqual([item["route"] for item in plan["route_decisions"]], ["direct_ai", "direct_ai"])
+        self.assertNotIn("blender_reference_still", {task["stage"] for task in plan["tasks"]})
+        self.assertTrue(all(not item["blender_reference_required"] for item in plan["route_decisions"]))
+
+    def test_explicit_3d_requirement_selects_blender_for_only_that_shot(self):
+        shots = {"shots": [
+            {"shot_id": "shot-001", "duration_seconds": 2,
+             "production_requirements": {"requires_precise_3d_geometry": True}},
+            {"shot_id": "shot-002", "duration_seconds": 1.5},
+        ]}
+        plan = build_resource_plan(shots)
+        references = [task["shot_id"] for task in plan["tasks"] if task["stage"] == "blender_reference_still"]
+        self.assertEqual(references, ["shot-001"])
+        self.assertEqual([item["route"] for item in plan["route_decisions"]], ["blender_assisted", "direct_ai"])
+
+    def test_reusable_asset_must_be_registered_and_valid_glb(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            asset = root / "assets" / "hero.glb"
+            asset.parent.mkdir()
+            asset.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
+            registry = {"assets": [{"asset_type": "3d_scene", "asset_id": "hero",
+                                    "uri": "assets/hero.glb", "status": "approved"}]}
+            shots = {"shots": [{"shot_id": "shot-001", "reusable_3d_asset_ids": ["hero"]}]}
+            plan = build_resource_plan(shots, asset_registry_document=registry, project_root=tmp)
+            self.assertEqual(plan["route_decisions"][0]["route"], "reusable_3d")
+            self.assertIn("blender_reference_still", {task["stage"] for task in plan["tasks"]})
+
+    def test_unregistered_reusable_asset_is_rejected(self):
+        shots = {"shots": [{"shot_id": "shot-001", "reusable_3d_asset_ids": ["missing"]}]}
+        with self.assertRaisesRegex(ValueError, "unavailable or unregistered 3D assets"):
+            build_resource_plan(shots)
+
+    def test_vace_control_stages_are_created_only_for_3d_routed_shots(self):
+        shots = {"shots": [
+            {"shot_id": "shot-001", "duration_seconds": 2,
+             "production_requirements": {"requires_repeatable_camera": True}},
+            {"shot_id": "shot-002", "duration_seconds": 1.5},
+        ]}
+        plan = build_resource_plan(shots, control_video_mode="depth")
+        tasks = {task["task_id"]: task for task in plan["tasks"]}
+        self.assertIn("depth:shot-001", tasks)
+        self.assertNotIn("control:shot-002", tasks)
+        self.assertEqual(tasks["video:shot-001"]["depends_on"], ["depth:shot-001"])
+        self.assertEqual(tasks["video:shot-002"]["depends_on"], [])
+        self.assertIsNone(tasks["video:shot-002"]["workload"]["conditioning_mode"])
+        self.assertEqual(plan["workload_totals"]["control_video_frames"], 48)
 
 
 if __name__ == "__main__":
