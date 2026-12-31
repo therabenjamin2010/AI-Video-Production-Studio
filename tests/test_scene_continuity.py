@@ -75,7 +75,7 @@ class SceneContinuityTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "does not match"):
                 execute_hybrid(
                     root, enriched, plan, project_id="demo",
-                    blender_manifest=Path("unused.json"), output_dir=Path("build/hybrid"),
+                    blender_manifest=Path("unused.json"), output_dir=root / "build" / "hybrid",
                     backend="mock", workflow_template=None, server="http://127.0.0.1:8188",
                     width=1280, height=720, fps=24, quality_mode="balanced",
                     continuity_manifest=continuity_path,
