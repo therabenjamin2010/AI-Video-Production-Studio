@@ -343,6 +343,40 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
             [p("semantic_visual_report.json")], ["reference_bridge"])
         video_qa_dependencies.append("semantic_visual_qc")
         video_qa_inputs.append(p("semantic_visual_report.json"))
+    continuity_qc_cmd = [python, "-m", "quality.scene_continuity_qc",
+        p("storyboard/shots.json"), p("scene_continuity_manifest.json"),
+        p("video_manifest_local.json"), p("video_qc_report.json"),
+        "--width", str(aspect["video"]["width"]),
+        "--height", str(aspect["video"]["height"]), "--fps", str(aspect["fps"]),
+        "--output", p("scene_continuity_qc_report.json")]
+    continuity_qc_inputs = [p("storyboard/shots.json"), p("scene_continuity_manifest.json"),
+                            p("video_manifest_local.json"), p("video_qc_report.json")]
+    continuity_qc_dependencies = ["video_qc", "video_analysis_manifest"]
+    if project.get("enable_temporal_qc"):
+        continuity_qc_cmd += ["--temporal-report", p("temporal_consistency_report.json")]
+        continuity_qc_inputs.append(p("temporal_consistency_report.json"))
+        continuity_qc_dependencies.append("temporal_qc")
+    if project.get("video_understanding_checkpoint"):
+        continuity_qc_cmd += ["--semantic-report", p("video_understanding_report.json")]
+        continuity_qc_inputs.append(p("video_understanding_report.json"))
+        continuity_qc_dependencies.append("semantic_video_qc")
+    if project.get("face_identity_input") and project.get("yunet_model") and project.get("face_embedder_module"):
+        continuity_qc_cmd += ["--face-report", p("face_identity_report.json")]
+        continuity_qc_inputs.append(p("face_identity_report.json"))
+        continuity_qc_dependencies.append("face_identity_qc")
+    for option, config_key, report_name in (
+        ("--region-report", "region_consistency_report", "region_consistency_report.json"),
+        ("--film-report", "film_continuity_report", "film_continuity_report.json"),
+    ):
+        configured_path = project.get(config_key)
+        if configured_path:
+            continuity_qc_cmd += [option, configured_path]
+            continuity_qc_inputs.append(configured_path)
+    add("scene_continuity_qc", "Validate shared scene locks, cross-engine shot metadata, boundaries and configured visual-analysis evidence",
+        continuity_qc_cmd, continuity_qc_inputs,
+        [p("scene_continuity_qc_report.json")], continuity_qc_dependencies)
+    video_qa_dependencies.append("scene_continuity_qc")
+    video_qa_inputs.append(p("scene_continuity_qc_report.json"))
     add("video_approval", "Human approval of generated clips and automated QC reports",
         None, video_qa_inputs, [], video_qa_dependencies,
         project.get("video_approval_file", "approvals/video-clips.json"))
