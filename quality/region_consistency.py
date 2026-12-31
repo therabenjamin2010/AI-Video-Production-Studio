@@ -17,7 +17,7 @@ class RegionFeatureProvider(Protocol):
         ...
 
 
-SUPPORTED_REGION_TYPES = {"face", "hairstyle", "wardrobe", "prop", "environment"}
+SUPPORTED_REGION_TYPES = {"face", "hairstyle", "wardrobe", "prop", "environment", "lighting"}
 
 
 def compare_region_consistency(document: dict[str, Any], provider: RegionFeatureProvider,
