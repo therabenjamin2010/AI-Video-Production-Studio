@@ -145,6 +145,23 @@ class ResourcePlannerTests(unittest.TestCase):
             self.assertEqual(plan["route_decisions"][0]["execution_engine"], "threejs")
             self.assertIn("threejs_final_shot_video", {task["stage"] for task in plan["tasks"]})
 
+    def test_scene_scoped_threejs_asset_is_automatically_assigned_to_its_shot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            asset = root / "assets" / "scene.glb"
+            asset.parent.mkdir()
+            asset.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
+            registry = {"assets": [{"asset_type": "3d_scene", "asset_id": "scene",
+                                    "project_id": "film-1", "uri": "assets/scene.glb",
+                                    "status": "approved", "preferred_engine": "threejs",
+                                    "scene_id": "scene-001"}]}
+            shots = {"shots": [{"shot_id": "shot-001", "scene_id": "scene-001"}]}
+            plan = build_resource_plan(shots, asset_registry_document=registry,
+                                       project_root=tmp, project_id="film-1")
+            decision = plan["route_decisions"][0]
+            self.assertEqual(decision["execution_engine"], "threejs")
+            self.assertEqual(decision["reusable_3d_asset_ids"], ["scene"])
+
     def test_blender_only_physical_interaction_overrides_threejs_requirements(self):
         shots = {"shots": [{"shot_id": "shot-001", "production_requirements": {
             "requires_motion_graphics": True, "requires_physical_interaction": True}}]}
