@@ -15,6 +15,51 @@ from production.director import build_director_plan
 from production.visual_styles import apply_visual_style, apply_style_to_reference_plan, build_visual_style, STYLE_PRESETS
 
 
+def _apply_routing_override(record: dict[str, Any], override: Any, label: str) -> None:
+    if not isinstance(override, dict):
+        raise ValueError(f"{label} routing override must be an object")
+    allowed = {"production_requirements", "reusable_3d_asset_ids"}
+    unknown = set(override) - allowed
+    if unknown:
+        raise ValueError(f"{label} routing override has unsupported fields: {sorted(unknown)}")
+    if "production_requirements" in override:
+        requirements = override["production_requirements"]
+        supported = {"requires_precise_3d_geometry", "requires_repeatable_camera",
+                     "requires_physical_interaction", "requires_rigged_character_motion"}
+        if not isinstance(requirements, dict) or set(requirements) - supported or any(
+            not isinstance(value, bool) for value in requirements.values()
+        ):
+            raise ValueError(f"{label} production_requirements contains unsupported keys or non-boolean values")
+        record["production_requirements"] = dict(requirements)
+    if "reusable_3d_asset_ids" in override:
+        asset_ids = override["reusable_3d_asset_ids"]
+        if not isinstance(asset_ids, list) or any(not isinstance(item, str) or not item.strip() for item in asset_ids):
+            raise ValueError(f"{label} reusable_3d_asset_ids must be an array of non-empty strings")
+        if len(asset_ids) != len(set(asset_ids)):
+            raise ValueError(f"{label} reusable_3d_asset_ids must not contain duplicates")
+        record["reusable_3d_asset_ids"] = list(asset_ids)
+
+
+def _apply_routing_overrides(scenes: list[dict[str, Any]], shots: list[dict[str, Any]],
+                             overrides: Any) -> None:
+    if overrides is None:
+        return
+    if not isinstance(overrides, dict) or set(overrides) - {"scenes", "shots"}:
+        raise ValueError("routing overrides must contain only scenes and shots objects")
+    scene_overrides = overrides.get("scenes", {})
+    shot_overrides = overrides.get("shots", {})
+    if not isinstance(scene_overrides, dict) or not isinstance(shot_overrides, dict):
+        raise ValueError("routing override scenes and shots must be objects keyed by IDs")
+    scene_index = {scene["scene_id"]: scene for scene in scenes}
+    shot_index = {shot["shot_id"]: shot for shot in shots}
+    unknown_scenes = set(scene_overrides) - set(scene_index)
+    unknown_shots = set(shot_overrides) - set(shot_index)
+    if unknown_scenes or unknown_shots:
+        raise ValueError(f"routing overrides reference unknown scene IDs {sorted(unknown_scenes)} or shot IDs {sorted(unknown_shots)}")
+    for scene_id, override in scene_overrides.items():
+        _apply_routing_override(scene_index[scene_id], override, f"scene {scene_id}")
+    for shot_id, override in shot_overrides.items():
+        _apply_routing_override(shot_index[shot_id], override, f"shot {shot_id}")
 def screenplay_to_storyboard(
     screenplay_text: str,
     project_id: str,
@@ -28,6 +73,7 @@ def screenplay_to_storyboard(
     scene_style_overrides: dict[str, str] | None = None,
     hybrid_components: list[str] | None = None,
     aspect_ratio: str = "16:9",
+    routing_overrides: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Parse screenplay text and create a draft shot plan for every scene."""
     script, scenes = parse_screenplay(
@@ -39,10 +85,14 @@ def screenplay_to_storyboard(
     )
     all_shots = []
     for scene in scenes:
+        scene_overrides = (routing_overrides or {}).get("scenes", {}) if isinstance(routing_overrides, dict) else {}
+        if scene["scene_id"] in scene_overrides:
+            _apply_routing_override(scene, scene_overrides[scene["scene_id"]], f"scene {scene['scene_id']}")
         shots = build_shot_plan(scene, shot_count=shots_per_scene)
         scene["shot_ids"] = [shot["shot_id"] for shot in shots]
         scene["status"] = "storyboarded"
         all_shots.extend(shots)
+    _apply_routing_overrides(scenes, all_shots, routing_overrides)
     bible_data = build_bibles_and_continuity(scenes, project_id)
     visual_references = build_visual_reference_plan(
         bible_data["characters"], bible_data["environments"], all_shots, project_id
@@ -85,9 +135,12 @@ def main() -> None:
     parser.add_argument("--custom-style-description", default=None)
     parser.add_argument("--style-strength", type=float, default=1.0)
     parser.add_argument("--aspect-ratio", default="16:9", help="Composition target, e.g. 16:9, 9:16, 1:1 or Custom (1080:1920)")
+    parser.add_argument("--routing-overrides", type=Path, default=None,
+                        help="Optional JSON file with per-scene/per-shot 3D routing hints")
     args = parser.parse_args()
 
     title = args.title or args.screenplay.stem.replace("-", " ").replace("_", " ").title()
+    routing_overrides = json.loads(args.routing_overrides.read_text(encoding="utf-8")) if args.routing_overrides else None
     result = screenplay_to_storyboard(
         args.screenplay.read_text(encoding="utf-8"),
         project_id=args.project_id,
@@ -99,6 +152,7 @@ def main() -> None:
         custom_style_description=args.custom_style_description,
         style_strength=args.style_strength,
         aspect_ratio=args.aspect_ratio,
+        routing_overrides=routing_overrides,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for key in ("script", "scenes", "shots", "characters", "environments", "voice_briefs", "continuity", "visual_references", "director_plan", "visual_style", "continuity_report"):
