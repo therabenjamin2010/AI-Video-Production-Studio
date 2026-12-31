@@ -174,7 +174,7 @@ def main() -> None:
     document = json.loads(args.shots.read_text(encoding="utf-8"))
     manifest = build_scene_continuity(document, width=args.width, height=args.height, fps=args.fps)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Prepared continuity locks for {manifest['scene_count']} scene(s) and {manifest['shot_count']} shot(s).")
 
 
