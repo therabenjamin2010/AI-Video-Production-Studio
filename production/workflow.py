@@ -104,7 +104,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         "--height", str(aspect["video"]["height"]), "--fps", str(aspect["fps"]),
         "--output", p("resource_plan.json"),
         "--asset-registry", p("three-d/" + project["project_id"] + "/assets.json"),
-        "--project-root", "."]
+        "--project-root", ".", "--project-id", project["project_id"]]
     if blender_handoff_enabled:
         resource_plan_cmd += ["--blender-preview-kind", blender_preview_kind,
                               "--control-video-mode", control_video_mode]
