@@ -32,6 +32,8 @@ class ThreeJsWorkerTests(unittest.TestCase):
             self.assertEqual(plan["renderer"], "threejs-0.170.0-browser-webgl")
             self.assertEqual(plan["shots"][0]["assets"][0]["asset_id"], "environment")
             self.assertFalse(plan["execution_started"])
+            self.assertIn("runtime_preflight", plan)
+            self.assertFalse(plan["runtime_preflight"]["downloads_started"])
             self.assertFalse((root / "build").exists())
 
     def test_realtime_environment_requires_registered_glb_asset(self):
