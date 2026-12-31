@@ -38,6 +38,71 @@ def _shots_from_document(document: Any) -> list[dict[str, Any]]:
     return normalized
 
 
+def _registered_3d_assets(document: Any, project_root: str | None) -> dict[str, dict[str, Any]]:
+    if document is None:
+        return {}
+    records = document.get("assets") if isinstance(document, dict) else document
+    if not isinstance(records, list):
+        raise ValueError("3D asset registry must contain an assets array")
+    from pathlib import Path
+    root = Path(project_root or ".").resolve()
+    assets: dict[str, dict[str, Any]] = {}
+    for record in records:
+        if not isinstance(record, dict) or record.get("asset_type", "3d_scene") != "3d_scene":
+            continue
+        asset_id = record.get("asset_id")
+        if not isinstance(asset_id, str) or not asset_id.strip() or asset_id in assets:
+            raise ValueError("3D asset registry requires unique non-empty asset_id values")
+        if record.get("status") not in {"available", "approved"}:
+            continue
+        uri = record.get("uri")
+        if not isinstance(uri, str) or not uri.strip() or Path(uri).is_absolute():
+            raise ValueError(f"3D asset {asset_id} requires a project-relative GLB uri")
+        asset_path = (root / uri).resolve()
+        if not asset_path.is_relative_to(root):
+            raise ValueError(f"3D asset {asset_id} uri escapes the project root")
+        if asset_path.suffix.lower() != ".glb" or not asset_path.is_file() or asset_path.stat().st_size > 512 * 1024 * 1024:
+            raise ValueError(f"3D asset {asset_id} must reference an existing GLB no larger than 512 MiB")
+        with asset_path.open("rb") as stream:
+            header = stream.read(12)
+        if len(header) < 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
+            raise ValueError(f"3D asset {asset_id} is not a valid GLB 2.0 file")
+        assets[asset_id] = {"asset_id": asset_id, "uri": uri, "status": record["status"]}
+    return assets
+
+
+def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    requirements = shot.get("production_requirements", {})
+    if not isinstance(requirements, dict):
+        raise ValueError("production_requirements must be an object when supplied")
+    supported = {"requires_precise_3d_geometry", "requires_repeatable_camera",
+                 "requires_physical_interaction", "requires_rigged_character_motion"}
+    unknown = set(requirements) - supported
+    if unknown:
+        raise ValueError(f"unsupported production_requirements: {sorted(unknown)}")
+    if any(not isinstance(value, bool) for value in requirements.values()):
+        raise ValueError("production_requirements values must be boolean")
+    asset_ids = shot.get("reusable_3d_asset_ids", [])
+    if not isinstance(asset_ids, list) or any(not isinstance(item, str) or not item.strip() for item in asset_ids):
+        raise ValueError("reusable_3d_asset_ids must be an array of non-empty strings")
+    if len(asset_ids) != len(set(asset_ids)):
+        raise ValueError("reusable_3d_asset_ids must not contain duplicates")
+    missing = sorted(set(asset_ids) - set(registered_assets))
+    if missing:
+        raise ValueError(f"shot {shot.get('shot_id')} references unavailable or unregistered 3D assets: {missing}")
+    reasons = sorted(key for key, enabled in requirements.items() if enabled)
+    if reasons:
+        route = "blender_assisted"
+        reason = "explicit_3d_requirement"
+    elif asset_ids:
+        route = "reusable_3d"
+        reason = "validated_reusable_3d_assets"
+    else:
+        route = "direct_ai"
+        reason = "no_3d_requirement_or_asset"
+    return {"route": route, "reason": reason, "requirements": reasons,
+            "reusable_3d_asset_ids": asset_ids,
+            "blender_reference_required": bool(reasons or asset_ids)}
 def build_resource_plan(
     shots_document: Any,
     *,
@@ -49,6 +114,8 @@ def build_resource_plan(
     blender_preview_kind: str = "camera",
     cpu_parallelism: int = 2,
     include_blender_reference_stills: bool = False,
+    asset_registry_document: Any = None,
+    project_root: str | None = None,
 ) -> dict[str, Any]:
     """Describe per-shot stages and conservative resource lanes without execution."""
     if backend not in SUPPORTED_BACKENDS:
@@ -66,17 +133,21 @@ def build_resource_plan(
     if blender_preview_kind not in {"camera", "character"}:
         raise ValueError("blender_preview_kind must be camera or character")
     shots = _shots_from_document(shots_document)
+    registered_assets = _registered_3d_assets(asset_registry_document, project_root)
     tasks: list[dict[str, Any]] = []
+    route_decisions: list[dict[str, Any]] = []
     total_output_frames = 0
     total_control_frames = 0
     pixels_per_output_frame = width * height
 
     for shot in shots:
         shot_id = shot["shot_id"]
+        route = _select_shot_route(shot, registered_assets)
+        route_decisions.append({"shot_id": shot_id, **route})
         duration = float(shot.get("duration_seconds", 5.0))
         output_frames = max(1, int(round(duration * fps)))
         total_output_frames += output_frames
-        if include_blender_reference_stills:
+        if include_blender_reference_stills or route["blender_reference_required"]:
             tasks.append({
                 "task_id": f"reference:{shot_id}",
                 "shot_id": shot_id,
@@ -120,7 +191,7 @@ def build_resource_plan(
             dependencies = (
                 [f"depth:{shot_id}"] if control_video_mode == "depth"
                 else [f"control:{shot_id}"] if control_video_mode is not None
-                else [f"reference:{shot_id}"] if include_blender_reference_stills
+                else [f"reference:{shot_id}"] if (include_blender_reference_stills or route["blender_reference_required"])
                 else []
             )
             tasks.append({
@@ -157,6 +228,8 @@ def build_resource_plan(
         "execution_started": False,
         "backend": backend,
         "shot_count": len(shots),
+        "routing_policy": "automatic_conservative",
+        "route_decisions": route_decisions,
         "profile": {
             "width": width, "height": height, "fps": fps,
             "include_blender_reference_stills": include_blender_reference_stills,
@@ -189,6 +262,8 @@ def build_resource_plan(
         "tasks": tasks,
         "limitations": [
             "No jobs were queued, executed, or reserved.",
+            "Automatic routing uses explicit structured shot hints; missing hints default to direct AI generation.",
+            "Reusable 3D assets are checked against the supplied registry and on-disk GLB files before routing.",
             "VRAM, RAM, disk space, render duration, and model loadability are unknown until measured on the target worker.",
             "Blender may share a physical GPU with inference; keep both lanes serialized until device isolation is confirmed.",
             "Frame and pixel counts are deterministic workload measures, not runtime or memory predictions.",
@@ -210,16 +285,20 @@ def main() -> int:
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--control-video-mode", choices=sorted(SUPPORTED_CONTROL_MODES))
     parser.add_argument("--include-blender-reference-stills", action="store_true")
+    parser.add_argument("--asset-registry", type=Path, default=None)
+    parser.add_argument("--project-root", type=Path, default=Path("."))
     parser.add_argument("--blender-preview-kind", choices=("camera", "character"), default="camera")
     parser.add_argument("--cpu-parallelism", type=int, default=2)
     parser.add_argument("--output", type=Path, default=Path("build/resource_plan.json"))
     args = parser.parse_args()
     document = json.loads(args.shots.read_text(encoding="utf-8"))
+    registry = json.loads(args.asset_registry.read_text(encoding="utf-8")) if args.asset_registry else None
     plan = build_resource_plan(
         document, backend=args.backend, width=args.width, height=args.height,
         fps=args.fps, control_video_mode=args.control_video_mode,
         blender_preview_kind=args.blender_preview_kind,
         include_blender_reference_stills=args.include_blender_reference_stills,
+        asset_registry_document=registry, project_root=str(args.project_root),
         cpu_parallelism=args.cpu_parallelism,
     )
     rendered = json.dumps(plan, indent=2, ensure_ascii=False) + "\n"
