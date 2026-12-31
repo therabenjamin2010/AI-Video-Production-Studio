@@ -109,6 +109,28 @@ def _continuity_guidance(shot: dict[str, Any], characters: dict[str, dict[str, A
     return " | ".join(parts)[:2500]
 
 
+def _validate_required_blender_controls(shots_document: Any, control_video_map: dict[str, Any]) -> dict[str, Any]:
+    """Require a validated VACE preview only for shots explicitly routed through 3D."""
+    shots = shots_document.get("shots") if isinstance(shots_document, dict) else shots_document
+    if not isinstance(shots, list):
+        raise ValueError("shots input must be a list or an object containing a shots list")
+    if not isinstance(control_video_map, dict):
+        raise ValueError("control_video_map must be an object")
+    missing = []
+    for shot in shots:
+        if not isinstance(shot, dict):
+            raise ValueError("each shot must be an object")
+        requirements = shot.get("production_requirements", {})
+        if not isinstance(requirements, dict):
+            raise ValueError("production_requirements must be an object")
+        requires_3d = any(value is True for value in requirements.values()) or bool(shot.get("reusable_3d_asset_ids", []))
+        if requires_3d and shot.get("shot_id") not in control_video_map:
+            missing.append(shot.get("shot_id", "<unknown>"))
+    if missing:
+        raise ValueError("3D-routed shots are missing validated Blender control previews: " + ", ".join(missing))
+    return control_video_map
+
+
 def build_video_requests(shots_document: Any, width: int = 832, height: int = 480,
                          fps: int = 24, seed: int | None = None,
                          reference_map: dict[str, str] | None = None,
@@ -375,8 +397,10 @@ def main() -> None:
                 "mode": args.control_video_mode,
                 "source": "blender_" + args.blender_preview_kind + "_animation_preview",
             }
-        if not control_video_map:
-            parser.error("No completed Blender MP4 previews of the selected kind were found for storyboard shots")
+        try:
+            control_video_map = _validate_required_blender_controls(shots, control_video_map)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.backend == "mock":
         adapter: VideoGenerationAdapter = MockVideoAdapter()
     elif args.backend == "svd-xt-diffusers":
