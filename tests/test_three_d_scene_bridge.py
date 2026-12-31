@@ -91,10 +91,12 @@ class ThreeDSceneBridgeTests(unittest.TestCase):
             asset.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
             result = register_three_d_asset(root, {
                 "project_id": "demo", "asset_id": "mechanic-model",
-                "uri": "assets/3d/mechanic.glb", "shot_id": "shot-001"
+                "uri": "assets/3d/mechanic.glb", "shot_id": "shot-001",
+                "preferred_engine": "threejs"
             })
             self.assertEqual(result["status"], "registered")
             self.assertEqual(result["asset"]["scene_id"], "scene-001")
+            self.assertEqual(result["asset"]["preferred_engine"], "threejs")
             manifest = build_three_d_scene_manifest(root, {"project_id": "demo"})
             self.assertEqual(manifest["asset_count"], 1)
 
