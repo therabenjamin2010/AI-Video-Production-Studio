@@ -52,13 +52,22 @@ def inspect_threejs_runtime() -> dict[str, Any]:
         except Exception:
             chromium_available = False
     ffmpeg_path = shutil.which("ffmpeg")
+    h264_encoder = False
+    if ffmpeg_path:
+        try:
+            encoders = subprocess.run([ffmpeg_path, "-hide_banner", "-encoders"],
+                                      capture_output=True, text=True, timeout=20, check=False)
+            h264_encoder = encoders.returncode == 0 and "libx264" in encoders.stdout
+        except (OSError, subprocess.TimeoutExpired):
+            h264_encoder = False
     return {
         "playwright_python": playwright_available,
         "chromium_browser": chromium_available,
         "chromium_executable": chromium_path,
         "ffmpeg": bool(ffmpeg_path),
         "ffmpeg_executable": ffmpeg_path,
-        "ready": bool(playwright_available and chromium_available and ffmpeg_path),
+        "h264_encoder": h264_encoder,
+        "ready": bool(playwright_available and chromium_available and ffmpeg_path and h264_encoder),
         "downloads_started": False,
     }
 
@@ -167,7 +176,7 @@ def execute_threejs_render(root: Path, plan: dict[str, Any], *, approved: bool, 
         raise RuntimeError("Three.js rendering requires the Playwright Python package; install it on the rendering host before approval") from exc
     runtime = inspect_threejs_runtime()
     if not runtime["ready"]:
-        missing = [name for name in ("playwright_python", "chromium_browser", "ffmpeg") if not runtime[name]]
+        missing = [name for name in ("playwright_python", "chromium_browser", "ffmpeg", "h264_encoder") if not runtime[name]]
         raise RuntimeError("Three.js rendering host is not ready; missing: " + ", ".join(missing) + ". No dependencies were downloaded.")
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
