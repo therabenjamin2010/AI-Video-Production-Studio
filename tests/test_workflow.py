@@ -66,6 +66,26 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("character_tracking_qc", stages["scene_continuity_qc"]["depends_on"])
         self.assertIn("scene_continuity_qc", stages["video_approval"]["depends_on"])
 
+    def test_region_and_film_continuity_adapters_are_executable_workflow_stages(self):
+        workflow = build_workflow({
+            "project_id": "film-region", "screenplay": "script.fountain",
+            "region_consistency_input": "region-input.json",
+            "region_feature_provider_module": "local_region_adapter",
+            "region_feature_provider_factory": "create_provider",
+            "film_continuity_input": "film-observations.json",
+        })
+        stages = {stage["id"]: stage for stage in workflow["stages"]}
+        region = stages["region_consistency_qc"]["command"]
+        self.assertIn("quality.region_consistency", region)
+        self.assertEqual(region[region.index("--provider-module") + 1], "local_region_adapter")
+        self.assertIn("film_continuity_qc", stages)
+        self.assertIn("quality.film_continuity", stages["film_continuity_qc"]["command"])
+        qc = stages["scene_continuity_qc"]["command"]
+        self.assertIn("--region-report", qc)
+        self.assertIn("--film-report", qc)
+        self.assertIn("region_consistency_qc", stages["scene_continuity_qc"]["depends_on"])
+        self.assertIn("film_continuity_qc", stages["scene_continuity_qc"]["depends_on"])
+
     def test_blender_vace_handoff_is_opt_in_and_has_two_fingerprint_bound_approval_gates(self):
         workflow = build_workflow({
             "project_id": "film-vace", "screenplay": "script.fountain",
