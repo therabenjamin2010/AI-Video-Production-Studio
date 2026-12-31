@@ -194,6 +194,7 @@ def execute_hybrid(
     blender_preview_manifest: Path | None = None,
     blender_preview_kind: str = "camera",
     control_video_mode: str = "rgb",
+    continuity_manifest: Path | None = None,
     timeout: float = 1800,
     poll_interval: float = 2,
     approved: bool = False,
@@ -205,9 +206,21 @@ def execute_hybrid(
     root, output_dir = root.resolve(), output_dir.resolve()
     if not output_dir.is_relative_to(root):
         raise ValueError("hybrid output directory must be inside the project root")
-    shots_document, continuity_manifest = apply_scene_continuity(
+    shots_document, computed_continuity_manifest = apply_scene_continuity(
         shots_document, width=width, height=height, fps=fps
     )
+    if continuity_manifest is not None:
+        supplied_path = continuity_manifest if continuity_manifest.is_absolute() else root / continuity_manifest
+        supplied_path = supplied_path.resolve()
+        if not supplied_path.is_relative_to(root) or not supplied_path.is_file():
+            raise FileNotFoundError("continuity manifest must be an existing project-local file")
+        supplied = json.loads(supplied_path.read_text(encoding="utf-8"))
+        expected = {item["scene_id"]: item["continuity_fingerprint"] for item in computed_continuity_manifest_data["scenes"]}
+        actual = {item["scene_id"]: item["continuity_fingerprint"] for item in supplied.get("scenes", [])}
+        if supplied.get("project_id") not in (None, project_id) or actual != expected:
+            raise ValueError("approved continuity manifest does not match the current storyboard locks")
+        computed_continuity_manifest = supplied
+    continuity_manifest_data = computed_continuity_manifest
     shots = _shot_list(shots_document)
     blender_shots, threejs_shots, wan_shots = partition_shots_by_engine(shots_document, resource_plan)
     requires_approval = bool(blender_shots or threejs_shots) or (bool(wan_shots) and backend != "mock")
@@ -426,7 +439,7 @@ def execute_hybrid(
         raise RuntimeError("hybrid workers returned duplicate or mismatched request/result job IDs")
     continuity_path = output_dir / "scene_continuity_manifest.json"
     continuity_path.parent.mkdir(parents=True, exist_ok=True)
-    continuity_path.write_text(json.dumps(continuity_manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    continuity_path.write_text(json.dumps(continuity_manifest_data, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     result = {
         "schema_version": "1.2.0", "manifest_type": "hybrid_shot_video_generation",
         "project_id": project_id, "backend": "hybrid",
@@ -437,8 +450,8 @@ def execute_hybrid(
         "requests": requests, "results": results,
         "continuity": {
             "manifest_path": str(continuity_path),
-            "scene_count": continuity_manifest["scene_count"],
-            "shot_count": continuity_manifest["shot_count"],
+            "scene_count": continuity_manifest_data["scene_count"],
+            "shot_count": continuity_manifest_data["shot_count"],
             "scene_fingerprints": {item["scene_id"]: item["continuity_fingerprint"] for item in continuity_manifest["scenes"]},
             "pixel_level_visual_qc_performed": False,
         },
@@ -482,6 +495,7 @@ def main() -> None:
     parser.add_argument("--blender-preview-manifest", type=Path)
     parser.add_argument("--blender-preview-kind", choices=("camera", "character"), default="camera")
     parser.add_argument("--control-video-mode", choices=("rgb", "depth", "pose", "edge"), default="rgb")
+    parser.add_argument("--continuity-manifest", type=Path, help="Approved scene continuity manifest from the workflow gate")
     parser.add_argument("--timeout", type=float, default=1800)
     parser.add_argument("--poll-interval", type=float, default=2)
     parser.add_argument("--approve", action="store_true")
@@ -499,7 +513,7 @@ def main() -> None:
         environment_bibles=args.environment_bibles, reference_image=args.reference_image,
         blender_preview_manifest=args.blender_preview_manifest,
         blender_preview_kind=args.blender_preview_kind, control_video_mode=args.control_video_mode,
-        timeout=args.timeout, poll_interval=args.poll_interval,
+        continuity_manifest=args.continuity_manifest, timeout=args.timeout, poll_interval=args.poll_interval,
         approved=args.approve, execute=args.execute,
     )
     if args.output:
