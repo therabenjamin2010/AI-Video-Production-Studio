@@ -50,7 +50,7 @@ def generate(root: Path, project_id: str = "glass-crown") -> dict:
     shot_files = list((project_dir / "shots").glob("shot-*.json"))
     if len(seen) != len(shot_files):
         raise ValueError(f"scene/shot index mismatch: {len(seen)} referenced vs {len(shot_files)} files")
-    shots.sort(key=lambda item: (item.get("order", 0), item["shot_id"]))
+    # Preserve project scene order and each scene's declared shot order.
     return {
         "schema_version": "1.0.0",
         "project_id": project_id,
