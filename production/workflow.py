@@ -348,7 +348,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         p("video_manifest_local.json"), p("video_qc_report.json"),
         "--width", str(aspect["video"]["width"]),
         "--height", str(aspect["video"]["height"]), "--fps", str(aspect["fps"]),
-        "--fail-on-blocked", "--output", p("scene_continuity_qc_report.json")]
+        "--output", p("scene_continuity_qc_report.json")]
     continuity_qc_inputs = [p("storyboard/shots.json"), p("scene_continuity_manifest.json"),
                             p("video_manifest_local.json"), p("video_qc_report.json")]
     continuity_qc_dependencies = ["video_qc", "video_analysis_manifest"]
@@ -408,7 +408,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     add("shot_repair_plan", "Plan bounded corrections for only affected shots; never launch render jobs",
         [python, "-m", "quality.shot_repair_planner", p("scene_continuity_qc_report.json"),
          p("video_manifest_local.json"), "--max-attempts", str(project.get("shot_repair_max_attempts", 2)),
-         "--output", p("shot_repair_plan.json")],
+         "--fail-on-blocked", "--output", p("shot_repair_plan.json")],
         [p("scene_continuity_qc_report.json"), p("video_manifest_local.json")],
         [p("shot_repair_plan.json")], ["scene_continuity_qc"])
     video_qa_dependencies.append("scene_continuity_qc")
