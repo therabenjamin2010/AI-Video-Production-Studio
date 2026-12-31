@@ -1653,7 +1653,7 @@ def make_handler(root: Path, token: str):
                         source_manifest_path=Path(output_root) / "video_manifest_local.json",
                         blender_manifest_path=Path(blender_rel) if blender_path.is_file() else None,
                         output_dir=Path(output_rel), replacement_manifest_path=Path(manifest_rel),
-                        repair_history_path=Path("build/shot_repair_history.json"),
+                        repair_history_path=Path(output_root) / "shot_repair_history.json",
                         backend=backend, workflow_template=workflow_path,
                     )
                     result.update({"approval_file": approval_rel, "reviewer": reviewer,
