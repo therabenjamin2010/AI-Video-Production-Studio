@@ -347,7 +347,7 @@ def render_final_shot_video(imported, camera, target, scene, output_dir, root, s
 
 def render_shot(root, output_dir, shot, assets, motion_previews=False, camera_animation=False, character_animation=False, final_video=False):
     clear_scene()
-    reference_ids = set(shot.get("reference_asset_ids", []))
+    reference_ids = set(shot.get("reference_asset_ids", [])) | set(shot.get("reusable_3d_asset_ids", []))
     selected = [
         asset for asset in assets
         if asset.get("asset_id") in reference_ids
