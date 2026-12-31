@@ -126,3 +126,17 @@ Blender camera-animation and imported-character-animation MP4 previews can be at
 After `scene_continuity_qc`, the workflow runs `quality.shot_repair_planner` and writes `build/shot_repair_plan.json`. It maps explicit QC findings to conservative shot-level actions (technical rerun, approved-reference refresh, timing/profile correction, or motion/continuity instruction correction). It carries forward the original job ID, selected engine and output URI, preserves the original clip, and explicitly marks neighboring shots as untouched.
 
 The planner is advisory only: `execution_authorized` is always false and human approval is required. It never invokes Blender, Three.js, Wan, ComfyUI, a GPU, or a render process. Findings that cannot safely be repaired from existing evidence (for example ambiguous request mapping or scene-ID mismatch) are routed to manual intervention. Attempts are bounded by `shot_repair_max_attempts` (default 2, permitted 1–5); prior attempt counts can be supplied to the planner as a repair-history document. A later, separately approved executor must create a versioned replacement output and preserve the original. The current implementation does not claim to automatically detect visual defects without configured analyzers.
+
+
+## Fingerprint-gated shot repair execution
+
+The separate operator command `python -m production.shot_repair_executor` executes approved repairs through the existing hybrid workers. It is intentionally **not** an automatic workflow stage. It requires all of the following:
+
+- An approval JSON document with `approved: true`, the exact `repair_plan_fingerprint`, and an explicit `approved_shot_ids` list.
+- A repair plan whose selected shots are still `awaiting_human_approval`, have no blockers, and preserve originals.
+- The unchanged source video manifest, storyboard, and resource plan. The source job ID, engine route, and original output URI are rechecked to reject stale approvals.
+- The separate CLI `--execute` flag. Without it, the command exits without launching a worker.
+
+Only the approved shot IDs are passed to the existing hybrid executor. The resource schedule is reduced to those shots and their own dependencies; neighboring shots are not scheduled. The original video manifest is read-only. A new replacement manifest is written to a new destination, in original storyboard order, with the replaced source request/result retained under `replaced_versions`. A failed repair does not publish a replacement manifest. Choose a fresh output directory and manifest path for every attempt.
+
+Blender and Three.js repairs require the existing project-local 3D scene manifest; Wan repairs use the existing ComfyUI workflow and approved reference inputs. The current storyboard shot carries its continuity context into the repair. This executor does not invent missing approved references or assets, and it does not make visual analyzers available where none are configured. The replacement must go through the normal technical and scene-continuity QC stages before final assembly. No GPU or render job is started by the normal workflow or by creating a repair plan.
