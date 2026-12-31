@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/kaggle-comfyui-gpu-install-smoke.yml'
       - 'notebooks/kaggle_comfyui_gpu_install_smoke.ipynb'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   install-and-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,7 +49,7 @@ jobs:
             "enable_internet": true
           }
           EOF
-      - name: Guard against duplicate GPU kernel submissions
+      - name: Reuse existing Kaggle kernel or submit once
         id: guard
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -61,17 +62,30 @@ jobs:
           target="${KAGGLE_USERNAME}/ai-video-studio-comfyui-gpu-install-smoke"
           inventory="$(kaggle kernels list --mine --page-size 100 --csv)"
           if echo "$inventory" | grep -Fqi "$target"; then
-            status="$(kaggle kernels status "$target" 2>&1 || true)"
+            status="$(kaggle kernels status "$target" 2>&1)" || true
             echo "$status"
-            if echo "$status" | grep -Eqi 'QUEUED|RUNNING|COMPLETE'; then
-              echo "Existing GPU smoke kernel is queued, running or complete; refusing duplicate submission."
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.(QUEUED|RUNNING)|has status.*(QUEUED|RUNNING)'; then
               echo "submit=false" >> "$GITHUB_OUTPUT"
+              echo "collect=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "::error::Existing kernel status is not safely recognizable; failing closed."
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then
+              echo "submit=false" >> "$GITHUB_OUTPUT"
+              echo "collect=true" >> "$GITHUB_OUTPUT"
+              echo "Existing kernel already completed; will collect its output."
+              exit 0
+            fi
+            if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
+              echo "submit=false" >> "$GITHUB_OUTPUT"
+              echo "collect=true" >> "$GITHUB_OUTPUT"
+              echo "failed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Existing kernel status is unknown; refusing a duplicate GPU submission."
             exit 1
           fi
           echo "submit=true" >> "$GITHUB_OUTPUT"
+          echo "collect=true" >> "$GITHUB_OUTPUT"
       - name: Submit GPU ComfyUI smoke
         if: steps.guard.outputs.submit == 'true'
         env:
@@ -82,32 +96,47 @@ jobs:
           set -euo pipefail
           kaggle kernels push -p /tmp/kaggle-comfyui-gpu-install
       - name: Wait for Kaggle and collect output
-        if: steps.guard.outputs.submit == 'true'
+        if: steps.guard.outputs.collect == 'true'
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KERNEL_FAILED: ${{ steps.guard.outputs.failed }}
         run: |
           set -euo pipefail
           kernel="${KAGGLE_USERNAME}/ai-video-studio-comfyui-gpu-install-smoke"
           mkdir -p kaggle-comfyui-gpu-output
           complete=false
-          for attempt in $(seq 1 55); do
-            status="$(kaggle kernels status "$kernel" 2>&1)" || { echo "$status"; sleep 15; continue; }
-            echo "$status"
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
-            if echo "$status" | grep -Eqi 'KernelWorkerStatus\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then
-              kaggle kernels output "$kernel" -p kaggle-comfyui-gpu-output || true
-              exit 1
-            fi
-            sleep 15
-          done
-          if [ "$complete" != true ]; then
-            echo "::error::Kaggle GPU smoke did not finish within the polling window."
+          failed="${KERNEL_FAILED:-false}"
+          if [ "$failed" != "true" ]; then
+            for attempt in $(seq 1 100); do
+              status="$(kaggle kernels status "$kernel" 2>&1)" || true
+              echo "Kaggle status check $attempt: $status"
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.COMPLETE|has status.*COMPLETE'; then complete=true; break; fi
+              if echo "$status" | grep -Eqi 'KernelWorkerStatus\\.(ERROR|CANCELLED)|has status.*(ERROR|CANCELLED)'; then failed=true; break; fi
+              sleep 20
+            done
+          fi
+          kaggle kernels output "$kernel" -p kaggle-comfyui-gpu-output || true
+          report="$(find kaggle-comfyui-gpu-output -name 'comfyui_gpu_install_smoke_report.json' -type f -print -quit)"
+          if [ -z "$report" ]; then
+            echo "::error::Kaggle did not provide the ComfyUI smoke report."
             exit 1
           fi
-          kaggle kernels output "$kernel" -p kaggle-comfyui-gpu-output
-          test -f kaggle-comfyui-gpu-output/comfyui_gpu_install_smoke/comfyui_gpu_install_smoke_report.json
+          python - "$report" <<'PY'
+          import json,sys
+          p=sys.argv[1]
+          data=json.load(open(p))
+          print(json.dumps(data,indent=2))
+          if data.get("status") != "success":
+              raise SystemExit("ComfyUI GPU installation/API smoke did not pass.")
+          if not data.get("cuda_available") or not data.get("server_http_ready"):
+              raise SystemExit("CUDA or ComfyUI API readiness was not verified.")
+          PY
+          if [ "$failed" = "true" ] || [ "$complete" != "true" ]; then
+            echo "::error::Kaggle kernel failed or did not reach COMPLETE."
+            exit 1
+          fi
       - name: Upload GPU ComfyUI report and logs
         if: always()
         uses: actions/upload-artifact@v4
