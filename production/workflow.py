@@ -348,7 +348,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         p("video_manifest_local.json"), p("video_qc_report.json"),
         "--width", str(aspect["video"]["width"]),
         "--height", str(aspect["video"]["height"]), "--fps", str(aspect["fps"]),
-        "--output", p("scene_continuity_qc_report.json")]
+        "--fail-on-blocked", "--output", p("scene_continuity_qc_report.json")]
     continuity_qc_inputs = [p("storyboard/shots.json"), p("scene_continuity_manifest.json"),
                             p("video_manifest_local.json"), p("video_qc_report.json")]
     continuity_qc_dependencies = ["video_qc", "video_analysis_manifest"]
@@ -364,6 +364,10 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         continuity_qc_cmd += ["--face-report", p("face_identity_report.json")]
         continuity_qc_inputs.append(p("face_identity_report.json"))
         continuity_qc_dependencies.append("face_identity_qc")
+    if project.get("character_detections"):
+        continuity_qc_cmd += ["--tracking-report", p("character_tracking_report.json")]
+        continuity_qc_inputs.append(p("character_tracking_report.json"))
+        continuity_qc_dependencies.append("character_tracking_qc")
     for option, config_key, report_name in (
         ("--region-report", "region_consistency_report", "region_consistency_report.json"),
         ("--film-report", "film_continuity_report", "film_continuity_report.json"),
