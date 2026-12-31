@@ -182,6 +182,7 @@ def execute_hybrid(
     wan_requests: list[dict[str, Any]] = []
     wan_results: list[dict[str, Any]] = []
     completed_batches = []
+    completed_task_ids: set[str] = set()
     routed_blender = {item["shot_id"] for item in blender_shots}
     routed_wan = {item["shot_id"] for item in wan_shots}
     seen_engine_tasks: set[str] = set()
@@ -264,6 +265,10 @@ def execute_hybrid(
             task = task_by_id.get(task_id)
             if task is None:
                 raise ValueError(f"resource schedule references unknown task: {task_id}")
+            dependencies = task.get("depends_on", [])
+            if not isinstance(dependencies, list) or not set(dependencies) <= completed_task_ids:
+                missing_dependencies = sorted(set(dependencies if isinstance(dependencies, list) else []) - completed_task_ids)
+                raise ValueError(f"task {task_id} is not dependency-ready; missing: {missing_dependencies}")
             stage, shot_id = task.get("stage"), task.get("shot_id")
             if stage == "blender_final_shot_video":
                 if shot_id not in routed_blender:
@@ -275,6 +280,11 @@ def execute_hybrid(
                     raise ValueError(f"schedule routes non-Wan shot to Wan: {shot_id}")
                 wan_ids.append(shot_id)
                 seen_engine_tasks.add(task_id)
+            elif stage == "video_encode_and_qc":
+                # Encoding and QC are performed by the existing localization/QC/assembly stages.
+                pass
+            else:
+                raise ValueError(f"hybrid executor does not implement scheduled stage: {stage}")
         if len(blender_ids) > 1 or len(wan_ids) > 1:
             raise ValueError("schedule batch exceeds the single-worker-per-engine concurrency limit")
         if blender_ids and wan_ids and not parallel_isolation:
@@ -290,6 +300,7 @@ def execute_hybrid(
         else:
             br, bs = run_blender_batch(int(batch["batch"]), blender_selected) if blender_selected else ([], [])
             wr, ws = run_wan_batch(int(batch["batch"]), wan_selected) if wan_selected else ([], [])
+        completed_task_ids.update(task_ids)
         blender_requests.extend(br)
         blender_results.extend(bs)
         wan_requests.extend(wr)
