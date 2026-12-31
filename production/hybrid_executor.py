@@ -143,14 +143,15 @@ def execute_hybrid(
     execute: bool = False,
 ) -> dict[str, Any]:
     """Run only after the workflow's human video-generation approval gate."""
-    if approved is not True or execute is not True:
-        raise ValueError("hybrid execution requires approved=true and execute=true after human approval")
-    root = root.resolve()
+     root = root.resolve()
     output_dir = output_dir.resolve()
     if not output_dir.is_relative_to(root):
         raise ValueError("hybrid output directory must be inside the project root")
     shots = _shot_list(shots_document)
     blender_shots, wan_shots = partition_shots(shots_document, resource_plan)
+    requires_approval = bool(blender_shots) or (bool(wan_shots) and backend != "mock")
+    if requires_approval and (approved is not True or execute is not True):
+        raise ValueError("real hybrid execution requires approved=true and execute=true after the workflow human-approval gate")
     blender_requests, blender_results = [], []
     if blender_shots:
         manifest_path = blender_manifest if blender_manifest.is_absolute() else root / blender_manifest
@@ -247,6 +248,7 @@ def main() -> None:
     parser.add_argument("--project-id", required=True)
     parser.add_argument("--blender-manifest", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("build/hybrid"))
+    parser.add_argument("--output", type=Path, help="Optional destination for the unified video manifest")
     parser.add_argument("--backend", choices=("mock", "comfyui-workflow", "svd-xt-diffusers"), default="comfyui-workflow")
     parser.add_argument("--workflow-template", type=Path)
     parser.add_argument("--server", default="http://127.0.0.1:8188")
@@ -277,6 +279,10 @@ def main() -> None:
         timeout=args.timeout, poll_interval=args.poll_interval,
         approved=args.approve, execute=args.execute,
     )
+    if args.output:
+        destination = args.output if args.output.is_absolute() else Path.cwd() / args.output
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     print(f"Hybrid generation complete: {result['succeeded_count']}/{result['request_count']} clips succeeded.")
 
 
