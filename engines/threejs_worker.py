@@ -89,6 +89,18 @@ def prepare_threejs_render(root: Path, request: dict[str, Any]) -> dict[str, Any
             asset_path = _inside(root, record.get("uri", ""), f"asset {asset_id} uri")
             _validate_glb(asset_path, asset_id)
             assets.append({"asset_id": asset_id, "uri": str(asset_path.relative_to(root))})
+        requirements = shot.get("production_requirements", {})
+        if requirements.get("requires_realtime_environment") and not assets:
+            raise ValueError(f"shot {shot_id} requires a registered GLB environment asset for Three.js rendering")
+        camera = shot.get("camera") if isinstance(shot.get("camera"), dict) else {}
+        movement = camera.get("movement", "static")
+        if movement not in {"static", "dolly", "orbit"}:
+            raise ValueError(f"shot {shot_id} uses unsupported Three.js camera movement: {movement}")
+        for vector_name in ("position", "target"):
+            vector = camera.get(vector_name)
+            if vector is not None and (not isinstance(vector, list) or len(vector) != 3
+                                       or any(isinstance(value, bool) or not isinstance(value, (int, float)) for value in vector)):
+                raise ValueError(f"shot {shot_id} camera {vector_name} must be a numeric 3D vector")
         prepared.append({
             "shot_id": shot_id, "scene_id": shot.get("scene_id"),
             "duration_seconds": float(duration), "width": width, "height": height, "fps": fps,
