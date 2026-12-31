@@ -363,7 +363,7 @@ def build_resource_plan(
             "Three.js uses a browser WebGL renderer; target browser, WebGL, memory and codec support must be preflighted before execution.",
             "Reusable 3D assets are checked against the supplied registry and on-disk GLB files before routing.",
             "VRAM, RAM, disk space, render duration, and model loadability are unknown until measured on the target worker.",
-            "Blender and GPU inference share one exclusive schedule lock unless parallel_device_isolation is explicitly enabled after separate-device measurements.",
+            "Blender, Three.js WebGL and GPU inference share one exclusive accelerator schedule lock unless parallel_device_isolation is explicitly enabled after separate-device measurements.",
             "Frame and pixel counts are deterministic workload measures, not runtime or memory predictions.",
             "ComfyUI may maintain its own queue; this plan does not override or duplicate that queue.",
         ],
