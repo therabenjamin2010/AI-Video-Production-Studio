@@ -103,6 +103,7 @@ def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[s
         route = "direct_ai"
         reason = "no_3d_requirement_or_asset"
     return {"route": route, "reason": reason, "requirements": reasons,
+            "execution_engine": "blender" if reasons or asset_ids else "wan",
             "reusable_3d_asset_ids": asset_ids,
             "blender_reference_required": bool(reasons or asset_ids)}
 
@@ -196,85 +197,67 @@ def build_resource_plan(
         duration = float(shot.get("duration_seconds", 5.0))
         output_frames = max(1, int(round(duration * fps)))
         total_output_frames += output_frames
-        if use_blender_for_shot:
+        if route["execution_engine"] == "blender":
             tasks.append({
-                "task_id": f"reference:{shot_id}",
+                "task_id": f"blender:{shot_id}",
                 "shot_id": shot_id,
-                "stage": "blender_reference_still",
+                "stage": "blender_final_shot_video",
                 "depends_on": [],
                 "resource_lane": "blender_render",
                 "resource_class": "device_unknown",
-                "workload": {"still_frames": 1},
-            })
-        if control_video_mode is not None and use_blender_for_shot:
-            total_control_frames += output_frames
-            tasks.append({
-                "task_id": f"control:{shot_id}",
-                "shot_id": shot_id,
-                "stage": "blender_control_preview",
-                "depends_on": [f"reference:{shot_id}"],
-                "resource_lane": "blender_render",
-                "resource_class": "device_unknown",
-                "workload": {
-                    "duration_seconds": duration,
-                    "fps": fps,
-                    "frames": output_frames,
-                    "preview_kind": blender_preview_kind,
-                    "resolution": "worker_render_configuration",
-                },
-            })
-            if control_video_mode == "depth":
-                tasks.append({
-                    "task_id": f"depth:{shot_id}",
-                    "shot_id": shot_id,
-                    "stage": "depth_estimation",
-                    "depends_on": [f"control:{shot_id}"],
-                    "resource_lane": "gpu_inference",
-                    "resource_class": "gpu_exclusive",
-                    "workload": {
-                        "input_frames": output_frames,
-                        "input_resolution": "from_control_video_metadata_at_runtime",
-                    },
-                })
-        if backend in {"comfyui-workflow", "svd-xt-diffusers"}:
-            dependencies = (
-                [f"depth:{shot_id}"] if control_video_mode == "depth" and use_blender_for_shot
-                else [f"control:{shot_id}"] if control_video_mode is not None and use_blender_for_shot
-                else [f"reference:{shot_id}"] if use_blender_for_shot
-                else []
-            )
-            tasks.append({
-                "task_id": f"video:{shot_id}",
-                "shot_id": shot_id,
-                "stage": "video_generation",
-                "depends_on": dependencies,
-                "resource_lane": "gpu_inference",
-                "resource_class": "gpu_exclusive",
                 "workload": {
                     "duration_seconds": duration,
                     "output_frames": output_frames,
                     "width": width,
                     "height": height,
                     "fps": fps,
-                    "output_pixels": output_frames * pixels_per_output_frame,
-                    "backend": backend,
-                    "conditioning_mode": control_video_mode if use_blender_for_shot else None,
+                    "reusable_3d_asset_ids": route["reusable_3d_asset_ids"],
+                    "requirements": route["requirements"],
                 },
             })
             tasks.append({
                 "task_id": f"encode:{shot_id}",
                 "shot_id": shot_id,
                 "stage": "video_encode_and_qc",
-                "depends_on": [f"video:{shot_id}"],
+                "depends_on": [f"blender:{shot_id}"],
                 "resource_lane": "cpu_encode",
                 "resource_class": "cpu_bounded",
                 "workload": {"output_frames": output_frames, "fps": fps},
             })
+            continue
+        tasks.append({
+            "task_id": f"video:{shot_id}",
+            "shot_id": shot_id,
+            "stage": "video_generation",
+            "depends_on": [],
+            "resource_lane": "gpu_inference",
+            "resource_class": "gpu_exclusive",
+            "workload": {
+                "duration_seconds": duration,
+                "output_frames": output_frames,
+                "width": width,
+                "height": height,
+                "fps": fps,
+                "output_pixels": output_frames * pixels_per_output_frame,
+                "backend": backend,
+                "conditioning_mode": None,
+            },
+        })
+        tasks.append({
+            "task_id": f"encode:{shot_id}",
+            "shot_id": shot_id,
+            "stage": "video_encode_and_qc",
+            "depends_on": [f"video:{shot_id}"],
+            "resource_lane": "cpu_encode",
+            "resource_class": "cpu_bounded",
+            "workload": {"output_frames": output_frames, "fps": fps},
+        })
 
     execution_schedule = _build_execution_schedule(tasks, parallel_device_isolation=parallel_device_isolation)
     return {
         "schema_version": "1.1.0",
         "plan_type": "read_only_hybrid_execution_schedule",
+        "execution_model": "per_shot_engine_selection",
         "execution_started": False,
         "backend": backend,
         "shot_count": len(shots),
