@@ -135,6 +135,8 @@ def main() -> None:
     parser.add_argument("video_manifest", type=Path)
     parser.add_argument("--repair-history", type=Path)
     parser.add_argument("--max-attempts", type=int, default=2)
+    parser.add_argument("--fail-on-blocked", action="store_true",
+                        help="Write the repair plan, then stop downstream stages when QC is blocked.")
     parser.add_argument("--output", type=Path, default=Path("build/shot_repair_plan.json"))
     args = parser.parse_args()
     read = lambda path: json.loads(path.read_text(encoding="utf-8")) if path else None
@@ -145,6 +147,8 @@ def main() -> None:
     print(f"Shot repair plan: {report['decision']} — {report['summary']['repairable_shot_count']} repairable, "
           f"{report['summary']['manual_intervention_count']} manual, "
           f"{report['summary']['untouched_shot_count']} untouched. No jobs executed.")
+    if args.fail_on_blocked and report.get("qc_decision") == "blocked":
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":
