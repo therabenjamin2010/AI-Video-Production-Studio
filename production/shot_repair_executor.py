@@ -97,7 +97,7 @@ def execute_approved_repairs(
     quality_mode: str = "balanced", reference_map: Path | None = None,
     shot_reference_map: Path | None = None, character_bibles: Path | None = None,
     environment_bibles: Path | None = None, reference_image: Path | None = None,
-    continuity_manifest: Path | None = None, timeout: float = 1800,
+    timeout: float = 1800,
     poll_interval: float = 2,
 ) -> dict[str, Any]:
     """Execute only the explicitly approved shots and publish a new manifest version."""
@@ -159,7 +159,6 @@ def execute_approved_repairs(
     if any(route_by_id[x] in {"blender", "threejs"} for x in selected_ids):
         if blender_file is None or not blender_file.is_file():
             raise FileNotFoundError("approved Blender/Three.js shots require the shared project 3D scene manifest")
-    continuity_file = _inside(root, continuity_manifest, "continuity manifest") if continuity_manifest else None
     def optional_path(path: Path | None, label: str) -> Path | None:
         return _inside(root, path, label) if path else None
     generated = execute_hybrid(
@@ -257,7 +256,6 @@ def main() -> None:
     parser.add_argument("--character-bibles", type=Path)
     parser.add_argument("--environment-bibles", type=Path)
     parser.add_argument("--reference-image", type=Path)
-    parser.add_argument("--continuity-manifest", type=Path)
     parser.add_argument("--timeout", type=float, default=1800)
     parser.add_argument("--poll-interval", type=float, default=2)
     parser.add_argument("--execute", action="store_true", help="Required explicit authorization to start render jobs.")
@@ -273,8 +271,7 @@ def main() -> None:
         width=args.width, height=args.height, fps=args.fps, quality_mode=args.quality_mode,
         reference_map=args.reference_map, shot_reference_map=args.shot_reference_map,
         character_bibles=args.character_bibles, environment_bibles=args.environment_bibles,
-        reference_image=args.reference_image, continuity_manifest=args.continuity_manifest,
-        timeout=args.timeout, poll_interval=args.poll_interval,
+        reference_image=args.reference_image, timeout=args.timeout, poll_interval=args.poll_interval,
     )
     print(json.dumps(result, indent=2))
 
