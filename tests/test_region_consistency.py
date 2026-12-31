@@ -47,6 +47,13 @@ class RegionConsistencyTests(unittest.TestCase):
         report = compare_region_consistency(self.document, self.provider, self.root)
         self.assertEqual(report["results"][0]["status"], "not_compared")
 
+    def test_lighting_region_is_supported_for_cross_shot_lighting_comparison(self):
+        self.document["references"][0]["region_type"] = "lighting"
+        self.document["candidates"][0]["region_type"] = "lighting"
+        report = compare_region_consistency(self.document, self.provider, self.root)
+        self.assertEqual(report["results"][0]["status"], "pass")
+        self.assertIn("lighting", report["supported_region_types"])
+
     def test_invalid_threshold_rejected(self):
         with self.assertRaises(ValueError):
             compare_region_consistency(self.document, self.provider, self.root, threshold=2)
