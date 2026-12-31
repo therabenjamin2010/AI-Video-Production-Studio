@@ -354,7 +354,7 @@ def main() -> int:
         blender_preview_kind=args.blender_preview_kind,
         include_blender_reference_stills=args.include_blender_reference_stills,
         asset_registry_document=registry, project_root=str(args.project_root), project_id=args.project_id,
-        cpu_parallelism=args.cpu_parallelism,
+        cpu_parallelism=args.cpu_parallelism, parallel_device_isolation=args.parallel_device_isolation,
     )
     rendered = json.dumps(plan, indent=2, ensure_ascii=False) + "\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)
