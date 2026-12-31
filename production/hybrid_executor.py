@@ -1,4 +1,7 @@
-"""Approved per-shot hybrid execution: native Blender final clips + Wan AI clips."""
+"""Approved per-shot hybrid execution: native Blender final clips + Wan AI clips.
+
+Engine jobs are dispatched from the resource plan; this module never guesses routing.
+"""
 from __future__ import annotations
 
 import argparse
