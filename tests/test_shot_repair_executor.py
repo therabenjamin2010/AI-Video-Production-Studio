@@ -110,7 +110,7 @@ class ShotRepairExecutorTests(unittest.TestCase):
         self.invoke()
         with patch("production.shot_repair_executor.execute_hybrid") as execute:
             with self.assertRaisesRegex(ValueError, "stale"):
-                self.invoke()
+                self.invoke(output="repair-output-second", manifest="versions/repaired-second.json")
             execute.assert_not_called()
 
     def test_failed_repair_does_not_publish_replacement_manifest(self):
