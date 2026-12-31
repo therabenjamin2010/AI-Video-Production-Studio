@@ -917,14 +917,20 @@ def make_handler(root: Path, token: str):
                         self._send(200, json.loads(report_path.read_text(encoding="utf-8")))
             elif route == "/api/shot-repair/plan":
                 plan_path = _safe_relative(root, "build/shot_repair_plan.json")
+                config_path = _safe_relative(root, "studio-project.json")
+                config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
+                output_root = str(config.get("output_dir", "build")).strip() or "build"
+                plan_rel = str(Path(output_root) / "shot_repair_plan.json")
+                plan_path = _safe_relative(root, plan_rel)
                 if not plan_path.is_file():
                     self._send(404, {"error": "No shot repair plan exists. Complete the production workflow through Scene Continuity QC first."})
                 else:
                     plan = json.loads(plan_path.read_text(encoding="utf-8"))
-                    self._send(200, {"plan": plan, "plan_file": "build/shot_repair_plan.json",
-                                     "execution_available": all(_safe_relative(root, p).is_file() for p in (
-                                         "storyboard/shots.json", "build/resource_plan.json",
-                                         "build/video_manifest_local.json"))})
+                    required = [str(Path(output_root) / "storyboard" / "shots.json"),
+                                str(Path(output_root) / "resource_plan.json"),
+                                str(Path(output_root) / "video_manifest_local.json")]
+                    self._send(200, {"plan": plan, "plan_file": plan_rel,
+                                     "execution_available": all(_safe_relative(root, p).is_file() for p in required)})
             elif route == "/api/scene-to-shot/corrections/verification":
                 from urllib.parse import parse_qs
                 project_id = parse_qs(urlparse(self.path).query).get("project_id", [""])[0]
@@ -1601,7 +1607,11 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/shot-repair/execute":
                     # This endpoint is called only by the explicit dashboard confirmation.
                     from production.shot_repair_executor import execute_approved_repairs
-                    plan_file = _safe_relative(root, "build/shot_repair_plan.json")
+                    config_path = _safe_relative(root, "studio-project.json")
+                    config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
+                    output_root = str(config.get("output_dir", "build")).strip() or "build"
+                    plan_rel = str(Path(output_root) / "shot_repair_plan.json")
+                    plan_file = _safe_relative(root, plan_rel)
                     if not plan_file.is_file():
                         raise ValueError("Build the latest shot repair plan before approving repairs.")
                     plan = json.loads(plan_file.read_text(encoding="utf-8"))
@@ -1625,24 +1635,22 @@ def make_handler(root: Path, token: str):
                         "approved_shot_ids": shot_ids,
                         "approval_source": "studio_dashboard_explicit_user_action"
                     }, indent=2) + chr(10), encoding="utf-8")
-                    config_path = _safe_relative(root, "studio-project.json")
-                    config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
                     project_id = str(plan.get("project_id") or config.get("project_id") or "project")
                     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", project_id):
                         raise ValueError("Project ID is not safe for repair output paths.")
                     version_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + secrets.token_hex(3)
-                    output_rel = f"build/shot-repairs/{version_id}/clips"
-                    manifest_rel = f"build/shot-repairs/{version_id}/video_manifest.json"
-                    blender_rel = f"build/three-d/{project_id}/scene_manifest.json"
+                    output_rel = str(Path(output_root) / "shot-repairs" / version_id / "clips")
+                    manifest_rel = str(Path(output_root) / "shot-repairs" / version_id / "video_manifest.json")
+                    blender_rel = str(Path(output_root) / "three-d" / project_id / "scene_manifest.json")
                     blender_path = _safe_relative(root, blender_rel)
                     backend = str((config.get("backends") or {}).get("video", "comfyui-workflow"))
                     workflow_value = config.get("video_workflow_template")
                     workflow_path = _safe_relative(root, workflow_value) if isinstance(workflow_value, str) and workflow_value else None
                     result = execute_approved_repairs(
-                        root, plan_path=Path("build/shot_repair_plan.json"),
-                        approval_path=Path(approval_rel), storyboard_path=Path("storyboard/shots.json"),
-                        resource_plan_path=Path("build/resource_plan.json"),
-                        source_manifest_path=Path("build/video_manifest_local.json"),
+                        root, plan_path=Path(plan_rel),
+                        approval_path=Path(approval_rel), storyboard_path=Path(output_root) / "storyboard" / "shots.json",
+                        resource_plan_path=Path(output_root) / "resource_plan.json",
+                        source_manifest_path=Path(output_root) / "video_manifest_local.json",
                         blender_manifest_path=Path(blender_rel) if blender_path.is_file() else None,
                         output_dir=Path(output_rel), replacement_manifest_path=Path(manifest_rel),
                         repair_history_path=Path("build/shot_repair_history.json"),
