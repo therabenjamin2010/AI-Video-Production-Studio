@@ -53,7 +53,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
             "face_identity_input": "face-input.json", "yunet_model": "yunet.onnx",
             "face_embedder_module": "local_face_embedder",
             "region_consistency_report": "build/region-report.json",
-            "film_continuity_report": "build/film-report.json",
+            "film_continuity_report": "build/film-report.json", "character_detections": "build/detections.json",
         })
         stages = {stage["id"]: stage for stage in workflow["stages"]}
         command = stages["scene_continuity_qc"]["command"]
@@ -63,6 +63,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("temporal_qc", stages["scene_continuity_qc"]["depends_on"])
         self.assertIn("semantic_video_qc", stages["scene_continuity_qc"]["depends_on"])
         self.assertIn("face_identity_qc", stages["scene_continuity_qc"]["depends_on"])
+        self.assertIn("character_tracking_qc", stages["scene_continuity_qc"]["depends_on"])
         self.assertIn("scene_continuity_qc", stages["video_approval"]["depends_on"])
 
     def test_blender_vace_handoff_is_opt_in_and_has_two_fingerprint_bound_approval_gates(self):
