@@ -238,6 +238,10 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
                           "--approve", "--execute"]
         else:
             video_cmd = None
+        if video_cmd is not None and blender_handoff_enabled:
+            video_cmd += ["--blender-preview-manifest", blender_manifest,
+                          "--blender-preview-kind", blender_preview_kind,
+                          "--control-video-mode", control_video_mode]
     elif video_backend == "svd-xt-diffusers":
         video_cmd += ["--approve", "--execute"]
     else:
@@ -249,6 +253,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
     if video_backend == "comfyui-workflow":
         hybrid_inputs += [p("shot_reference_map.json"), p("character_reference_map.json"),
                           p("storyboard/characters.json"), p("storyboard/environments.json")]
+    if blender_handoff_enabled:
+        hybrid_inputs.append(blender_manifest)
     if video_backend != "mock" and Path(blender_scene_manifest).is_file():
         hybrid_inputs.append(blender_scene_manifest)
     add("video_clips", "Execute scheduled Blender final-shot and Wan AI clips per storyboard shot",
