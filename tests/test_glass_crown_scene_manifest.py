@@ -3,7 +3,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from projects.glass_crown.generate_3d_scene_manifest import generate
+import importlib.util
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "projects" / "glass-crown" / "generate_3d_scene_manifest.py"
+MODULE_SPEC = importlib.util.spec_from_file_location("glass_crown_scene_manifest", MODULE_PATH)
+MODULE = importlib.util.module_from_spec(MODULE_SPEC)
+MODULE_SPEC.loader.exec_module(MODULE)
+generate = MODULE.generate
 
 
 class GlassCrownSceneManifestTests(unittest.TestCase):
