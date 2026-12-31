@@ -35,7 +35,7 @@
       "role": "fast_object_generation_and_preview",
       "input": "reference_image",
       "output": "GLB",
-      "minimum_vram_gb": 7,
+      "minimum_vram_gb": 6,
       "enabled": true,
       "weights_downloaded": false,
       "adapter_installed": false
