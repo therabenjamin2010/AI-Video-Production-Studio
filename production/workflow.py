@@ -129,6 +129,11 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         resource_plan_cmd.append("--parallel-device-isolation")
     add("resource_plan", "Estimate stage dependencies and conservative resource lanes without executing jobs",
         resource_plan_cmd, [p("storyboard/shots.json")], [p("resource_plan.json")], ["storyboard"])
+    add("scene_continuity", "Build shared scene identity, environment, lighting, style and shot-boundary locks",
+        [python, "-m", "production.scene_continuity", p("storyboard/shots.json"),
+         "--width", str(aspect["video"]["width"]), "--height", str(aspect["video"]["height"]),
+         "--fps", str(aspect["fps"]), "--output", p("scene_continuity_manifest.json")],
+        [p("storyboard/shots.json")], [p("scene_continuity_manifest.json")], ["storyboard"])
     add("threejs_runtime_preflight", "Check Playwright, Chromium and ffmpeg only when a shot is routed to Three.js",
         [python, "-m", "production.threejs_preflight", p("resource_plan.json"),
          "--output", p("threejs_runtime_preflight.json")],
@@ -140,7 +145,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         [p("storyboard/shots.json")], [p("shot_prompt_manifest.json")], ["storyboard"])
     add("creative_approval", "Human approval of character, environment and creative baselines",
         None, [p("storyboard/continuity_report.json"), p("shot_prompt_manifest.json")], [],
-        ["storyboard", "shot_prompt_manifest"], project.get("creative_approval_file", "approvals/creative-baselines.json"))
+        ["storyboard", "shot_prompt_manifest", "scene_continuity"], project.get("creative_approval_file", "approvals/creative-baselines.json"))
 
     image_cmd = [python, "-m", "generation.runner", p("storyboard/visual_references.json"),
                  "--backend", image_backend, "--output", p("reference_image_manifest.json")]
@@ -199,9 +204,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
          "--base-dir", ".", "--output", p("shot_visual_qc_report.json")],
         [p("shot_reference_map.json")], [p("shot_visual_qc_report.json")], ["shot_reference_bridge"])
 
-    video_generation_dependencies = ["shot_visual_qc", "resource_plan", "threejs_runtime_preflight"]
+    video_generation_dependencies = ["shot_visual_qc", "resource_plan", "threejs_runtime_preflight", "scene_continuity"]
     generation_approval_inputs = [p("resource_plan.json"), p("shot_visual_qc_report.json"),
-                                  p("threejs_runtime_preflight.json")]
+                                  p("threejs_runtime_preflight.json"), p("scene_continuity_manifest.json")]
     if Path(blender_scene_manifest).is_file():
         generation_approval_inputs.append(blender_scene_manifest)
     if blender_handoff_enabled:
@@ -233,7 +238,8 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
                  "--height", str(aspect["video"]["height"]),
                  "--fps", str(aspect["fps"]),
                  "--quality-mode", video_quality_mode,
-                 "--server", server]
+                 "--server", server,
+                 "--continuity-manifest", p("scene_continuity_manifest.json")]
     if video_backend == "comfyui-workflow":
         template = project.get("video_workflow_template")
         if template:
@@ -256,7 +262,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         video_cmd = [python, "-m", "generation.video_runner", p("storyboard/shots.json"),
                      "--backend", "mock", "--output", p("video_manifest.json")]
 
-    hybrid_inputs = [p("storyboard/shots.json"), p("resource_plan.json")]
+    hybrid_inputs = [p("storyboard/shots.json"), p("resource_plan.json"), p("scene_continuity_manifest.json")]
     if video_backend == "comfyui-workflow":
         hybrid_inputs += [p("shot_reference_map.json"), p("character_reference_map.json"),
                           p("storyboard/characters.json"), p("storyboard/environments.json")]
