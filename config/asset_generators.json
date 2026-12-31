@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "execution_policy": {
+    "auto_download_weights": false,
+    "auto_install_dependencies": false,
+    "auto_start_inference": false,
+    "allow_paid_compute": false,
+    "require_human_approval_for_model_downloads": true,
+    "require_human_approval_for_gpu_jobs": true
+  },
+  "known_gpu_profile": {
+    "name": "Kaggle dual Tesla T4",
+    "per_device_vram_gb": 14.56,
+    "memory_is_shared_between_devices": false
+  },
+  "generators": [
+    {
+      "id": "hunyuan3d_2_1_shape",
+      "repository": "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1",
+      "model": "tencent/Hunyuan3D-2.1",
+      "role": "high_detail_object_shape",
+      "input": "reference_image",
+      "output": "GLB",
+      "minimum_vram_gb": 10,
+      "texture_stage_vram_gb": 21,
+      "full_shape_and_texture_vram_gb": 29,
+      "enabled": true,
+      "weights_downloaded": false,
+      "adapter_installed": false
+    },
+    {
+      "id": "stable_fast_3d",
+      "repository": "https://github.com/Stability-AI/stable-fast-3d",
+      "model": "stabilityai/stable-fast-3d",
+      "role": "fast_object_generation_and_preview",
+      "input": "reference_image",
+      "output": "GLB",
+      "minimum_vram_gb": 7,
+      "enabled": true,
+      "weights_downloaded": false,
+      "adapter_installed": false
+    },
+    {
+      "id": "blender_procedural_nature",
+      "repository": "https://github.com/blender/blender",
+      "role": "terrain_vegetation_tree_and_environment_generation",
+      "input": "structured_parameters",
+      "output": "GLB",
+      "minimum_vram_gb": 0,
+      "gpu_required": false,
+      "enabled": true,
+      "weights_downloaded": false,
+      "adapter_installed": false
+    },
+    {
+      "id": "trellis2_optional",
+      "repository": "https://github.com/microsoft/TRELLIS.2",
+      "model": "microsoft/TRELLIS.2-4B",
+      "role": "optional_high_fidelity_image_to_3d_candidate",
+      "input": "reference_image",
+      "output": "GLB",
+      "minimum_vram_gb": 24,
+      "enabled": false,
+      "reason": "Known T4 profile has 14.56 GB per GPU; TRELLIS.2 official requirement is at least 24 GB on one GPU.",
+      "weights_downloaded": false,
+      "adapter_installed": false
+    }
+  ],
+  "shared_output_contract": {
+    "canonical_format": "GLB",
+    "max_asset_size_mib": 512,
+    "required_checks": ["valid_glb_2_0", "mesh_integrity", "material_and_texture_integrity",
+      "scale_and_origin", "uv_integrity", "polygon_budget", "project_relative_path", "human_approval"],
+    "reference_outputs": ["beauty_still", "front_view", "side_view", "identity_sheet"]
+  }
+}
