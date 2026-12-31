@@ -103,6 +103,8 @@ def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[s
     return {"route": route, "reason": reason, "requirements": reasons,
             "reusable_3d_asset_ids": asset_ids,
             "blender_reference_required": bool(reasons or asset_ids)}
+
+
 def build_resource_plan(
     shots_document: Any,
     *,
@@ -128,8 +130,6 @@ def build_resource_plan(
             raise ValueError(f"{name} must be an integer from {minimum} to {maximum}")
     if control_video_mode is not None and control_video_mode not in SUPPORTED_CONTROL_MODES:
         raise ValueError(f"control_video_mode must be one of {sorted(SUPPORTED_CONTROL_MODES)}")
-    if control_video_mode is not None and not include_blender_reference_stills:
-        raise ValueError("control_video_mode requires include_blender_reference_stills=True")
     if blender_preview_kind not in {"camera", "character"}:
         raise ValueError("blender_preview_kind must be camera or character")
     shots = _shots_from_document(shots_document)
@@ -144,10 +144,11 @@ def build_resource_plan(
         shot_id = shot["shot_id"]
         route = _select_shot_route(shot, registered_assets)
         route_decisions.append({"shot_id": shot_id, **route})
+        use_blender_for_shot = include_blender_reference_stills or route["blender_reference_required"]
         duration = float(shot.get("duration_seconds", 5.0))
         output_frames = max(1, int(round(duration * fps)))
         total_output_frames += output_frames
-        if include_blender_reference_stills or route["blender_reference_required"]:
+        if use_blender_for_shot:
             tasks.append({
                 "task_id": f"reference:{shot_id}",
                 "shot_id": shot_id,
@@ -157,7 +158,7 @@ def build_resource_plan(
                 "resource_class": "device_unknown",
                 "workload": {"still_frames": 1},
             })
-        if control_video_mode is not None:
+        if control_video_mode is not None and use_blender_for_shot:
             total_control_frames += output_frames
             tasks.append({
                 "task_id": f"control:{shot_id}",
@@ -189,9 +190,9 @@ def build_resource_plan(
                 })
         if backend in {"comfyui-workflow", "svd-xt-diffusers"}:
             dependencies = (
-                [f"depth:{shot_id}"] if control_video_mode == "depth"
-                else [f"control:{shot_id}"] if control_video_mode is not None
-                else [f"reference:{shot_id}"] if (include_blender_reference_stills or route["blender_reference_required"])
+                [f"depth:{shot_id}"] if control_video_mode == "depth" and use_blender_for_shot
+                else [f"control:{shot_id}"] if control_video_mode is not None and use_blender_for_shot
+                else [f"reference:{shot_id}"] if use_blender_for_shot
                 else []
             )
             tasks.append({
@@ -209,7 +210,7 @@ def build_resource_plan(
                     "fps": fps,
                     "output_pixels": output_frames * pixels_per_output_frame,
                     "backend": backend,
-                    "conditioning_mode": control_video_mode,
+                    "conditioning_mode": control_video_mode if use_blender_for_shot else None,
                 },
             })
             tasks.append({
@@ -292,7 +293,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("build/resource_plan.json"))
     args = parser.parse_args()
     document = json.loads(args.shots.read_text(encoding="utf-8"))
-    registry = json.loads(args.asset_registry.read_text(encoding="utf-8")) if args.asset_registry else None
+    registry = (json.loads(args.asset_registry.read_text(encoding="utf-8"))
+                if args.asset_registry and args.asset_registry.is_file() else None)
     plan = build_resource_plan(
         document, backend=args.backend, width=args.width, height=args.height,
         fps=args.fps, control_video_mode=args.control_video_mode,
