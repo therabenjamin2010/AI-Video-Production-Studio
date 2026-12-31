@@ -34,11 +34,11 @@ The project workflow passes this file to the storyboard stage through `productio
 
 ## Route selection
 
-- No requirement and no reusable 3D asset: `direct_ai`.
-- One or more explicit 3D requirements: `blender_assisted`.
-- One or more registered reusable 3D assets and no explicit requirement: `reusable_3d`.
+- No requirement and no reusable 3D asset: `direct_ai`, executed by Wan.
+- One or more explicit 3D requirements: `blender_assisted`, executed as a native Blender final shot.
+- One or more registered reusable 3D assets and no explicit requirement: `reusable_3d`, executed as a native Blender final shot.
 
-An explicit 3D requirement takes precedence over the reusable-asset route. The planner creates Blender reference/control tasks only for shots on a 3D route. If a VACE control profile is selected, its control-video and optional depth tasks are also limited to those shots. Direct-AI shots have no Blender dependency and receive no control-video conditioning.
+An explicit 3D requirement takes precedence over the reusable-asset route. Native Blender final shots bypass Wan generation; direct-AI shots bypass Blender. Optional legacy reference-conditioning tasks are available only through the explicit global Blender-reference opt-in. A separately approved VACE preview manifest can still condition Wan-routed shots.
 
 ## Reusable asset validation
 
@@ -48,7 +48,7 @@ Reusable IDs must exist in the project's `build/three-d/<project_id>/assets.json
 
 The resource plan is read-only. It does not start Blender, load model weights, submit a ComfyUI prompt, or execute video generation. Existing video-generation approval remains mandatory. When a Blender preview manifest is configured, the Blender-preview approval is fingerprinted against that manifest, the storyboard, and the resource plan, so changing the route plan invalidates the approval.
 
-At runtime, a shot explicitly routed through 3D must have a validated Blender preview of the selected kind before VACE handoff. If no shots are routed through 3D, the presence of an optional preview manifest does not force direct-AI shots to have Blender control footage.
+Native Blender final shots require a valid project 3D scene manifest and GLB assets. Optional VACE handoff is a separate path: it requires a validated preview manifest and its own approval, and does not convert a Wan-routed shot into a native Blender final shot.
 
 ## Scope and limitations
 
@@ -61,10 +61,6 @@ The resource plan now includes a deterministic `execution_schedule` made of depe
 By default, Blender rendering and Wan/ComfyUI inference share a single exclusive accelerator lock. This is intentionally conservative because the current worker does not prove that Blender and ComfyUI have isolated devices or enough VRAM to run together. A project may set `parallel_device_isolation: true` only after separate render and inference devices have been measured and confirmed. In that mode, independent Blender and Wan tasks may appear in the same dispatch batch. The setting changes the schedule only; it does not bypass ComfyUI's own queue or start jobs.
 
 For a scene with Blender / Wan / Blender / Wan shots, the planner creates per-shot dependencies and batches rather than treating the scene as one monolithic engine job. The final film assembler continues to use shot order from the storyboard timeline, not scheduler completion order.
-
-## Current execution boundary
-
-The hybrid schedule is currently a read-only dispatch plan. It does not yet launch Blender and Wan jobs concurrently or merge Blender-rendered final shots into the Wan clip manifest. The existing Blender worker renders reference stills and optional camera-motion preview footage; it is not yet a general-purpose final-shot renderer for arbitrary animated 3D scenes. Actual hybrid film execution therefore still requires a production-grade Blender shot-render adapter, a unified per-shot result manifest, and an execution worker that honors the schedule and existing human approval gates. No rendering or model inference is started by building this plan.
 
 ## Native Blender final-shot rendering and hybrid execution
 
