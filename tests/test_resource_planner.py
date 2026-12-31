@@ -118,6 +118,39 @@ class ResourcePlannerTests(unittest.TestCase):
         self.assertIn("video:wan-1", first_batch)
         self.assertTrue(plan["parallel_device_isolation"])
 
+    def test_lightweight_3d_and_repeatable_camera_route_to_threejs(self):
+        shots = {"shots": [
+            {"shot_id": "motion", "production_requirements": {"requires_motion_graphics": True}},
+            {"shot_id": "camera", "production_requirements": {"requires_repeatable_camera": True}},
+            {"shot_id": "precise", "production_requirements": {"requires_precise_3d_geometry": True}},
+        ]}
+        plan = build_resource_plan(shots)
+        routes = {item["shot_id"]: item["execution_engine"] for item in plan["route_decisions"]}
+        self.assertEqual(routes, {"motion": "threejs", "camera": "threejs", "precise": "blender"})
+        stages = {task["stage"] for task in plan["tasks"]}
+        self.assertIn("threejs_final_shot_video", stages)
+        self.assertIn("blender_final_shot_video", stages)
+
+    def test_threejs_asset_preference_is_respected_only_for_registered_glb(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            asset = root / "assets" / "scene.glb"
+            asset.parent.mkdir()
+            asset.write_bytes(b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"))
+            registry = {"assets": [{"asset_type": "3d_scene", "asset_id": "scene",
+                                    "project_id": "film-1", "uri": "assets/scene.glb",
+                                    "status": "approved", "preferred_engine": "threejs"}]}
+            shots = {"shots": [{"shot_id": "shot-001", "reusable_3d_asset_ids": ["scene"]}]}
+            plan = build_resource_plan(shots, asset_registry_document=registry, project_root=tmp, project_id="film-1")
+            self.assertEqual(plan["route_decisions"][0]["execution_engine"], "threejs")
+            self.assertIn("threejs_final_shot_video", {task["stage"] for task in plan["tasks"]})
+
+    def test_blender_only_physical_interaction_overrides_threejs_requirements(self):
+        shots = {"shots": [{"shot_id": "shot-001", "production_requirements": {
+            "requires_motion_graphics": True, "requires_physical_interaction": True}}]}
+        plan = build_resource_plan(shots)
+        self.assertEqual(plan["route_decisions"][0]["execution_engine"], "blender")
+
     def test_reusable_asset_must_be_registered_and_valid_glb(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
