@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three.js Shot Renderer</title>
+<style>html,body{margin:0;background:#080d18;color:#fff;font:14px system-ui}#view{width:100vw;height:100vh}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script></head>
+<body><div id="view"></div><script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
+let renderer,scene,camera,loader;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+window.renderThreeShot=async function(config){
+ const host=document.getElementById("view"),width=config.width||1280,height=config.height||720,fps=config.fps||24,frames=Math.max(1,Math.round((config.duration_seconds||5)*fps));
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(1);renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;host.replaceChildren(renderer.domElement);
+ scene=new THREE.Scene();scene.background=new THREE.Color(config.background_color||"#172235");
+ camera=new THREE.PerspectiveCamera(config.camera?.fov||38,width/height,.1,5000);
+ const position=config.camera?.position||[7,5,9];camera.position.set(...position);
+ const target=config.camera?.target||[0,1,0];camera.lookAt(...target);
+ scene.add(new THREE.HemisphereLight(0xddeaff,0x35405a,2));
+ const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(5,10,7);scene.add(key);
+ const fill=new THREE.DirectionalLight(0x9dbdff,1.2);fill.position.set(-7,3,-5);scene.add(fill);
+ scene.add(new THREE.GridHelper(80,80,0x46536b,0x263348));
+ loader=new GLTFLoader();
+ for(const asset of config.assets||[]){
+  if(!asset.uri)continue;
+  const response=await fetch("/"+asset.uri.split("/").map(encodeURIComponent).join("/"));
+  if(!response.ok)throw new Error("Could not load GLB asset "+asset.asset_id+": HTTP "+response.status);
+  const blob=await response.blob(),url=URL.createObjectURL(blob);
+  try{const gltf=await new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));scene.add(gltf.scene)}finally{URL.revokeObjectURL(url)}
+ }
+ if(!(config.assets||[]).length){
+  const geometry=new THREE.TorusKnotGeometry(1.15,.32,160,24);
+  const material=new THREE.MeshStandardMaterial({color:0x8db8ed,metalness:.35,roughness:.28});
+  const object=new THREE.Mesh(geometry,material);object.position.y=1.5;scene.add(object);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x101827,roughness:.9}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+ }
+ const stream=renderer.domElement.captureStream(fps);
+ const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mime)throw new Error("This browser does not support WebM MediaRecorder output");
+ const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.max(2500000,width*height*fps*.08)});
+ const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error("MediaRecorder failed"))});
+ recorder.start();
+ const start=performance.now();
+ for(let frame=0;frame<frames;frame++){
+  const t=frame/fps;
+  const move=config.camera?.movement||"static";
+  if(move==="dolly"){const scale=1-.12*(frame/Math.max(1,frames-1));camera.position.set(position[0]*scale,position[1]*scale,position[2]*scale);camera.lookAt(...target)}
+  if(move==="orbit"){const radius=Math.hypot(position[0],position[2]),angle=Math.atan2(position[2],position[0])+2*Math.PI*frame/frames;camera.position.set(Math.cos(angle)*radius,position[1],Math.sin(angle)*radius);camera.lookAt(...target)}
+  renderer.render(scene,camera);
+  const elapsed=performance.now()-(start+t*1000),wait=Math.max(0,1000/fps-elapsed);
+  if(wait)await sleep(wait);
+ }
+ await sleep(150);recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());
+ const blob=new Blob(chunks,{type:mime}),buffer=await blob.arrayBuffer();
+ const bytes=new Uint8Array(buffer);let binary="";const step=0x8000;for(let i=0;i<bytes.length;i+=step)binary+=String.fromCharCode(...bytes.subarray(i,i+step));
+ return {webm_base64:btoa(binary),frames,width,height,fps,duration_seconds:frames/fps,mime_type:mime};
+};
+</script></body></html>
