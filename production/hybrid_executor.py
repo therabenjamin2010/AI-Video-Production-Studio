@@ -278,7 +278,7 @@ def execute_hybrid(
         manifest_rel = Path("build/hybrid") / project_id / f"threejs_manifest_batch_{batch_number:04d}.json"
         manifest_target = root / manifest_rel
         manifest_target.parent.mkdir(parents=True, exist_ok=True)
-        manifest_target.write_text(json.dumps(enriched, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        manifest_target.write_text(json.dumps(enriched, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         batch_output = output_dir / "threejs" / f"batch-{batch_number:04d}"
         batch_output.mkdir(parents=True, exist_ok=True)
         command = [
