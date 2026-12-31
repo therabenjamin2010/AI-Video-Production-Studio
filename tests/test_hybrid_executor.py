@@ -116,6 +116,20 @@ class HybridExecutorTests(unittest.TestCase):
                     width=1280, height=720, fps=24, quality_mode="balanced",
                 )
 
+    def test_threejs_final_shot_requires_human_approval_before_manifest_access(self):
+        shots = {"shots": [{"shot_id": "motion", "scene_id": "s1",
+                            "production_requirements": {"requires_motion_graphics": True}}]}
+        plan = build_resource_plan(shots)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "requires approved=true"):
+                execute_hybrid(
+                    Path(tmp), shots, plan, project_id="p",
+                    blender_manifest=Path("missing.json"), output_dir=Path(tmp) / "out",
+                    backend="mock", workflow_template=None,
+                    server="http://127.0.0.1:8188", width=1280, height=720, fps=24,
+                    quality_mode="balanced",
+                )
+
     def test_real_hybrid_execution_requires_human_approval(self):
         shots = {"shots": [{"shot_id": "b1", "scene_id": "s1",
                             "production_requirements": {"requires_precise_3d_geometry": True}}]}
