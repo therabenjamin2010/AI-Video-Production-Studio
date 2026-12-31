@@ -129,6 +129,10 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         resource_plan_cmd.append("--parallel-device-isolation")
     add("resource_plan", "Estimate stage dependencies and conservative resource lanes without executing jobs",
         resource_plan_cmd, [p("storyboard/shots.json")], [p("resource_plan.json")], ["storyboard"])
+    add("threejs_runtime_preflight", "Check Playwright, Chromium and ffmpeg only when a shot is routed to Three.js",
+        [python, "-m", "production.threejs_preflight", p("resource_plan.json"),
+         "--output", p("threejs_runtime_preflight.json")],
+        [p("resource_plan.json")], [p("threejs_runtime_preflight.json")], ["resource_plan"])
     add("shot_prompt_manifest", "Export reviewable image prompts, camera and continuity metadata for every shot",
         [python, "-m", "generation.shot_prompt_manifest", p("storyboard/shots.json"),
          "--width", str(aspect["image"]["width"]), "--height", str(aspect["image"]["height"]),
@@ -195,8 +199,9 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
          "--base-dir", ".", "--output", p("shot_visual_qc_report.json")],
         [p("shot_reference_map.json")], [p("shot_visual_qc_report.json")], ["shot_reference_bridge"])
 
-    video_generation_dependencies = ["shot_visual_qc", "resource_plan"]
-    generation_approval_inputs = [p("resource_plan.json"), p("shot_visual_qc_report.json")]
+    video_generation_dependencies = ["shot_visual_qc", "resource_plan", "threejs_runtime_preflight"]
+    generation_approval_inputs = [p("resource_plan.json"), p("shot_visual_qc_report.json"),
+                                  p("threejs_runtime_preflight.json")]
     if Path(blender_scene_manifest).is_file():
         generation_approval_inputs.append(blender_scene_manifest)
     if blender_handoff_enabled:
