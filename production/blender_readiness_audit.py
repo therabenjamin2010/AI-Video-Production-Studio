@@ -47,6 +47,8 @@ def _glb_check(path: Path) -> tuple[bool, str]:
 
 def audit_blender_readiness(root: Path, project_id: str, blender_executable: str | None = None) -> dict[str, Any]:
     root = root.resolve()
+    if not isinstance(project_id, str) or not project_id or any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for char in project_id):
+        raise ValueError("project_id must contain only letters, numbers, underscores or hyphens")
     project_dir = _safe_project_file(root, f"projects/{project_id}", "project directory")
     project = _read_json(project_dir / "project.json", "project contract")
     if project.get("project_id") != project_id:
