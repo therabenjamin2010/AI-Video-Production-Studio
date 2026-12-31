@@ -259,7 +259,7 @@ def build_workflow(project: dict[str, Any], python: str = sys.executable) -> dic
         hybrid_inputs.append(blender_manifest)
     if video_backend != "mock" and Path(blender_scene_manifest).is_file():
         hybrid_inputs.append(blender_scene_manifest)
-    add("video_clips", "Execute scheduled Blender final-shot and Wan AI clips per storyboard shot",
+    add("video_clips", "Execute scheduled Blender, Three.js and Wan clips per storyboard shot",
         video_cmd, hybrid_inputs,
         [p("video_manifest.json")] if video_cmd else [],
         video_generation_dependencies)
