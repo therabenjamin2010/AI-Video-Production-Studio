@@ -30,6 +30,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         self.assertIn("resource_plan", stages["video_clips"]["depends_on"])
         self.assertIn("threejs_runtime_preflight", stages["video_clips"]["depends_on"])
         self.assertIn("video_generation_approval", stages["video_clips"]["depends_on"])
+        self.assertIn("threejs_runtime_preflight", stages["video_generation_approval"]["depends_on"])
         self.assertEqual(stages["video_generation_approval"]["approval_file"], "approvals/video-generation.json")
         self.assertEqual(stages["video_generation_approval"]["approval_fingerprint_inputs"],
                          ["build/resource_plan.json", "build/shot_visual_qc_report.json", "build/threejs_runtime_preflight.json"])
