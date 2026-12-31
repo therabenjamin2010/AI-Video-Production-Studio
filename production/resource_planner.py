@@ -69,7 +69,11 @@ def _registered_3d_assets(document: Any, project_root: str | None, project_id: s
             header = stream.read(12)
         if len(header) < 12 or header[:4] != b"glTF" or int.from_bytes(header[4:8], "little") != 2:
             raise ValueError(f"3D asset {asset_id} is not a valid GLB 2.0 file")
-        assets[asset_id] = {"asset_id": asset_id, "uri": uri, "status": record["status"]}
+        preferred_engine = record.get("preferred_engine", "blender")
+        if preferred_engine not in {"blender", "threejs"}:
+            raise ValueError(f"3D asset {asset_id} preferred_engine must be blender or threejs")
+        assets[asset_id] = {"asset_id": asset_id, "uri": uri, "status": record["status"],
+                            "preferred_engine": preferred_engine}
     return assets
 
 
@@ -78,7 +82,9 @@ def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[s
     if not isinstance(requirements, dict):
         raise ValueError("production_requirements must be an object when supplied")
     supported = {"requires_precise_3d_geometry", "requires_repeatable_camera",
-                 "requires_physical_interaction", "requires_rigged_character_motion"}
+                 "requires_physical_interaction", "requires_rigged_character_motion",
+                 "requires_lightweight_3d", "requires_motion_graphics",
+                 "requires_realtime_environment"}
     unknown = set(requirements) - supported
     if unknown:
         raise ValueError(f"unsupported production_requirements: {sorted(unknown)}")
@@ -93,19 +99,24 @@ def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[s
     if missing:
         raise ValueError(f"shot {shot.get('shot_id')} references unavailable or unregistered 3D assets: {missing}")
     reasons = sorted(key for key, enabled in requirements.items() if enabled)
-    if reasons:
-        route = "blender_assisted"
-        reason = "explicit_3d_requirement"
+    blender_only = {"requires_precise_3d_geometry", "requires_physical_interaction",
+                    "requires_rigged_character_motion"}
+    threejs_capable = {"requires_repeatable_camera", "requires_lightweight_3d",
+                       "requires_motion_graphics", "requires_realtime_environment"}
+    if any(requirements.get(key, False) for key in blender_only):
+        route, reason, engine = "blender_assisted", "advanced_3d_capability_required", "blender"
+    elif asset_ids and all(registered_assets[item].get("preferred_engine") == "threejs" for item in asset_ids):
+        route, reason, engine = "reusable_3d", "validated_threejs_compatible_assets", "threejs"
+    elif any(requirements.get(key, False) for key in threejs_capable):
+        route, reason, engine = "threejs_assisted", "lightweight_3d_capability_required", "threejs"
     elif asset_ids:
-        route = "reusable_3d"
-        reason = "validated_reusable_3d_assets"
+        route, reason, engine = "reusable_3d", "validated_blender_assets", "blender"
     else:
-        route = "direct_ai"
-        reason = "no_3d_requirement_or_asset"
+        route, reason, engine = "direct_ai", "no_3d_requirement_or_asset", "wan"
     return {"route": route, "reason": reason, "requirements": reasons,
-            "execution_engine": "blender" if reasons or asset_ids else "wan",
-            "reusable_3d_asset_ids": asset_ids,
-            "blender_reference_required": bool(reasons or asset_ids)}
+            "execution_engine": engine, "reusable_3d_asset_ids": asset_ids,
+            "blender_reference_required": engine == "blender",
+            "threejs_reference_required": engine == "threejs"}
 
 
 def _build_execution_schedule(tasks: list[dict[str, Any]], *, parallel_device_isolation: bool) -> list[dict[str, Any]]:
@@ -127,7 +138,7 @@ def _build_execution_schedule(tasks: list[dict[str, Any]], *, parallel_device_is
         occupied: set[str] = set()
         for task in ready:
             lane = task.get("resource_lane", "cpu")
-            if lane in {"blender_render", "gpu_inference"}:
+            if lane in {"blender_render", "threejs_render", "gpu_inference"}:
                 group = lane if parallel_device_isolation else "shared_accelerator"
             else:
                 group = lane
@@ -196,6 +207,24 @@ def build_resource_plan(
         duration = float(shot.get("duration_seconds", 5.0))
         output_frames = max(1, int(round(duration * fps)))
         total_output_frames += output_frames
+        if route["execution_engine"] == "threejs":
+            tasks.append({
+                "task_id": f"threejs:{shot_id}", "shot_id": shot_id,
+                "stage": "threejs_final_shot_video", "depends_on": [],
+                "resource_lane": "threejs_render", "resource_class": "browser_webgl_device_unknown",
+                "workload": {"duration_seconds": duration, "output_frames": output_frames,
+                             "width": width, "height": height, "fps": fps,
+                             "reusable_3d_asset_ids": route["reusable_3d_asset_ids"],
+                             "requirements": route["requirements"]},
+            })
+            tasks.append({
+                "task_id": f"encode:{shot_id}", "shot_id": shot_id,
+                "stage": "video_encode_and_qc", "depends_on": [f"threejs:{shot_id}"],
+                "resource_lane": "cpu_encode", "resource_class": "cpu_bounded",
+                "workload": {"output_frames": output_frames, "fps": fps},
+            })
+            continue
+
         if route["execution_engine"] == "blender":
             tasks.append({
                 "task_id": f"blender:{shot_id}",
@@ -295,6 +324,11 @@ def build_resource_plan(
             "video_output_pixels": total_output_frames * pixels_per_output_frame,
         },
         "resource_lanes": {
+            "threejs_render": {
+                "max_concurrency": 1,
+                "device_assignment": "unknown",
+                "policy": "serialize browser WebGL renders with other accelerator work until target-device behavior is measured",
+            },
             "blender_render": {
                 "max_concurrency": 1,
                 "device_assignment": "unknown",
@@ -314,7 +348,8 @@ def build_resource_plan(
         "tasks": tasks,
         "limitations": [
             "This schedule is a deterministic dispatch plan only; no jobs were queued, executed, or reserved.",
-            "Automatic routing uses explicit structured shot hints; missing hints default to direct AI generation.",
+            "Automatic routing prioritizes Blender-only physical/rigged/precision requirements, then Three.js lightweight 3D requirements, then validated reusable-asset engine preference; missing hints default to direct AI generation.",
+            "Three.js uses a browser WebGL renderer; target browser, WebGL, memory and codec support must be preflighted before execution.",
             "Reusable 3D assets are checked against the supplied registry and on-disk GLB files before routing.",
             "VRAM, RAM, disk space, render duration, and model loadability are unknown until measured on the target worker.",
             "Blender and GPU inference share one exclusive schedule lock unless parallel_device_isolation is explicitly enabled after separate-device measurements.",
