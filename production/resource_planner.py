@@ -107,6 +107,48 @@ def _select_shot_route(shot: dict[str, Any], registered_assets: dict[str, dict[s
             "blender_reference_required": bool(reasons or asset_ids)}
 
 
+def _build_execution_schedule(tasks: list[dict[str, Any]], *, parallel_device_isolation: bool) -> list[dict[str, Any]]:
+    """Create deterministic dependency-ready batches without launching work.
+
+    By default Blender and GPU inference share one conservative accelerator lock.
+    Parallel device isolation is an explicit opt-in that is valid only after the
+    operator has measured and confirmed separate render/inference devices.
+    """
+    pending = {task["task_id"]: task for task in tasks}
+    completed: set[str] = set()
+    batches: list[dict[str, Any]] = []
+    while pending:
+        ready = [task for task in pending.values()
+                 if set(task.get("depends_on", [])) <= completed]
+        if not ready:
+            raise ValueError("resource plan contains a dependency cycle or missing task dependency")
+        selected: list[dict[str, Any]] = []
+        occupied: set[str] = set()
+        for task in ready:
+            lane = task.get("resource_lane", "cpu")
+            if lane in {"blender_render", "gpu_inference"}:
+                group = lane if parallel_device_isolation else "shared_accelerator"
+            else:
+                group = lane
+            if group in occupied:
+                continue
+            selected.append(task)
+            occupied.add(group)
+        if not selected:
+            raise ValueError("resource scheduler could not select a dependency-ready task")
+        batches.append({
+            "batch": len(batches) + 1,
+            "task_ids": [task["task_id"] for task in selected],
+            "resource_groups": sorted(occupied),
+            "can_run_concurrently": len(selected) > 1,
+        })
+        for task in selected:
+            task_id = task["task_id"]
+            completed.add(task_id)
+            pending.pop(task_id)
+    return batches
+
+
 def build_resource_plan(
     shots_document: Any,
     *,
@@ -121,8 +163,11 @@ def build_resource_plan(
     asset_registry_document: Any = None,
     project_root: str | None = None,
     project_id: str | None = None,
+    parallel_device_isolation: bool = False,
 ) -> dict[str, Any]:
     """Describe per-shot stages and conservative resource lanes without execution."""
+    if not isinstance(parallel_device_isolation, bool):
+        raise ValueError("parallel_device_isolation must be boolean")
     if backend not in SUPPORTED_BACKENDS:
         raise ValueError(f"backend must be one of {sorted(SUPPORTED_BACKENDS)}")
     for name, value, minimum, maximum in (
@@ -226,13 +271,16 @@ def build_resource_plan(
                 "workload": {"output_frames": output_frames, "fps": fps},
             })
 
+    execution_schedule = _build_execution_schedule(tasks, parallel_device_isolation=parallel_device_isolation)
     return {
-        "schema_version": "1.0.0",
-        "plan_type": "read_only_resource_plan",
+        "schema_version": "1.1.0",
+        "plan_type": "read_only_hybrid_execution_schedule",
         "execution_started": False,
         "backend": backend,
         "shot_count": len(shots),
         "routing_policy": "automatic_conservative",
+        "execution_schedule": execution_schedule,
+        "parallel_device_isolation": parallel_device_isolation,
         "route_decisions": route_decisions,
         "profile": {
             "width": width, "height": height, "fps": fps,
@@ -265,11 +313,11 @@ def build_resource_plan(
         },
         "tasks": tasks,
         "limitations": [
-            "No jobs were queued, executed, or reserved.",
+            "This schedule is a deterministic dispatch plan only; no jobs were queued, executed, or reserved.",
             "Automatic routing uses explicit structured shot hints; missing hints default to direct AI generation.",
             "Reusable 3D assets are checked against the supplied registry and on-disk GLB files before routing.",
             "VRAM, RAM, disk space, render duration, and model loadability are unknown until measured on the target worker.",
-            "Blender may share a physical GPU with inference; keep both lanes serialized until device isolation is confirmed.",
+            "Blender and GPU inference share one exclusive schedule lock unless parallel_device_isolation is explicitly enabled after separate-device measurements.",
             "Frame and pixel counts are deterministic workload measures, not runtime or memory predictions.",
             "ComfyUI may maintain its own queue; this plan does not override or duplicate that queue.",
         ],
@@ -292,6 +340,7 @@ def main() -> int:
     parser.add_argument("--asset-registry", type=Path, default=None)
     parser.add_argument("--project-root", type=Path, default=Path("."))
     parser.add_argument("--project-id", default=None)
+    parser.add_argument("--parallel-device-isolation", action="store_true", help="Allow Blender and GPU inference in the same batch only after separate devices have been measured and confirmed.")
     parser.add_argument("--blender-preview-kind", choices=("camera", "character"), default="camera")
     parser.add_argument("--cpu-parallelism", type=int, default=2)
     parser.add_argument("--output", type=Path, default=Path("build/resource_plan.json"))
