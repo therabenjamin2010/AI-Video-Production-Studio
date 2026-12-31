@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "glass-crown",
+  "status": "requirements_only_no_assets_registered",
+  "characters": [
+    {"asset_id":"character-amara-okafor","character_id":"amara-okafor","status":"pending_asset_creation","priority":"only_if_a_shot_requires_native_3d_character_motion"},
+    {"asset_id":"character-tunde-balogun","character_id":"tunde-balogun","status":"pending_asset_creation","priority":"only_if_a_shot_requires_native_3d_character_motion"},
+    {"asset_id":"character-zainab-bello","character_id":"zainab-bello","status":"pending_asset_creation","priority":"only_if_a_shot_requires_native_3d_character_motion"},
+    {"asset_id":"character-emeka-nwosu","character_id":"emeka-nwosu","status":"pending_asset_creation","priority":"only_if_a_shot_requires_native_3d_character_motion"},
+    {"asset_id":"character-david-mensah","character_id":"david-mensah","status":"pending_asset_creation","priority":"only_if_a_shot_requires_native_3d_character_motion"},
+    {"asset_id":"character-victor-adeyemi","character_id":"victor-adeyemi","status":"pending_asset_creation","priority":"only_if_a_shot_requires_native_3d_character_motion"}
+  ],
+  "environments": [
+    {"asset_id":"environment-vi-skyline","location_id":"vi-skyline","status":"pending_asset_creation","priority":"potential_establishing_and_aerial_shots"},
+    {"asset_id":"environment-ikoyi-penthouse","location_id":"ikoyi-penthouse","status":"pending_asset_creation","priority":"only_if_camera_traversal_or_reusable_3d_blocking_is_needed"},
+    {"asset_id":"environment-gala-ballroom","location_id":"gala-ballroom","status":"pending_asset_creation","priority":"potential_large_scale_event_shots"},
+    {"asset_id":"environment-okafor-boardroom","location_id":"okafor-boardroom","status":"pending_asset_creation","priority":"only_if_camera_traversal_or_reusable_3d_blocking_is_needed"},
+    {"asset_id":"environment-lekki-studio","location_id":"lekki-studio","status":"pending_asset_creation","priority":"only_if_camera_traversal_or_reusable_3d_blocking_is_needed"},
+    {"asset_id":"environment-ikoyi-lounge","location_id":"ikoyi-lounge","status":"pending_asset_creation","priority":"only_if_camera_traversal_or_reusable_3d_blocking_is_needed"}
+  ],
+  "props": {
+    "status":"not_yet_broken_down",
+    "note":"Do not infer reusable 3D props from screenplay prose. Add only after a shot-level prop and interaction breakdown."
+  },
+  "policy": {
+    "planned_assets_are_not_registered": true,
+    "never_use_jpg_plates_as_glb_assets": true,
+    "character_motion_requires_imported_armature_actions": true,
+    "physical_interaction_requires_imported_animated_object_actions": true
+  }
+}
