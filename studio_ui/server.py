@@ -1001,6 +1001,15 @@ def make_handler(root: Path, token: str):
                     self._send(200, inspect_provider_readiness(root))
                 except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/cloud/runpod/readiness":
+                from production.runpod_v2 import inspect_readiness
+                self._send(200, inspect_readiness())
+            elif route == "/api/cloud/runpod/resources":
+                from production.runpod_v2 import inspect_cloud_resources, RunpodReadOnlyError
+                try:
+                    self._send(200, inspect_cloud_resources())
+                except (ValueError, OSError, RunpodReadOnlyError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/resources":
                 report_path = _safe_relative(root, "build/resource-inventory.json")
                 report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
@@ -1149,6 +1158,12 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/cloud/storage/initialize":
                     from production.cloud_runtime import initialize_persistent_storage
                     result = initialize_persistent_storage(root, confirm=body.get("confirm") is True)
+                elif route == "/api/cloud/runpod/volume/verify":
+                    from production.runpod_v2 import verify_volume_attachment, RunpodReadOnlyError
+                    result = verify_volume_attachment(str(body.get("volume_id", "")))
+                elif route == "/api/cloud/jobs/dispatch":
+                    from production.cloud_job_dispatch import prepare_remote_dispatch
+                    result = prepare_remote_dispatch(root, body)
                 elif route == "/api/resources/config":
                     result = save_resource_config(root, body)
                 elif route == "/api/resources/scan":
