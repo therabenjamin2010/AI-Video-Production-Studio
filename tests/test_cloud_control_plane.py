@@ -1,6 +1,7 @@
 import json
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from production.cloud_control_plane import (
@@ -10,35 +11,38 @@ from production.cloud_control_plane import (
 
 class CloudControlPlaneTests(unittest.TestCase):
     def test_snapshot_is_read_only_and_keeps_zero_budget(self):
-        with patch.dict("os.environ", {}, clear=True):
-            snapshot = build_cloud_control_snapshot(Path(self._testMethodName))
-        self.assertEqual(snapshot["operating_mode"], "hybrid")
-        self.assertEqual(snapshot["budget_policy"]["monthly_compute_budget_usd"], 0)
-        self.assertFalse(snapshot["budget_policy"]["paid_compute_authorized"])
-        self.assertFalse(snapshot["safety"]["provisioning_performed"])
+        with TemporaryDirectory() as tmp, patch.dict("os.environ", {}, clear=True):
+            root = Path(tmp) / "studio"
+            root.mkdir()
+            snapshot = build_cloud_control_snapshot(root)
+            self.assertEqual(snapshot["operating_mode"], "hybrid")
+            self.assertEqual(snapshot["budget_policy"]["monthly_compute_budget_usd"], 0)
+            self.assertFalse(snapshot["budget_policy"]["paid_compute_authorized"])
+            self.assertFalse(snapshot["safety"]["provisioning_performed"])
+            self.assertFalse((root / "studio_storage").exists())
 
     def test_save_plan_cannot_enable_paid_compute(self):
-        with self.subTest("paid flags are forced off"):
-            with patch("production.cloud_control_plane._safe_config_path") as safe_path:
-                from tempfile import TemporaryDirectory
-                with TemporaryDirectory() as tmp:
-                    target = Path(tmp) / "build" / "cloud-control-plane.json"
-                    target.parent.mkdir(parents=True)
-                    safe_path.return_value = target
-                    submitted = json.loads(json.dumps(DEFAULT_CONFIG))
-                    submitted["budget_policy"]["paid_compute_authorized"] = True
-                    submitted["budget_policy"]["monthly_compute_budget_usd"] = 500
-                    result = save_cloud_config(Path(tmp), submitted)
-                    self.assertFalse(result["config"]["budget_policy"]["paid_compute_authorized"])
-                    self.assertEqual(result["config"]["budget_policy"]["monthly_compute_budget_usd"], 0)
-                    self.assertTrue(load_cloud_config(Path(tmp))["saved"])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            submitted = json.loads(json.dumps(DEFAULT_CONFIG))
+            submitted["budget_policy"]["paid_compute_authorized"] = True
+            submitted["budget_policy"]["monthly_compute_budget_usd"] = 500
+            result = save_cloud_config(root, submitted)
+            self.assertFalse(result["config"]["budget_policy"]["paid_compute_authorized"])
+            self.assertEqual(result["config"]["budget_policy"]["monthly_compute_budget_usd"], 0)
+            self.assertTrue(load_cloud_config(root)["saved"])
 
     def test_rejects_unknown_gpu_profile(self):
-        with self.assertRaises(ValueError):
-            save_cloud_config(Path("."), {"provider": {"gpu_profile": "unlisted_gpu"}})
+        with TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                save_cloud_config(Path(tmp), {"provider": {"gpu_profile": "unlisted_gpu"}})
+
+    def test_rejects_non_object_provider_configuration(self):
+        with TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                save_cloud_config(Path(tmp), {"provider": "runpod"})
 
     def test_inspects_missing_external_storage_without_creating_it(self):
-        from tempfile import TemporaryDirectory
         with TemporaryDirectory() as tmp:
             root = Path(tmp) / "studio"
             root.mkdir()
@@ -49,7 +53,6 @@ class CloudControlPlaneTests(unittest.TestCase):
             self.assertFalse(external.exists())
 
     def test_snapshot_reports_present_storage_and_capacity(self):
-        from tempfile import TemporaryDirectory
         with TemporaryDirectory() as tmp:
             root = Path(tmp) / "studio"
             storage = Path(tmp) / "persistent"
