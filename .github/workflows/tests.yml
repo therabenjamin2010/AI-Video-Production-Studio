@@ -80,6 +80,12 @@ jobs:
                   sample = json.load(response)
               assert isinstance(sample.get("config"), dict)
               assert sample.get("screenplay_text", "").strip()
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/control", timeout=5) as response:
+                  cloud = json.load(response)
+              assert cloud["operating_mode"] == "hybrid"
+              assert cloud["budget_policy"]["monthly_compute_budget_usd"] == 0
+              assert cloud["budget_policy"]["paid_compute_authorized"] is False
+              assert cloud["storage"]["planned_capacity_gb"] == 1100
               def post(path, payload):
                   request = urllib.request.Request(
                       "http://127.0.0.1:8765" + path,
@@ -115,7 +121,19 @@ jobs:
                   "closed_threads": ["Who sent the note?"],
               })
               assert episode["episode_count"] == 1
-              print("Dashboard health, sample project and continuity load/save/check/episode APIs passed.")
+              cloud_saved = post("/api/cloud/control/config", {
+                  "provider": {"preferred": "runpod", "gpu_profile": "l40s_48gb",
+                               "persistent_storage_gb": 1100},
+                  "budget_policy": {"paid_compute_authorized": True,
+                                    "monthly_compute_budget_usd": 999},
+              })
+              assert cloud_saved["config"]["budget_policy"]["paid_compute_authorized"] is False
+              assert cloud_saved["config"]["budget_policy"]["monthly_compute_budget_usd"] == 0
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/control", timeout=5) as response:
+                  cloud_after_save = json.load(response)
+              assert cloud_after_save["config_saved"] is True
+              assert cloud_after_save["storage"]["planned_capacity_gb"] == 1100
+              print("Dashboard health, cloud control/storage API, zero-budget lock and continuity APIs passed.")
           finally:
               if process.poll() is None:
                   process.terminate()
