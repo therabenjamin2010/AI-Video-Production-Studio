@@ -30,7 +30,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "gpu_profile": "l40s_48gb",
         "system_ram_gb": 128,
         "cpu_cores": 24,
-        "persistent_storage_gb": 1024,
+        "persistent_storage_gb": 1100,
     },
     "budget_policy": {
         "monthly_compute_budget_usd": 0,
