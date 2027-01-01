@@ -30,8 +30,7 @@ silently restarting a complete render.
 
 ## Provider adapter contract
 
-The first planned adapter is RunPod, but no provider API is connected yet. The future
-adapter must implement:
+The RunPod adapter scaffold is now present. It reports local readiness and detects (without exposing) an optional `RUNPOD_API_KEY` environment variable. It deliberately makes no network request, reads no provider account data, and cannot provision or start workers. Provider capacity, pricing and worker inspection remain unimplemented. The future adapter must implement:
 
 - \`inspect_capacity()\`: read-only availability and pricing estimate.
 - \`create_worker()\`: provisioning, called only after a separate explicit approval.
@@ -42,12 +41,13 @@ adapter must implement:
 
 The control plane must never store provider API keys in project JSON or browser
 local storage. Credentials belong in the cloud provider's secret manager/environment.
+The dashboard only reports whether `RUNPOD_API_KEY` exists; it never returns its value.
 
 ## Persistent storage contract
 
 Set \`STUDIO_STORAGE_ROOT\` on the production worker to the mounted persistent volume.
 The Studio falls back to \`studio_storage/\` under its project root for local development.
-The fallback is not a substitute for a cloud persistent volume.
+The fallback is not a substitute for a cloud persistent volume. The dashboard now offers an explicit initializer, but it refuses the local fallback, relative paths, symbolic links and non-mounted directories. It preflights the full directory tree before creating anything, preserves existing files, and writes a `.studio-storage.json` ownership marker. Initialization creates only the six predefined directories; it does not provision or mount a volume.
 
 | Directory | Target allocation | Contents |
 |---|---:|---|
@@ -110,7 +110,4 @@ requirements rather than assume that all engines fit.
 
 ## Current implementation boundary
 
-The dashboard can save the architecture plan and inspect the local storage root. It does
-not yet provision RunPod, mount remote volumes, create cloud workers or dispatch remote
-GPU jobs. Those actions require provider-specific credentials, provider API integration,
-and a separate authorization step.
+The dashboard can save the architecture plan, inspect the current host, check local provider-adapter readiness, and initialize the predefined directory tree on an already-mounted persistent volume after explicit confirmation. It does not contact RunPod, provision machines, mount remote volumes, create cloud workers, dispatch remote GPU jobs, download models or alter Kaggle. Provider account/capacity inspection and remote job execution remain future work and require provider-specific API integration and separate authorization.
