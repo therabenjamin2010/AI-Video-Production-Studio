@@ -128,8 +128,10 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
   <div><label for="cloudStorageGb">Planned persistent storage (GB)</label><input id="cloudStorageGb" type="number" min="100" max="10000" step="100" value="1100"></div>
   <div><label>Operating model</label><input value="Hybrid · free resources first" disabled></div>
  </div>
- <div class="actions"><button class="secondary" id="refreshCloudControl" type="button">Inspect storage &amp; cloud status</button><button id="saveCloudControl" type="button">Save architecture plan</button></div>
+ <div class="actions"><button class="secondary" id="refreshCloudControl" type="button">Inspect storage &amp; cloud status</button><button id="saveCloudControl" type="button">Save architecture plan</button><button class="secondary" id="inspectCloudProvider" type="button">Check provider adapter</button><button class="secondary" id="initializeCloudStorage" type="button">Initialize mounted storage</button></div>
  <div class="notice" id="cloudControlStatus">Cloud control plan has not been inspected yet.</div>
+ <div class="notice" id="cloudProviderStatus">Provider adapter has not been inspected. No provider API calls will be made.</div>
+ <div class="notice" id="cloudInitStatus">Storage initialization is disabled until an existing persistent volume is mounted at STUDIO_STORAGE_ROOT.</div>
  <div class="grid" style="margin-top:12px">
   <div class="notice"><strong>Paid compute lock</strong><br><span id="cloudBudgetStatus">USD $0 · GPU jobs disabled · provisioning disabled</span></div>
   <div class="notice"><strong>Persistent storage root</strong><br><span id="cloudStorageStatus">Not inspected</span></div>
@@ -1172,9 +1174,32 @@ async function saveCloudControl(){
  }catch(e){el("cloudControlStatus").textContent="Cloud plan was not saved: "+e.message}
  finally{button.disabled=false}
 }
+async function inspectCloudProvider(){
+ const button=el("inspectCloudProvider");button.disabled=true;
+ el("cloudProviderStatus").textContent="Checking local adapter readiness only. No network request or provider API call will be made.";
+ try{
+  const d=await api("/api/cloud/provider");
+  el("cloudProviderStatus").textContent="Provider: "+d.provider+" · adapter: "+d.adapter+" · credentials: "+(d.credentials_configured?"detected in environment":"not configured")+" · remote API contacted: no · provisioning: disabled. "+d.message;
+ }catch(e){el("cloudProviderStatus").textContent="Provider readiness check failed: "+e.message}
+ finally{button.disabled=false}
+}
+async function initializeCloudStorage(){
+ if(!window.confirm("Initialize only the predefined Studio folders on the existing mounted volume at STUDIO_STORAGE_ROOT? This will create missing folders and a Studio marker. It will not download models, delete files, provision a machine or start paid compute."))return;
+ const button=el("initializeCloudStorage");button.disabled=true;
+ el("cloudInitStatus").textContent="Verifying the configured mount and initializing only missing directories…";
+ try{
+  const d=await api("/api/cloud/storage/initialize",{confirm:true});
+  el("cloudInitStatus").textContent=d.message+" Created: "+(d.created_directories.join(", ")||"none; layout already existed")+". Root: "+d.root;
+  await refreshCloudControl();
+ }catch(e){el("cloudInitStatus").textContent="Storage initialization blocked: "+e.message}
+ finally{button.disabled=false}
+}
 el("refreshCloudControl").onclick=refreshCloudControl;
 el("saveCloudControl").onclick=saveCloudControl;
+el("inspectCloudProvider").onclick=inspectCloudProvider;
+el("initializeCloudStorage").onclick=initializeCloudStorage;
 refreshCloudControl();
+inspectCloudProvider();
 
 </script>
 </body></html>
