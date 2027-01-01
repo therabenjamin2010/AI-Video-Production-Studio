@@ -119,6 +119,26 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
  <div class="notice" id="writerHandoffStatus">The handoff builds a production package only. Image, video and audio generation remain separate and require their own approvals.</div>
  <p class="note">Remote model: Qwen2.5-1.5B-Instruct on a private Kaggle GPU job. Kaggle free GPU availability and quotas are not guaranteed. Local alternative: install Ollama, run <code>ollama pull qwen2.5:7b</code>, and keep it running on the same computer as this Studio.</p>
 </section>
+<section class="panel" id="cloudControlPanel">
+ <h2>Hybrid cloud control plane &amp; persistent storage</h2>
+ <p>Zero-spend planning mode. Inspect this Studio host's storage, save the future cloud configuration, and review the GPU job safety lock. This panel does not provision machines, connect to a provider, download models or start paid jobs.</p>
+ <div class="grid">
+  <div><label for="cloudProvider">Preferred cloud provider</label><select id="cloudProvider"><option value="runpod">RunPod (planned adapter)</option><option value="provider_neutral">Provider-neutral</option></select></div>
+  <div><label for="cloudGpuProfile">Planned GPU profile</label><select id="cloudGpuProfile"><option value="l40s_48gb">L40S · 48GB VRAM</option><option value="a100_80gb">A100 · 80GB VRAM</option><option value="rtx_pro_6000_96gb">RTX Pro 6000 · 96GB VRAM</option></select></div>
+  <div><label for="cloudStorageGb">Planned persistent storage (GB)</label><input id="cloudStorageGb" type="number" min="100" max="10000" step="100" value="1100"></div>
+  <div><label>Operating model</label><input value="Hybrid · free resources first" disabled></div>
+ </div>
+ <div class="actions"><button class="secondary" id="refreshCloudControl" type="button">Inspect storage &amp; cloud status</button><button id="saveCloudControl" type="button">Save architecture plan</button></div>
+ <div class="notice" id="cloudControlStatus">Cloud control plan has not been inspected yet.</div>
+ <div class="grid" style="margin-top:12px">
+  <div class="notice"><strong>Paid compute lock</strong><br><span id="cloudBudgetStatus">USD $0 · GPU jobs disabled · provisioning disabled</span></div>
+  <div class="notice"><strong>Persistent storage root</strong><br><span id="cloudStorageStatus">Not inspected</span></div>
+ </div>
+ <h3 style="margin-top:16px">Storage architecture · 1,100GB target allocation</h3>
+ <div id="cloudStorageLayout" class="voice-row">Inspect storage to view the configured directories and capacity plan.</div>
+ <p class="note">The live disk reading applies only to the machine hosting this Studio. A future remote volume must be mounted at <code>STUDIO_STORAGE_ROOT</code>. The planned 1.1TB capacity is not currently purchased or provisioned.</p>
+ <div class="notice" id="cloudSafetyStatus">Safety: no provisioning, no paid GPU execution, no model downloads, no Kaggle changes and no main-branch changes.</div>
+</section>
 <section class="panel">
  <h2>Visual production workspace</h2><p>Browse generated references, shot keyframes and video clips; inspect voice assignments and review items.</p>
  <div class="actions"><button class="secondary" id="refreshWorkspace">Refresh assets</button><select id="assetFilter" aria-label="Filter asset type"><option value="all">All assets</option><option value="reference">Character / environment references</option><option value="keyframe">Shot keyframes</option><option value="video">Video clips</option><option value="audio">Dialogue auditions</option></select></div>
@@ -1108,5 +1128,53 @@ el("executeShotRepairs").onclick=async()=>{try{
  el("shotRepairResult").textContent=result.message+"\nReplacement manifest: "+result.replacement_manifest+"\nApproval record: "+result.approval_file+"\nShots: "+result.approved_shot_ids.join(", ");
  say(result.message);await el("loadShotRepairPlan").onclick();
 }catch(e){el("shotRepairResult").textContent="Repair execution failed or was blocked: "+e.message;el("executeShotRepairs").disabled=false;say("Shot repair was not completed: "+e.message)}};
+
+function cloudFormatBytes(value){
+ if(value===null||value===undefined)return "unknown";
+ const units=["B","KB","GB","TB"];let n=Number(value),i=0;
+ while(n>=1024&&i<units.length-1){n/=1024;i++}
+ return n.toFixed(i===0?0:2)+" "+units[i];
+}
+function renderCloudControl(d){
+ const provider=d.provider||{},storage=d.storage||{},disk=storage.root||{},budget=d.budget_policy||{};
+ el("cloudProvider").value=provider.preferred||"runpod";
+ el("cloudGpuProfile").value=provider.gpu_profile||"l40s_48gb";
+ el("cloudStorageGb").value=provider.persistent_storage_gb||1100;
+ el("cloudBudgetStatus").textContent="USD $"+(budget.monthly_compute_budget_usd??0)+" / month · paid compute "+(budget.paid_compute_authorized?"authorized":"LOCKED")+" · GPU jobs "+(budget.gpu_jobs_enabled?"enabled":"DISABLED");
+ el("cloudStorageStatus").textContent=(disk.path||"Unknown path")+" · "+(disk.status||"not inspected")+" · "+cloudFormatBytes(disk.free_bytes)+" free / "+cloudFormatBytes(disk.total_bytes)+" total";
+ const rootLine=document.createElement("div");rootLine.className="note";
+ rootLine.textContent="Storage root: "+(disk.exists?"present":"not present")+" · "+(disk.is_mountpoint?"mount point":"not verified as a mount point")+" · "+(disk.writable?"writable":"not writable or unavailable");
+ const layout=el("cloudStorageLayout");layout.replaceChildren(rootLine);
+ for(const item of storage.layout||[]){
+  const row=document.createElement("div");row.className="stage";
+  const left=document.createElement("div");const name=document.createElement("strong");name.textContent=item.path+" · "+item.target_gb+"GB planned";
+  const detail=document.createElement("small");detail.textContent=item.purpose+" · "+(item.exists?"directory exists":"directory not initialized");
+  left.append(name,detail);row.append(left);layout.append(row);
+ }
+ const safety=d.safety||{};
+ el("cloudSafetyStatus").textContent="Provisioning: "+(safety.provisioning_performed?"performed":"not performed")+" · Paid compute: "+(safety.paid_compute_started?"started":"not started")+" · Model downloads: "+(safety.model_downloads_started?"started":"not started")+" · Kaggle sessions modified: "+(safety.kaggle_sessions_modified?"yes":"no")+" · main modified: "+(safety.main_branch_modified?"yes":"no");
+ el("cloudControlStatus").textContent="Cloud plan "+(d.config_saved?"loaded from saved configuration":"using safe defaults")+" · "+(d.status||"unknown")+" · Planned persistent capacity: "+storage.planned_capacity_gb+"GB · Existing storage directories: "+storage.configured_directories_present+"/"+storage.configured_directories_total+".";
+}
+async function refreshCloudControl(){
+ const button=el("refreshCloudControl");button.disabled=true;
+ el("cloudControlStatus").textContent="Inspecting the current Studio host's storage. Read-only; no directories will be created.";
+ try{renderCloudControl(await api("/api/cloud/control"))}
+ catch(e){el("cloudControlStatus").textContent="Cloud inspection failed: "+e.message}
+ finally{button.disabled=false}
+}
+async function saveCloudControl(){
+ const button=el("saveCloudControl");button.disabled=true;
+ try{
+  const provider={preferred:el("cloudProvider").value,gpu_profile:el("cloudGpuProfile").value,persistent_storage_gb:Number(el("cloudStorageGb").value)};
+  const d=await api("/api/cloud/control/config",{provider});
+  renderCloudControl(await api("/api/cloud/control"));
+  el("cloudControlStatus").textContent=d.message+" Configuration: "+d.config_path;
+ }catch(e){el("cloudControlStatus").textContent="Cloud plan was not saved: "+e.message}
+ finally{button.disabled=false}
+}
+el("refreshCloudControl").onclick=refreshCloudControl;
+el("saveCloudControl").onclick=saveCloudControl;
+refreshCloudControl();
+
 </script>
 </body></html>
