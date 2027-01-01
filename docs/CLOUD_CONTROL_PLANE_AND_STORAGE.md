@@ -30,7 +30,7 @@ silently restarting a complete render.
 
 ## Provider adapter contract
 
-The RunPod adapter scaffold is now present. It reports local readiness and detects (without exposing) an optional `RUNPOD_API_KEY` environment variable. It deliberately makes no network request, reads no provider account data, and cannot provision or start workers. Provider capacity, pricing and worker inspection remain unimplemented. The future adapter must implement:
+A read-only RunPod REST API v2 adapter is now implemented. It reads `RUNPOD_API_KEY` only from the Studio server environment and uses the documented v2 API with bearer authentication. It can inspect account identity, billing balance, existing Pods, network volumes, and the GPU catalog. All requests are GET-only; responses are projected to safe dashboard fields, and API keys are never returned. The adapter does not create, update, stop, restart, terminate, attach or detach resources. It uses the v2 API rather than legacy GraphQL or REST v1.
 
 - \`inspect_capacity()\`: read-only availability and pricing estimate.
 - \`create_worker()\`: provisioning, called only after a separate explicit approval.
@@ -41,7 +41,7 @@ The RunPod adapter scaffold is now present. It reports local readiness and detec
 
 The control plane must never store provider API keys in project JSON or browser
 local storage. Credentials belong in the cloud provider's secret manager/environment.
-The dashboard only reports whether `RUNPOD_API_KEY` exists; it never returns its value.
+The dashboard only reports whether `RUNPOD_API_KEY` exists until the user selects read-only inventory. The API key remains server-side and is sent only in the Authorization header to `https://api.runpod.io/v2`.
 
 ## Persistent storage contract
 
@@ -108,6 +108,28 @@ requirements rather than assume that all engines fit.
 9. Validate checkpoint recovery, output persistence and worker shutdown.
 10. Review measured quality, speed and per-minute cost before scaling.
 
+
+## RunPod v2 read-only integration
+
+The adapter uses the current RunPod REST API v2 endpoints:
+- `GET /v2/account` and `GET /v2/billing/balance` for account and prepaid-balance visibility.
+- `GET /v2/pods` for existing worker inventory and reported GPU/runtime details.
+- `GET /v2/network-volumes` for existing volume inventory.
+- `GET /v2/catalog/gpus` for GPU memory, availability and published hourly prices.
+
+Configure a key with read scopes for account, billing, Pods, volumes and catalog in the Codespace/server environment as `RUNPOD_API_KEY`. Never place the key in browser storage, project JSON, GitHub source, chat, or dashboard form fields. A missing key simply leaves the live inventory disconnected. The API adapter never uses POST, PATCH, PUT or DELETE.
+
+Official API references: [RunPod API v2 overview](https://docs.runpod.io/api-reference-v2/overview), [list Pods](https://docs.runpod.io/api-reference-v2/pods/list-pods), [list network volumes](https://docs.runpod.io/api-reference-v2/network-volumes/list-network-volumes), [GPU catalog](https://docs.runpod.io/api-reference-v2/catalog/list-gpu-types), and [account balance](https://docs.runpod.io/api-reference-v2/billing/get-the-account-balance).
+
+## Worker, volume and dispatch boundaries
+
+- Worker management currently means inventory and status inspection only. Start, stop, restart and terminate controls are intentionally absent.
+- Volume support currently means account inventory, explicit volume-ID existence checks, and local mount verification via `STUDIO_STORAGE_ROOT`. A remote volume cannot be attached by this zero-budget integration.
+- Pod inventory may show a persistent mount path and capacity without identifying the backing volume ID. The adapter therefore does not claim a volume is attached based only on matching size or path.
+- Remote dispatch requests are recorded locally with a unique ID, manifest, timestamp and `waiting_for_budget` state. No request is submitted to a provider endpoint.
+- `dispatch_remote_job()` is a hard-locked execution boundary. It raises a blocked error until a future, separately approved paid-execution implementation replaces it.
+- The zero-dollar policy is enforced independently in the configuration, dashboard, queue planner and adapter. A configured API key does not authorize paid work.
+
 ## Current implementation boundary
 
-The dashboard can save the architecture plan, inspect the current host, check local provider-adapter readiness, and initialize the predefined directory tree on an already-mounted persistent volume after explicit confirmation. It does not contact RunPod, provision machines, mount remote volumes, create cloud workers, dispatch remote GPU jobs, download models or alter Kaggle. Provider account/capacity inspection and remote job execution remain future work and require provider-specific API integration and separate authorization.
+The dashboard can save the architecture plan, inspect the current host, query RunPod account/billing/Pods/network volumes/GPU catalog using read-only API v2 calls, verify that a named volume exists, and initialize the predefined directory tree on an already-mounted volume after explicit confirmation. Volume identity is not inferred from a Pod's mount path or size; the adapter reports attachment as unknown unless the API provides an unambiguous identity. The dashboard also records remote dispatch requests as local manifests in `build/cloud-jobs/`, in `waiting_for_budget` state. It never submits them to RunPod. Worker lifecycle mutations, volume creation/attachment, paid job submission, model downloads, and Kaggle changes remain disabled.
