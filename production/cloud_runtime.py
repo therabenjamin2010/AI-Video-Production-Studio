@@ -64,13 +64,15 @@ def initialize_persistent_storage(root: Path, confirm: bool = False) -> dict[str
             raise ValueError("existing storage marker is invalid; refusing to overwrite it") from exc
         if existing.get("managed_by") != "ai-video-production-studio":
             raise ValueError("storage marker belongs to another system; refusing to modify it")
-    created: list[str] = []
-    for spec in STORAGE_LAYOUT.values():
-        target = storage_root / spec["path"]
+    targets = [(key, spec, storage_root / spec["path"]) for key, spec in STORAGE_LAYOUT.items()]
+    # Validate the entire layout before creating anything, avoiding partial initialization.
+    for key, spec, target in targets:
         if target.is_symlink():
             raise ValueError("refusing to initialize a symbolic-link directory: " + spec["path"])
         if target.exists() and not target.is_dir():
             raise ValueError("storage layout path exists but is not a directory: " + spec["path"])
+    created: list[str] = []
+    for key, spec, target in targets:
         if not target.exists():
             target.mkdir()
             created.append(spec["path"])
