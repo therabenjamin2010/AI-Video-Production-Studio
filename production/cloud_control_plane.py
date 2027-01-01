@@ -80,10 +80,13 @@ def save_cloud_config(root: Path, submitted: dict[str, Any]) -> dict[str, Any]:
     """Save planning preferences only; paid execution remains permanently locked here."""
     if not isinstance(submitted, dict):
         raise ValueError("cloud configuration must be a JSON object")
-    preferred = str((submitted.get("provider") or {}).get("preferred", "runpod"))
+    provider_input = submitted.get("provider") or {}
+    if not isinstance(provider_input, dict):
+        raise ValueError("provider configuration must be a JSON object")
+    preferred = str(provider_input.get("preferred", "runpod"))
     if preferred not in {"runpod", "provider_neutral"}:
         raise ValueError("provider must be runpod or provider_neutral")
-    gpu_profile = str((submitted.get("provider") or {}).get("gpu_profile", "l40s_48gb"))
+    gpu_profile = str(provider_input.get("gpu_profile", "l40s_48gb"))
     if gpu_profile not in {"l40s_48gb", "a100_80gb", "rtx_pro_6000_96gb"}:
         raise ValueError("unsupported planned GPU profile")
     storage_gb = int((submitted.get("provider") or {}).get("persistent_storage_gb", 1024))
@@ -136,10 +139,12 @@ def build_cloud_control_snapshot(root: Path) -> dict[str, Any]:
     loaded = load_cloud_config(root)
     config = loaded["config"]
     configured = os.environ.get("STUDIO_STORAGE_ROOT", "").strip()
-    storage_root = Path(configured).expanduser() if configured else (
-        root / config["storage"]["fallback_relative_path"])
-    if not storage_root.is_absolute():
-        storage_root = (root / storage_root).resolve()
+    if configured:
+        storage_root = Path(configured).expanduser()
+        if not storage_root.is_absolute():
+            storage_root = (root / storage_root).resolve()
+    else:
+        storage_root = (root / config["storage"]["fallback_relative_path"]).resolve()
     disk = _disk_info(storage_root)
     layout = []
     for key, spec in STORAGE_LAYOUT.items():
