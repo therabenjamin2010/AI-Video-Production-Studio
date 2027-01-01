@@ -128,10 +128,26 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
   <div><label for="cloudStorageGb">Planned persistent storage (GB)</label><input id="cloudStorageGb" type="number" min="100" max="10000" step="100" value="1100"></div>
   <div><label>Operating model</label><input value="Hybrid · free resources first" disabled></div>
  </div>
- <div class="actions"><button class="secondary" id="refreshCloudControl" type="button">Inspect storage &amp; cloud status</button><button id="saveCloudControl" type="button">Save architecture plan</button><button class="secondary" id="inspectCloudProvider" type="button">Check provider adapter</button><button class="secondary" id="initializeCloudStorage" type="button">Initialize mounted storage</button></div>
+ <div class="actions"><button class="secondary" id="refreshCloudControl" type="button">Inspect local storage</button><button id="saveCloudControl" type="button">Save architecture plan</button><button class="secondary" id="inspectCloudProvider" type="button">Check RunPod connection</button><button class="secondary" id="refreshRunpodResources" type="button">Refresh RunPod inventory</button><button class="secondary" id="initializeCloudStorage" type="button">Initialize mounted storage</button></div>
  <div class="notice" id="cloudControlStatus">Cloud control plan has not been inspected yet.</div>
- <div class="notice" id="cloudProviderStatus">Provider adapter has not been inspected. No provider API calls will be made.</div>
- <div class="notice" id="cloudInitStatus">Storage initialization is disabled until an existing persistent volume is mounted at STUDIO_STORAGE_ROOT.</div>
+ <div class="notice" id="cloudProviderStatus">RunPod API v2 connection has not been checked. Credentials are read only from the server environment.</div>
+ <div class="notice" id="cloudInitStatus">Storage initialization requires an existing mounted persistent volume.</div>
+ <div class="notice"><strong>RunPod account, workers, volumes and GPU catalog</strong><pre id="runpodInventory" style="white-space:pre-wrap;overflow-wrap:anywhere">Not queried. The inventory action uses read-only API requests only.</pre></div>
+ <div class="grid" style="margin-top:12px">
+  <div><label for="cloudVolumeId">Existing RunPod volume ID</label><input id="cloudVolumeId" placeholder="Enter an existing volume ID"></div>
+  <div style="align-self:end"><button class="secondary" id="verifyCloudVolume" type="button">Verify volume inventory</button></div>
+ </div>
+ <div class="notice" id="cloudVolumeStatus">No volume has been checked. This does not attach or mount a volume.</div>
+ <h3>Remote job dispatch queue</h3>
+ <p class="note">Requests can be recorded as waiting for budget. No paid job can be submitted while the USD $0 lock is active.</p>
+ <div class="grid">
+  <div><label for="cloudJobProject">Project ID</label><input id="cloudJobProject" placeholder="project-id"></div>
+  <div><label for="cloudJobId">Job / shot ID</label><input id="cloudJobId" placeholder="shot-001"></div>
+  <div><label for="cloudJobEngine">Engine</label><select id="cloudJobEngine"><option value="blender">Blender</option><option value="threejs">Three.js</option><option value="wan">Wan</option><option value="comfyui">ComfyUI</option><option value="other">Other</option></select></div>
+  <div><label for="cloudJobManifest">Input manifest (optional relative path)</label><input id="cloudJobManifest" placeholder="projects/project/shot-manifest.json"></div>
+ </div>
+ <div class="actions"><button class="secondary" id="prepareCloudDispatch" type="button">Record locked dispatch request</button></div>
+ <div class="notice" id="cloudDispatchStatus">No remote job request has been recorded.</div>
  <div class="grid" style="margin-top:12px">
   <div class="notice"><strong>Paid compute lock</strong><br><span id="cloudBudgetStatus">USD $0 · GPU jobs disabled · provisioning disabled</span></div>
   <div class="notice"><strong>Persistent storage root</strong><br><span id="cloudStorageStatus">Not inspected</span></div>
@@ -1176,11 +1192,35 @@ async function saveCloudControl(){
 }
 async function inspectCloudProvider(){
  const button=el("inspectCloudProvider");button.disabled=true;
- el("cloudProviderStatus").textContent="Checking local adapter readiness only. No network request or provider API call will be made.";
+ el("cloudProviderStatus").textContent="Checking whether a RunPod API key is available in the server environment…";
  try{
-  const d=await api("/api/cloud/provider");
-  el("cloudProviderStatus").textContent="Provider: "+d.provider+" · adapter: "+d.adapter+" · credentials: "+(d.credentials_configured?"detected in environment":"not configured")+" · remote API contacted: no · provisioning: disabled. "+d.message;
- }catch(e){el("cloudProviderStatus").textContent="Provider readiness check failed: "+e.message}
+  const d=await api("/api/cloud/runpod/readiness");
+  el("cloudProviderStatus").textContent="RunPod API "+d.api_version+" · "+d.status+" · write operations: disabled. "+d.message;
+ }catch(e){el("cloudProviderStatus").textContent="RunPod readiness check failed: "+e.message}
+ finally{button.disabled=false}
+}
+async function refreshRunpodResources(){
+ const button=el("refreshRunpodResources");button.disabled=true;
+ el("runpodInventory").textContent="Querying RunPod with read-only GET requests…";
+ try{
+  const d=await api("/api/cloud/runpod/resources");
+  el("runpodInventory").textContent="Account: "+(d.account?.id||"available")+"\nBilling: "+(d.billing?.billing_mode||"unknown")+" · balance "+(d.billing?.balance_amount??"not returned")+"\nWorkers ("+d.counts.workers+"): "+JSON.stringify(d.workers,null,2)+"\nPersistent volumes ("+d.counts.volumes+"): "+JSON.stringify(d.volumes,null,2)+"\nGPU catalog ("+d.counts.gpu_types+"): "+JSON.stringify(d.gpu_catalog,null,2)+"\nSafety: GET only; no provisioning, worker changes, volume changes or jobs.";
+  el("cloudProviderStatus").textContent="RunPod read-only inventory retrieved successfully. No resources were changed.";
+ }catch(e){el("runpodInventory").textContent="Inventory unavailable: "+e.message}
+ finally{button.disabled=false}
+}
+async function verifyCloudVolume(){
+ const id=el("cloudVolumeId").value.trim();if(!id){el("cloudVolumeStatus").textContent="Enter an existing volume ID first.";return}
+ const button=el("verifyCloudVolume");button.disabled=true;
+ try{const d=await api("/api/cloud/runpod/volume/verify",{volume_id:id});el("cloudVolumeStatus").textContent=JSON.stringify(d,null,2)}
+ catch(e){el("cloudVolumeStatus").textContent="Volume check blocked: "+e.message}
+ finally{button.disabled=false}
+}
+async function prepareCloudDispatch(){
+ const payload={project_id:el("cloudJobProject").value.trim(),job_id:el("cloudJobId").value.trim(),engine:el("cloudJobEngine").value,input_manifest:el("cloudJobManifest").value.trim()};
+ const button=el("prepareCloudDispatch");button.disabled=true;
+ try{const d=await api("/api/cloud/jobs/dispatch",payload);el("cloudDispatchStatus").textContent=d.message+"\nState: "+d.job.state+"\nManifest: "+d.manifest+"\nExecution submitted: no"}
+ catch(e){el("cloudDispatchStatus").textContent="Dispatch request was not recorded: "+e.message}
  finally{button.disabled=false}
 }
 async function initializeCloudStorage(){
@@ -1197,6 +1237,9 @@ async function initializeCloudStorage(){
 el("refreshCloudControl").onclick=refreshCloudControl;
 el("saveCloudControl").onclick=saveCloudControl;
 el("inspectCloudProvider").onclick=inspectCloudProvider;
+el("refreshRunpodResources").onclick=refreshRunpodResources;
+el("verifyCloudVolume").onclick=verifyCloudVolume;
+el("prepareCloudDispatch").onclick=prepareCloudDispatch;
 el("initializeCloudStorage").onclick=initializeCloudStorage;
 refreshCloudControl();
 inspectCloudProvider();
