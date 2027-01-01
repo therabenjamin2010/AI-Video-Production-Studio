@@ -989,6 +989,12 @@ def make_handler(root: Path, token: str):
                     self._send(200, result)
                 except (ValueError, OSError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/cloud/control":
+                from production.cloud_control_plane import build_cloud_control_snapshot
+                try:
+                    self._send(200, build_cloud_control_snapshot(root))
+                except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/resources":
                 report_path = _safe_relative(root, "build/resource-inventory.json")
                 report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else None
@@ -1131,6 +1137,9 @@ def make_handler(root: Path, token: str):
                         str(body.get("decision", "")), str(body.get("notes", "")))
                 elif route == "/api/delivery-config":
                     result = save_delivery_config(root, body)
+                elif route == "/api/cloud/control/config":
+                    from production.cloud_control_plane import save_cloud_config
+                    result = save_cloud_config(root, body)
                 elif route == "/api/resources/config":
                     result = save_resource_config(root, body)
                 elif route == "/api/resources/scan":
