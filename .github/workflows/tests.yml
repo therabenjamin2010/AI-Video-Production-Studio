@@ -91,6 +91,15 @@ jobs:
               assert provider["remote_api_contacted"] is False
               assert provider["provisioning_enabled"] is False
               assert provider["paid_compute_enabled"] is False
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/runpod/readiness", timeout=5) as response:
+                  runpod_ready = json.load(response)
+              assert runpod_ready["api_version"] == "v2"
+              assert runpod_ready["write_operations_enabled"] is False
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/runpod/resources", timeout=5)
+                  raise AssertionError("RunPod resource inventory must require a configured API key")
+              except urllib.error.HTTPError as error:
+                  assert error.code == 400
               def post(path, payload):
                   request = urllib.request.Request(
                       "http://127.0.0.1:8765" + path,
@@ -143,7 +152,13 @@ jobs:
                   raise AssertionError("Storage initializer must reject the local fallback")
               except urllib.error.HTTPError as error:
                   assert error.code == 400
-              print("Dashboard health, provider readiness, mounted-storage guard, zero-budget lock and continuity APIs passed.")
+              dispatch = post("/api/cloud/jobs/dispatch", {
+                  "project_id": "ci-smoke", "job_id": "shot-001", "engine": "wan"
+              })
+              assert dispatch["status"] == "blocked_by_zero_budget"
+              assert dispatch["job"]["execution_submitted"] is False
+              assert dispatch["job"]["safety"]["gpu_job_submitted"] is False
+              print("Dashboard health, RunPod v2 readiness, mounted-storage guard, zero-budget dispatch lock and continuity APIs passed.")
           finally:
               if process.poll() is None:
                   process.terminate()
