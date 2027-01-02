@@ -115,9 +115,9 @@ class StorageReplicationTests(unittest.TestCase):
             with patch.dict(os.environ, env), patch.dict(sys.modules, {"boto3": fake_boto}), \\
                  patch("production.storage_replication._authorize_transfer", return_value={"expires_at": "2099-01-01T00:00:00+00:00"}):
                 result = S3CompatibleAdapter("cloudflare_r2").upload_and_verify(source, item)
-            self.assertEqual(result["sha256"], item["sha256"])
-            self.assertEqual(result["size_bytes"], item["size_bytes"])
-            self.assertEqual(result["remote_key"], f"studio-assets/{item['object_id']}/source.bin")
+                self.assertEqual(result["sha256"], item["sha256"])
+                self.assertEqual(result["size_bytes"], item["size_bytes"])
+                self.assertEqual(result["remote_key"], f"studio-assets/{item['object_id']}/source.bin")
                 replica = {"bucket": "bucket", "remote_key": result["remote_key"],
                            "sha256": item["sha256"], "size_bytes": item["size_bytes"]}
                 restored = root / "restored.bin"
