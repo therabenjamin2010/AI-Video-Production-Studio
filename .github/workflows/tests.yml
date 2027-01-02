@@ -109,6 +109,16 @@ jobs:
               assert storage_catalogue["uploads_enabled"] is False
               assert "objects" in storage_catalogue
               assert "local_path" not in json.dumps(storage_catalogue)
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/integrity", timeout=5) as response:
+                  storage_integrity = json.load(response)
+              assert storage_integrity["network_calls"] is False
+              assert storage_integrity["file_mutations"] is False
+              assert "local_path" not in json.dumps(storage_integrity)
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/recovery-plan", timeout=5) as response:
+                  storage_recovery = json.load(response)
+              assert storage_recovery["automatic_recovery_enabled"] is False
+              assert storage_recovery["paid_fallback"] is False
+              assert storage_recovery["verified_remote_replicas"] == 0
               with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/plan?role=metadata&privacy=private&size_bytes=1024", timeout=5) as response:
                   storage_plan = json.load(response)
               assert storage_plan["selected_provider"] == "cloudflare_r2"
