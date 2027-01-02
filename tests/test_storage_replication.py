@@ -118,6 +118,12 @@ class StorageReplicationTests(unittest.TestCase):
             self.assertEqual(result["sha256"], item["sha256"])
             self.assertEqual(result["size_bytes"], item["size_bytes"])
             self.assertEqual(result["remote_key"], f"studio-assets/{item['object_id']}/source.bin")
+                replica = {"bucket": "bucket", "remote_key": result["remote_key"],
+                           "sha256": item["sha256"], "size_bytes": item["size_bytes"]}
+                restored = root / "restored.bin"
+                download = S3CompatibleAdapter("cloudflare_r2").download_and_verify(replica, restored)
+                self.assertTrue(download["restored"])
+                self.assertEqual(restored.read_bytes(), source.read_bytes())
 
     def test_restore_requires_existing_verified_replica(self):
         with tempfile.TemporaryDirectory() as tmp:
