@@ -102,6 +102,13 @@ jobs:
               assert storage_providers["downloads_enabled"] is False
               assert storage_providers["paid_fallback_enabled"] is False
               assert storage_providers["providers"]["terabox_manual"]["manual_only"] is True
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/catalogue", timeout=5) as response:
+                  storage_catalogue = json.load(response)
+              assert storage_catalogue["status"] in ("empty", "available")
+              assert storage_catalogue["network_calls"] is False
+              assert storage_catalogue["uploads_enabled"] is False
+              assert "objects" in storage_catalogue
+              assert "local_path" not in json.dumps(storage_catalogue)
               with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/plan?role=metadata&privacy=private&size_bytes=1024", timeout=5) as response:
                   storage_plan = json.load(response)
               assert storage_plan["selected_provider"] == "cloudflare_r2"
