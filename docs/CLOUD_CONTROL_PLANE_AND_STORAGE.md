@@ -177,3 +177,13 @@ Monthly spend remains USD 0; all providers remain operationally disabled; upload
 ### Current implementation boundary
 
 This is a policy/orchestration foundation, not yet a live multi-cloud filesystem. The next integration phase would require separately approved provider credentials, provider-specific quota and billing verification, authenticated upload/download adapters, resumable transfer handling, remote checksum verification, and UI controls. None of those actions are enabled by this change.
+
+
+## Storage integrity and recovery layer
+
+The storage control panel exposes two read-only endpoints:
+
+- `GET /api/cloud/storage/integrity` hashes each registered local asset and compares it with its catalogue SHA-256 and byte count. File paths must resolve inside the Studio root; symlinked and escaped paths are not opened.
+- `GET /api/cloud/storage/recovery-plan` turns integrity findings into advisory next steps. A missing or changed file is never overwritten, quarantined, re-downloaded or deleted.
+
+The dashboard offers **Verify local file integrity** and **Build recovery plan**. A clean local hash confirms only the local copy; it does not prove a remote backup exists. Since provider adapters are still disabled and no remote replicas are verified, automated recovery remains disabled. No network calls, file mutations, uploads, downloads, or paid fallback are performed by this layer.
