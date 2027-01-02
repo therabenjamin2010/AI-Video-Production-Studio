@@ -149,6 +149,11 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
  <div class="actions"><button class="secondary" id="refreshStorageCatalogue" type="button">Refresh local catalogue</button></div>
  <div class="notice" id="storageCatalogueSummary">Catalogue has not been inspected.</div>
  <div class="notice" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>File</th><th>Role</th><th>Privacy</th><th>Size</th><th>SHA-256</th><th>Planned destination</th><th>Registered</th></tr></thead><tbody id="storageCatalogueRows"><tr><td colspan="7">No catalogue data loaded.</td></tr></tbody></table></div>
+ <h3>Integrity and recovery safeguards</h3>
+ <p class="note">Checks local files against their registered SHA-256 hashes and prepares recovery advice. It never repairs, overwrites, quarantines, uploads or downloads files automatically.</p>
+ <div class="actions"><button class="secondary" id="inspectStorageIntegrity" type="button">Verify local file integrity</button><button class="secondary" id="buildStorageRecoveryPlan" type="button">Build recovery plan</button></div>
+ <div class="notice" id="storageIntegrityResult">Integrity has not been checked.</div>
+ <div class="notice" id="storageRecoveryResult">No recovery plan has been generated.</div>
 
  <div class="notice" id="cloudInitStatus">Storage initialization requires an existing mounted persistent volume.</div>
  <div class="notice"><strong>RunPod account, workers, volumes and GPU catalog</strong><pre id="runpodInventory" style="white-space:pre-wrap;overflow-wrap:anywhere">Not queried. The inventory action uses read-only API requests only.</pre></div>
@@ -1251,6 +1256,25 @@ async function refreshStorageCatalogue(){
  }catch(e){el("storageCatalogueSummary").textContent="Catalogue inspection failed: "+e.message}
  finally{button.disabled=false}
 }
+async function inspectStorageIntegrity(){
+ const button=el("inspectStorageIntegrity");button.disabled=true;
+ el("storageIntegrityResult").textContent="Verifying registered local files against SHA-256…";
+ try{
+  const d=await api("/api/cloud/storage/integrity");
+  el("storageIntegrityResult").textContent="Status: "+d.status+" · Files: "+d.count+" · Verified: "+d.counts.verified+" · Missing: "+d.counts.missing+" · Modified: "+d.counts.modified+" · Unsafe paths: "+d.counts.unsafe_path+" · Network: "+d.network_calls+" · File changes: "+d.file_mutations;
+ }catch(e){el("storageIntegrityResult").textContent="Integrity check failed: "+e.message}
+ finally{button.disabled=false}
+}
+async function buildStorageRecoveryPlan(){
+ const button=el("buildStorageRecoveryPlan");button.disabled=true;
+ el("storageRecoveryResult").textContent="Preparing advisory recovery actions…";
+ try{
+  const d=await api("/api/cloud/storage/recovery-plan");
+  const lines=(d.actions||[]).map(x=>x.filename+" — "+x.integrity_status+" — "+x.recommended_action);
+  el("storageRecoveryResult").textContent="Status: "+d.status+" · Items: "+d.count+" · Verified remote replicas: "+d.verified_remote_replicas+" · Automatic recovery: "+d.automatic_recovery_enabled+" · Paid fallback: "+d.paid_fallback+"\n"+(lines.join("\n")||"No registered files require recovery.")+"\n"+d.message;
+ }catch(e){el("storageRecoveryResult").textContent="Recovery plan failed: "+e.message}
+ finally{button.disabled=false}
+}
 async function inspectCloudProvider(){
  const button=el("inspectCloudProvider");button.disabled=true;
  el("cloudProviderStatus").textContent="Checking whether a RunPod API key is available in the server environment…";
@@ -1301,6 +1325,8 @@ el("inspectCloudProvider").onclick=inspectCloudProvider;
 el("refreshStorageProviders").onclick=refreshStorageProviders;
 el("planStoragePlacement").onclick=planStoragePlacement;
 el("refreshStorageCatalogue").onclick=refreshStorageCatalogue;
+el("inspectStorageIntegrity").onclick=inspectStorageIntegrity;
+el("buildStorageRecoveryPlan").onclick=buildStorageRecoveryPlan;
 el("refreshRunpodResources").onclick=refreshRunpodResources;
 el("verifyCloudVolume").onclick=verifyCloudVolume;
 el("prepareCloudDispatch").onclick=prepareCloudDispatch;
