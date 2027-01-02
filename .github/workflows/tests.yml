@@ -95,6 +95,23 @@ jobs:
                   runpod_ready = json.load(response)
               assert runpod_ready["api_version"] == "v2"
               assert runpod_ready["write_operations_enabled"] is False
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/providers", timeout=5) as response:
+                  storage_providers = json.load(response)
+              assert storage_providers["zero_spend_lock"] is True
+              assert storage_providers["uploads_enabled"] is False
+              assert storage_providers["downloads_enabled"] is False
+              assert storage_providers["paid_fallback_enabled"] is False
+              assert storage_providers["providers"]["terabox_manual"]["manual_only"] is True
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/plan?role=metadata&privacy=private&size_bytes=1024", timeout=5) as response:
+                  storage_plan = json.load(response)
+              assert storage_plan["selected_provider"] == "cloudflare_r2"
+              assert storage_plan["upload_performed"] is False
+              assert storage_plan["paid_fallback"] is False
+              try:
+                  urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/plan?role=model&privacy=public&size_bytes=1024", timeout=5)
+                  raise AssertionError("Public model routing must require explicit license permission")
+              except urllib.error.HTTPError as error:
+                  assert error.code == 400
               try:
                   urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/runpod/resources", timeout=5)
                   raise AssertionError("RunPod resource inventory must require a configured API key")
