@@ -144,6 +144,12 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
  <div class="actions"><button class="secondary" id="planStoragePlacement" type="button">Plan storage destination</button></div>
  <div class="notice" id="storagePlanResult">No placement plan has been generated.</div>
 
+ <h3>Local asset catalogue</h3>
+ <p class="note">Read-only inventory of files already registered in this Studio. Local paths are hidden; this view never uploads, downloads, deletes or moves assets.</p>
+ <div class="actions"><button class="secondary" id="refreshStorageCatalogue" type="button">Refresh local catalogue</button></div>
+ <div class="notice" id="storageCatalogueSummary">Catalogue has not been inspected.</div>
+ <div class="notice" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>File</th><th>Role</th><th>Privacy</th><th>Size</th><th>SHA-256</th><th>Planned destination</th><th>Registered</th></tr></thead><tbody id="storageCatalogueRows"><tr><td colspan="7">No catalogue data loaded.</td></tr></tbody></table></div>
+
  <div class="notice" id="cloudInitStatus">Storage initialization requires an existing mounted persistent volume.</div>
  <div class="notice"><strong>RunPod account, workers, volumes and GPU catalog</strong><pre id="runpodInventory" style="white-space:pre-wrap;overflow-wrap:anywhere">Not queried. The inventory action uses read-only API requests only.</pre></div>
  <div class="grid" style="margin-top:12px">
@@ -1226,6 +1232,25 @@ async function planStoragePlacement(){
  }catch(e){el("storagePlanResult").textContent="Placement plan rejected: "+e.message}
  finally{button.disabled=false}
 }
+async function refreshStorageCatalogue(){
+ const button=el("refreshStorageCatalogue");button.disabled=true;
+ el("storageCatalogueSummary").textContent="Reading local catalogue…";
+ const rows=el("storageCatalogueRows");rows.replaceChildren();
+ try{
+  const d=await api("/api/cloud/storage/catalogue");
+  const mib=n=>(Number(n||0)/1048576).toFixed(2)+" MB";
+  el("storageCatalogueSummary").textContent="Status: "+d.status+" · Objects: "+d.count+" · Total: "+mib(d.total_bytes)+" · Private: "+d.privacy_counts.private+" · Public: "+d.privacy_counts.public+" · Network calls: "+d.network_calls+" · Uploads: "+d.uploads_enabled;
+  if(!d.objects||!d.objects.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="No locally registered assets yet.";tr.append(td);rows.append(tr);return}
+  for(const item of d.objects){
+   const tr=document.createElement("tr");
+   for(const value of [item.filename,item.file_role,item.privacy,mib(item.size_bytes),item.sha256,item.selected_provider||"No automated destination",item.registered_at]){
+    const td=document.createElement("td");td.textContent=String(value??"");td.style.padding="6px";td.style.borderBottom="1px solid var(--border, #ddd)";td.style.overflowWrap="anywhere";tr.append(td);
+   }
+   rows.append(tr);
+  }
+ }catch(e){el("storageCatalogueSummary").textContent="Catalogue inspection failed: "+e.message}
+ finally{button.disabled=false}
+}
 async function inspectCloudProvider(){
  const button=el("inspectCloudProvider");button.disabled=true;
  el("cloudProviderStatus").textContent="Checking whether a RunPod API key is available in the server environment…";
@@ -1275,6 +1300,7 @@ el("saveCloudControl").onclick=saveCloudControl;
 el("inspectCloudProvider").onclick=inspectCloudProvider;
 el("refreshStorageProviders").onclick=refreshStorageProviders;
 el("planStoragePlacement").onclick=planStoragePlacement;
+el("refreshStorageCatalogue").onclick=refreshStorageCatalogue;
 el("refreshRunpodResources").onclick=refreshRunpodResources;
 el("verifyCloudVolume").onclick=verifyCloudVolume;
 el("prepareCloudDispatch").onclick=prepareCloudDispatch;
@@ -1282,6 +1308,7 @@ el("initializeCloudStorage").onclick=initializeCloudStorage;
 refreshCloudControl();
 inspectCloudProvider();
 refreshStorageProviders();
+refreshStorageCatalogue();
 
 </script>
 </body></html>
