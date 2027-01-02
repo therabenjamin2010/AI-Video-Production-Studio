@@ -342,6 +342,10 @@ def restore_from_verified_replica(root: Path, object_id: str, provider: str,
                     and x.get("provider") == provider and x.get("status") == "verified"), None)
     if not replica:
         raise StorageTransferBlocked("No verified replica exists for this object/provider.")
+    if replica.get("sha256") != record.get("sha256") or int(replica.get("size_bytes", -1)) != int(record.get("size_bytes", -2)):
+        raise StorageTransferBlocked("Replica metadata does not match the registered object's checksum and size.")
+    if replica.get("privacy") != record.get("privacy"):
+        raise StorageTransferBlocked("Replica privacy classification does not match the registered object.")
     root = root.resolve()
     destination = root / (destination_relative or Path(str(record["local_path"])).relative_to(root).as_posix())
     if destination.exists() or destination.is_symlink():
