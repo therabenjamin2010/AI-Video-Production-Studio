@@ -1,0 +1,78 @@
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from production.storage_orchestrator import register_object
+from production.storage_replication import (
+    StorageTransferBlocked, build_sync_plan, replica_inventory, replicate_object,
+    restore_from_verified_replica, transfer_readiness, _authorize_transfer,
+)
+
+
+class StorageReplicationTests(unittest.TestCase):
+    def test_sync_plan_never_contacts_providers_or_spends(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "metadata.json"
+            source.write_text('{"ok":true}')
+            register_object(root, local_path=str(source), file_role="metadata", privacy="private")
+            plan = build_sync_plan(root)
+            self.assertEqual(plan["objects"][0]["sync_status"], "blocked_pending_free_quota")
+            self.assertFalse(plan["network_calls"])
+            self.assertFalse(plan["transfers_enabled"])
+            self.assertEqual(replica_inventory(root)["count"], 0)
+
+    def test_zero_spend_lock_blocks_even_with_credentials_and_attestation(self):
+        env = {
+            "STUDIO_ENABLE_FREE_STORAGE_TRANSFERS": "true",
+            "STUDIO_STORAGE_FREE_QUOTA_ATTESTATION": json.dumps({
+                "provider": "cloudflare_r2", "free_remaining_bytes": 999999,
+                "billing_disabled": True, "expires_at": "2099-01-01T00:00:00+00:00"}),
+            "R2_ACCESS_KEY_ID": "dummy",
+        }
+        with patch.dict(os.environ, env):
+            with self.assertRaises(StorageTransferBlocked):
+                _authorize_transfer("cloudflare_r2", 10)
+            self.assertFalse(transfer_readiness()["transfers_enabled"])
+
+    def test_transfer_requires_fresh_matching_free_quota_attestation_when_lock_test_disabled(self):
+        env = {
+            "STUDIO_ENABLE_FREE_STORAGE_TRANSFERS": "true",
+            "STUDIO_STORAGE_FREE_QUOTA_ATTESTATION": json.dumps({
+                "provider": "cloudflare_r2", "free_remaining_bytes": 100,
+                "billing_disabled": True, "expires_at": "2099-01-01T00:00:00+00:00"}),
+        }
+        with patch.dict(os.environ, env):
+            with patch("production.storage_replication.ZERO_SPEND_LOCK", False):
+                self.assertTrue(_authorize_transfer("cloudflare_r2", 50)["free_remaining_bytes"] == 100)
+                with self.assertRaises(StorageTransferBlocked):
+                    _authorize_transfer("cloudflare_r2", 101)
+                with self.assertRaises(StorageTransferBlocked):
+                    _authorize_transfer("backblaze_b2", 1)
+
+    def test_replication_api_stays_blocked_and_does_not_create_replica(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "metadata.json"
+            source.write_text('{"ok":true}')
+            item = register_object(root, local_path=str(source), file_role="metadata", privacy="private")["object"]
+            with self.assertRaises(StorageTransferBlocked):
+                replicate_object(root, item["object_id"])
+            self.assertEqual(replica_inventory(root)["count"], 0)
+
+    def test_restore_requires_existing_verified_replica(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "metadata.json"
+            source.write_text('{"ok":true}')
+            item = register_object(root, local_path=str(source), file_role="metadata", privacy="private")["object"]
+            source.unlink()
+            with self.assertRaises(StorageTransferBlocked):
+                restore_from_verified_replica(root, item["object_id"], "cloudflare_r2")
+
+
+if __name__ == "__main__":
+    unittest.main()
