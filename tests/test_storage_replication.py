@@ -85,6 +85,40 @@ class StorageReplicationTests(unittest.TestCase):
             self.assertFalse(plan["automatic_recovery_enabled"])
             self.assertFalse(plan["network_calls"])
 
+    def test_s3_adapter_uploads_and_readback_verifies_with_mock_sdk(self):
+        import shutil
+        import sys
+        import types
+        from production.storage_replication import S3CompatibleAdapter
+
+        class FakeClient:
+            def __init__(self):
+                self.objects = {}
+            def upload_file(self, filename, bucket, key, ExtraArgs=None):
+                self.objects[(bucket, key)] = (Path(filename).read_bytes(), ExtraArgs or {})
+            def head_object(self, Bucket, Key):
+                data, _ = self.objects[(Bucket, Key)]
+                return {"ContentLength": len(data), "ETag": "mock-etag"}
+            def download_file(self, bucket, key, filename):
+                Path(filename).write_bytes(self.objects[(bucket, key)][0])
+
+        fake_client = FakeClient()
+        fake_boto = types.SimpleNamespace(client=lambda *args, **kwargs: fake_client)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source.bin"
+            source.write_bytes(b"mock provider payload")
+            item = register_object(root, local_path=str(source), file_role="metadata",
+                                   privacy="private")["object"]
+            env = {"R2_ACCOUNT_ID": "account", "R2_ACCESS_KEY_ID": "key",
+                   "R2_SECRET_ACCESS_KEY": "secret", "R2_BUCKET": "bucket"}
+            with patch.dict(os.environ, env), patch.dict(sys.modules, {"boto3": fake_boto}), \\
+                 patch("production.storage_replication._authorize_transfer", return_value={"expires_at": "2099-01-01T00:00:00+00:00"}):
+                result = S3CompatibleAdapter("cloudflare_r2").upload_and_verify(source, item)
+            self.assertEqual(result["sha256"], item["sha256"])
+            self.assertEqual(result["size_bytes"], item["size_bytes"])
+            self.assertEqual(result["remote_key"], f"studio-assets/{item['object_id']}/source.bin")
+
     def test_restore_requires_existing_verified_replica(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
