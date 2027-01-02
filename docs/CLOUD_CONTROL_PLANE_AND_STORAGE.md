@@ -152,6 +152,10 @@ The dashboard can save the architecture plan, inspect the current host, query Ru
 
 Provider records are disabled by default. Credential detection is informational only; it does not enable an adapter. The status response never returns credential values. R2 and B2 credentials must be configured only in the server secret environment in a future approved integration, never in browser storage or project JSON.
 
+### Dashboard catalogue viewer
+
+The authenticated dashboard exposes `GET /api/cloud/storage/catalogue` and a read-only table of locally registered assets. It returns filenames, roles, privacy labels, byte sizes, SHA-256 digests, registration timestamps and the proposed provider/status. It deliberately omits absolute local paths. Missing catalogues return an empty result. Invalid schema or symlinked catalogue paths are rejected. The endpoint performs no filesystem mutation, provider request, upload, download or paid fallback.
+
 ### Placement rules
 
 - Private production footage, project files, client assets and outputs must never be routed to a public Hugging Face repository.
