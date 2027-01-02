@@ -1010,6 +1010,18 @@ def make_handler(root: Path, token: str):
                     self._send(200, read_catalogue(root))
                 except (ValueError, OSError, json.JSONDecodeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/cloud/storage/integrity":
+                from production.storage_sync import inspect_integrity
+                try:
+                    self._send(200, inspect_integrity(root))
+                except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
+            elif route == "/api/cloud/storage/recovery-plan":
+                from production.storage_sync import build_recovery_plan
+                try:
+                    self._send(200, build_recovery_plan(root))
+                except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/cloud/storage/plan":
                 from urllib.parse import parse_qs
                 from production.storage_orchestrator import plan_storage
