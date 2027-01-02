@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -161,8 +160,11 @@ def register_object(root: Path, *, local_path: str, file_role: str, privacy: str
     """Register an existing local file by SHA-256; never copy or upload it."""
     source = Path(local_path).expanduser()
     if not source.is_absolute():
-        source = (root / source).resolve()
+        source = root / source
     if source.is_symlink() or not source.is_file():
+        raise ValueError("local_path must identify an existing regular file, not a symlink")
+    source = source.resolve()
+    if not source.is_file():
         raise ValueError("local_path must identify an existing regular file, not a symlink")
     digest = hashlib.sha256()
     size = 0
