@@ -63,6 +63,28 @@ class StorageReplicationTests(unittest.TestCase):
                 replicate_object(root, item["object_id"])
             self.assertEqual(replica_inventory(root)["count"], 0)
 
+    def test_recovery_planner_can_identify_verified_replica_without_downloading(self):
+        from production.storage_sync import build_recovery_plan
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "asset.bin"
+            source.write_bytes(b"asset")
+            item = register_object(root, local_path=str(source), file_role="private_asset",
+                                   privacy="private")["object"]
+            source.unlink()
+            registry = root / "build" / "storage" / "replicas.json"
+            registry.parent.mkdir(parents=True, exist_ok=True)
+            registry.write_text(json.dumps({"schema_version": 1, "replicas": [{
+                "replica_id": "replica-1", "object_id": item["object_id"],
+                "filename": "asset.bin", "privacy": "private", "provider": "cloudflare_r2",
+                "status": "verified", "sha256": item["sha256"], "size_bytes": item["size_bytes"]
+            }]}))
+            plan = build_recovery_plan(root)
+            self.assertEqual(plan["verified_remote_replicas"], 1)
+            self.assertEqual(plan["actions"][0]["verified_replica_providers"], ["cloudflare_r2"])
+            self.assertFalse(plan["automatic_recovery_enabled"])
+            self.assertFalse(plan["network_calls"])
+
     def test_restore_requires_existing_verified_replica(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
