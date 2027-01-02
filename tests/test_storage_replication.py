@@ -125,6 +125,23 @@ class StorageReplicationTests(unittest.TestCase):
                 self.assertTrue(download["restored"])
                 self.assertEqual(restored.read_bytes(), source.read_bytes())
 
+    def test_restore_rejects_replica_metadata_not_matching_catalogue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "asset.bin"
+            source.write_bytes(b"expected")
+            item = register_object(root, local_path=str(source), file_role="private_asset",
+                                   privacy="private")["object"]
+            registry = root / "build" / "storage" / "replicas.json"
+            registry.parent.mkdir(parents=True, exist_ok=True)
+            registry.write_text(json.dumps({"schema_version": 1, "replicas": [{
+                "replica_id": "replica-1", "object_id": item["object_id"],
+                "filename": "asset.bin", "privacy": "private", "provider": "cloudflare_r2",
+                "status": "verified", "sha256": "0" * 64, "size_bytes": item["size_bytes"]
+            }]}))
+            with self.assertRaises(StorageTransferBlocked):
+                restore_from_verified_replica(root, item["object_id"], "cloudflare_r2")
+
     def test_restore_requires_existing_verified_replica(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
