@@ -1001,6 +1001,24 @@ def make_handler(root: Path, token: str):
                     self._send(200, inspect_provider_readiness(root))
                 except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/cloud/storage/providers":
+                from production.storage_orchestrator import provider_status
+                self._send(200, provider_status())
+            elif route == "/api/cloud/storage/plan":
+                from urllib.parse import parse_qs
+                from production.storage_orchestrator import plan_storage
+                query = parse_qs(urlparse(self.path).query)
+                try:
+                    result = plan_storage(
+                        file_role=query.get("role", [""])[0],
+                        privacy=query.get("privacy", ["private"])[0],
+                        size_bytes=int(query.get("size_bytes", ["0"])[0]),
+                        license_allows_public=query.get("license_allows_public", ["false"])[0].lower() == "true",
+                        preferred=query.get("preferred", [None])[0],
+                    )
+                    self._send(200, result)
+                except (ValueError, TypeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/cloud/runpod/readiness":
                 from production.runpod_v2 import inspect_readiness
                 self._send(200, inspect_readiness())
