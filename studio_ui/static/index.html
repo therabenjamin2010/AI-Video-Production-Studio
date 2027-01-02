@@ -131,6 +131,19 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
  <div class="actions"><button class="secondary" id="refreshCloudControl" type="button">Inspect local storage</button><button id="saveCloudControl" type="button">Save architecture plan</button><button class="secondary" id="inspectCloudProvider" type="button">Check RunPod connection</button><button class="secondary" id="refreshRunpodResources" type="button">Refresh RunPod inventory</button><button class="secondary" id="initializeCloudStorage" type="button">Initialize mounted storage</button></div>
  <div class="notice" id="cloudControlStatus">Cloud control plan has not been inspected yet.</div>
  <div class="notice" id="cloudProviderStatus">RunPod API v2 connection has not been checked. Credentials are read only from the server environment.</div>
+ <h3>Multi-provider storage planner</h3>
+ <p class="note">Planning-only view. Provider credentials are not required, no remote calls are made, and no upload/download or paid fallback is available.</p>
+ <div class="actions"><button class="secondary" id="refreshStorageProviders" type="button">Inspect storage providers</button></div>
+ <div class="notice"><pre id="storageProviderStatus" style="white-space:pre-wrap;overflow-wrap:anywhere">Provider status has not been inspected.</pre></div>
+ <div class="grid">
+  <div><label for="storagePlanRole">Asset role</label><select id="storagePlanRole"><option value="model">Model checkpoint</option><option value="dataset">Dataset</option><option value="project">Private project</option><option value="private_asset">Private asset</option><option value="metadata">Metadata / manifest</option><option value="small_asset">Small active asset</option><option value="backup">Backup</option><option value="output">Production output</option><option value="bulk_archive">Bulk archive (manual only)</option></select></div>
+  <div><label for="storagePlanPrivacy">Privacy</label><select id="storagePlanPrivacy"><option value="private">Private</option><option value="public">Public</option></select></div>
+  <div><label for="storagePlanSize">File size (MB)</label><input id="storagePlanSize" type="number" min="0" step="1" value="100"></div>
+  <div><label><input id="storagePlanLicense" type="checkbox"> I confirm the licence permits public distribution</label></div>
+ </div>
+ <div class="actions"><button class="secondary" id="planStoragePlacement" type="button">Plan storage destination</button></div>
+ <div class="notice" id="storagePlanResult">No placement plan has been generated.</div>
+
  <div class="notice" id="cloudInitStatus">Storage initialization requires an existing mounted persistent volume.</div>
  <div class="notice"><strong>RunPod account, workers, volumes and GPU catalog</strong><pre id="runpodInventory" style="white-space:pre-wrap;overflow-wrap:anywhere">Not queried. The inventory action uses read-only API requests only.</pre></div>
  <div class="grid" style="margin-top:12px">
@@ -1188,6 +1201,29 @@ async function saveCloudControl(){
   renderCloudControl(await api("/api/cloud/control"));
   el("cloudControlStatus").textContent=d.message+" Configuration: "+d.config_path;
  }catch(e){el("cloudControlStatus").textContent="Cloud plan was not saved: "+e.message}
+ finally{button.disabled=false}
+}
+async function refreshStorageProviders(){
+ const button=el("refreshStorageProviders");button.disabled=true;
+ el("storageProviderStatus").textContent="Reading local provider policy…";
+ try{
+  const d=await api("/api/cloud/storage/providers");
+  const lines=Object.entries(d.providers||{}).map(([name,p])=>name+" · "+(p.manual_only?"manual-only":p.api_supported?"API-capable candidate":"not supported")+" · "+(p.configured?"credential detected":"not configured")+" · operational: "+p.operational+"\n  "+p.reason+"\n  Billing: "+p.billing_risk);
+  el("storageProviderStatus").textContent="Zero-spend lock: "+d.zero_spend_lock+"\nUploads: "+d.uploads_enabled+" · Downloads: "+d.downloads_enabled+" · Paid fallback: "+d.paid_fallback_enabled+"\n\n"+lines.join("\n\n");
+ }catch(e){el("storageProviderStatus").textContent="Provider inspection failed: "+e.message}
+ finally{button.disabled=false}
+}
+async function planStoragePlacement(){
+ const button=el("planStoragePlacement");button.disabled=true;
+ const role=el("storagePlanRole").value,privacy=el("storagePlanPrivacy").value;
+ const bytes=Math.round(Number(el("storagePlanSize").value||0)*1024*1024);
+ const licensed=el("storagePlanLicense").checked;
+ const query=new URLSearchParams({role,privacy,size_bytes:String(bytes),license_allows_public:String(licensed)});
+ el("storagePlanResult").textContent="Calculating a local placement suggestion…";
+ try{
+  const d=await api("/api/cloud/storage/plan?"+query.toString());
+  el("storagePlanResult").textContent="Status: "+d.status+"\nSuggested provider: "+(d.selected_provider||"None — manual/offline handling only")+"\nCandidates: "+(d.candidate_providers||[]).join(", ")+"\nManual archive options: "+(d.manual_archive_options||[]).join(", ")+"\nSize: "+d.size_gb+" GB\nQuota check required: "+d.requires_quota_check+"\nUpload performed: "+d.upload_performed+" · Paid fallback: "+d.paid_fallback+"\n"+d.reason;
+ }catch(e){el("storagePlanResult").textContent="Placement plan rejected: "+e.message}
  finally{button.disabled=false}
 }
 async function inspectCloudProvider(){
