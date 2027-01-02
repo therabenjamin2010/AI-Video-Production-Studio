@@ -77,13 +77,22 @@ def inspect_integrity(root: Path) -> dict[str, Any]:
 
 
 def build_recovery_plan(root: Path) -> dict[str, Any]:
-    """Produce safe next steps; never attempt recovery without a verified replica."""
+    """Recommend restore only from an existing verified replica; transfer stays policy-gated."""
+    from production.storage_replication import replica_inventory
+
     integrity = inspect_integrity(root)
+    replicas = replica_inventory(root)["replicas"]
     actions = []
     for item in integrity["objects"]:
         status = item["integrity_status"]
+        verified = [replica for replica in replicas
+                    if replica.get("object_id") == item["object_id"]
+                    and replica.get("status") == "verified"
+                    and replica.get("sha256") == item["expected_sha256"]]
         if status == "verified":
             action = "no_action_local_copy_verified"
+        elif verified:
+            action = "restore_from_verified_replica_requires_transfer_authorization"
         elif status == "missing":
             action = "locate_original_or_verify_external_backup_manually"
         elif status == "modified":
@@ -93,13 +102,15 @@ def build_recovery_plan(root: Path) -> dict[str, Any]:
         actions.append({
             "object_id": item["object_id"], "filename": item["filename"],
             "integrity_status": status, "recommended_action": action,
-            "automated_restore_available": False,
+            "verified_replica_providers": [replica["provider"] for replica in verified],
+            "automated_restore_available": bool(verified),
         })
     return {
         "status": integrity["status"], "count": len(actions),
-        "actions": actions, "verified_remote_replicas": 0,
+        "actions": actions, "verified_remote_replicas": sum(
+            len(item["verified_replica_providers"]) for item in actions),
         "automatic_recovery_enabled": False,
         "network_calls": False, "file_mutations": False,
         "paid_fallback": False,
-        "message": "Recovery is advisory only. No remote replica is currently verified, so automatic restore is disabled.",
+        "message": "Verified replicas can be identified as recovery sources. Actual restoration remains blocked by the USD $0 transfer lock and never overwrites existing files.",
     }
