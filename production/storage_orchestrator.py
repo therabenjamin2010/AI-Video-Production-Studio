@@ -203,3 +203,75 @@ def register_object(root: Path, *, local_path: str, file_role: str, privacy: str
     return {"status": "registered_locally_only", "object": record,
             "catalogue": str(path.relative_to(root)),
             "safety": {"network_calls": False, "upload": False, "billing": False}}
+
+
+def read_catalogue(root: Path) -> dict[str, Any]:
+    """Return a privacy-safe summary of locally registered assets; never expose paths."""
+    root = root.resolve()
+    relative = CATALOG_RELATIVE
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError("storage catalogue must not be a symlink")
+    path = current
+    if not path.exists():
+        return {"status": "empty", "count": 0, "total_bytes": 0,
+                "privacy_counts": {"private": 0, "public": 0},
+                "provider_counts": {}, "objects": [],
+                "network_calls": False, "uploads_enabled": False}
+    if not path.is_file():
+        raise ValueError("storage catalogue is not a regular file")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(data, dict) or data.get("schema_version") != 1
+            or not isinstance(data.get("objects"), list)):
+        raise ValueError("storage catalogue is invalid or unsupported")
+    objects: list[dict[str, Any]] = []
+    privacy_counts = {"private": 0, "public": 0}
+    provider_counts: dict[str, int] = {}
+    total_bytes = 0
+    for item in data["objects"]:
+        if not isinstance(item, dict):
+            raise ValueError("storage catalogue contains an invalid object record")
+        required = ("object_id", "filename", "size_bytes", "sha256",
+                    "file_role", "privacy", "registered_at", "placement")
+        if any(key not in item for key in required):
+            raise ValueError("storage catalogue object is missing required fields")
+        privacy = item["privacy"]
+        size = item["size_bytes"]
+        placement = item["placement"]
+        if privacy not in privacy_counts or not isinstance(size, int) or size < 0:
+            raise ValueError("storage catalogue object has invalid privacy or size")
+        if not isinstance(placement, dict):
+            raise ValueError("storage catalogue object has invalid placement metadata")
+        provider = placement.get("selected_provider")
+        if provider:
+            provider_counts[provider] = provider_counts.get(provider, 0) + 1
+        privacy_counts[privacy] += 1
+        total_bytes += size
+        objects.append({
+            "object_id": str(item["object_id"]),
+            "filename": str(item["filename"]),
+            "size_bytes": size,
+            "sha256": str(item["sha256"]),
+            "file_role": str(item["file_role"]),
+            "privacy": privacy,
+            "license_id": item.get("license_id") if privacy == "public" else None,
+            "selected_provider": provider,
+            "placement_status": str(placement.get("status", "unknown")),
+            "placement_reason": str(placement.get("reason", "")),
+            "registered_at": str(item["registered_at"]),
+            "remote_upload_performed": item.get("remote_upload_performed") is True,
+        })
+    objects.sort(key=lambda item: item["registered_at"], reverse=True)
+    return {
+        "status": "available" if objects else "empty",
+        "count": len(objects),
+        "total_bytes": total_bytes,
+        "privacy_counts": privacy_counts,
+        "provider_counts": provider_counts,
+        "objects": objects,
+        "network_calls": False,
+        "uploads_enabled": False,
+        "paid_fallback_enabled": False,
+    }
