@@ -187,3 +187,35 @@ The storage control panel exposes two read-only endpoints:
 - `GET /api/cloud/storage/recovery-plan` turns integrity findings into advisory next steps. A missing or changed file is never overwritten, quarantined, re-downloaded or deleted.
 
 The dashboard offers **Verify local file integrity** and **Build recovery plan**. A clean local hash confirms only the local copy; it does not prove a remote backup exists. Since provider adapters are still disabled and no remote replicas are verified, automated recovery remains disabled. No network calls, file mutations, uploads, downloads, or paid fallback are performed by this layer.
+
+
+## Provider adapters, synchronization and replica recovery
+
+The replica-aware synchronization layer is implemented in `production/storage_replication.py`.
+
+### Provider adapters
+
+- **Hugging Face Hub:** private/public dataset repository adapter using `huggingface_hub`; public/private privacy is checked before upload. Uploads are read back and SHA-256/size verified.
+- **Cloudflare R2 and Backblaze B2:** S3-compatible adapters using `boto3`. Objects carry Studio SHA-256 metadata, are checked with `head_object`, then read back and hashed before a replica is marked verified.
+- **TeraBox and DeepStorage:** remain manual-only; no automated adapter is provided.
+
+SDKs are imported lazily only when a transfer is attempted. Planning and dashboard inventory do not require provider SDKs. The S3 adapter expects server-side credentials and endpoint/bucket configuration; Hugging Face expects a server-side token and an explicit repository ID.
+
+### Replica registry and sync planning
+
+- `build/storage/replicas.json` records object ID, provider, remote key/repository, privacy, SHA-256, byte size, version/ETag and verification time.
+- `GET /api/cloud/storage/sync-plan` plans which registered assets need replicas without network access.
+- `GET /api/cloud/storage/replicas` returns safe replica inventory.
+- `GET /api/cloud/storage/replication/readiness` reports credential presence and transfer safety without revealing secrets.
+- `POST /api/cloud/storage/replicate` is the future transfer entry point. It re-hashes the local source before upload and only records a replica after remote read-back checksum verification.
+- `POST /api/cloud/storage/restore` requires a replica already recorded as verified, downloads to a temporary path, verifies the checksum and refuses to overwrite an existing destination.
+
+### Recovery
+
+The recovery planner now distinguishes local integrity from verified remote replicas. A missing or changed local file can identify an eligible verified replica as a recovery source. Actual restoration still goes through the transfer authorization gate; it never overwrites an existing file.
+
+### Zero-spend and quota gate
+
+The shipped `ZERO_SPEND_LOCK` remains hard-coded on. Therefore every upload and download is blocked, even if credentials, opt-in and a quota attestation are present. The adapter code additionally requires an explicit free-only quota attestation with provider, remaining bytes, `billing_disabled=true`, and an unexpired timestamp, plus a separate opt-in. This attestation is an operator-supplied declaration, not an independent provider-side quota guarantee. The provider APIs do not give this Studio a reliable universal way to prove that all future usage remains free, so the hard lock is not relaxed by this implementation.
+
+No provider SDK was invoked, no account/bucket/repository was created, no transfer occurred, no billing setting was changed, and no paid fallback exists. The integration is implemented but intentionally dormant until a separately reviewed free-tier verification mechanism is available.
