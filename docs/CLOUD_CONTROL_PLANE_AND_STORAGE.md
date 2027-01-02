@@ -133,3 +133,43 @@ Official API references: [RunPod API v2 overview](https://docs.runpod.io/api-ref
 ## Current implementation boundary
 
 The dashboard can save the architecture plan, inspect the current host, query RunPod account/billing/Pods/network volumes/GPU catalog using read-only API v2 calls, verify that a named volume exists, and initialize the predefined directory tree on an already-mounted volume after explicit confirmation. Volume identity is not inferred from a Pod's mount path or size; the adapter reports attachment as unknown unless the API provides an unambiguous identity. The dashboard also records remote dispatch requests as local manifests in `build/cloud-jobs/`, in `waiting_for_budget` state. It never submits them to RunPod. Worker lifecycle mutations, volume creation/attachment, paid job submission, model downloads, and Kaggle changes remain disabled.
+
+
+## Multi-provider storage orchestrator (planning-only)
+
+`production/storage_orchestrator.py` adds a provider-neutral placement planner and local object catalogue. It is deliberately not an upload/download client. It makes no provider network calls and cannot spend money.
+
+### Provider roles and boundaries
+
+| Provider | Intended role | Current policy |
+|---|---|---|
+| Hugging Face public Hub | Public model checkpoints and datasets whose licenses permit redistribution | Candidate only; public upload requires explicit license approval |
+| Hugging Face private Hub | Private project assets | Candidate only; private quota is not assumed |
+| Cloudflare R2 | Manifests, metadata and small active assets | S3-compatible candidate; 10 GB-month free Standard allowance only; no overage fallback |
+| Backblaze B2 | Private backups and archived outputs | S3-compatible candidate; first 10 GB free; no overage fallback |
+| TeraBox | Optional manual bulk archive | Manual-only; advertised 1 TB is not treated as guaranteed capacity; file-count and per-file limits apply |
+| DeepStorage | Optional manual archive | Manual-only until free API access, quota and retention are independently verified |
+
+Provider records are disabled by default. Credential detection is informational only; it does not enable an adapter. The status response never returns credential values. R2 and B2 credentials must be configured only in the server secret environment in a future approved integration, never in browser storage or project JSON.
+
+### Placement rules
+
+- Private production footage, project files, client assets and outputs must never be routed to a public Hugging Face repository.
+- Public models/datasets require both an explicit public-privacy choice and a recorded license identifier; license permission is a user-supplied assertion, not an automated legal review.
+- Manifests and small metadata prefer R2; private project assets may prefer Hugging Face private; backups/outputs may prefer B2.
+- TeraBox and DeepStorage are never selected for automated transfers.
+- Provider quotas are not assumed available. Every plan requires a live quota check and explicit provider enablement before a future transfer implementation.
+- There is no paid fallback, automatic cross-provider replication, or arbitrary splitting of model files across unrelated providers.
+- Each catalogue record stores one whole-object location plan, byte size and SHA-256. Future multipart upload must remain provider-native and preserve one logical object identity.
+
+### Local catalogue
+
+`register_object()` hashes an existing regular local file and records its metadata in `build/storage/catalogue.json`. It does not copy, move, upload, download or delete the source file. Public objects require a license identifier. Catalogue entries currently represent local registration plus a proposed destination, not proof of remote replication.
+
+### Zero-spend guarantee
+
+Monthly spend remains USD 0; all providers remain operationally disabled; uploads, downloads, account changes, paid fallback and GPU jobs remain disabled. The planner and catalogue are safe to test offline. No storage account, bucket, repository, volume or cloud machine was created by this implementation.
+
+### Current implementation boundary
+
+This is a policy/orchestration foundation, not yet a live multi-cloud filesystem. The next integration phase would require separately approved provider credentials, provider-specific quota and billing verification, authenticated upload/download adapters, resumable transfer handling, remote checksum verification, and UI controls. None of those actions are enabled by this change.
