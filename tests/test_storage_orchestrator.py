@@ -10,7 +10,7 @@ from production.storage_orchestrator import plan_storage, provider_status, read_
 class StoragePlanningTests(unittest.TestCase):
     def test_public_models_route_only_with_explicit_license_permission(self):
         with self.assertRaises(ValueError):
-            plan_storage(file_role="model", privacy="public")
+            plan_storage(file_role="model", privacy="public", size_bytes=1)
         result = plan_storage(file_role="model", privacy="public", size_bytes=100,
                               license_allows_public=True)
         self.assertEqual(result["selected_provider"], "huggingface_public")
