@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from production.storage_orchestrator import plan_storage, provider_status, register_object
+from production.storage_orchestrator import plan_storage, provider_status, read_catalogue, register_object
 
 
 class StoragePlanningTests(unittest.TestCase):
@@ -65,6 +65,45 @@ class StoragePlanningTests(unittest.TestCase):
             catalogue = json.loads((root / result["catalogue"]).read_text())
             self.assertEqual(len(catalogue["objects"]), 1)
             self.assertEqual(catalogue["objects"][0]["sha256"], result["object"]["sha256"])
+
+
+    def test_catalogue_reader_returns_safe_empty_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = read_catalogue(Path(tmp))
+            self.assertEqual(result["status"], "empty")
+            self.assertEqual(result["count"], 0)
+            self.assertNotIn("local_path", json.dumps(result))
+
+    def test_catalogue_reader_hides_local_paths_and_summarizes_registered_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "private-project.mp4"
+            source.write_bytes(b"video-data")
+            register_object(root, local_path=str(source), file_role="output",
+                            privacy="private")
+            result = read_catalogue(root)
+            self.assertEqual(result["count"], 1)
+            self.assertEqual(result["privacy_counts"]["private"], 1)
+            self.assertEqual(result["objects"][0]["filename"], "private-project.mp4")
+            self.assertEqual(result["objects"][0]["selected_provider"], "backblaze_b2")
+            self.assertNotIn(str(root), json.dumps(result))
+            self.assertNotIn("local_path", json.dumps(result))
+            self.assertFalse(result["uploads_enabled"])
+
+    def test_catalogue_reader_rejects_symlinked_catalogue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "outside.json"
+            target.write_text('{"schema_version":1,"objects":[]}', encoding="utf-8")
+            catalogue_dir = root / "build" / "storage"
+            catalogue_dir.mkdir(parents=True)
+            link = catalogue_dir / "catalogue.json"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            with self.assertRaises(ValueError):
+                read_catalogue(root)
 
     def test_public_catalogue_requires_license_identifier(self):
         with tempfile.TemporaryDirectory() as tmp:
