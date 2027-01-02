@@ -1010,6 +1010,21 @@ def make_handler(root: Path, token: str):
                     self._send(200, read_catalogue(root))
                 except (ValueError, OSError, json.JSONDecodeError) as exc:
                     self._send(400, {"error": str(exc)})
+            elif route == "/api/cloud/storage/replication/readiness":
+                from production.storage_replication import transfer_readiness
+                self._send(200, transfer_readiness())
+            elif route == "/api/cloud/storage/sync-plan":
+                from production.storage_replication import build_sync_plan
+                try:
+                    self._send(200, build_sync_plan(root))
+                except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
+            elif route == "/api/cloud/storage/replicas":
+                from production.storage_replication import replica_inventory
+                try:
+                    self._send(200, replica_inventory(root))
+                except (ValueError, OSError, RuntimeError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/cloud/storage/integrity":
                 from production.storage_sync import inspect_integrity
                 try:
@@ -1194,6 +1209,14 @@ def make_handler(root: Path, token: str):
                 elif route == "/api/cloud/storage/initialize":
                     from production.cloud_runtime import initialize_persistent_storage
                     result = initialize_persistent_storage(root, confirm=body.get("confirm") is True)
+                elif route == "/api/cloud/storage/replicate":
+                    from production.storage_replication import replicate_object
+                    result = replicate_object(root, str(body.get("object_id", "")),
+                                              str(body.get("provider", "")) or None)
+                elif route == "/api/cloud/storage/restore":
+                    from production.storage_replication import restore_from_verified_replica
+                    result = restore_from_verified_replica(root, str(body.get("object_id", "")),
+                        str(body.get("provider", "")), str(body.get("destination", "")) or None)
                 elif route == "/api/cloud/runpod/volume/verify":
                     from production.runpod_v2 import verify_volume_attachment, RunpodReadOnlyError
                     result = verify_volume_attachment(str(body.get("volume_id", "")))
