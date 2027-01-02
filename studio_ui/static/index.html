@@ -154,6 +154,18 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--accent);margin-bottom
  <div class="actions"><button class="secondary" id="inspectStorageIntegrity" type="button">Verify local file integrity</button><button class="secondary" id="buildStorageRecoveryPlan" type="button">Build recovery plan</button></div>
  <div class="notice" id="storageIntegrityResult">Integrity has not been checked.</div>
  <div class="notice" id="storageRecoveryResult">No recovery plan has been generated.</div>
+ <h3>Multi-provider synchronization and replicas</h3>
+ <p class="note">Plans storage across Hugging Face, Cloudflare R2 and Backblaze B2. Transfers require a verified free quota and remain disabled by the Studio-wide USD $0 lock. TeraBox and DeepStorage remain manual archive options only.</p>
+ <div class="actions"><button class="secondary" id="refreshStorageSync" type="button">Refresh synchronization plan</button><button class="secondary" id="refreshStorageReplicas" type="button">Inspect verified replicas</button></div>
+ <div class="notice" id="storageTransferReadiness">Transfer readiness has not been inspected.</div>
+ <div class="notice" id="storageSyncPlan">Synchronization plan has not been generated.</div>
+ <div class="notice" id="storageReplicaInventory">No replica inventory loaded.</div>
+ <div class="grid">
+  <div><label for="storageSyncObjectId">Registered object ID</label><input id="storageSyncObjectId" placeholder="Select an object ID from the sync plan"></div>
+  <div><label for="storageSyncProvider">Provider</label><select id="storageSyncProvider"><option value="">Use planned provider</option><option value="huggingface_private">Hugging Face private</option><option value="huggingface_public">Hugging Face public</option><option value="cloudflare_r2">Cloudflare R2</option><option value="backblaze_b2">Backblaze B2</option></select></div>
+ </div>
+ <div class="actions"><button class="secondary" id="requestStorageReplication" type="button">Request replication (currently locked)</button></div>
+ <div class="notice" id="storageReplicationResult">No replication requested.</div>
 
  <div class="notice" id="cloudInitStatus">Storage initialization requires an existing mounted persistent volume.</div>
  <div class="notice"><strong>RunPod account, workers, volumes and GPU catalog</strong><pre id="runpodInventory" style="white-space:pre-wrap;overflow-wrap:anywhere">Not queried. The inventory action uses read-only API requests only.</pre></div>
@@ -1275,6 +1287,35 @@ async function buildStorageRecoveryPlan(){
  }catch(e){el("storageRecoveryResult").textContent="Recovery plan failed: "+e.message}
  finally{button.disabled=false}
 }
+async function refreshStorageSync(){
+ const button=el("refreshStorageSync");button.disabled=true;
+ el("storageTransferReadiness").textContent="Checking transfer safety and provider configuration…";
+ try{
+  const d=await api("/api/cloud/storage/replication/readiness");
+  el("storageTransferReadiness").textContent="USD $0 lock: "+d.zero_spend_lock+" · Explicit opt-in: "+d.explicit_opt_in+" · Quota attestation present: "+d.quota_attestation_present+" · Transfers enabled: "+d.transfers_enabled+"\n"+d.reason;
+  const p=await api("/api/cloud/storage/sync-plan");
+  const lines=(p.objects||[]).map(x=>x.filename+" | "+x.object_id+" | "+(x.provider||"no provider")+" | "+x.sync_status+" | "+x.reason);
+  el("storageSyncPlan").textContent="Plan: "+p.status+" · Assets: "+p.count+" · Network calls: "+p.network_calls+" · Paid fallback: "+p.paid_fallback+"\n"+(lines.join("\n")||"No registered assets to synchronize.");
+ }catch(e){el("storageSyncPlan").textContent="Synchronization planning failed: "+e.message}
+ finally{button.disabled=false}
+}
+async function refreshStorageReplicas(){
+ const button=el("refreshStorageReplicas");button.disabled=true;
+ try{
+  const d=await api("/api/cloud/storage/replicas");
+  const lines=(d.replicas||[]).map(x=>x.filename+" | "+x.provider+" | "+x.status+" | "+x.sha256);
+  el("storageReplicaInventory").textContent="Replica inventory: "+d.status+" · Total: "+d.count+" · Verified remote replicas: "+d.remote_replicas_verified+"\n"+(lines.join("\n")||"No remote replicas have been verified.");
+ }catch(e){el("storageReplicaInventory").textContent="Replica inventory unavailable: "+e.message}
+ finally{button.disabled=false}
+}
+async function requestStorageReplication(){
+ const button=el("requestStorageReplication");button.disabled=true;
+ try{
+  const d=await api("/api/cloud/storage/replicate",{object_id:el("storageSyncObjectId").value.trim(),provider:el("storageSyncProvider").value});
+  el("storageReplicationResult").textContent=JSON.stringify(d,null,2);
+ }catch(e){el("storageReplicationResult").textContent="Replication blocked: "+e.message+"\nNo upload or paid fallback was performed."}
+ finally{button.disabled=false;refreshStorageReplicas();refreshStorageSync()}
+}
 async function inspectCloudProvider(){
  const button=el("inspectCloudProvider");button.disabled=true;
  el("cloudProviderStatus").textContent="Checking whether a RunPod API key is available in the server environment…";
@@ -1327,6 +1368,9 @@ el("planStoragePlacement").onclick=planStoragePlacement;
 el("refreshStorageCatalogue").onclick=refreshStorageCatalogue;
 el("inspectStorageIntegrity").onclick=inspectStorageIntegrity;
 el("buildStorageRecoveryPlan").onclick=buildStorageRecoveryPlan;
+el("refreshStorageSync").onclick=refreshStorageSync;
+el("refreshStorageReplicas").onclick=refreshStorageReplicas;
+el("requestStorageReplication").onclick=requestStorageReplication;
 el("refreshRunpodResources").onclick=refreshRunpodResources;
 el("verifyCloudVolume").onclick=verifyCloudVolume;
 el("prepareCloudDispatch").onclick=prepareCloudDispatch;
@@ -1335,6 +1379,8 @@ refreshCloudControl();
 inspectCloudProvider();
 refreshStorageProviders();
 refreshStorageCatalogue();
+refreshStorageSync();
+refreshStorageReplicas();
 
 </script>
 </body></html>
