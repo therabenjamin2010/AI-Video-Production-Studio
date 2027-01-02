@@ -1004,6 +1004,12 @@ def make_handler(root: Path, token: str):
             elif route == "/api/cloud/storage/providers":
                 from production.storage_orchestrator import provider_status
                 self._send(200, provider_status())
+            elif route == "/api/cloud/storage/catalogue":
+                from production.storage_orchestrator import read_catalogue
+                try:
+                    self._send(200, read_catalogue(root))
+                except (ValueError, OSError, json.JSONDecodeError) as exc:
+                    self._send(400, {"error": str(exc)})
             elif route == "/api/cloud/storage/plan":
                 from urllib.parse import parse_qs
                 from production.storage_orchestrator import plan_storage
