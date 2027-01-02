@@ -119,6 +119,21 @@ jobs:
               assert storage_recovery["automatic_recovery_enabled"] is False
               assert storage_recovery["paid_fallback"] is False
               assert storage_recovery["verified_remote_replicas"] == 0
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/replication/readiness", timeout=5) as response:
+                  storage_transfer = json.load(response)
+              assert storage_transfer["zero_spend_lock"] is True
+              assert storage_transfer["transfers_enabled"] is False
+              assert storage_transfer["network_calls"] is False
+              assert storage_transfer["paid_fallback"] is False
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/sync-plan", timeout=5) as response:
+                  storage_sync_plan = json.load(response)
+              assert storage_sync_plan["transfers_enabled"] is False
+              assert storage_sync_plan["network_calls"] is False
+              assert storage_sync_plan["paid_fallback"] is False
+              with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/replicas", timeout=5) as response:
+                  storage_replicas = json.load(response)
+              assert storage_replicas["count"] == 0
+              assert storage_replicas["network_calls"] is False
               with urllib.request.urlopen("http://127.0.0.1:8765/api/cloud/storage/plan?role=metadata&privacy=private&size_bytes=1024", timeout=5) as response:
                   storage_plan = json.load(response)
               assert storage_plan["selected_provider"] == "cloudflare_r2"
